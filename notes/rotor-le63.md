@@ -53,6 +53,7 @@ By the tests in `crates/synth-dsp/src/fx/turning_tests.rs` and the checks in `pl
 | Swing of a 3 kHz tone at FAST | 22 dB from 0.3 m, 7 dB from 3 m |
 | Render and bounce in the plug-in, while the speed changes | the same bits |
 | The demos' loudness | −18.6 to −20.0 LUFS for a guitar of −19.2; −15.7 for a chord of −16.0 |
+| One core of an M5 Pro at 48 kHz, by cycles at 4.5 GHz | in silence 0.1 %; a guitar 1.8 % at DRIVE 40 % and 2.2 at 100 %; full-scale noise 6.0 and 8.3 % |
 | Planted faults | @FAULTS@ |
 
 **Against recordings:** only how the horn and the drum speed up and slow down, as they were fitted to one (F-1647). We found no recording of a cabinet together with the dry sound that went into it, so the tone, the depth of the tremolo and the growl are unchecked.

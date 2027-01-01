@@ -14,7 +14,7 @@ It is the same cabinet that [Organ-H55](../organh55/README.md) plays through, wi
 
 - **SPEED** is the switch beside an organist's hand. At SLOW the sound sways, at FAST it trembles, and at STOP it stands still wherever the horn came to rest. The way between them is half the effect: the light horn gets to FAST in about two seconds and the heavy drum in about ten. Automate it in your host.
 - **DRIVE** turns up the valve amplifier inside the cabinet, from clean to a growl. An ordinary sound stays about as loud whatever it is at.
-- **DISTANCE** is how far the two microphones are from the cabinet, from 30 cm to 3 m. Near, the horn swings deeper.
+- **DISTANCE** is how far the two microphones are from the middle of the cabinet, from 30 cm to 3 m. Near, the horn swings deeper.
 - **WIDTH** is how far they are apart: 0° has both in one place and is mono, 180° has one on either side.
 - **BALANCE** goes from the drum alone to the horn alone. In the middle both are as loud as in the cabinet.
 - **LEVEL** is the loudness after everything.
@@ -45,6 +45,6 @@ The window shows the cabinet from above with the front towards you. The bright b
 - **Assumed,** as no source we found says it: how deep the drum's tremolo is, how the cabinet's walls reflect, and the amplifier's output transformer. [The list](../../notes/rotor-le63.md#assumed).
 - **Left out:** the motors' and the wind's noise, the room, and any microphone's own colour.
 - **Ours:** BALANCE, the microphones, and that the loudness is held as DRIVE goes up.
-- It takes @COST@ of one core of an M5 Pro at 48 kHz.
+- It takes about 2 % of one core of an M5 Pro at 48 kHz for a guitar, up to 8.3 % for the loudest noise, and 0.1 % in silence.
 
 [How it is made](../../notes/rotor-le63.md).

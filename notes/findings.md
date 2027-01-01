@@ -1715,6 +1715,8 @@ How it is made: `notes/rotor-le63.md`.
   Evidence: the same file (the_drive_keeps_the_loudness). Affects: Rotor-Le63.
 - **F-1893** (2027-01-02, measured) At FAST the horn makes a tone of 3 kHz swing by 22 dB for a microphone at 0.3 m and by 7 dB at 3 m, in our model. No recording of a 122 with its dry sound was found to hold that against.
   Evidence: the same file (the_microphones_and_the_level). Affects: Rotor-Le63, Organ-H55.
+- **F-1894** (2027-01-02, measured) Rotor-Le63 takes 1.8 % of one core of an M5 Pro for a clean guitar at 48 kHz, 2.2 with DRIVE at 100 %, 6.0 and 8.3 for full-scale noise, and 0.1 in silence, where only the motors turn.
+  Evidence: cycles of 8 s less those of 2 s in `auhost`, the least of three, as % of 4.5 GHz. Affects: Rotor-Le63.
 ### Organ-Vo66 (based on the Vox Continental)
 
 How it is made, and every source: `notes/organ-vo66.md`.
