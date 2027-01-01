@@ -21,6 +21,8 @@ const ABOVE: f64 = 31.2;
 /// A round is the last if it moved no part by more than this share of its `soft` volts: what is left is about the square of it.
 const NEAR: f64 = 1e-3;
 const ROUNDS: usize = 60;
+/// A sample that jumps too far for that is walked to from the last one, in so many pieces.
+const PIECES: usize = 64;
 
 /// What a part carries beyond its slope at rest.
 struct Beyond {
@@ -79,6 +81,8 @@ pub struct Tangent<const R: usize, const E: usize, const O: usize> {
     parts: Box<[Beyond]>,
     /// What the parts carry beyond their slopes, in the last sample and in the one before.
     beyond: [[f64; MOST]; 2],
+    /// Where the linear circuit alone had them in the last sample.
+    open: [f64; MOST],
     bare: Bare,
     dirty: bool,
     /// Samples that weren't solved.
@@ -136,7 +140,7 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
         }
         assert!(parts.len() <= MOST && parts.len() + O + n <= R, "{} parts that bend, {O} outputs and {n} capacitors", parts.len());
         let bare = Bare { rows: rows.into(), wide, slopes: slopes.into(), places: places.into(), square: vec![0.0; all * all].into(), right: vec![0.0; all * wide].into() };
-        let mut it = Self { columns: vec![[0.0; R]; n + E + parts.len()].into(), states: [0.0; R], capacitors: n, parts: parts.into(), beyond: [[0.0; MOST]; 2], bare, dirty: true, missed: 0 };
+        let mut it = Self { columns: vec![[0.0; R]; n + E + parts.len()].into(), states: [0.0; R], capacitors: n, parts: parts.into(), beyond: [[0.0; MOST]; 2], open: [0.0; MOST], bare, dirty: true, missed: 0 };
         it.join();
         Some(it)
     }
@@ -189,19 +193,43 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
     #[inline]
     fn bend(&mut self, open: &[f64; R]) -> [f64; MOST] {
         let bent = self.parts.len();
-        let beyond = &self.columns[self.capacitors + E..][..bent];
+        let to: [f64; MOST] = std::array::from_fn(|i| if i < bent { open[i] } else { 0.0 });
+        let from = std::mem::replace(&mut self.open, to);
         let [last, older] = self.beyond;
         // it goes on as it went
+        if let Some(amps) = self.search(&to, std::array::from_fn(|i| 2.0 * last[i] - older[i])) {
+            self.beyond = [amps, last];
+            return amps;
+        }
+        let amps = self.walk(&from, &to, last);
+        self.beyond = [amps, amps];
+        amps
+    }
+    #[cold]
+    fn walk(&mut self, from: &[f64; MOST], to: &[f64; MOST], last: [f64; MOST]) -> [f64; MOST] {
+        let (mut amps, mut solved) = (last, false);
+        for piece in 1..=PIECES {
+            let share = piece as f64 / PIECES as f64;
+            let found = self.search(&std::array::from_fn(|i| from[i] + (to[i] - from[i]) * share), amps);
+            solved = found.is_some();
+            amps = found.unwrap_or(amps);
+        }
+        self.missed += !solved as usize;
+        amps
+    }
+    /// By Newton's method, from parts that carry `guess`.
+    #[inline]
+    fn search(&self, open: &[f64; MOST], guess: [f64; MOST]) -> Option<[f64; MOST]> {
+        let bent = self.parts.len();
+        let beyond = &self.columns[self.capacitors + E..][..bent];
         let mut v = [0.0; MOST];
         for i in 0..bent { v[i] = open[i] }
         for (j, c) in beyond.iter().enumerate() {
-            let guess = 2.0 * last[j] - older[j];
-            if guess != 0.0 { for i in 0..bent { v[i] += c[i] * guess } }
+            if guess[j] != 0.0 { for i in 0..bent { v[i] += c[i] * guess[j] } }
         }
-        let (mut amps, mut best) = ([0.0; MOST], f64::INFINITY);
+        let mut best = f64::INFINITY;
         for round in 0..ROUNDS {
-            let (mut slope, mut on, mut many) = ([0.0; MOST], [0usize; MOST], 0);
-            amps = [0.0; MOST];
+            let (mut amps, mut slope, mut on, mut many) = ([0.0; MOST], [0.0; MOST], [0usize; MOST], 0);
             for (i, p) in self.parts.iter().enumerate() {
                 if p.idle(v[i]) { continue }
                 (amps[i], slope[i]) = p.at(v[i]);
@@ -228,8 +256,7 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
             let far = (0..bent).filter(|i| !(self.parts[*i].idle(v[*i]) && self.parts[*i].idle(v[*i] + go[*i]))).fold(0.0f64, |m, i| m.max(go[i].abs() / self.parts[i].near));
             if far <= 1.0 {
                 for &j in on { amps[j] += slope[j] * go[j] }
-                self.beyond = [amps, last];
-                return amps;
+                return Some(amps);
             }
             // not a number, or round and round: then shorter steps
             if !far.is_finite() { break }
@@ -237,15 +264,12 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
             best = best.min(far);
             for i in 0..bent { v[i] += share * go[i] }
         }
-        self.missed += 1;
-        if !amps.iter().all(|a| a.is_finite()) { amps = last }
-        self.beyond = [amps, amps];
-        amps
+        None
     }
     /// Back to its rest. The moving resistors stay as they are.
     pub fn reset(&mut self) {
         self.states = [0.0; R];
-        self.beyond = [[0.0; MOST]; 2];
+        (self.beyond, self.open) = ([[0.0; MOST]; 2], [0.0; MOST]);
     }
     /// Its capacitors, and its parts that bend.
     pub fn count(&self) -> [usize; 2] { [self.capacitors, self.parts.len()] }

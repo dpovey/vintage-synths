@@ -509,7 +509,7 @@ mod tests {
             for what in needs { assert!(of_type(w[0], w[1], what).is_some_and(|x| x > 0.0), "{} {} has no {what}", w[0], w[1]) }
         }
         // the valves that `valves` holds against their sheets
-        for (kind, name, t) in [("triode", "12AU7", Triode::AU7), ("pentode", "6550", Pentode::K6550.cathode)] {
+        for (kind, name, t) in [("triode", "12AU7", Triode::AU7), ("triode", "12AX7", Triode::AX7), ("pentode", "6550", Pentode::K6550.cathode)] {
             assert_eq!(["amperes", "gain", "soft", "early", "power", "grid"].map(|w| of_type(kind, name, w)), [t.amperes, t.gain, t.soft, t.early, t.power, t.grid].map(Some));
         }
         let p = Pentode::K6550;

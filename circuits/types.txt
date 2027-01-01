@@ -11,6 +11,8 @@
 # n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
 # transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms. Or, for one between two valves' plates, half: the
 #               henries of half the second coil, shared: how much of them both halves share, wire: the ohms of a half, load: what the plates see of the loudspeakers, in ohms
+#               With a third coil, which has a tap in its middle: loads, third: the turns of the loads' winding and of the third, by the same count as turns; leakage: henries between both plates.
+#               full: volt-seconds over the first coil at which the iron has run out. Only a program that plays the iron needs it: crates/synth-dsp/src/iron.rs
 # triode, pentode   amperes: at one volt open. gain: how many of the plate's volts, or a pentode's screen's, do as much as one of the grid's. soft, early, in volts, and power: how it opens.
 #               grid: its ohms when it is above the cathode. A pentode's share: what the screen takes of the cathode's current; and it takes over from a plate within knee volts of the
 #               cathode, which then gets less for each volt that it falls: slope, in siemens. crates/synth-dsp/src/solver/valves.rs has the equation, and the sheets these are fitted to
@@ -110,7 +112,7 @@ transformer 122 turns=20.31 half=10 shared=0.998 wire=70 load=6600
 
 # Eq-Pu61's. The 12AX7 is 1 % of full scale from General Electric's sheet. HS-56 and HS-29: turns and ohms from Triad's catalogue TR-62 of 1962; their henries are assumed, for what the catalogue promises
 # at the lowest notes with room to spare. S-217-D: turns (whole plates' winding, loads' winding, third winding), henries of the plates' winding and its leakage from CineMag's sheet of the CM-S217D; its ohms are
-# assumed, first for the plates' half. full: volt-seconds over the first coil (the S-217-D's plates' winding) at which the iron has run out, fitted to one published distortion of each: iron.rs
+# assumed, first for the plates' half. full: volt-seconds over the first coil (the S-217-D's plates' winding) at which the iron has run out, fitted to one published distortion of each by scripts/iron_fit.py
 triode 12AX7 amperes=1.1935e-3 gain=98.794 soft=0.3037 early=0.4648 power=1.4534 grid=2000
 transformer HS-56 turns=1 henries=10 first=60 second=60 full=0.515
 transformer HS-29 turns=2 henries=100 first=1750 second=3470 full=1.053

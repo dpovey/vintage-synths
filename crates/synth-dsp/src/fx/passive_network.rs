@@ -26,8 +26,7 @@ const GROUND: usize = NODES;
 
 /// What remembers: two coils of iron, the treble's coil and its capacitor, and five more capacitors.
 const STATES: usize = 9;
-/// The source's volts and what both irons take.
-const INPUTS: usize = 3;
+/// The states, the source's volts, and what both irons take.
 const WIDE: usize = 12;
 /// What a sample gives besides the next states: volts from grid to grid, and both irons' flux.
 const ROWS: usize = 12;
@@ -136,6 +135,8 @@ impl Path {
     pub fn new(v: &Values) -> Self {
         Self { states: [0.0; STATES], irons: [Iron::new(v.first[0], v.fulls[0], 0.0), Iron::new(v.second[0], v.fulls[1], 0.0)], takes: [0.0; 2] }
     }
+    #[cfg(test)]
+    pub fn without_iron(mut self) -> Self { self.irons = [0, 1].map(|_| Iron::new(1e12, 1e12, 0.0)); self }
     pub fn clear(&mut self) {
         (self.states, self.takes) = ([0.0; STATES], [0.0; 2]);
         self.irons.iter_mut().for_each(Iron::clear);

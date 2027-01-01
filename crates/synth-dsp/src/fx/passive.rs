@@ -36,13 +36,14 @@ pub const TAIL_S: f32 = 1.0;
 /// Digital full scale as a sine's peak, in volts: +22 dBu, so that +4 dBu is at -18 dB. The same as Comp-Te62's.
 pub const FULL_V: f64 = 13.8;
 /// With every knob at 0 the maker promises neither loss nor gain. Ours has 0.8 dB too much, which this takes away.
-const EVEN: f64 = 1.0;
-const MOST: f32 = 10.0;
-const HAND_HZ: f32 = 12.0;
+const EVEN: f64 = 0.915;
+/// The most that gets in, in volts behind the line's ohms: full scale with the drive full up. Both valves have long shut by then.
+const MOST: f64 = 2.0 * FULL_V * 8.0;
+const HAND_HZ: f32 = 18.0;
 /// Four times 44.1 or 48 kHz: the treble's curves reach up to 20 kHz, and what clips folds back.
 const DOUBLINGS: usize = 2;
-/// Samples between two places of the knobs, however the host cuts its blocks.
-const LOOK: usize = 16;
+/// How often the knobs take a new place, however the host cuts its blocks: each is a new matrix, and steps of a boost that are too large can be heard.
+const LOOKS_HZ: f32 = 12_000.0;
 
 /// Where its knobs are: five pots, and two levels in dB.
 type Hands = [f32; 7];
@@ -53,25 +54,29 @@ struct Equalizer {
     amplifiers: [Amplifier; 2],
     rate: Raised,
     hands: Option<(Hands, Chosen)>,
+    /// What the hands follow.
+    pulls: Hands,
     glide: f32,
     /// What goes in and what comes out is multiplied by these, and by how much they go on.
     gains: [f64; 2],
     steps: [f64; 2],
     aims: [f64; 2],
     until: usize,
+    look: usize,
 }
 impl Equalizer {
     fn new(sr: f32) -> Self {
         let rate = Raised::new(sr, DOUBLINGS);
         let values = Values::read();
         let before = values.before_grids();
+        let look = (sr / LOOKS_HZ).round().max(1.0) as usize;
         Self {
             paths: [Path::new(&values), Path::new(&values)], network: Network::new(values, rate.hertz()), amplifiers: [0, 1].map(|_| Amplifier::new(rate.hertz(), before)), rate,
-            hands: None, glide: pole(HAND_HZ, sr / LOOK as f32), gains: [0.0; 2], steps: [0.0; 2], aims: [0.0; 2], until: 0,
+            hands: None, pulls: [0.0; 7], glide: pole(HAND_HZ, sr / look as f32), gains: [0.0; 2], steps: [0.0; 2], aims: [0.0; 2], until: 0, look,
         }
     }
     fn turn(&mut self, v: &[f32]) {
-        self.until = LOOK;
+        self.until = self.look;
         (self.gains, self.steps) = (self.aims, [0.0; 2]);
         let at = |i: usize| v[i].clamp(INFO.knobs[i].min, INFO.knobs[i].max);
         let step = |i: usize| at(i).round() as usize;
@@ -80,16 +85,19 @@ impl Equalizer {
         let to: Hands = [on * audio_taper(at(2)), on * audio_taper(at(3)), on * at(6), on * at(8), at(5), at(9), at(10)];
         let chosen = self.network.values().chosen(step(1), step(4), step(7));
         if self.hands == Some((to, chosen)) { return }
-        let hands = self.hands.map_or((to, chosen), |(h, c)| (std::array::from_fn(|i| {
-            let hand = h[i] + (to[i] - h[i]) * self.glide;
-            if (to[i] - hand).abs() < 1e-4 { to[i] } else { hand }
-        }), c.towards(chosen, self.glide as f64)));
+        let hands = self.hands.map_or((to, chosen), |(h, c)| {
+            // two in a row, so that a hand doesn't begin with a jerk
+            let follow = |from: Hands, to: Hands| -> Hands { std::array::from_fn(|i| { let x = from[i] + (to[i] - from[i]) * self.glide; if (to[i] - x).abs() < 1e-4 { to[i] } else { x } }) };
+            self.pulls = follow(self.pulls, to);
+            (follow(h, self.pulls), c.towards(chosen, self.glide as f64))
+        });
+        if self.hands.is_none() { self.pulls = to }
         let ([low_boost, low_cut, high_boost, high_cut, width, drive, level], chosen) = (hands.0.map(|x| x as f64), hands.1);
         self.network.set(&Place { low_boost, low_cut, high_boost, high_cut, width, chosen }, &mut self.paths);
         let times = |db: f64| 10f64.powf(db / 20.0);
         // the source's volts are twice those at the input, which has the line's ohms
         self.aims = [2.0 * FULL_V * times(drive), EVEN / FULL_V * times(level - drive)];
-        if self.hands.is_some() { self.steps = std::array::from_fn(|i| (self.aims[i] - self.gains[i]) / LOOK as f64) } else { self.gains = self.aims }
+        if self.hands.is_some() { self.steps = std::array::from_fn(|i| (self.aims[i] - self.gains[i]) / self.look as f64) } else { self.gains = self.aims }
         self.hands = Some(hands);
     }
 }
@@ -99,8 +107,8 @@ impl Effect for Equalizer {
             if self.until == 0 { self.turn(v) }
             self.until -= 1;
             let (network, [pa, pb], [a, b], [into, out]) = (&self.network, &mut self.paths, &mut self.amplifiers, self.gains);
-            [*l, *r] = self.rate.through([l.clamp(-MOST, MOST), r.clamp(-MOST, MOST)], |[l, r]| {
-                [(a.process(network.process(pa, l as f64 * into)) * out) as f32, (b.process(network.process(pb, r as f64 * into)) * out) as f32]
+            [*l, *r] = self.rate.through([*l, *r].map(|x| (x as f64 * into).clamp(-MOST, MOST) as f32), |[l, r]| {
+                [(a.process(network.process(pa, l as f64)) * out) as f32, (b.process(network.process(pb, r as f64)) * out) as f32]
             });
             self.gains = std::array::from_fn(|i| self.gains[i] + self.steps[i]);
         }

@@ -83,8 +83,8 @@ pub struct Amplifier {
     keeps: f64,
     takes: f64,
 }
-/// A flux that nothing moves dies away: the winding's henries against what the plates and the line leave of it, far below what is heard.
-const FORGETS_HZ: f64 = 0.05;
+/// The flux is a sum without an end, so that it has to forget its rounding. Any faster, and it would forget what stands in the iron after a loud sound, which then is a sound of its own.
+const FORGETS_HZ: f64 = 0.005;
 impl Amplifier {
     pub fn new(rate: f64, before_grids: f64) -> Self {
         Self::with(rate, before_grids, UNLIKE)
