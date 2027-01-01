@@ -4,7 +4,7 @@
 """One channel of the limiter after the Fairchild 670 in ngspice, typed from the maker's drawing A-96039 in its book of December 1959, against what the book prints.
 notes/comp-fa59.md says what passes, written before the first run.
 
-  uv run scripts/variable_mu_circuit.py rest | curves | times | others      all but `others` without a name
+  uv run scripts/variable_mu_circuit.py [MILLIAMPERES] rest | straight | curves | times | others ...      28 first: the first run
 """
 import sys
 import numpy as np
@@ -280,4 +280,6 @@ def second():
         print(f"DC at {dc}: AC at {b:.2f}, off {np.round(off, 2)}", flush=True)
 
 if __name__ == "__main__":
-    for x in sys.argv[1:] or ["rest", "curves"]: globals()[x]()
+    names = sys.argv[1:]
+    if names and names[0].isdigit(): GIVEN["idle"] = int(names.pop(0)) * 1e-3
+    for x in names or ["rest", "curves"]: globals()[x]()

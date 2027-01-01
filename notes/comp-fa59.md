@@ -2,7 +2,7 @@
 
 After the Fairchild 670 of 1959. This note holds the first step: one channel in ngspice against what the maker printed. Nothing is built yet.
 
-**In short:** three of the five printed curves come out within 0.9 dB, and so does the order of the knobs for them. Curve 2, the gain and the attack miss what was set as a pass. Two of those three hang on one assumed current.
+**In short:** with 28 mA at rest in each half, curves 1, 3, 4 and 5 and the release pass, and curve 2, the gain and the attack don't. With 24 mA the gain and curves 2, 3 and 5 pass, and curves 1 and 4 don't. No current was found that passes all, and nothing independent settles which is right.
 
 ## What counts as a pass
 
@@ -98,3 +98,21 @@ Written before this run. The limits are those of the first table, unchanged. Wha
 | Curves 4 and 5 | within 1 dB, DC THRESHOLD set at 10 dBm in | stop |
 | C2 | curves 3, 4 and 5 rise by less than 0.5 dB from 20 to 25 dBm | say so |
 | C3 | the knobs' order for curves 3, 4 and 5, and "a little" under a quarter | say so |
+
+### What came out
+
+| | 28 mA (27.1 reached) | 24 mA | Pass at 24 |
+|---|---|---|---|
+| Curve 1, off a straight line at 18 and 20 dBm | at most 0.14 dB | 0.33 and 0.49 dB, growing louder | **fails, stop** |
+| Curve 4 | 0.89 dB at worst | +1.11 dB at 0 dBm in, −1.01 at 25 | **fails, stop** |
+| Curve 5 | 0.69 dB | 0.54 dB | passes |
+| E, positions 1 to 4 | 0.29, 0.84, 2.48, 4.97 s | 0.25, 0.74, 2.18, 4.36 s | passes |
+| C2 | under 0.5 dB | none rises by more than 0.2 dB; 3, 4 and 5 fall by 0.1 to 0.3 | passes |
+| C3, DC THRESHOLD for 3, 4 and 5 | 0.60, 0.92, 0.12 | 0.61, 0.91, 0.13 | passes |
+| Curve 2, no test at 24 | 1.74 dB | 0.76 dB, AC THRESHOLD at 0.42 | |
+| Curve 3, no test at 24 | 0.55 dB | 0.96 dB | |
+| Gain, seen before | 11.65 dB | 10.40 dB | |
+| Distortion at 18 dBm out, the book under 1 % | 0.37 % | 1.13 % | |
+| Attack, positions 1 and 3; the book 0.2 and 0.4 ms | 1.22, 1.72 ms | 1.13, 1.61 ms | |
+
+**The two currents fail at different ends.** At 24 mA the valves begin to bend at 18 dBm out, where the book promises under 1 %, so the current can't be that low with these valves. At 28 the gain and curve 2 are off. That points away from the current and to the valve: its two halves of data disagree by up to half in transconductance (A above), and gain, straightness and curve 2 all hang on that.
