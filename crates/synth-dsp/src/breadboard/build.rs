@@ -297,6 +297,12 @@ pub(crate) struct Rest {
     volts: Vec<f64>,
     out: f64,
 }
+impl Rest {
+    /// To a tenth of a millivolt.
+    pub fn is_like(&self, other: &Self) -> bool {
+        self.volts.iter().zip(&other.volts).all(|(a, b)| (a - b).abs() < 1e-4)
+    }
+}
 /// A circuit that was tried out, at rest.
 pub(crate) struct Built<const N: usize> {
     pub steps: Steps<N>,
@@ -305,7 +311,7 @@ pub(crate) struct Built<const N: usize> {
     rest: Rest,
     /// The numbers of the circuits that it may follow or give way to, and where these rest with the knobs as they were for this one.
     pub others: Vec<(u32, Rest)>,
-    /// Where it rests with the knobs as the board saw them later, and when that was: `Board::rest_here`.
+    /// Where it rests with the knobs as the board saw them later, and when that was: `Board::look`.
     pub here: Option<(u32, Rest)>,
     /// Which part each knob turns, and all its ohms, if it is still there to be turned.
     pots: Vec<Option<(Which, f64)>>,
@@ -334,12 +340,11 @@ impl<const N: usize> Built<N> {
         self.steps.process();
         self.steps.output(0)
     }
-    /// The same as it is heard.
+    /// The same as it is heard. What is no number goes out as it is, so that whoever listens (`door`) can have it cleared.
     #[inline]
     pub fn sound(&mut self, x: [f64; N]) -> [f64; N] {
         let y = self.process(x);
         std::array::from_fn(|l| {
-            if !y[l].is_finite() { return 0.0 }
             let moves = y[l] - self.steady[l];
             self.steady[l] += self.follows * moves;
             (moves * self.level).clamp(-CEILING, CEILING)
@@ -361,7 +366,7 @@ impl<const N: usize> Built<N> {
     /// What `Steps` keeps of a capacitor is its charge and half a step's current. One that is more than ten times as large gets no more than ten times the charge and current that the one before
     /// had, which makes fewer volts: next to none if that one was out, though a current through next to no farads looks like many volts.
     pub fn carry(&mut self, old: &Self) {
-        // both with the same knobs, as far as anybody has told: as `Board::rest_here` last worked them out together, or else as the board did for the later one of the two
+        // both with the same knobs, as far as anybody has told: as `Board::look` last worked them out together, or else as the board did for the later one of the two
         let of = |others: &'_ [(u32, Rest)], number: u32| others.iter().position(|o| o.0 == number);
         let (rest, was) = match (&self.here, &old.here) {
             (Some((when, rest)), Some((then, was))) if when == then => (rest, was),
@@ -377,6 +382,10 @@ impl<const N: usize> Built<N> {
             }
         }
         self.steady = steady;
+    }
+    #[cfg(test)]
+    pub fn broken(&mut self) {
+        self.steady = [f64::NAN; N]
     }
     #[cfg(test)]
     pub fn names(&self) -> Vec<u64> {
@@ -446,6 +455,10 @@ fn blamed(list: &List, changes: &[(String, Change)], fault: Fault) -> (Option<us
         Some(i) => (Some(i), doing(&changes[i].0, fault)),
         None => (None, fault),
     }
+}
+/// Whether the changes can be connected so, without trying how they play.
+pub(crate) fn looks(list: &List, changes: &[(String, Change)]) -> Result<(), Fault> {
+    list.wired(changes).map(|_| ()).map_err(|fault| blamed(list, changes, fault).1)
 }
 /// As much of a project's changes as can be played, and what is wrong with each of the others. It tries a limited number of times, whatever the changes are.
 pub(crate) fn as_many_as_play<const N: usize>(list: &List, mut changes: Vec<(String, Change)>, turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<(Built<N>, Vec<(String, Change)>, Vec<Fault>), Fault> {

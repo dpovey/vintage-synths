@@ -1,16 +1,17 @@
 //! The circuit as data, and what may be changed in it, both also as text.
 use super::{Channel, Chip, Diode, Fault, Transistor, Why};
+use crate::parts::Parts;
 use std::fmt::{self, Write};
 
 /// The net that everything is measured against.
 pub const GROUND: &str = "ground";
 /// So many parts can be added at most. Working out a circuit takes longer than in proportion to them: a project that is full of them has to open within a second.
-pub(super) const MOST: usize = 40;
+pub const MOST: usize = 40;
 /// So many lines can change a circuit at most: enough for each of its parts, and each that is added, to be changed in every way.
 pub(super) const LINES: usize = 300;
 /// What a text begins with, and the version of its form that is written here.
-const FORM: &str = "breadboard";
-const VERSION: u32 = 1;
+pub(super) const FORM: &str = "breadboard";
+pub(super) const VERSION: u32 = 1;
 
 /// What a part is, with its value or type.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -139,6 +140,9 @@ pub enum Change {
     Add(Kind, Vec<String>),
 }
 
+/// By the names of the parts, in the order they were made.
+pub type Changes = Vec<(String, Change)>;
+
 /// One for each line: `D1 = 1N34A`, `C3 out`, `C4 bridged`, `R3.2 > ground`, `X1 + capacitor 47n clipped ground`. The first line has the version; without changes there is nothing.
 pub fn write_changes(changes: &[(String, Change)]) -> String {
     let first = if changes.is_empty() { String::new() } else { format!("{FORM} {VERSION}\n") };
@@ -172,7 +176,7 @@ pub fn read_changes(text: &str, stock: &List) -> (Vec<(String, Change)>, Vec<Str
         LINES => lost.push("…".into()),
         _ => {}
     };
-    if let Some(first) = text.lines().map(str::trim).find(|l| l.split_whitespace().next() == Some(FORM) && *l != format!("{FORM} {VERSION}")) { lose(first) }
+    if let Some(first) = text.lines().map(str::trim).find(|l| { let mut w = l.split_whitespace(); w.next() == Some(FORM) && w.next() != Some(&VERSION.to_string()) }) { lose(first) }
     let now = |name: &str| stock.old.iter().find(|o| o.0 == name).map_or(name, |o| o.1).to_string();
     let mut all = stock.placed();
     for line in lines(text) {
@@ -207,10 +211,63 @@ pub(super) fn is_name(x: &str) -> bool {
 }
 
 impl List {
+    /// A circuit's list as `circuits` has it. Each of its supplies is a part too, with its net's name. `input` and `output` are what its drawing calls them. A part of a kind that can't be
+    /// changed stops here.
+    pub fn of(parts: &Parts, input: &str, output: &str) -> Self {
+        let net = |n: &str| if n == "gnd" { GROUND.to_string() } else { n.to_string() };
+        let supplies = parts.supplies().iter().map(|(n, volts)| Part { name: n.to_string(), kind: Kind::Supply(*volts), ends: vec![n.to_string(), GROUND.into()] });
+        let others = parts.all().iter().map(|p| Part {
+            name: p.name.into(),
+            // what a pot's track is like, its knob knows
+            kind: Kind::read(p.kind, if p.kind == "pot" { p.value.trim_end_matches(['A', 'B', 'C']) } else { p.value }).unwrap_or_else(|| panic!("{}: there is no {} {} to play", p.name, p.kind, p.value)),
+            ends: p.ends.iter().map(|n| net(n)).collect(),
+        });
+        Self { parts: supplies.chain(others).collect(), input: net(parts.edge(input)), output: net(parts.edge(output)), old: &[] }
+    }
     /// A whole circuit as text: a line for each part, as one is added. None if there is a line that can't be read.
     pub fn read(text: &str, input: &str, output: &str) -> Option<Self> {
         let parts = lines(text).map(|l| read_part(&l.split_whitespace().collect::<Vec<_>>())).collect::<Option<_>>()?;
         Some(Self { parts, input: input.into(), output: output.into(), old: &[] })
+    }
+    /// These changes with one more: what it takes the place of goes, and so does what leaves a part as it was.
+    pub fn with(&self, changes: &[(String, Change)], part: &str, change: Change) -> Changes {
+        let mut all = changes.to_vec();
+        let stock = self.parts.iter().find(|p| p.name == part);
+        if let Some((_, Change::Add(kind, ends))) = all.iter_mut().find(|c| c.0 == part && matches!(c.1, Change::Add(..))) {
+            // a part that was added has no way that it was before
+            match &change {
+                Change::Be(other) => { *kind = *other; return all }
+                Change::Move(end, net) => { if let Some(e) = ends.get_mut(*end) { *e = net.clone() } return all }
+                Change::Out => { all.retain(|c| c.0 != part); return all }
+                _ => {}
+            }
+        }
+        all.retain(|(name, old)| name != part || match (&change, old) {
+            (Change::Be(_), Change::Be(_)) | (Change::Out | Change::Bridged, Change::Out | Change::Bridged) => false,
+            (Change::Move(a, _), Change::Move(b, _)) => a != b,
+            _ => true,
+        });
+        let same = stock.is_some_and(|p| match &change { Change::Be(kind) => *kind == p.kind, Change::Move(end, net) => p.ends.get(*end) == Some(net), _ => false });
+        if !same { all.push((part.into(), change)) }
+        all
+    }
+    /// The first name that a new part can have.
+    pub fn free_name(changes: &[(String, Change)]) -> String {
+        (1..).map(|i| format!("X{i}")).find(|n| changes.iter().all(|c| c.0 != *n)).unwrap()
+    }
+    /// The part as these changes leave it: its kind, its ends, and `Out` or `Bridged` if it is that.
+    pub fn after(&self, changes: &[(String, Change)], part: &str) -> Option<(Part, Option<Change>)> {
+        let mut it = self.parts.iter().find(|p| p.name == part).cloned().map(|p| (p, None));
+        for (_, change) in changes.iter().filter(|c| c.0 == part) {
+            match (change, &mut it) {
+                (Change::Add(kind, ends), None) => it = Some((Part { name: part.into(), kind: *kind, ends: ends.clone() }, None)),
+                (Change::Be(kind), Some((p, _))) => p.kind = *kind,
+                (Change::Move(end, net), Some((p, _))) => if let Some(e) = p.ends.get_mut(*end) { *e = net.clone() },
+                (Change::Out | Change::Bridged, Some((_, place))) => *place = Some(change.clone()),
+                _ => {}
+            }
+        }
+        it
     }
     /// Every net's name, once.
     pub fn nets(&self) -> Vec<&str> {

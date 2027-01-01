@@ -1,7 +1,7 @@
 //! Alone in its binary, because it counts every allocation of its thread.
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use synth_dsp::breadboard::{Board, read_changes};
+use synth_dsp::breadboard::{Board, Workbench, read_changes};
 use synth_dsp::fx::{Slot, every, rat};
 use synth_dsp::shifter::{self, Shifter, Side};
 use synth_dsp::tape::{Key, Machine, Settings, Song};
@@ -92,9 +92,9 @@ fn a_circuit_changes_without_the_player_allocating_or_freeing() {
     }
     // one that gets too dear gives way to the one before it, that one to the stock circuit, and the rests come and go meanwhile
     board.dearest(150.0);
-    for changes in ["C8 = 10n", "C8 = 10n\nR8 = 1k", "C8 = 10n\nD1 out"] {
+    for (i, changes) in ["C8 = 10n", "C8 = 10n\nR8 = 1k", "C8 = 10n\nD1 out"].into_iter().enumerate() {
         board.set(read_changes(changes, board.stock()).0).unwrap();
-        board.rest_here();
+        for _ in 0..2 { board.look(&[0.1 * (i + 1) as f64, 0.15]); }
         let (mut noise, before) = (synth_dsp::Noise::new(5), COUNT.get());
         let mut go_on = |blocks: usize, loud: f64| for _ in 0..blocks { player.begin(); for _ in 0..512 { std::hint::black_box(player.process([loud * noise.next() as f64, loud * noise.next() as f64])); } };
         go_on(20, 0.0);
@@ -102,7 +102,41 @@ fn a_circuit_changes_without_the_player_allocating_or_freeing() {
         player.clear();
         assert_eq!(COUNT.get(), before, "{changes}");
     }
-    assert!(board.fell_back().is_some() && board.changes().is_empty());
+    assert!(board.look(&[0.3, 0.15]).fell.is_some() && board.changes().is_empty());
+    // a reset brings those back, and then takes one that waits
+    for waits in [false, true] {
+        if waits { board.set(read_changes("C8 = 33n", board.stock()).0).unwrap(); }
+        let before = COUNT.get();
+        for _ in 0..2 { player.renew(); for _ in 0..512 { std::hint::black_box(player.process([0.1; 2])); } }
+        assert_eq!(COUNT.get(), before);
+        assert!(board.look(&[0.3, 0.15]).fell.is_none() && board.changes() == read_changes(if waits { "C8 = 33n" } else { "C8 = 10n\nD1 out" }, board.stock()).0);
+    }
+}
+
+/// The same as a plug-in has it, with the thread of its window, knobs that move where the circuit rests, and a reset by the host.
+#[test]
+fn a_pedal_whose_circuit_is_changed_neither_allocates_nor_frees() {
+    let bench = Workbench::new(rat::parts());
+    let knobs = |i: usize| [0.3 + 0.1 * (i / 40 % 5) as f32, 0.5, 0.7];
+    let at = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let block = at.clone();
+    bench.follow(Some(Box::new(move || rat::turns(&knobs(block.load(std::sync::atomic::Ordering::Relaxed))))));
+    let mut slot = Slot::with(&rat::INFO, rat::live(&bench, 48000.0, &knobs(0)), 48000.0);
+    for changes in ["D1 = red-LED", "D1 out\nX1 + resistor 100k chip-plus ground", ""] {
+        assert!(bench.set(read_changes(changes, bench.stock()).0, true));
+        let mut taken = 0;
+        for i in 0..400 {
+            let (mut l, mut r) = ([0.1; 256], [-0.1; 256]);
+            let before = COUNT.get();
+            at.store(i, std::sync::atomic::Ordering::Relaxed);
+            slot.process(true, &knobs(i), &mut l, &mut r);
+            if i % 130 == 129 { slot.clear() }
+            assert_eq!(COUNT.get(), before, "{changes:?}, block {i}");
+            if !bench.look().busy { taken += 1 } else { std::thread::sleep(std::time::Duration::from_millis(5)) }
+        }
+        assert!(taken > 100, "{changes:?} was never heard");
+    }
+    bench.stop();
 }
 
 #[test]

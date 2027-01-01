@@ -1,11 +1,45 @@
 use super::*;
-use crate::{bench, steps::Steps};
+use crate::{bench, breadboard::{Chip, Kind, List}, steps::Steps};
 use std::f64::consts::TAU;
+
+/// The circuit by itself, as the effect plays it: volts at the jack, left and right, and what comes to the live end of the volume pot.
+struct Path(Player<2>);
+impl Path {
+    fn new(sample_rate: f64) -> Self {
+        Self::of(parts(), sample_rate)
+    }
+    fn of(list: List, sample_rate: f64) -> Self {
+        Self(Board::new(list, vec![], &[0.15; 2], sample_rate, Some(WRITTEN), false).unwrap().1)
+    }
+    /// With a chip that is faster or slower.
+    fn with(hertz: f64, sample_rate: f64) -> Self {
+        let mut list = parts();
+        for p in &mut list.parts { if let Kind::Chip(t) = p.kind { p.kind = Kind::Chip(Box::leak(Box::new(Chip { hertz, ..*t }))) } }
+        Self::of(list, sample_rate)
+    }
+    /// How many ohms are left of the pots of distortion and filter.
+    fn ohms(&mut self, ohms: [f64; 2]) {
+        for (i, x) in ohms.into_iter().enumerate() { self.0.turn(i, x / 100e3) }
+    }
+    fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
+        self.0.process(volts)
+    }
+    fn netlist(ohms: [f64; 2]) -> String {
+        let mut w = parts().wired(&[]).unwrap();
+        for (pot, x) in w.pots.iter().zip(ohms) { w.circuit.resize(pot.1, 1.0 / x) }
+        w.circuit.netlist(&w.inputs, &w.outputs, &w.given)
+    }
+    fn troubles(&mut self) -> [usize; 2] {
+        let s = self.0.steps();
+        [s.strayed, s.missed]
+    }
+}
 
 /// `rat_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp rat::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/rat_written.rs"), "rat_circuit.rs", |rate| Path::new(rate).steps);
+    let w = parts().wired(&[]).unwrap();
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/rat_written.rs"), "rat_circuit.rs", |rate| Steps::by(WRITTEN, &w.circuit, &w.inputs, &w.outputs, rate).unwrap());
 }
 /// `scripts/rat_circuit.py wiring` asks for it, and compares it with its own.
 #[test]
@@ -82,7 +116,7 @@ fn it_is_the_circuit_that_ngspice_has() {
 fn code_lists_and_short_cuts_agree() {
     let play = |loud: f64, change: fn(&mut Steps<2>)| {
         let mut path = Path::new(RATE);
-        change(&mut path.steps);
+        change(path.0.steps());
         let mut noise = crate::Noise::new(5);
         let y: Vec<_> = (0..96_000).map(|i| {
             if i % 4800 == 0 { path.ohms([100e3 * (i as f64 / 96e3), 50e3 - 0.5 * i as f64]) }
@@ -124,10 +158,12 @@ fn nothing_throws_it_off() {
         r.run(&std::array::from_fn::<_, 3, _>(|_| 0.5 + 0.5 * noise.next()), &mut x, &mut y);
         assert!(x.iter().chain(&y).all(|x| x.abs() < 5.0));
     }
-    println!("strayed and missed: {:?}", r.path.troubles());
-    assert_eq!(r.path.troubles()[1], 0);
+    let s = r.player.steps();
+    println!("strayed and missed: {}, {}", s.strayed, s.missed);
+    assert_eq!(s.missed, 0);
     r.clear();
-    let rest = most(&through(&mut r, [1.0, 0.0, 1.0], &[0.0; 4800]));
+    // with the knobs where it was made: a chip's input takes a little current through DISTORTION, which is worth 35 µV elsewhere
+    let rest = most(&through(&mut r, [0.5, 0.5, 1.0], &[0.0; 4800]));
     println!("at rest {rest:.1e}");
     assert!(rest < 1e-6);
 }
