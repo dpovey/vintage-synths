@@ -52,7 +52,7 @@ impl Effect for Dimension {
         for (l, r) in left.iter_mut().zip(right) {
             // half the clock periods that there are stages, in this time
             let clocks = self.modulator.step(mode).map(|s| 512.0 / s);
-            let x = [&*l, &*r].map(|x| if x.is_finite() { 0.5 * x.clamp(-MOST, MOST) * FULL_V } else { 0.0 });
+            let x = [&*l, &*r].map(|x| 0.5 * x.clamp(-MOST, MOST) * FULL_V);
             let x = x[0] + x[1];
             let y = if self.doubled {
                 let y = self.rate[0].up(x).map(|x| self.sound.process(x, clocks, stereo));
@@ -79,6 +79,10 @@ impl Effect for Dimension {
         for r in &mut self.rate { r.clear() }
         self.sound.clear();
         self.modulator = self.started;
+    }
+    fn renew(&mut self) {
+        self.clear();
+        self.sound.renew();
     }
 }
 

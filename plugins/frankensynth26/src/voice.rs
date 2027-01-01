@@ -206,12 +206,8 @@ fn places(i: usize) -> (f32, f32) {
 
 impl Voice {
     fn new(voice: usize, sample_rate: f32) -> Self {
-        let make = Make { sample_rate, voice };
-        // two oscillators of the same kind must not start in step either
-        let other = Make { sample_rate, voice: voice + VOICES };
-        let mut noise = Noise::new(0x51ed_270b_u32.wrapping_mul(2 * voice as u32 + 3));
-        for _ in 0..8 { noise.next(); }
-        let off = std::array::from_fn(|_| noise.next());
+        let [make, other] = Self::makes(voice, sample_rate);
+        let (noise, off) = Self::own(voice);
         let fast = 2.0 * sample_rate;
         Self {
             osc: [Slot::new(OSCILLATORS, &make, fast), Slot::new(OSCILLATORS, &other, fast)],
@@ -235,6 +231,30 @@ impl Voice {
             off,
             wander: Wander::default(),
         }
+    }
+    /// What its parts are made with, and its second oscillator: two of the same kind must not start in step either.
+    fn makes(voice: usize, sample_rate: f32) -> [Make; 2] {
+        [voice, voice + VOICES].map(|voice| Make { sample_rate, voice })
+    }
+    /// Its noise, and how far it is off.
+    fn own(voice: usize) -> (Noise, [f32; 3]) {
+        let mut noise = Noise::new(0x51ed_270b_u32.wrapping_mul(2 * voice as u32 + 3));
+        for _ in 0..8 { noise.next(); }
+        let off = std::array::from_fn(|_| noise.next());
+        (noise, off)
+    }
+    /// As a new one, without taking memory.
+    fn renew(&mut self, voice: usize, sample_rate: f32) {
+        let makes = Self::makes(voice, sample_rate);
+        for (o, make) in self.osc.iter_mut().zip(&makes) { o.renew(make) }
+        self.high.iter_mut().for_each(|h| h.renew(&makes[0]));
+        self.filter.renew(&makes[0]);
+        self.env.iter_mut().for_each(EnvelopeSlot::renew);
+        self.sampler.renew(&makes[0]);
+        (self.noise, self.pink) = (Self::own(voice).0, Pink::default());
+        (self.last, self.outs, self.opened, self.risen, self.edge) = ([0.0; 3], Outs::default(), [false; 2], 0.0, 0.0);
+        (self.note, self.key, self.velocity, self.pressed, self.gate, self.struck) = (60.0, 60, 1.0, 0.0, false, false);
+        self.wander = Wander::default();
     }
     /// `own`: envelope 1 hears of the key too, because no cable is in its gate.
     fn start(&mut self, note: u8, velocity: f32, retrigger: bool, own: bool) {
@@ -447,6 +467,25 @@ impl Engine for Frankensynth {
         self.stack.clear();
         self.keys = [0.0; 128];
         self.voices.iter_mut().for_each(|v| v.release(self.own));
+    }
+    fn reset(&mut self) {
+        let sr = self.rate.hz();
+        let make = Make { sample_rate: sr, voice: 0 };
+        self.alloc.clear();
+        self.stack.clear();
+        for (i, v) in self.voices.iter_mut().enumerate() { v.renew(i, sr) }
+        self.lfo.renew(&make);
+        self.ring.renew(&make);
+        self.amp.renew(&make);
+        self.chorus.renew(&make);
+        (self.mode, self.from, self.changed) = (Mode::Poly, None, true);
+        (self.clocks, self.phrase_s) = ([(); 2].map(|_| (Divider::default(), f32::NAN)), 0.0);
+        (self.rows, self.amounts, self.levels) = ([(Origin::Off, Target::Off); ROWS], [0.0; ROWS], [0.0; 4]);
+        (self.keys, self.knobs, self.idle_s) = ([0.0; 128], Smoothed::new(sr), f32::MAX);
+        (self.dec, self.coupling, self.out_dec, self.out_coupling) = Default::default();
+        // the cables are still plugged in, and taken up again with the next note
+        (self.wires, self.own) = (Wires::new(sr), true);
+        (self.bus, self.feed, self.slow, self.alive) = (Default::default(), Default::default(), Default::default(), 0.0);
     }
     fn cables(&mut self, c: &Plugged) {
         self.plugged = *c;

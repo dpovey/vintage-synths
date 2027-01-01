@@ -195,7 +195,7 @@ impl Rest {
         let mut across: Vec<Out> = (0..CAPACITORS).map(|i| c.ends(i)).map(|(a, b)| Out::Volts(a, b)).collect();
         across.extend(&heard(parts, GROUND)[1..]);
         // a hundred seconds a step
-        let mut still = MatrixFilter { parts, past: 0.0, bases: CAPACITORS, held: [0.0; 2], turn: 0, net: Steps::new(&c, &inputs, &across, 1e-2).expect("every node is held"), hz: 0.0, rate: f64::INFINITY, rest: Arc::new(Self { hz: Default::default(), knob: Default::default() }) };
+        let mut still = MatrixFilter { parts, past: 0.0, first: 0.0, bases: CAPACITORS, held: [0.0; 2], turn: 0, net: Steps::new(&c, &inputs, &across, 1e-2).expect("every node is held"), hz: 0.0, rate: f64::INFINITY, rest: Arc::new(Self { hz: Default::default(), knob: Default::default() }) };
         let mut at = |hz: f32, knob: f32| {
             for _ in 0..12 { still.step(0.0, hz, knob) }
             std::array::from_fn(|i| if i < across.len() { still.net.output(i)[0] } else { 0.0 })
@@ -226,6 +226,8 @@ pub struct MatrixFilter {
     parts: &'static Parts,
     /// Half of what goes that way, and which outputs the bases are.
     past: f64,
+    /// The same of a new filter.
+    first: f64,
     bases: usize,
     /// The bases' volts when they were last known.
     held: [f64; 2],
@@ -240,11 +242,17 @@ impl MatrixFilter {
     pub fn new(parts: &'static Parts, sample_rate: f32) -> Self {
         let (c, inputs, level) = drawn(parts, false);
         let net = Steps::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate as f64).expect("every node is held");
-        let mut filter = Self { parts, past: 0.0, bases: 1, held: [0.0; 2], turn: 0, net, hz: 0.0, rate: sample_rate as f64, rest: Arc::new(Rest::new(parts)) };
+        let mut filter = Self { parts, past: 0.0, first: 0.0, bases: 1, held: [0.0; 2], turn: 0, net, hz: 0.0, rate: sample_rate as f64, rest: Arc::new(Rest::new(parts)) };
         filter.settle(1000.0, 0.5);
         for _ in 0..100 { filter.step(0.0, 1000.0, 0.5) }
         filter.net.begins_here();
+        filter.first = filter.past;
         filter
+    }
+    /// As a new one, without taking memory; `settle` then brings it to its settings.
+    pub fn renew(&mut self) {
+        self.net.reset();
+        (self.past, self.turn, self.hz) = (self.first, 0, 0.0);
     }
     /// As it is after it has been left alone with these settings, without a sound: the original is never off.
     pub fn settle(&mut self, hz: f32, knob: f32) {

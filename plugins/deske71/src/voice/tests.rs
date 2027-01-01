@@ -448,6 +448,33 @@ fn the_sequencer_records_the_keys_through_its_pins_and_plays_them_back_in_tune()
     assert_eq!(v.sounding(), 1 << 67);
 }
 
+/// A host resets when its song starts, and so after RECORD has been pressed.
+#[test]
+fn a_reset_leaves_record_as_it_is() {
+    let own = [("seq_clock", 0.0), ("seq_rate", 0.8), ("seq_run", 1.0)];
+    let (still, rec) = (patch(&own), patch(&[&own[..], &[("seq_record", 1.0)]].concat()));
+    let b = board(RECORDS);
+    for resets in [[true, false], [false, true], [true, true]] {
+        let mut v = Desk::new(SR);
+        v.pins(&b);
+        render(&mut v, &still, 0.6);
+        if resets[0] { v.reset() }
+        v.pins(&b);
+        render(&mut v, &still, 0.1);
+        render(&mut v, &rec, 0.1);
+        if resets[1] { v.reset() }
+        v.pins(&b);
+        for key in [60, 64, 67] {
+            v.note_on(key, 0.5, &rec);
+            render(&mut v, &rec, 0.2);
+            v.note_off(key, &rec);
+            render(&mut v, &rec, 0.2);
+        }
+        render(&mut v, &still, 0.1);
+        assert_eq!(v.seq.tape.events().iter().map(|e| e.first).collect::<Vec<_>>(), [24, 28, 31], "{resets:?}");
+    }
+}
+
 #[test]
 fn a_loop_through_the_reset_keeps_time_and_the_song_starts_it() {
     let tape = Arc::new(Tape::default());

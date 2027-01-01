@@ -569,6 +569,14 @@ impl Engine for Distorted {
         }
         self.gain = 1.0;
     }
+    fn reset(&mut self) {
+        self.all_off();
+        (self.chip, self.running, self.swing) = (Chip::default(), Default::default(), Swing::default());
+        (self.clock, self.swung, self.made, self.tick) = (0, 0, None, 0.0);
+        self.resample.renew();
+        for l in &mut self.late { l.at = 0 }
+        self.volume = synth_dsp::Smooth::new(self.sample_rate as f32);
+    }
 
     fn latency(&self, _: &Patch) -> f32 {
         Decimate2::DELAY + self.late[1].held.len() as f32
