@@ -29,6 +29,7 @@
     "fuzzda66": [["fuzzda66-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["fuzzda66-booster", ["Clean guitar, off", "Clean guitar, boosted", "Overdriven, off", "Overdriven, boosted"]], ["fuzzda66-settings", ["String, off", "Germanium", "Unsorted", "Silicon", "Booster", "Germanium, guitar at 35 %"]]],
     "fuzzeh70": [["fuzzeh70-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["fuzzeh70-settings", ["String, off", "Triangle", "Ram's Head", "Late 1970s", "Green Russian", "Chords, off", "Chords, SUSTAIN 0"]]],
     "filterma74": [["filterma74-guitar", ["Clean guitar, off", "S/H in eighths", "Overdriven, off", "FILTER"]], ["filterma74-settings", ["String, off", "FILTER, range 10 %", "30 %", "60 %", "Chords, off", "S/H", "S/H in eighths"]]],
+    "echor77": [["echor77-settings", ["String, off", "One repeat, 317 ms", "Six repeats, 288 ms", "Three heads", "Chords, off", "Chorus", "Chorus, echo and spring"]], ["echor77-runaway", ["Runaway"]]],
     "pitchev75": [["pitchev75-shimmer", ["Arpeggio, off", "Shimmer, clean", "Shimmer, 1975"]], ["pitchev75-settings", ["String, off", "Wide", "A fifth, 1975", "A fifth, clean", "Ladder"]]],
     "plateet57": [["plateet57-settings", ["String, off", "2 s, bright", "2 s, dark", "Chords, off", "1 s", "4.5 s", "Only the plate"]], ["plateet57-low-and-backwards", ["Bass, off", "2.5 s", "Bass cut 3", "Backwards note, off", "Into the plate"]]],
     "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]],

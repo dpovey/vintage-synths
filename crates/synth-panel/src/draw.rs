@@ -17,6 +17,7 @@ pub mod glow;
 pub mod buttoned;
 pub mod gridded;
 pub mod keyed;
+pub mod looped;
 pub mod machines;
 pub mod moulded;
 pub mod outboard;
@@ -81,7 +82,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Sheet | Look::Reels | Look::Units | Look::Faceplate | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -113,6 +114,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Sloped => sloped::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
+        Look::Looped => looped::reach(k),
         Look::Faceplate => faceplate::reach(k),
         Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
@@ -168,6 +170,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Sloped, _) => sloped::pointed(c, at),
         (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
+        (Look::Looped, _) => if dragging { None } else { looped::pointed(c, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
         (Look::Faceplate, _) => if dragging { None } else { faceplate::pointed(c, at) },
         (Look::Console, _) => console::pointed(c, at, dragging),
@@ -506,6 +509,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Sloped => sloped::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
+        Look::Looped => looped::panel(&p, def, l, ps, sh, v),
         Look::Faceplate => faceplate::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),

@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Fifteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Plate-Et57](plate-et57.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Sixteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Plate-Et57](plate-et57.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -23,7 +23,7 @@ Fifteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-
 | 6, built | Maestro FSH-1 | a filter that moves by itself; suits synths as much as guitars | S | all its drawings are of one family; a photograph of its board settles two values |
 | 6, built | Musitronics Mu-Tron III | the same | S | how fast its light sensors are: catalogues of their maker give a range, and nobody has measured a pedal's |
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
-| 8 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
+| 8, built | Roland RE-301, the RE-201 with a chorus | its tape loop then serves the Echoplex and the Echorec | L | the notes give no number for the tape's overload, nor how much it wavers; no recording with its dry sound found |
 | 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
 | 10 | UREI 1176LN, then Fairchild 670 | the fast compressor and the valve one | M, L | no recordings we may use found |
 
@@ -83,9 +83,9 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Boss DS-1, MXR Distortion +, Marshall Guv'nor and Bluesbreaker | the everyday ones; [what the Distortion + needs](drive-ib79.md#for-the-next-one) | stage by stage: [DS-1](https://electrosmash.com/posts/boss-ds1-distortion-analysis/), [Distortion +](https://electrosmash.com/posts/mxr-distortion-plus-analysis/), [Guv'nor](https://electrosmash.com/posts/marshall-guvnor-analysis/); seen: [Bluesbreaker redraw](https://generalguitargadgets.com/pdf/ggg_mbb_sc.pdf) | S each |
 | Boss HM-2 | [Entombed's "Left Hand Path"](https://catalinbread.com/blogs/kulas-cabinet/boss-hm-2) | seen: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--HM-2--service--ID10976) of 1983, with the schematic, waveforms to match, and the tone controls' three peaks; [its tone circuit explained](https://forum.pedalpcb.com/threads/tone-stacks-part-3-tube-screamer-hm-2-gyrators.8557) | S-M |
 | **Echo** | | | |
-| Roland RE-201 | dub (from memory) | seen: [service notes, 28 pages](https://archive.org/details/Roland_RE-101_RE-201_Service_Manual), with its block diagram and schematics | L |
-| Maestro Echoplex EP-3 | Jimmy Page, Eddie Van Halen (from memory) | seen: [owner's and service manual](https://archive.org/details/maestro_ECHOPLEX_OWNER-SERVICE_MANUAL), with schematics of the EP-1 to EP-4 by serial number and a bulletin that explains the EP-3's circuit | M after the RE-201 |
-| Binson Echorec | Pink Floyd (from memory) | seen: [Effectrode's page on the T7E](https://www.effectrode.com/knowledge-base/binson-echorec-schematic): every stage redrawn with values and voltages, and which heads each switch position plays | M after the RE-201 |
+| Roland RE-201 | dub (from memory) | its sister with a chorus, the RE-301, is [built](echo-r77.md). Seen: [service notes, 28 pages](https://archive.org/details/Roland_RE-101_RE-201_Service_Manual), with its block diagram and schematics | L |
+| Maestro Echoplex EP-3 | Jimmy Page, Eddie Van Halen (from memory) | seen: [owner's and service manual](https://archive.org/details/maestro_ECHOPLEX_OWNER-SERVICE_MANUAL), with schematics of the EP-1 to EP-4 by serial number and a bulletin that explains the EP-3's circuit | M: the tape loop is built |
+| Binson Echorec | Pink Floyd (from memory) | seen: [Effectrode's page on the T7E](https://www.effectrode.com/knowledge-base/binson-echorec-schematic): every stage redrawn with values and voltages, and which heads each switch position plays | M: the tape loop is built |
 | Boss DM-2 | a dark, short echo | seen: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964), both editions, with schematics; 20 to 300 ms | S |
 | Electro-Harmonix Deluxe Memory Man | [The Edge of U2, "I Will Follow"](https://en.wikipedia.org/wiki/Electro-Harmonix) (a Memory Man) | seen: [a clone's schematic](https://madbeanpedals.com/projects/_folders/Delay/pdf/TotalRecall24.pdf); about 550 ms at most | S-M |
 | **Pedal compressors** | | | |
@@ -158,7 +158,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A clock of one op-amp, and a capacitor that keeps a voltage | Maestro FSH-1: built, `clocked.rs` | other sample-and-holds |
 | A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, DM-2, Memory Man; the filters and the feedback are each pedal's own |
 | A compander, the NE570's: a compressor before a noisy chip and an expander after it | Boss DC-2: built, [`compander.rs`](compander.md) in `synth-dsp` | the Dimension D, which has it too; the Memory Man, other chip echoes |
-| A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
+| A tape loop with several heads | RE-301: built, [`tape_loop.rs`](echo-r77.md#the-tape-loop) | Echoplex, Echorec, studio tape |
 | A transformer whose iron saturates | Pultec | Neve, Fairchild. The LA-2A's are ideal but for the bass of one |
 
 ## Rules for these sources
