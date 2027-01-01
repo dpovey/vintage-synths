@@ -65,7 +65,7 @@ struct Widest {
 }
 impl Widest {
     fn new(sr: f32) -> Self {
-        let (raised, quick) = (Raised::new(sr, 2), sr < 40e3);
+        let (raised, quick) = (Raised::new(sr, 3), sr < 40e3);
         Self {
             path: Path::new(raised.hertz()), gate: Gate::new(if quick { raised.hertz() } else { sr as f64 }), quick, sweep: Sweep::new(sr as f64), chip: Buckets::new(&Chip::MN3010, raised.hertz()), times: (raised.hertz() / sr as f64).round() as usize, raised,
             first: [0.0; 2], at: None, glide: pole(HAND_HZ, sr), over: 1.0 / (OVER_S * sr),

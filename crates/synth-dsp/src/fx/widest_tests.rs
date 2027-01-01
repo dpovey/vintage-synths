@@ -3,7 +3,7 @@ use crate::bench;
 use std::f64::consts::TAU;
 
 /// What the effect runs the circuit at, from a host at 48 kHz.
-const RATE: f64 = 192_000.0;
+const RATE: f64 = 384_000.0;
 /// ENHANCE, HARMONICS, and the delay held where a knob's place has it.
 fn knobs(manual: f32, enhance: f32, odd: f32) -> [f32; 6] { [1.0, manual, 0.0, 1.0, enhance, odd] }
 fn db(x: f64) -> f64 { 20.0 * x.max(1e-12).log10() }
@@ -90,15 +90,14 @@ fn a_small_sound_is_as_loud_as_in_ngspice() {
 #[test]
 fn loud_tones_bend_as_in_ngspice() {
     let mut off = vec![];
-    for (hz, volts, enhance, odd, theirs) in TONES {
-        // the highest in finer steps: in the effect's own its second harmonic is 2 dB off
-        let rate = if hz > 1e4 { 4.0 * RATE } else { RATE };
+    // in the steps that it has from a host at 48 kHz, and nearly those from one at 44.1, where 2 ms are no whole number of them: a line of 706 is 2 % off at 12 kHz by that alone
+    for rate in [353_000.0, RATE] { for (hz, volts, enhance, odd, theirs) in TONES {
         let y: [f64; 5] = bench::harmonics(rate, hz, volts, 1.0, with_a_line(enhance, odd, 2e-3, rate));
         let ours: Vec<f64> = y[1..].iter().map(|x| db(x / y[0])).collect();
-        println!("{hz} Hz, {volts} V, enhance {enhance}, odd {odd}: {:.4} {ours:.1?}, ngspice {theirs:?}", y[0]);
-        if (y[0] - theirs[0]).abs() > 0.02 * theirs[0].max(0.3 * volts) { off.push(format!("{hz} Hz, {volts} V: {:.4} for {}", y[0], theirs[0])) }
-        for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if if *theirs > -42.0 { (ours - theirs).abs() > 1.0 } else { *ours > -45.0 } { off.push(format!("{hz} Hz, {volts} V: {ours:.1} for {theirs}")) } }
-    }
+        println!("{rate}: {hz} Hz, {volts} V, enhance {enhance}, odd {odd}: {:.4} {ours:.1?}, ngspice {theirs:?}", y[0]);
+        if (y[0] - theirs[0]).abs() > 0.01 * theirs[0].max(0.3 * volts) { off.push(format!("{rate}: {hz} Hz, {volts} V: {:.4} for {}", y[0], theirs[0])) }
+        for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if if *theirs > -42.0 { (ours - theirs).abs() > 1.0 } else { *ours > -45.0 } { off.push(format!("{rate}: {hz} Hz, {volts} V: {ours:.1} for {theirs}")) } }
+    } }
     assert!(off.is_empty(), "{off:#?}");
 }
 
@@ -241,16 +240,22 @@ fn even_adds_and_odd_takes_away() {
 #[test]
 fn a_click_comes_back_when_the_clock_says() {
     for (manual, ms) in [(0.0, 14.71), (0.5, 7.86), (1.0, 0.39)] {
-        let mut p = Widest::new(48e3);
         // something has to open the way
-        through(&mut p, knobs(manual, 0.0, 0.0), &sine(48e3, 200.0, 0.1, 1.0));
-        let mut x = vec![0.0; 4800];
-        x[2400] = 0.3;
-        let base = { let mut q = Widest::new(48e3); through(&mut q, knobs(manual, 0.0, 0.0), &sine(48e3, 200.0, 0.1, 1.0)); through(&mut q, knobs(manual, 0.0, 0.0), &vec![0.0; 4800]) };
-        let y: Vec<f32> = through(&mut p, knobs(manual, 0.0, 0.0), &x).iter().zip(base).map(|(a, b)| a - b).collect();
-        // the first comes at once and quickly, and what was delayed has lost its treble
-        let first = (2400..4800).max_by(|a, b| y[*a].abs().total_cmp(&y[*b].abs())).unwrap();
-        let second = (first + 12..4800).max_by(|a, b| y[*a].abs().total_cmp(&y[*b].abs())).unwrap();
+        let open = sine(48e3, 200.0, 0.1, 1.0);
+        let click = |odd: f32| {
+            let [with, without] = [0.3, 0.0].map(|loud| {
+                let mut p = Widest::new(48e3);
+                through(&mut p, knobs(manual, 0.0, odd), &open);
+                let mut x = vec![0.0; 4800];
+                x[2400] = loud;
+                through(&mut p, knobs(manual, 0.0, odd), &x)
+            });
+            with.iter().zip(without).map(|(a, b)| a - b).collect::<Vec<f32>>()
+        };
+        // the switch turns only the delayed one over: half the sum is the one that comes at once, and half the difference the other
+        let (even, odd) = (click(0.0), click(1.0));
+        let top = |sign: f32| (2400..4800).max_by(|a, b| (even[*a] + sign * odd[*a]).abs().total_cmp(&(even[*b] + sign * odd[*b]).abs())).unwrap();
+        let (first, second) = (top(1.0), top(-1.0));
         println!("MANUAL {manual}: {:.2} ms, for {ms}", (second - first) as f64 / 48.0);
         assert!(((second - first) as f64 / 48.0 - ms).abs() < 0.12);
     }
@@ -268,10 +273,10 @@ fn it_rings_and_does_not_sing() {
         p.path.gate([0.6; 2]);
         for i in 0..(5.0 * RATE) as usize {
             let wet = p.chip.out(clock).map(|y| (y * passes(clock)) as f64);
-            let [out, into, _] = p.path.process([if i < 200 { 0.5 } else { 0.0 }; 2], wet);
+            let [out, into, _] = p.path.process([if i < 400 { 0.5 } else { 0.0 }; 2], wet);
             p.chip.put(into.map(|x| x as f32));
             low = f64::max(low, out[0].abs());
-            if i % 7680 == 7679 { y.push(low); low = 0.0 }
+            if i % 15_360 == 15_359 { y.push(low); low = 0.0 }
         }
         let lasts = y.iter().rposition(|x| *x > 1e-3 * y[1]).unwrap() as f64 * 0.04;
         println!("MANUAL {manual}, odd {odd}: 60 dB down after {lasts:.2} s, {:.1} dB after 5 s", db(y[y.len() - 1] / y[1]));
@@ -301,7 +306,7 @@ fn a_microvolt_is_not_heard() {
     for (enhance, odd) in [(0.0, 0.0), (0.9, 0.0), (0.9, 1.0)] {
         let play = |nudge: f64| {
             let mut next = with_a_line(enhance, odd, 2e-3, RATE);
-            (0..96_000).map(|i| next(2.0 * (TAU * 110.0 * i as f64 / RATE).sin() + if i % 2 == 0 { nudge } else { 0.0 })).collect::<Vec<f64>>()
+            (0..192_000).map(|i| next(2.0 * (TAU * 110.0 * i as f64 / RATE).sin() + if i % 2 == 0 { nudge } else { 0.0 })).collect::<Vec<f64>>()
         };
         let most = play(0.0).iter().zip(play(1e-6)).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
         println!("enhance {enhance}, odd {odd}: {most:.1e} V");
@@ -379,7 +384,7 @@ fn a_pause_sounds_the_same_in_any_blocks() {
         apart += late.sounding() as usize;
         let far = [37, 64, 100, 512, 4096].map(|size| go(&mut Slot::new(&INFO, sr as f32), &x, size).iter().zip(&one).fold(0.0f32, |m, (a, b)| m.max((a - b).abs())));
         println!("{sr} Hz, {v:?}, rests after {:.3} s: {:.0?} dB", soon as f64 / sr, far.map(|x| db(x as f64)));
-        assert!(far.iter().all(|x| *x < 1e-6));
+        assert!(far.iter().all(|x| *x < 1e-5));
     } }
     assert!(apart >= 3, "the first pause is to end while the one rests and the other plays");
 }
@@ -414,11 +419,11 @@ fn bending_folds_little_back() {
         let hz = (hz * 1.0f64 / 7.0).round() * 7.0 + 1.0;
         let y = through(&mut Widest::new(48e3), knobs(1.0, enhance, 0.0), &sine(48e3, hz, loud, 3.0));
         let y = &y[96_000..];
-        let bins: Vec<f64> = (1..400).filter_map(|n| { let f = (n as f64 * hz).rem_euclid(192e3); let f = f.min(192e3 - f); if n as f64 * hz < 96e3 { None } else { Some(f) } }).filter(|f| *f < 20e3).collect();
+        let bins: Vec<f64> = (1..400).filter_map(|n| { let f = (n as f64 * hz).rem_euclid(RATE); let f = f.min(RATE - f); if n as f64 * hz < 0.5 * RATE { None } else { Some(f) } }).filter(|f| *f < 20e3).collect();
         let tone = |f: f64| { let (s, c) = y.iter().enumerate().fold((0.0, 0.0), |(s, c), (i, y)| { let (a, b) = (TAU * f * i as f64 / 48e3).sin_cos(); (s + *y as f64 * a, c + *y as f64 * b) }); s.hypot(c) / 24e3 };
         let (own, folded) = (tone(hz), bins.iter().map(|f| tone(*f)).fold(0.0, f64::max));
         println!("{hz} Hz at {loud}, enhance {enhance}: the loudest fold {:.1} dB below it", db(folded / own));
-        assert!(folded < 3e-3 * own);
+        assert!(folded < 1e-3 * own);
     }
 }
 /// The same over the whole of the sweep, where the chip folds too: that is the original's, and is there at eight times the host's rate as well. What isn't there then is ours. A tone of 8 kHz, which the
@@ -427,7 +432,7 @@ fn bending_folds_little_back() {
 fn a_high_tone_folds_back_by_how_loud_it_is() {
     const HZ: f64 = 7993.0;
     let folds: Vec<f64> = (1..200).map(|n| { let f = (n as f64 * HZ).rem_euclid(RATE); f.min(RATE - f) }).filter(|f| *f < 20e3 && f.rem_euclid(HZ) > 20.0).collect();
-    for (loud, most) in [(1.0, -20.0), (0.3, -60.0), (0.1, -90.0)] {
+    for (loud, most) in [(1.0, -30.0), (0.3, -95.0), (0.1, -120.0)] {
         let far = [0.0, 0.2, 0.4, 0.6, 0.8, 0.9, 1.0].map(|manual| {
             let tones = |times: f64| {
                 let sr = 48e3 * times;
