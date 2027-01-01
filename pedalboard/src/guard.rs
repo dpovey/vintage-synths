@@ -6,7 +6,8 @@
 //! level meanwhile doesn't hide it, because the guard knows what it has sent: it looks for a delay at which the input goes as the output went, and
 //! not as the pedals alone did. Or the loop dies down with the dip, and comes back after it. If neither is clear, it asks again.
 //!
-//! Only if the input has followed, the output is silent for a moment. If the input then stays up, somebody is playing after all. If it falls
+//! If the input has followed, the output is silent for a moment. So it is every third time anyway, for a limiter outside or an input that is far beyond full
+//! hides a dip. If the input then stays up, somebody is playing after all. If it falls
 //! away, it may have been ours, or the player has just muted the strings. So it stays silent a little longer: a player comes back by themselves. If nobody
 //! does, the sound returns, and the guard listens for the same thing with less patience, no longer asks, and then waits longer. The third time in a row
 //! that nobody comes back, the sound stays off. Silence does no harm, so most of the time that this takes is spent in it.
@@ -27,12 +28,11 @@ const SWELL: usize = looks(3000);
 const DOUBT: usize = looks(10_000);
 const TRUST: usize = looks(30_000);
 const LONGEST: usize = looks(120_000);
-/// A question: how long each dip lasts and how deep it is. An input that is full hides 5 dB, so there it is deeper, and nearly silent if that is hidden too.
+/// A question: how long each dip lasts and how deep it is. An input that is full hides 5 dB, so there it is deeper.
 /// How long before and after are compared with it, and the latest that the answer comes.
 const DIPS: [usize; 3] = [looks(120), looks(80), looks(160)];
 const DIP: f32 = 0.56;
 const DEEP: f32 = 0.12;
-const HUSH: f32 = 0.01;
 const BEFORE: usize = looks(120);
 const AFTER: usize = looks(80);
 const LATEST: usize = looks(500);
@@ -44,6 +44,11 @@ const IGNORES: f32 = 0.65;
 const SOON: usize = 2;
 /// dB: how far it falls then.
 const COLLAPSE: f32 = 25.0;
+/// A limiter on the way back hides a dip from us, whatever its depth, and so does an input that our sound drives far beyond full. So whoever has passed this
+/// many soft questions gets the silent test for the next; one that left the input full counts twice.
+const SOFTLY: usize = 2;
+/// dB below the loudest of late: no lower when that test begins, or it would fall between two notes and last until the next.
+const NEARLY: f32 = 3.0;
 const PAST: usize = 192;
 
 /// How long each sign takes: at first; when in doubt; and while a player is believed, where it doubles with each test passed after the second, up to the last.
@@ -72,8 +77,8 @@ const NO_REST: Patience = patience(4000, 2000, 6000, 32_000);
 /// dB: how far it has to rise in those looks, and how far to fall in the test.
 const RISE: f32 = 6.0;
 const FALL: f32 = 10.0;
-/// How much less than the look before is still on its way down.
-const FALLING: f32 = 3.0;
+/// How much less than the look before is still on its way down: a room takes its time. A string that is held loses less.
+const FALLING: f32 = 1.0;
 /// And how little it may fall while the output is at its loudest.
 const EVEN: f32 = 0.5;
 /// A new note: how much louder than two looks before.
@@ -134,6 +139,8 @@ pub struct Guard {
     fell: usize,
     /// Tests that the player passed.
     passed: u32,
+    /// Soft questions passed since the last silence.
+    softly: usize,
     /// The last look and the one before, the first of those that rose, how many did, and how many it has stayed up.
     last: [f32; 2],
     from: f32,
@@ -166,7 +173,7 @@ fn db(x: f32) -> f32 {
 impl Guard {
     pub fn new(rate: f32) -> Self {
         Self {
-            state: State::Listening, rate, look: (LOOK * rate) as u32, n: 0, sum: 0.0, gave: [0.0; 3], sent: [0.0; 3], top_out: 0.0, gain: 1.0, told: 0, far: 0, past: [Look { level: -120.0, gave: [0.0; 3], sent: [0.0; 3] }; PAST], at: 0, doubt: 0, fell: 0, passed: 0,
+            state: State::Listening, rate, look: (LOOK * rate) as u32, n: 0, sum: 0.0, gave: [0.0; 3], sent: [0.0; 3], top_out: 0.0, gain: 1.0, told: 0, far: 0, past: [Look { level: -120.0, gave: [0.0; 3], sent: [0.0; 3] }; PAST], at: 0, doubt: 0, fell: 0, passed: 0, softly: 0,
             last: [-120.0; 2], from: -120.0, rises: 0, holds: 0, top: -120.0, recent: -120.0, full: 0, loudest: 0, smooth: -120.0, flat: -120.0, goes_on: 0, no_rest: 0,
         }
     }
@@ -201,7 +208,7 @@ impl Guard {
             _ => 1.0,
         };
         // a dip has softer edges, for somebody may hear it
-        let by = 1.0 / (if want > 0.0 && self.gain >= HUSH { 0.02 } else { 0.005 } * self.rate);
+        let by = 1.0 / (if want > 0.0 && self.gain > 0.0 { 0.02 } else { 0.005 } * self.rate);
         self.gain += (want - self.gain).clamp(-by, by);
         self.gain
     }
@@ -283,10 +290,13 @@ impl Guard {
             self.state = State::Asking { n, start, end, dips, best, depth };
             return false;
         }
-        if depth == DEEP && filled == BEFORE + n && self.passed == 0 {
-            // not even that has moved it, and nobody is known to play
-            self.question(HUSH);
-        } else if dips == DIPS.len() || dips == 1 && best > IGNORES { self.believe() } else {
+        // not even the deeper one has moved it
+        let stuck = (0..n).all(|k| self.was(k).level > FILLED);
+        if stuck && self.passed == 0 { return true }
+        if stuck || dips == DIPS.len() || dips == 1 && best > IGNORES {
+            self.softly += 1 + stuck as usize;
+            self.believe();
+        } else {
             self.state = State::Asking { n, start: n, end: n + DIPS[dips], dips: dips + 1, best: f32::INFINITY, depth };
         }
         false
@@ -298,7 +308,7 @@ impl Guard {
     }
 
     fn test(&mut self, before: f32) {
-        self.state = State::Testing { left: TEST + self.far, before };
+        (self.state, self.softly) = (State::Testing { left: TEST + self.far, before }, 0);
         self.rest();
     }
 
@@ -386,10 +396,10 @@ impl Guard {
             || self.holds >= after(&HOLDS)
             || self.goes_on >= after(&GOES_ON)
             || self.no_rest >= after(&NO_REST);
-        if heard && odd && self.fell > 0 {
-            // it has fallen with a silence already, and nobody came back
+        if heard && odd && (self.fell > 0 || self.softly >= SOFTLY && level > self.recent - NEARLY) {
+            // it has fallen with a silence already, and nobody came back; or the soft questions may not have reached it
             self.test(self.recent);
-        } else if heard && odd {
+        } else if heard && odd && self.softly < SOFTLY {
             self.question(if level > FILLED { DEEP } else { DIP });
         }
         false
@@ -528,25 +538,28 @@ mod tests {
     }
 
     #[test]
-    fn an_input_that_is_full_is_asked_more_deeply_and_with_silence_only_if_nobody_is_known_to_play() {
+    fn an_input_that_is_full_is_asked_more_deeply_and_if_it_stays_full_with_silence() {
         let steady = |_: f32| [0.3; 2];
         let deep = |dips: &[(f32, usize)]| dips.iter().map(|d| (100.0 * d.0).round() as i32).collect::<Vec<_>>();
         // as many dB beyond full as it comes back
         let ours = |beyond: f32| move |_: f32, sent: &dyn Fn(usize) -> [f32; 2]| (sent(30)[0] / 0.3 * 10.0_f32.powf(beyond / 20.0)).min(1.0);
-        for (beyond, silent, want) in [(10.0, true, vec![12]), (30.0, true, vec![12, 1])] {
-            let (is, dips) = asked(&mut slow(), DEEP, steady, &ours(beyond));
-            assert!(is == silent && deep(&dips) == want, "{beyond} dB beyond: {is}, {dips:?}");
+        for beyond in [10.0, 30.0] {
+            let (silent, dips) = asked(&mut slow(), DEEP, steady, &ours(beyond));
+            assert!(silent && deep(&dips) == [12], "{beyond} dB beyond: {silent}, {dips:?}");
         }
-        let player = |_: f32, _: &dyn Fn(usize) -> [f32; 2]| 1.0;
-        let (silent, dips) = asked(&mut slow(), DEEP, steady, &player);
-        assert!(!silent && deep(&dips) == [12, 1], "{dips:?}");
-        // somebody who has been believed, or whose input was not full just before, is spared it
-        let mut g = slow();
-        g.passed = 1;
-        let (silent, dips) = asked(&mut g, DEEP, steady, &player);
-        assert!(!silent && deep(&dips) == [12], "{dips:?}");
-        let (silent, dips) = asked(&mut slow(), DEEP, steady, &|t, _| if (1.93..1.97).contains(&t) { 0.5 } else { 1.0 });
-        assert!(!silent && !deep(&dips).contains(&1), "{dips:?}");
+        // full for as long as the question takes, and not only since before it; but somebody who has been believed gets one soft question more
+        let full = |t: f32, _: &dyn Fn(usize) -> [f32; 2]| if t < 1.95 { 0.1 } else { 1.0 };
+        for (passed, silent) in [(0, true), (1, false)] {
+            let mut g = slow();
+            g.passed = passed;
+            let (is, dips) = asked(&mut g, DEEP, steady, &full);
+            assert!(is == silent && deep(&dips) == [12] && (silent || g.softly == SOFTLY), "{passed}: {is}, {dips:?}, {}", g.softly);
+        }
+        let (silent, dips) = asked(&mut slow(), DEEP, steady, &|t, _| if (2.3..2.34).contains(&t) { 0.5 } else { 1.0 });
+        assert!(!silent, "{dips:?}");
+        // every dip is as deep
+        let (_, dips) = asked(&mut slow(), DEEP, steady, &|t, _| 10.0_f32.powf(-3.0 * (t % 0.4)));
+        assert!(dips.len() > 1 && deep(&dips).iter().all(|d| *d == 12), "{dips:?}");
         // a full input is asked deeply from the first
         let mut g = Guard::new(RATE);
         hear(&mut g, 0.13, 0.1, |_| 1.0);
@@ -554,6 +567,80 @@ mod tests {
         // it may be full only once it has been asked
         let (silent, dips) = asked(&mut slow(), DIP, steady, &|t, sent| if t < 2.05 { 0.1 } else { ours(10.0)(t, sent) });
         assert!(silent && deep(&dips) == [56, 12], "{dips:?}");
+    }
+
+    /// Listens for so many seconds to an input that comes from the time and from what the output was multiplied by 20 ms before. When it began each question and
+    /// each silence, how long the output was up, and whether it shut.
+    fn listens(g: &mut Guard, seconds: usize, near: f32, input: impl Fn(f32, f32) -> f32) -> (Vec<f32>, Vec<f32>, f32, bool) {
+        let (mut asks, mut silences, mut up, mut way, mut was) = (vec![], vec![], 0, std::collections::VecDeque::from([1.0; 20]), (false, false));
+        for i in 0..seconds * 1000 {
+            let t = i as f32 / 1000.0;
+            way.push_back(g.gain());
+            // a tone that has the same level in every look
+            let x = input(t, way.pop_front().unwrap()) * (TAU * 50.0 * t + 0.3).sin();
+            if g.hear(x, [0.3; 2], near) { return (asks, silences, up as f32 / 1000.0, true) }
+            let is = (matches!(g.state, State::Asking { .. }), is_silent(g));
+            if is.0 && !was.0 { asks.push(t) }
+            if is.1 && !was.1 { silences.push(t) }
+            (was, up) = (is, up + !is.1 as u32);
+        }
+        (asks, silences, up as f32 / 1000.0, false)
+    }
+
+    #[test]
+    fn a_loop_that_hides_every_dip_is_cut_by_the_silence_that_comes_after_them() {
+        // a limiter outside holds it at one level unless there is nothing; and one that is far beyond full does the same by itself. Believed or not
+        for (level, most) in [(0.1, 10.0), (1.0, 4.0)] {
+            for passed in [0, 1, 2] {
+                let mut g = slow();
+                if passed > 0 { (g.state, g.passed) = (State::Trusting(TRUST), passed) }
+                let (asks, silences, up, shut) = listens(&mut g, 30, 1.0, |_, gain| if gain > 0.003 { level } else { 0.0 });
+                assert!(shut && up < most, "{level}, believed {passed}: shut {shut}, {up} s of sound; asked at {asks:?}, silent at {silences:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn whoever_plays_on_and_on_is_asked_seldomer_and_with_silence_every_third_time() {
+        for (what, near, input) in [("held", 1.0, &(|_| 0.1_f32) as &dyn Fn(f32) -> f32), ("into a full input", 1.0, &|_| 1.0), ("chords", 0.7, &|t| 0.3 * 10.0_f32.powf(-3.0 * (t % 0.4)))] {
+            let mut g = slow();
+            let (asks, silences, up, shut) = listens(&mut g, 600, near, |t, _| input(t));
+            println!("{what}: asked at {asks:.1?}, silent at {silences:.1?}, {:.2} s", 600.0 - up);
+            let all = asks.len() + silences.len();
+            let first = asks.iter().chain(&silences).filter(|t| **t < 60.0).count();
+            assert!(!shut && (4..=8).contains(&first) && (all - first) as f32 <= 9.0 * 2.0, "{what}: {first} in the first minute and {} in nine more", all - first);
+            assert!(silences.iter().filter(|t| **t < 60.0).count() <= 4 && silences.windows(2).filter(|w| w[0] > 60.0).all(|w| w[1] - w[0] > 50.0), "{what}: {silences:?}");
+            // as short as it can be, for it doesn't begin between two chords
+            assert!(600.0 - up < 0.15 * silences.len() as f32, "{what}: {} s in {}", 600.0 - up, silences.len());
+        }
+    }
+
+    #[test]
+    fn what_was_held_against_somebody_is_forgotten_once_they_play_on() {
+        // after one fall: ten seconds of sound, and not of silence
+        for (level, fell) in [(0.05, 0), (0.0, 1)] {
+            let mut g = slow();
+            (g.fell, g.doubt, g.far) = (1, DOUBT, 0);
+            listens(&mut g, 11, 0.1, |t, _| level * 10.0_f32.powf(-1.5 * (t % 0.5)));
+            assert_eq!(g.fell, fell, "{level}");
+        }
+        // and a later loop, which a question had found, doesn't make the next silence longer
+        let mut g = slow();
+        g.far = 20;
+        g.test(-23.0);
+        listens(&mut g, 1, 0.1, |_, _| 0.1);
+        assert!(g.far == 0 && g.passed == 1);
+        // whoever was believed many times and stops for the time that it lasts begins again with little patience, but not with none
+        g.passed = 9;
+        g.state = State::Trusting(10);
+        listens(&mut g, 1, 0.1, |_, _| 0.0);
+        assert!(g.passed == 1 && g.state == State::Listening);
+        // something between the output and the input has changed: nobody is known to play
+        (g.passed, g.state) = (9, State::Trusting(1000));
+        g.doubt();
+        assert!(g.passed == 0 && g.state == State::Listening);
+        let (asks, ..) = listens(&mut g, 3, 1.0, |_, _| 0.1);
+        assert!(asks[0] < 0.4 && asks.len() > 1, "{asks:?}");
     }
 
     #[test]
@@ -674,6 +761,14 @@ mod tests {
             }
             let silent = looks as f32 * LOOK;
             assert!((silent - want).abs() < 0.1, "{slope} dB/s: {silent} s");
+        }
+        // one that never gets as loud: three seconds more than it waits, the second time too
+        for (fell, want) in [(0, 3.9), (1, 5.1)] {
+            let mut g = slow();
+            g.fell = fell;
+            g.test(-23.0);
+            let (.., up, _) = listens(&mut g, 8, 0.1, |t, _| if t < 0.2 { 0.0003 } else { 0.003 });
+            assert!((8.0 - up - want).abs() < 0.1, "after {fell}: {} s", 8.0 - up);
         }
     }
 

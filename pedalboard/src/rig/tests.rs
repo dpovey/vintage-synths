@@ -712,8 +712,10 @@ struct Loop<'a> {
     held: f32,
     /// How loud somebody plays chords all the while.
     along: f32,
+    /// What a limiter on the way back holds it at.
+    limit: f32,
 }
-const LOOP: Loop = Loop { pedals: &[], trim: 12.8, volume: 0.0, back: 1.0, late: 700, told: true, held: 0.0, along: 0.0 };
+const LOOP: Loop = Loop { pedals: &[], trim: 12.8, volume: 0.0, back: 1.0, late: 700, told: true, held: 0.0, along: 0.0, limit: 1e9 };
 
 impl Loop<'_> {
     /// Seconds of it that were loud, and whether it was cut, in so many. `set` may turn knobs.
@@ -733,7 +735,7 @@ impl Loop<'_> {
             b.silent(0.3);
             assert_eq!(b.r().silence, None, "{name}: a held note");
         }
-        b.world.world().devices[0].loops = Some((0, self.back / 2.0, self.late));
+        (b.world.world().devices[0].loops, b.world.world().devices[0].limit) = (Some((0, self.back / 2.0, self.late)), self.limit);
         let mut heard = Vec::new();
         while heard.len() < seconds * 48000 && b.r().silence.is_none() { heard.extend(b.play(0.1, |t| 0.0003 * noise((t * 48000.0) as u32) + self.along * strum_f(t))) }
         let of_volume = 10.0_f32.powf(self.volume / 20.0);
@@ -789,6 +791,20 @@ fn a_loop_is_cut_that_dies_down_or_jumps_or_has_somebody_playing_along() {
 }
 
 #[test]
+fn a_loop_is_cut_that_a_limiter_or_a_full_input_hides_from_the_dips() {
+    let mut all = Vec::new();
+    for held in [0.0, 4.0] {
+        for late in [200, 700, 2400] { for (volume, back) in [(0.0, 10.0), (-12.0, 40.0), (0.0, 40.0)] { all.push(Loop { trim: 0.0, late, held, volume, back, ..LOOP }) } }
+        for pedals in [&[][..], &["compte62"], &["fuzzse73"]] { for limit in [0.1, 0.25] { for volume in [0.0, -12.0] { all.push(Loop { pedals, limit, held, volume, back: 4.0, ..LOOP }) } } }
+    }
+    side_by_side(&all, |i, l| {
+        let (loud, cut) = l.run(&format!("hidden-{i}"), 40, |_, _| {});
+        println!("{:?} after {} s, {} samples late, volume {}, back {}, held at {}: {loud:.1} s loud, {}", l.pedals, l.held, l.late, l.volume, l.back, l.limit, if cut { "cut" } else { "still on" });
+        if cut && loud < if l.limit < 1.0 { 16.0 } else { 4.0 } { Ok(()) } else { Err(format!("{i}, {:?}, after {} s, {} late, held at {}: {loud} s loud, cut: {cut}", l.pedals, l.held, l.late, l.limit)) }
+    });
+}
+
+#[test]
 fn a_loop_that_comes_back_late_is_cut_whether_the_devices_say_so_or_not() {
     let mut all = Vec::new();
     for late in [4800, 9600, 14_400] { for told in [true, false] { for held in [0.0, 4.0] { for back in [1.5, 1.0] { all.push(Loop { late, told, held, back, trim: if back > 1.0 { 0.0 } else { 12.8 }, ..LOOP }) } } } }
@@ -813,6 +829,11 @@ fn a_held_note_is_asked_about_with_one_dip_and_no_silence() {
     b.silent(0.3);
     let d = dips(&b.play(3.0, sine(330.0, 0.05))[4800..]);
     assert!(d.len() == 1 && (d[0].0 + 5.0).abs() < 0.2 && (d[0].1 - 0.13).abs() < 0.02, "{d:?}");
+    // the input counts as the device gives it: this one is full only after the level has been raised
+    b.r().choose_level(Level::Own(12.0));
+    b.silent(0.3);
+    let d = dips(&b.play(1.0, sine(330.0, 0.5))[4800..]);
+    assert!(!d.is_empty() && d.iter().all(|d| d.0 > -6.0), "{d:?}");
 }
 
 #[test]

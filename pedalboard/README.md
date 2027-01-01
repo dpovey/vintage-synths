@@ -6,9 +6,9 @@ A Mac program to play an electric guitar through our [effects](../README.md), se
 
 You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one: see [What to listen through](#what-to-listen-through).
 
-## Build it
+## Get it
 
-It isn't in the installer yet. With the code and the tools from [Build and hear one](../README.md#build-and-hear-one):
+The [Mac installer](../README.md#download) puts it among your applications. To build it instead, with the code and the tools from [Build and hear one](../README.md#build-and-hear-one):
 
 ```sh
 scripts/pedalboard.sh
@@ -37,14 +37,18 @@ so a quiet pickup drives the pedals as hard as a loud one. You can also set the 
 - **The guitar's own channel, not the main mix.** The main mix has our sound in it: it would come back in and howl. Where the program knows the mixer, it marks those inputs as "the mixer's own output" and keeps the sound off.
 - **Turn the guitar's fader down on the mixer,** or you hear the guitar twice: once dry, once through the pedals a moment later.
 
-If our own sound comes back all the same, the program turns itself off and says so. Such a loop can still be loud for some seconds, longest with a compressor or a phaser on the board, so try a new connection with the volume low.
+## If it howls
 
-**What you may notice of that:** loud playing without rests, and a long or steady note, can look like a loop. The program then turns the sound down a little for an eighth of a second and listens whether the guitar follows: about five times in the first minute, then once or twice a minute.
-While the input is full, it turns it down a lot. So set the interface's gain low enough that the clip lamp stays off.
-Only if the guitar seems to follow, which happened to our made-up player once in 25 minutes, does it go silent for an eighth of a second, and longer with a slow device, such as Bluetooth headphones. If you mute the strings at that moment, the silence lasts up to a second, or until you play again.
+**Use headphones, and keep the volume low until you know that nothing comes back.** The program listens for its own sound in the input and turns itself off when it finds it, but it can miss a loop, and it takes some seconds. It doesn't protect your hearing.
+
+It misses most of all a microphone that hears loudspeakers in a room, sound that comes back two ways at once, a loop behind loud playing, and one that a tremolo cuts off several times a second. Turn the volume down if something rings that you don't play.
+
+**What you may notice of it:** loud playing without rests, and a long or steady note, can look like a loop. The program then tests it:
+
+- It turns the sound down a little for an eighth of a second and listens whether the guitar follows: about QQ1 times a minute. While the input is full, it turns it down a lot, so set the interface's gain low enough that the clip lamp stays off.
+- Every third time it goes silent for that long instead, or a little longer with a slow device, such as Bluetooth headphones: up to four times in the first minute, then about once a minute. If you mute the strings at that moment, the silence lasts up to a second, or until you play again.
+
 It turns itself off only if the input falls silent with it three times in a row and nobody plays on. If that was you, press **Turn the sound on**.
-
-**What it can't tell:** while you play loudly, a loop can hide behind you, and one that a tremolo cuts off several times a second goes on. Turn the volume down if something rings that you don't play.
 
 ### With a Zoom L-12
 
@@ -108,7 +112,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 | macOS keeps the guitar out | System Settings > Privacy & Security > Microphone: turn on Vintage Pedalboard |
 | The input is this computer's own microphone | choose an interface, or put headphones on and press "I wear headphones" |
 | Input 13 is the mixer's own output | choose the guitar's channel |
-| The sound went off because our own sound was coming back | the same; with a microphone, turn the speakers down |
+| The sound went off because our own sound was coming back | the same; with a microphone, use headphones |
 | The device has no input 5 now | its channels have changed: choose again |
 | The device has stopped answering | it is tried again by itself; if that doesn't help, unplug it and plug it in |
 | The device is gone | plug it in again; the board goes on by itself |

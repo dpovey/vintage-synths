@@ -375,7 +375,7 @@ impl Window {
                 doing = vec![("Choose the guitar's channel".into(), Do::Settings)];
             }
             Some(Silence::Howled) => {
-                text = "The sound went off because our own sound was coming back at the input and growing. With a mixer, choose the guitar's own channel, not the main mix. With a microphone, turn the speakers down.".into();
+                text = "The sound went off because our own sound was coming back at the input and growing. With a mixer, choose the guitar's own channel, not the main mix. With a microphone, use headphones.".into();
                 doing = vec![settings(), ("Turn the sound on".into(), Do::On)];
             }
             Some(Silence::NoChannel(n)) => {

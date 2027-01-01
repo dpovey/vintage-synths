@@ -14,12 +14,14 @@ pub struct Nature {
     pub delay: (u32, u32),
     /// What it plays comes back at one of its inputs, as from a loudspeaker or through a mixer: which, how loud, and how many samples later.
     pub loops: Option<(usize, f32, usize)>,
+    /// A limiter on the way back holds what comes in at that level, as in a mixer's output.
+    pub limit: f32,
 }
 
 impl Nature {
     pub fn new(name: &str, inputs: usize, outputs: usize, rate: f64) -> Self {
         let device = Device { id: name.to_lowercase(), name: name.into(), inputs: vec![String::new(); inputs], outputs: vec![String::new(); outputs], built_in: false };
-        Self { device, rate, delay: (118, 73), loops: None }
+        Self { device, rate, delay: (118, 73), loops: None, limit: 1e9 }
     }
 }
 
@@ -34,6 +36,8 @@ struct Open {
     lost: Arc<AtomicBool>,
     /// What it played last, all outputs added, for `loops`.
     past: Vec<f32>,
+    /// How loud the limiter takes it to be.
+    held: f32,
 }
 
 pub struct World {
@@ -84,7 +88,7 @@ impl MadeUp {
     /// Plays this many samples or a little more, with `guitar(channel, sample)` at the inputs. Gives every output.
     pub fn play(&self, samples: usize, guitar: &mut dyn FnMut(usize, usize) -> f32) -> Vec<Vec<f32>> {
         let mut w = self.world();
-        let loops = w.open.as_ref().and_then(|o| w.devices.iter().find(|d| d.device.id == o.input)).and_then(|d| d.loops);
+        let (loops, limit) = w.open.as_ref().and_then(|o| w.devices.iter().find(|d| d.device.id == o.input)).map_or((None, 1e9), |d| (d.loops, d.limit));
         let around = w.around;
         let Some(o) = w.open.as_mut().filter(|o| o.running) else { return Vec::new() };
         let mut heard = vec![Vec::new(); o.outputs];
@@ -95,7 +99,12 @@ impl MadeUp {
             for (k, f) in ins.chunks_mut(o.inputs.max(1)).enumerate() {
                 for (c, x) in f.iter_mut().enumerate() {
                     *x = guitar(c, at + k);
-                    if let Some((to, gain, late)) = loops && c == to && let Some(i) = (o.past.len() + k).checked_sub(late.max(n)) { *x += gain * o.past[i] }
+                    if let Some((to, gain, late)) = loops && c == to && let Some(i) = (o.past.len() + k).checked_sub(late.max(n)) {
+                        *x += gain * o.past[i];
+                        // down in a millisecond and up in fifty
+                        o.held += (x.abs() - o.held) * if x.abs() > o.held { 0.02 } else { 0.0004 };
+                        *x *= (limit / o.held.max(limit)).min(1.0);
+                    }
                     *x = x.clamp(-1.0, 1.0);
                 }
             }
@@ -156,7 +165,7 @@ impl System for MadeUp {
         let lost = Arc::new(AtomicBool::new(false));
         w.open = Some(Open {
             call, frames: frames as usize, inputs: i.device.inputs.len(), outputs: o.device.outputs.len(), input: input.into(), output: output.into(),
-            running: false, lost: lost.clone(), past: Vec::new(),
+            running: false, lost: lost.clone(), past: Vec::new(), held: 0.0,
         });
         Ok(Box::new(Made {
             world: self.clone(), rate: o.rate, frames, delay: Delay { input: i.delay.0, output: o.delay.1, blocks: 2 * frames }, lost, stop: Arc::default(), thread: None,
