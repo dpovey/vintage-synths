@@ -54,7 +54,8 @@ thread_local!(static ASKED: std::cell::Cell<usize> = const { std::cell::Cell::ne
 #[cfg(debug_assertions)]
 pub fn asked() -> usize { ASKED.get() }
 
-#[cfg(test)]
+// `asked` is only there in a debug build
+#[cfg(all(test, debug_assertions))]
 mod tests {
     use super::*;
 
