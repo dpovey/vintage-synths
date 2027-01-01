@@ -1,0 +1,19 @@
+{
+  "name": "Everything Out",
+  "basis": "our own",
+  "notes": "All nine, with the cabinet turned up and the rotor fast.",
+  "demo": "48+60+64+67:1 53+60+65+69:1 55+59+62+67:1 48+60+64+72:2",
+  "values": {
+    "feet16": 8,
+    "feet513": 8,
+    "feet8": 8,
+    "feet4": 8,
+    "feet223": 8,
+    "feet2": 8,
+    "feet135": 8,
+    "feet113": 8,
+    "feet1": 8,
+    "rotor": 2,
+    "drive": 0.62
+  }
+}

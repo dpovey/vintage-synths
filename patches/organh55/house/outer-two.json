@@ -1,0 +1,20 @@
+{
+  "name": "Outer Two",
+  "basis": "our own",
+  "notes": "Only the lowest and the highest drawbar, with the chorus.",
+  "demo": "48+60+64:.9 53+57+60:.9 55+59+65:.9 48+55+64:1.8",
+  "values": {
+    "feet16": 8,
+    "feet513": 0,
+    "feet8": 0,
+    "feet4": 0,
+    "feet223": 0,
+    "feet2": 0,
+    "feet135": 0,
+    "feet113": 0,
+    "feet1": 8,
+    "shake": 1,
+    "kind": 5,
+    "rotor": 1
+  }
+}

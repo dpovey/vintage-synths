@@ -1,0 +1,23 @@
+{
+  "name": "Slow Ballad",
+  "basis": "our own",
+  "notes": "Soft, with a slow percussion an octave and a fifth up. The rotor turns slowly.",
+  "demo": "55+60+64:1.2 57+60+65:1.2 59+62+67:1.2 55+60+64+71:2.2",
+  "values": {
+    "feet16": 8,
+    "feet513": 3,
+    "feet8": 8,
+    "feet4": 0,
+    "feet223": 0,
+    "feet2": 0,
+    "feet135": 0,
+    "feet113": 0,
+    "feet1": 0,
+    "percussion": 1,
+    "soft": 1,
+    "fast": 0,
+    "third": 1,
+    "rotor": 1,
+    "drive": 0.45
+  }
+}

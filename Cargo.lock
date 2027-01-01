@@ -2431,6 +2431,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "organh55"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "owned_ttf_parser"
 version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3069,6 +3080,7 @@ dependencies = [
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organh55",
  "png",
  "polyr82",
  "polys78",
@@ -3666,6 +3678,7 @@ dependencies = [
  "monor82",
  "octaob80",
  "octar81",
+ "organh55",
  "polyr82",
  "polys78",
  "quadr78",
@@ -3703,6 +3716,7 @@ dependencies = [
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organh55",
  "polyr82",
  "polys78",
  "quadr78",

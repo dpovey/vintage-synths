@@ -1488,6 +1488,22 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-299** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 360 is −0.5 dBTP, Rain Gauge on Bass-81. All but two are below −13.8 LUFS; those two, on Mono-78, use
   the volume as part of their tone. When the volumes were evened out, 49 patches were changed. Eight keys struck together at velocity 127 take 103 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
 
+### Organ-H55 (based on the Hammond B-3 and the Leslie 122)
+
+How it is made, and every source: `notes/organ-h55.md`.
+
+- **F-1640** (2027-01-01, measured) The AO-28 preamplifier's circuits, from the contacts to the line, agree with ngspice, from a netlist typed from the drawing: within WHOLE dB. At rest ngspice has 55 V at the 6AU6s' screens and 163, 163 and 285 V at the plates of V4 and V3, where the drawing prints 60, 145, 140 and 285.
+  Its gains at 130 Hz are 71, 64 and 508 at V4a, V4b and V5 with T5; the drawing prints 75, 62 and 500. Evidence: `scripts/tonewheel_circuit.py`, `plugins/organh55/src/circuits/tests.rs`.
+- **F-1641** (2027-01-01, measured) The gears of E are 69 to 67, not 103 to 100 as some tables have it: in a CC0 recording of an M-100, E over C is 5.040088, 0.04 cents from the first and 0.29 from the second. Limit: one organ, of another model with the same generator. Evidence: `notes/organ-h55.md#recordings`.
+- **F-1642** (2027-01-01, measured) In that recording wheels that share a compartment with a sounding one leak at about −50 dB, others at about −64, both less below 800 Hz. Limit: its maker had treated it against noise, so the real leakage is likely to be higher.
+- **F-1643** (2027-01-01, estimate) The expression pedal is a capacitor whose plate divides between two sources. Its shares fit HammondWiki's four measured curves of an AO-28 to 0.72 dB rms, with 33 H for the output transformer's primary and one more pole at 3.9 kHz. Its size, 200 pF, is assumed.
+- **F-1644** (2027-01-01, measured) Key 25 with the first four drawbars out gives 4.55 V on the line. Hammond's shops set the organ to 3 to 5 V there. Evidence: test `a_key_gives_the_volts_that_the_shops_set`.
+- **F-1645** (2027-01-01, estimate) The percussion's output transformer has no printed ratio. 1.5 to 1 gives V7 a gain of 5.6 at 25 V, where the drawing prints 5.5, and makes FAST 29 % louder; the manual says "about 50 %". 1 to 1 gives 4.4 and 53 %.
+- **F-1646** (2027-01-01, measured) The 122's amplifier agrees with ngspice within 0.15 dB from 34 Hz to 6 kHz, and within 0.1 dB in level and 0.3 dB in harmonics 3 and 5 for eight loud tones up to 30 V on the line. It gives 45 W at 8 V; the cabinet was sold as 40 W. Evidence: `crates/synth-dsp/src/rotary_tests.rs`.
+- **F-1647** (2027-01-01, measured) A recorded Leslie's horn goes from 0.51 to 6.6 turns a second in about 2.5 s and back to 1.2 in 1.7; its drum from 0.7 to 6.1 in 9.5 s, and back to 0.85 in 10.7. Ours follow within 0.6 turns a second, the drum's run-up within 0.08. Limit: one cabinet, model not said. Evidence: the test `they_speed_up_and_slow_down_as_recorded`.
+- **F-1648** (2027-01-01, unverified) Nobody has published for a B-3 when a key's nine contacts close; the paper that measured it couldn't be obtained. Ours close within 1.5 to 21.5 ms by how fast the key goes down, and don't bounce.
+- **F-1649** (2027-01-01, unverified) No dry recording of single drawbars of a B-3, C-3 or A-100 under a free licence was found on Freesound or Wikimedia Commons. Organ-H55's tone isn't checked against a real organ.
+
 ### Wire-Om75 (based on the ondes Martenot)
 
 Sources:

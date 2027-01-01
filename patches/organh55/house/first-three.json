@@ -1,0 +1,23 @@
+{
+  "name": "First Three",
+  "basis": "our own",
+  "notes": "The first three drawbars all the way out, with percussion on the third harmonic and the chorus. Play it detached, and the percussion comes each time.",
+  "demo": "60:.25:.08 63:.25:.08 65:.25:.08 66:.25:.08 67:.5:.08 70:.25:.08 72:.9:.1 60+63+67+70:1.4",
+  "values": {
+    "feet16": 8,
+    "feet513": 8,
+    "feet8": 8,
+    "feet4": 0,
+    "feet223": 0,
+    "feet2": 0,
+    "feet135": 0,
+    "feet113": 0,
+    "feet1": 0,
+    "percussion": 1,
+    "third": 1,
+    "fast": 1,
+    "shake": 1,
+    "kind": 5,
+    "rotor": 1
+  }
+}

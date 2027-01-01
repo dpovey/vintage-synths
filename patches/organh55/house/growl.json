@@ -1,0 +1,22 @@
+{
+  "name": "Growl",
+  "basis": "our own",
+  "notes": "The cabinet's amplifier far up. More keys growl more.",
+  "demo": "40+52+55:.45:.05 40+52+55:.2:.05 43+55+58:.45:.05 45+57+60:.9:.1 40+52+55+59:1.6",
+  "values": {
+    "feet16": 8,
+    "feet513": 8,
+    "feet8": 8,
+    "feet4": 6,
+    "feet223": 0,
+    "feet2": 0,
+    "feet135": 0,
+    "feet113": 0,
+    "feet1": 0,
+    "percussion": 1,
+    "third": 0,
+    "fast": 1,
+    "rotor": 2,
+    "drive": 0.95
+  }
+}
