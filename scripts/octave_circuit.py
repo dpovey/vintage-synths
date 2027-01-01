@@ -5,7 +5,7 @@
 Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/octave_circuit.py            all the tables but `wiring`
-  uv run scripts/octave_circuit.py NAME...    only these: rest, doubts, neck, fine, tested (small and loud)
+  uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), neck, fine, tested (small and loud)
   uv run scripts/octave_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one, and the same gains
 """
 import sys
@@ -139,8 +139,10 @@ def harmonics(tries):
             y = got[len(tries) + i * len(LOUD) + j][1:]
             print(f"     {hz} Hz {v} V: {y.max():.3f} V;", " ".join(f"{db(x / y.max()):.1f}" for x in y[:6]))
 DOUBTS = {"as built": {}, "boost 0": dict(boost=0), "a copy's transformer": XICON, "1:1.725 only": dict(turns=1.725), "0.3 H": dict(henries=.3), "0.5 H": dict(henries=.5), "4 H": dict(henries=4), "leaks 1 %": dict(leak=.01), "300 pF across": dict(farads=300e-12, leak=.01), "no ohms": dict(ohms=(1, 1)),
-    "gain 100": dict(q2=pnp(100), q3=pnp(100)), "diode 2 uA": dict(diode=dict(IS=2e-6, N=1.3)), "diode 20 nA": dict(diode=dict(IS=2e-8, N=1.3)), "silicon diodes": dict(diode=dict(IS=2.5e-9, N=1.75)), "Early": dict(early="VAF=100"), "no capacitors": dict(caps=0), "load 250k": dict(load="250k"), "bare": dict(bare=1)}
-def doubts(): harmonics(DOUBTS)
+    "gain 100": dict(q2=pnp(100), q3=pnp(100)), "diode 2 uA": dict(diode=dict(IS=2e-6, N=1.3)), "diode 20 nA": dict(diode=dict(IS=2e-8, N=1.3)), "silicon diodes": dict(diode=dict(IS=2.5e-9, N=1.75)), "Early": dict(early="VAF=100"), "no capacitors": dict(caps=0), "load 250k": dict(load="250k"), "bare": dict(bare=1),
+    "boost 20 %, 1 H": dict(boost=.488), "boost 20 %, 0.3 H": dict(boost=.488, henries=.3), "boost 20 %, 4 H": dict(boost=.488, henries=4), "boost 20 %, a copy's transformer": dict(boost=.488, **XICON), "boost 20 %, gain 100": dict(boost=.488, q2=pnp(100), q3=pnp(100)), "boost 20 %, bare": dict(boost=.488, bare=1)}
+def doubts(only=""): harmonics({k: v for k, v in DOUBTS.items() if only in k})
+def doubts_low(): doubts("boost 20 %")
 
 NECK = [(hz, tone, v) for tone in (1, .008, 1e-4) for v in (.3, .03) for hz in (82.4, 196, 330, 660, 1047)]
 def neck():
