@@ -4,7 +4,7 @@
 """The Electro-Harmonix Small Stone's circuit, issue J, in ngspice, and the one in `crates/synth-dsp/src/fx/stone_circuit.rs` against it. notes/phase-eh74.md has the sources.
 Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/stone_circuit.py NAME...   sheet, turns, rest, curves, swept; `tested` for the rows in stone_tests.rs; `wiring` for whether the solver's circuit has the same parts
+  uv run scripts/stone_circuit.py NAME...   sheet, turns, rest, curves, swept; `tested` for the rows in stone_tests.rs; `leaks` for what of the sweep comes out; `wiring` for whether the solver's circuit has the same parts
 """
 import re, sys
 import numpy as np
@@ -192,16 +192,18 @@ def one(color, rate, **k):
     return 1 / (b - a), (peak - a) / (b - a), list(np.interp(grid, t, i)), d, (a, peak, b)
 def leaks():
     """How much of the sweep itself comes out in silence, peak volts, and how much of that is above 100 Hz: the sweep's current, as a triangle between the logarithms of its ends, into all four chips."""
-    for alike in ("", 1):
-        for hz in (1, 19.6):
-            net = sound(amps=4, alike=alike)
-            wave = f"exp(-9.69+2.235*abs(2*({hz}*time-floor({hz}*time))-1))"   # 62 to 580 uA
-            net = re.sub(r"^I(\d) 0 (p\d) 1.0$", lambda m: f"Bi{m[1]} 0 {m[2]} I=.25*{wave}", net, flags=re.M)
-            net = re.sub(r"(B\d[123] .* I=)([\d.e-]+)\*", lambda m: f"{m[1]}{float(m[2])/4}*{wave}*", net)
-            d = run(net.replace("cputime", "reltol=1e-5 vntol=1e-8 method=gear cputime"), f"tran {.0005/hz} {3/hz+.3} {1/hz+.3} {.0005/hz}", "v(o)")
-            t = np.linspace(d[0, 0], d[-1, 0], 2 ** 16); y = np.interp(t, d[:, 0], d[:, 1]); y = y - y.mean()
-            z = np.fft.rfft(y); z[np.fft.rfftfreq(len(y), t[1] - t[0]) < 100] = 0
-            print(f"{'our chip' if alike else 'the chip'} at {hz} Hz: {np.abs(y).max():.1e} V, above 100 Hz {np.abs(np.fft.irfft(z))[3000:-3000].max():.1e}")
+    def one(alike, color, hz):
+        low, span = (-10.139, 3.083) if color else (-9.688, 2.235)   # 39.5 to 862 uA, or 62 to 580
+        wave = f"exp({low}+{span}*abs(2*({hz}*time-floor({hz}*time))-1))"
+        net = re.sub(r"^I(\d) 0 (p\d) 1.0$", lambda m: f"Bi{m[1]} 0 {m[2]} I=.25*{wave}", sound(amps=4, color=color, alike=alike), flags=re.M)
+        net = re.sub(r"(B\d[123] .* I=)([\d.e-]+)\*", lambda m: f"{m[1]}{float(m[2])/4}*{wave}*", net)
+        d = run(net.replace("cputime", "reltol=1e-5 vntol=1e-8 method=gear cputime"), f"tran {.0005/hz} {3/hz+.3} {1/hz+.3} {.0005/hz}", "v(o)")
+        t = np.linspace(d[0, 0], d[-1, 0], 2 ** 16); y = np.interp(t, d[:, 0], d[:, 1]); y = y - y.mean()
+        z = np.fft.rfft(y); z[np.fft.rfftfreq(len(y), t[1] - t[0]) < 100] = 0
+        return np.abs(y).max(), np.abs(np.fft.irfft(z))[3000:-3000].max()
+    jobs = [(alike, *place) for alike in ("", 1) for place in ((0, .7), (1, .7), (0, 19.6), (1, 13.6))]
+    for (alike, color, hz), (whole, high) in zip(jobs, together(one, jobs)):
+        print(f"{'our chip' if alike else 'the chip'}, color {color}, {hz} Hz: {whole:.1e} V, above 100 Hz {high:.1e}")
 def wiring():
     for color in (0, 1):
         mine = spice.ours("synth-dsp", f"fx::stone::tests::netlist_with_color_{'on' if color else 'off'}")

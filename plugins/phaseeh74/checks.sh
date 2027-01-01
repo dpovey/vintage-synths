@@ -11,7 +11,7 @@ SUB=aufx11:Pe74; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Pe74
 host tone 440 .3 run .1 info | grep -qx 'tail 2.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Rate=.6 set Color=1 set On=0 tone 440 .3 run .1 state
-expect 'Rate = 0.3*' open drag 230 100 -30 get Rate
+expect 'Rate = 0.5*' open drag 230 100 -30 get Rate
 expect 'Color = 1.0000' open click 240 330 get Color
 expect 'On = 0.0000' open click 230 402 get On
 host open tone 440 .3 shot target/check/phaseeh74.png

@@ -220,7 +220,7 @@ fn nothing_throws_it_off() {
     let silence = [0.0; 4800];
     assert!(through(&mut p, [1.0, 1.0], &silence) == through(&mut Stone::new(48e3), [1.0, 1.0], &silence));
 }
-/// A chip that gives less current needs more volts at its input to hold up its follower, so the stages' outputs move by some millivolts with the sweep, here and in the circuit (`scripts/stone_circuit.py leaks`). That is a slow
+/// A chip that gives less current needs more volts at its input to hold up its follower, so the stages' outputs move by up to 5 mV with the sweep, here and in the circuit (`scripts/stone_circuit.py leaks`). That is a slow
 /// wave below hearing, and is shut off after the tail so that the effect can rest. Nor does the switch click.
 #[test]
 fn the_sweep_and_the_switch_are_hardly_heard() {
@@ -230,7 +230,7 @@ fn the_sweep_and_the_switch_are_hardly_heard() {
         for color in [0.0, 1.0] {
             let y = through(&mut Stone::new(48e3), [speed, color], &[0.0; 120_000]);
             println!("{speed} Hz, color {color}: {:.1e}, above 100 Hz {:.1e}", most(&y), most(&heard(&y)));
-            assert!(most(&y) < 5e-3 && most(&heard(&y)) < if speed > 10.0 { 2e-3 } else { 2e-4 } && most(&y[96_000..]) == 0.0);
+            assert!(most(&y) < 7e-3 && most(&heard(&y)) < if speed > 10.0 { 2e-3 } else { 2e-4 } && most(&y[96_000..]) == 0.0);
         }
     }
     let mut p = Stone::new(48e3);

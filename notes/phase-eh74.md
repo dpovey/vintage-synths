@@ -60,7 +60,7 @@ The one of 1975 is a circuit of its own, drawn by one person. Which one Jean-Mic
 
 **It is clean.** Each chip sees a thirtieth of the sound, so for most tones at full scale the strongest harmonic, the third, is about 30 dB or more below.
 
-**The sweep comes through a little,** in the pedal as here. A chip that gets less current needs more volts at its input to hold up its follower, so the stages' outputs move by some millivolts: a slow wave of 3 mV at most. Above 100 Hz that leaves 0.02 mV at 1 Hz and 0.3 to 0.4 mV at the fastest sweep, by ngspice, 68 dB below full scale.
+**The sweep comes through a little,** in the pedal as here. A chip that gets less current needs more volts at its input to hold up its follower, so the stages' outputs move by some millivolts: a slow wave, by ngspice of 3 mV at most with COLOR off and 5 mV with it on. Above 100 Hz that leaves 0.03 mV at 0.7 Hz, and 0.3 to 0.6 mV at the fastest sweep, 64 dB below full scale or less. The plug-in's wave is 5.5 mV at most.
 
 ### The chip
 
