@@ -9,6 +9,7 @@ pub mod outboard;
 mod remote;
 #[cfg(doctest)]
 mod mistakes;
+pub mod rates;
 pub mod settings;
 
 use nih_plug::prelude::*;
