@@ -111,7 +111,7 @@ By the tests in `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circui
 - **What could throw it off:** noise far over full scale with the knobs jumping, and input that is no number. Every sample was solved.
 - **Sample rates:** as loud within 0.04 dB at 44.1 to 192 kHz.
 - **Loudness** with pink noise: SCRIPT 1.1 dB louder than what comes in, BLOCK 1.6.
-- **Cost:** 4.0 to 5.4 % of one core of an M5 Pro for a chord in stereo, 8.0 to 9.0 % for white noise at full scale, 0.15 % at rest. Other work was running; at the busiest it was 6.1 and 10.4 %.
+- **Cost:** about 3 % of one core of an M5 Pro for a guitar, 8 % for white noise at full scale and 0.1 % at rest (F-1021), on a busy Mac.
 - **Silence:** two seconds after the sound ends the output is exactly zero and the effect rests.
 
 **What this doesn't show:** nobody has heard it, tried it in Logic or compared it with a recording of a real one. [EGFxSet](https://egfxset.github.io/)'s phaser is a Phase 45. The two versions, the trimmer and one clone's transistor are choices within what the sources allow, not one unit measured as a whole.

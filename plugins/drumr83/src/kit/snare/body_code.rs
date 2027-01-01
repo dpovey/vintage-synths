@@ -4,7 +4,7 @@ use synth_dsp::steps::{Written, sums::*};
 pub const WRITTEN: Written<1> = Written {
     mark: 0x6d5c3a07964a71a,
     order: &[(0, 0), (6, 12), (1, 1), (2, 2), (7, 7), (8, 8), (3, 3), (12, 6), (4, 4), (5, 5), (9, 9), (10, 10), (11, 11)],
-    lists: [sample, round, end],
+    lists: [sample, round, end, |_| {}],
 };
 
 fn sample(r: &mut [[f64; 1]]) {
