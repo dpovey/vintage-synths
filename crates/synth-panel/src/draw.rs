@@ -80,7 +80,7 @@ fn slot(r: Rect) -> Rect {
 }
 pub fn fader_travel(look: Look, r: Rect) -> f32 {
     match look {
-        Look::Wood | Look::Upright | Look::Boxed => slot(r).height() - 16.0,
+        Look::Wood | Look::Upright | Look::Ivory => slot(r).height() - 16.0,
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
@@ -160,7 +160,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
     let now = q.value();
     match (look, c.kind) {
         (_, Kind::Note) => if dragging { None } else { pedals::pointed(c, now, q.steps(), at) },
-        (Look::Upright | Look::Boxed, _) => if dragging && !matches!(c.kind, Kind::Slide(_)) { None } else { upright::pointed(c, at) },
+        (Look::Upright | Look::Ivory, _) => if dragging && !matches!(c.kind, Kind::Slide(_)) { None } else { upright::pointed(c, at) },
         (Look::Patchbay, _) => if dragging { None } else { patchbay::pointed(c, at) },
         (Look::Studio(_), _) => studio::pointed(c, q.steps(), now, at, dragging),
         (Look::Monitor(_), _) => monitor::pointed(c, at, dragging),
@@ -503,7 +503,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
     match def.style.look {
         Look::Wood => wood_panel(&p, def, l, ps, sh, v, preset),
         Look::Moulded => moulded::panel(&p, def, l, ps, sh, v, preset),
-        Look::Upright | Look::Boxed => upright::panel(&p, def, l, ps, sh, v, preset),
+        Look::Upright | Look::Ivory => upright::panel(&p, def, l, ps, sh, v, preset),
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
