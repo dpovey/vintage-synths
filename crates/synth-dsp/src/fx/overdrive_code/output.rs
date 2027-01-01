@@ -3,7 +3,7 @@ use crate::steps::{Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0xc6211f4d2003a1df,
-    order: &[(0, 0), (4, 3), (5, 6), (2, 2), (9, 10), (10, 9), (1, 1), (3, 4), (6, 5), (7, 7), (8, 8)],
+    order: &[(0, 0), (3, 8), (4, 5), (1, 1), (9, 10), (10, 9), (2, 2), (8, 3), (5, 4), (6, 6), (7, 7)],
     lists: [sample, round, end, moved],
 };
 

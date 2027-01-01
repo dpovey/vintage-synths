@@ -1,0 +1,54 @@
+# Drive-Ib79 as the Boss SD-1. Numbers and values are those of Boss's own diagram, whose two halves of the chip are ICa and ICb here. The footswitch's circuit, and the way past it all that
+# it opens, aren't here, and nor is the transistor that it shuts, whose 100 ohms or so are in series with R11's 22 k. notes/drive-ib79.md.
+input input IN
+output output OUT
+supply supply 9
+
+# half the supply, which the sound swings about
+R18 resistor 33k supply half-supply
+R19 resistor 33k half-supply ground
+C11 capacitor 47u half-supply ground
+
+# the input's follower
+R1 resistor 10k input coupled1
+C1 capacitor 47n coupled1 base1
+R2 resistor 470k base1 half-supply
+# Boss's diagram has no type for its transistors and diodes: these are what ts.txt has
+Q5 npn 2SC1815 base1 supply emitter1 printed nothing
+R3 resistor 10k emitter1 ground
+
+# the clipper, with two diodes in a row where the output goes up and one where it goes down
+C2 capacitor 18n emitter1 chip1-plus
+R4 resistor 100k chip1-plus half-supply
+ICa op-amp 3M chip1-plus chip1-minus chip1-out
+R6 resistor 4.7k half-supply chip1-foot
+C3 capacitor 47n chip1-foot chip1-minus
+R5 resistor 33k chip1-minus drive
+DRIVE pot 1MB drive chip1-out
+D6 diode 1N914 chip1-out between-diodes printed nothing
+D5 diode 1N914 between-diodes chip1-minus printed nothing
+D4 diode 1N914 chip1-minus chip1-out printed nothing
+
+# a low-pass, and TONE round the second chip
+R7 resistor 10k chip1-out chip2-plus
+C4 capacitor 18n chip2-plus half-supply
+# slow at both ends, W, for which lists have no letter. The plug-in has two audio tapers back to back
+TONE pot 20k chip2-minus tone-wiper chip2-plus printed 20kW
+C5 capacitor 27n tone-wiper tone-foot
+R8 resistor 470 tone-foot ground
+R9 resistor 10k chip2-minus chip2-out
+C6 capacitor 10n chip2-minus chip2-out
+ICb op-amp 3M chip2-plus chip2-minus chip2-out
+
+# LEVEL and the follower
+C7 capacitor 1u chip2-out coupled-level
+R10 resistor 4.7k coupled-level level-top
+LEVEL pot 10kB level-top level-wiper half-supply
+R11 resistor 22k level-wiper switched
+C8 capacitor 47n switched base2
+R12 resistor 1M base2 half-supply
+Q6 npn 2SC1815 base2 supply emitter2 printed nothing
+R15 resistor 10k emitter2 ground
+R16 resistor 1k emitter2 coupled-out
+C10 capacitor 1u coupled-out output
+R17 resistor 100k output ground

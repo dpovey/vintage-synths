@@ -23,7 +23,7 @@ The name: Ib for Ibanez, 79 for the year. [Analog Man's history](https://www.ana
 
 ## The circuit
 
-The whole sound path is solved part by part: [`overdrive_circuit.rs`](../crates/synth-dsp/src/fx/overdrive_circuit.rs), by [the circuit solver](circuit-solver.md). All three versions are one list of sums with other values. The numbers are the trace's; the SD-1 has its own on Boss's diagram.
+The whole sound path is solved part by part: [`overdrive_circuit.rs`](../crates/synth-dsp/src/fx/overdrive_circuit.rs), by [the circuit solver](circuit-solver.md). The parts are in [`circuits/driveib79`](../circuits/driveib79), one list for the two Ibanez and one for the SD-1. All three versions are one list of sums with other values. The numbers are the trace's; the SD-1 has its own on Boss's diagram.
 
 | Part | TS808 | TS9 | SD-1 |
 |---|---|---|---|

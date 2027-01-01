@@ -1,0 +1,16 @@
+# Fuzz-Da66's booster, after the Dallas Rangemaster. Parts are numbered as in ElectroSmash's analysis; its C4, 47 uF across the battery, changes nothing here and is left out.
+# notes/fuzz-da66.md says where each value is from. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
+input input IN
+output output OUT
+supply supply -9
+
+C1 capacitor 5n input base
+R1 resistor 470k supply base
+R2 resistor 68k base ground
+Q1 pnp OC44 base collector emitter
+R3 resistor 3.9k emitter ground
+C3 capacitor 47u emitter ground
+BOOST pot 10kA collector boost-wiper supply
+C2 capacitor 10n boost-wiper output
+# what the booster is plugged into, as in the paper that measured its transistor: an assumption
+LOAD resistor 1M output ground printed nothing
