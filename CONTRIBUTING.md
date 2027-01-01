@@ -143,6 +143,9 @@ An engine has to have a `reset`: after it the next note is a new engine's first,
 What isn't a number is kept out by `crates/synth-dsp/src/door.rs`, so an engine or an effect needs no guard against it. `check_panel_and_presets` tests both.
 It also plays the plug-in at 18 rates from 1.2 to 768 kHz, and with `EVERY_PATCH=1` every patch at each. A filter whose corner stays high while the rate falls runs off: limit it, as in `hz.min(0.45 * sr)`.
 
+A host's block may end at any sample, and so may a run that `render` gets: what an engine does only now and then, such as a drift, goes by `synth_dsp::around::Pace`, not by the length of a run.
+`export!` adds a test of that, and a long one with every patch: `cargo test -p <plugin> blocks_of_any_length -- --ignored`.
+
 Parameters are declared once, in a `settings!` table with types for pitches, times and tunings: [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter),
 [add a filter](notes/typed-blocks.md#to-add-a-filter) or [convert a synth](notes/typed-blocks.md#to-convert-a-synth). Desk-E71, Hybrid-R87 and Sample-F83 have
 [tables of their own](notes/typed-blocks.md#the-three-without-a-table).

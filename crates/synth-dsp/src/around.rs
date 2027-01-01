@@ -37,6 +37,23 @@ impl<const N: usize> Wander<N> {
     }
 }
 
+/// When a synth does what it does only now and then, such as a wander or a delayed vibrato's fade: every `EVERY` samples by its own count, wherever the
+/// host's blocks and the notes cut the sound up. By the length of the host's blocks, a bounce would come out otherwise with other blocks (F-2035).
+#[derive(Clone, Default)]
+pub struct Pace {
+    gone: usize,
+}
+impl Pace {
+    pub const EVERY: usize = 32;
+    /// Of so many samples still to come, how many to play before asking again, and whether it is time first.
+    #[inline]
+    pub fn next(&mut self, left: usize) -> (bool, usize) {
+        let (due, run) = (self.gone == 0, left.min(Self::EVERY - self.gone));
+        self.gone = (self.gone + run) % Self::EVERY;
+        (due, run)
+    }
+}
+
 /// The pitch of a voice whose glide starts fast and slows down, and where it is going. Others have a law of their own.
 #[derive(Clone)]
 pub struct Glide {
