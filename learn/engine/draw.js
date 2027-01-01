@@ -6,7 +6,7 @@ const G = 13;
 const near = (x, unit) => `${+x.toPrecision(3)} ${unit}`;
 /** A part's value as the drawing writes it; `values` has the reader's. */
 export function shown(p, values = {}) {
-  const v = values[p.id] ?? (p.trim && p.t === 'R' ? ohms(p) : p.v); if (!v || 'QJDW'.includes(p.t)) return '';
+  const v = values[p.id] ?? (p.trim && p.t === 'R' ? ohms(p) : p.v); if (!v || 'QJUDW'.includes(p.t)) return '';
   if (p.t === 'C') return v >= 0.99e-8 ? near(v * 1e6, 'µF') : v >= 0.99e-9 ? near(v * 1e9, 'nF') : near(v * 1e12, 'pF');
   return v >= 0.999e6 ? near(v / 1e6, 'MΩ') : v >= 999 ? near(v / 1e3, 'kΩ') : near(v, 'Ω');
 }
@@ -25,6 +25,7 @@ function symbol(p, on) {
   if (p.t === 'D') s = L('M0-26V-6M0 26V6') + `<path class="fill" d="M-7-6H7L0 6z"/>` + `<path class="thick" d="M-7 6H7"/>`;
   if (p.t === 'Q') { const e = !!p.pnp !== !!p.flip ? -1 : 1; s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L(`M-7 ${-5 * e}L13 ${-16 * e}V${-26 * e}M-7 ${5 * e}L13 ${16 * e}V${26 * e}`) + (p.pnp ? tri(-4, 6.6 * e, 151 * -e) : tri(9, 13.8 * e, 29 * e)); }
   if (p.t === 'J') s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L('M-7-8H13V-26M-7 8H13V26') + (p.pch ? tri(-20, 0, 180) : tri(-8, 0, 0));
+  if (p.t === 'U') s = L('M-26 0H-20L-7 6') + tri(-7, 6, 25) + `<path class="thick" d="M-7-13V13"/>` + L('M-7-8H13V-26M-7 8H13V26');
   if (p.t === 'A' || p.t === 'G') {
     s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + (p.t === 'G' ? L('M0-26V-13') + (p.signs ? signs({ up: !p.up }) : '') : signs(p));
   }
@@ -60,13 +61,13 @@ function places(p, lines) {
   if (p.t === 'L') return [at(0, 40, 'middle')];
   if (p.t === 'B' || p.t === 'I' || flat) return p.under ? [...below(13), ...above(13)] : [...above(13), ...below(13)];
   if (p.t === 'P') return p.mx ? [...right(11), ...left(24)] : [...left(11), ...right(24)];
-  if (p.t === 'Q' || p.t === 'J') return p.mx ? [...left(18), ...right(12)] : [...right(18), ...left(12)];
+  if ('QJU'.includes(p.t)) return p.mx ? [...left(18), ...right(12)] : [...right(18), ...left(12)];
   return [...right(12), ...left(12)];
 }
 function lay(s, values) {
   const solid = [], out = [];   // [box, weight]
   for (const l of s.lines) l.forEach((a, i) => { const b = l[i + 1]; if (b) solid.push([box(Math.min(a[0], b[0]) * G - 1, Math.min(a[1], b[1]) * G - 1, Math.abs(a[0] - b[0]) * G + 2, Math.abs(a[1] - b[1]) * G + 2), 9]); });
-  for (const p of s.parts) { const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', big = 'AGKN'.includes(p.t), [w, h] = p.t === 'L' ? [52, 26] : big ? [26, 22] : p.t === 'Q' || p.t === 'J' ? [13, 20] : flat ? [24, 8] : [8, 24]; solid.push([box(p.x * G - w, p.y * G - h, 2 * w, 2 * h), 3, p]); }
+  for (const p of s.parts) { const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', big = 'AGKN'.includes(p.t), [w, h] = p.t === 'L' ? [52, 26] : big ? [26, 22] : 'QJU'.includes(p.t) ? [13, 20] : flat ? [24, 8] : [8, 24]; solid.push([box(p.x * G - w, p.y * G - h, 2 * w, 2 * h), 3, p]); }
   for (const u of s.supplies) solid.push([box(u.x * G - 8, u.y * G - 4, 16, u.net === 'gnd' ? 18 : 8), 3]);
   for (const b of s.boxes ?? []) solid.push([box(b.x0 * G, b.y0 * G - 3, b.text.length * 8 + 10, 20), 9]);
   const words = [

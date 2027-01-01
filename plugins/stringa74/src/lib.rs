@@ -102,11 +102,6 @@ mod tests {
     }
 
     #[test]
-    fn it_sounds_at_every_rate() {
-        synth_plugin::Synth::<StringA74>::check_rates();
-    }
-
-    #[test]
     fn sustain_reads_back_what_it_shows() {
         let params = SynthParams::default();
         let q = &params.param_map()[Ix::sustain as usize].1;

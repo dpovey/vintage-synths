@@ -1,0 +1,121 @@
+# What was made before each circuit had its list (1 January 2027). It only gets shorter: README.md has the rule.
+#
+# drawing: an article's circuit without a list.
+# typed: a file that calls for so many parts itself, where it should take them from a list.
+# kept: the same, for good, and why.
+
+drawing bassr81/amplifier
+drawing bassr81/control
+drawing bassr81/filter
+drawing bassr81/oscillator
+drawing bassr81/pitch
+drawing deske71/bank
+drawing deske71/buffer
+drawing deske71/clock
+drawing deske71/current
+drawing deske71/follower
+drawing deske71/highpass
+drawing deske71/modulator
+drawing deske71/ramp
+drawing deske71/slew
+drawing deske71/slopes
+drawing deske71/timers
+drawing deske71/wheel
+drawing drumk79/bass
+drawing drumk79/bell
+drawing drumk79/cymbal
+drawing drumk79/hats
+drawing drumk79/mixer
+drawing drumk79/noise
+drawing drumk79/rim
+drawing drumk79/ring
+drawing drumk79/snare
+drawing drumk79/tom
+drawing drumr80/bell
+drawing drumr80/clap
+drawing drumr80/cymbal
+drawing drumr80/hats
+drawing drumr80/maracas
+drawing drumr80/metal
+drawing drumr80/mixer
+drawing drumr80/noise
+drawing drumr80/rim
+drawing drumr80/snare
+drawing drumr80/tom
+drawing drumr80/trigger
+drawing gride71/amplifier
+drawing gride71/board
+drawing gride71/channel
+drawing gride71/ladder
+drawing gride71/noise
+drawing gride71/one
+drawing gride71/reverb
+drawing gride71/ring
+drawing gride71/shaper
+drawing gride71/sine
+drawing gride71/trapezoid
+drawing gride71/two
+drawing monok78/amplifier
+drawing monok78/follower
+drawing monok78/generator
+drawing monok78/high
+drawing monok78/hold
+drawing monok78/lateHigh
+drawing monok78/lateLow
+drawing monok78/low
+drawing monok78/oscillator
+drawing monok78/pitch
+drawing monok78/ring
+drawing monok78/tracker
+drawing stringa74/amplifier
+drawing stringa74/bass
+drawing stringa74/brass
+drawing stringa74/key
+drawing stringa74/line
+drawing stringa74/lowest
+drawing stringa74/output
+drawing stringa74/sweeps
+drawing stringa74/tabs
+drawing stringa74/trigger
+
+typed crates/synth-dsp/src/bass_filter.rs 33
+typed crates/synth-dsp/src/chop.rs 7
+typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
+typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
+typed crates/synth-dsp/src/fx/face_circuit.rs 30
+typed crates/synth-dsp/src/fx/flange_circuit.rs 32
+typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 39
+typed crates/synth-dsp/src/fx/hold_circuit.rs 22
+typed crates/synth-dsp/src/fx/leveler_circuit.rs 49
+typed crates/synth-dsp/src/fx/muff_circuit.rs 32
+typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
+typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
+typed crates/synth-dsp/src/fx/overdrive_circuit.rs 44
+typed crates/synth-dsp/src/fx/rat_circuit.rs 30
+typed crates/synth-dsp/src/fx/throb_circuit.rs 35
+typed crates/synth-dsp/src/fx/throb_oscillator.rs 25
+typed crates/synth-dsp/src/fx/touch_circuit.rs 20
+typed crates/synth-dsp/src/fx/wah_circuit.rs 30
+typed crates/synth-dsp/src/jet_filter.rs 3
+typed crates/synth-dsp/src/matrix_filter.rs 43
+typed crates/synth-dsp/src/matrix_ring.rs 44
+typed crates/synth-dsp/src/tape_echo/circuits.rs 95
+typed plugins/bassr81/src/circuits/amplifier.rs 25
+typed plugins/bassr81/src/circuits/control.rs 74
+typed plugins/bassr81/src/circuits/oscillator.rs 14
+typed plugins/deske71/src/circuits/high_pass.rs 22
+typed plugins/digic84/src/output.rs 12
+typed plugins/drumk79/src/kit.rs 99
+typed plugins/drumr80/src/kit.rs 91
+typed plugins/drumr80/src/kit/drawn.rs 118
+typed plugins/drumr80/src/kit/snare.rs 2
+typed plugins/drumr83/src/kit/bass.rs 84
+typed plugins/drumr83/src/kit/clap.rs 17
+typed plugins/drumr83/src/kit/drawn.rs 7
+typed plugins/drumr83/src/kit/metal.rs 7
+typed plugins/drumr83/src/kit/rim.rs 33
+typed plugins/drumr83/src/kit/snare.rs 68
+typed plugins/drumr83/src/kit/toms.rs 66
+typed plugins/stringa74/src/voicing.rs 66
+
+kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value

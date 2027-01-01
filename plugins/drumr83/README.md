@@ -87,6 +87,8 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 
 ## What differs from the original
 
+Against recordings of one TR-909, bass drum, snare, toms and hand clap are within about 1 dB in most octaves, and the rim shot within 2.3, though its low end is thinner. **The bass drum is some 9 % higher than the recorded one;** ours keeps the circuit's printed values.
+
 - **Hi-hats and cymbals** are our own sounds, as above. You can't load recordings in their place: the sampler that Drum-R83 could share holds shorter sounds of another kind. Put a sampler beside it for that.
 - **Accent** is one row for all drums. On the original, bass drum, snare, toms and closed hi-hat also have a normal and an accented stroke of their own on each step; here, play those from a keyboard or the host.
 - **Flam** is one row too, where the original writes it for bass drum, snare and toms separately. Its eight times are from the manual of a software emulation, not measured on an original.

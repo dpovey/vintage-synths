@@ -392,7 +392,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 continue;
             }
             Kind::Rotary(names) => rotary(p, c, names, at, ghost, hot),
-            Kind::Knob | Kind::Dial(_) | Kind::BigDial(_) | Kind::Silver(_) | Kind::Tuning | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Paddle(..) | Kind::Column(_) | Kind::Steps | Kind::Stick(_) | Kind::Note | Kind::Value | Kind::Ring(_) => {
+            Kind::Knob | Kind::Dial(_) | Kind::BigDial(_) | Kind::Silver(_) | Kind::Tuning | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Paddle(..) | Kind::Column(_) | Kind::Steps | Kind::Stick(_) | Kind::Note | Kind::Value | Kind::Ring(_) => {
                 if c.rect.min.y > PLATE.max { label.y = c.rect.min.y + 9.0 }
                 knob(p, c, at, ghost, hot);
             }
