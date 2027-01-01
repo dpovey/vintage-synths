@@ -580,6 +580,15 @@ C3 n5 mix 0.33n
         self.assertIn("can't tell: not compared", self.read(self.second.replace("DC 15", "{VCC}"), FIRST.replace("0 15", "0 {VCC}"))[1])
         ok, said = self.read(self.second.replace("Vsupply p15 0 DC 15\n", ""), FIRST.replace("Vs vcc 0 15\n", ""))
         self.assertTrue("no volts were compared" in said, said)
+        # what stands still before a shape, a unit behind a space, and where .ic begins
+        first = lambda x: FIRST.replace("Vs vcc 0 15", x)
+        ok, said = self.read(self.second.replace("DC 15", "DC 9 PULSE(0 5 0 1u)"), first("Vs vcc 0 DC 5 PULSE(0 5 0 1u)"))
+        self.assertTrue(not ok and "gets pulse(0 5 0 1e-06) with dc 5 in one and pulse(0 5 0 1e-06) with dc 9 in the other" in said, said)
+        self.assertTrue(self.read(self.second.replace("DC 15", "DC 0 PULSE(0 5 0 1u)"), first("Vs vcc 0 PULSE(0 5 0 1u)"))[0])
+        self.assertTrue(self.read(self.second.replace("DC 15", "15 V"))[0])
+        ok, said = self.read(self.second + ".ic v(p15)=12\n", FIRST + ".ic v(vcc)=9\n")
+        self.assertTrue(not ok and "other volts: .ic begins the node vcc in a, p15 in b, at 9 V in one and 12 V" in said, said)
+        ok, said = self.read(self.second + ".ic v(p15)=12\n"); self.assertTrue(not ok and ".ic in only one of the two: p15 at 12 V in b" in said, said)
         # a trigger, turned round
         pulse = "Vt input 0 PULSE(0 {} 1m 1u 1u 1)\n"
         self.assertIn("gets pulse(0 -14 0.001 1e-06 1e-06 1) in one and pulse(0 5", self.read(self.second + pulse.format(5), FIRST + pulse.replace("input", "in").format(-14))[1])
@@ -822,6 +831,10 @@ class Memory(Case):
             (self.d / "size").write_text(str(size))
             for _ in range(2):
                 with self.assertRaisesRegex(SystemExit, "a tone"): self.ask(self.RC, "tran 1u 3m 0 1u")
+        # other than a wave of time
+        for what, columns in (("ac dec 9 10 1k", "vm(b)"), ("dc V1 0 2 .1", "v(b)*2"), ("dc V1 0 2 .1\nlet y = v(b)", "y")):
+            (self.d / "size").write_text(str(row * 12))
+            with self.assertRaisesRegex(SystemExit, "a full disk"): self.ask(self.RC, what, columns)
         self.assertFalse(spice.MEMORY.exists())
     def test_a_wave_that_ends_too_soon(self):
         """Without a word of it from ngspice. Where it was cut on purpose nothing is said, and it isn't kept."""
@@ -918,6 +931,22 @@ class Hit(Sound):
             for how, tunes in (("missing", six[:i] + six[i + 1:]), ("7 % sharp", (*six[:i], hz * 1.07, *six[i + 1:]))):
                 ok, said = self.held(real, self.files("ours", self.metal, 8, 2, tunes=tunes))
                 self.assertTrue(not ok and "the line at" in said and "they aren't alike" in said, f"{hz} Hz {how}\n{said}")
+    def test_a_line_out_of_tune(self):
+        """Ten sines, one of them half a semitone off or less: none is called alike, and it says how far off one has to be."""
+        ten = (205, 304, 369, 480, 620, 800, 1370, 2900, 5100, 9200)
+        def sines(dice, tunes=ten, wow=0.):
+            t = np.arange(SR) / SR; k = np.exp(dice.normal() * wow)
+            return .05 * sum(np.sin(2 * np.pi * (f * k * t + dice.random())) for f in tunes) * np.exp(-t / .15 / np.exp(dice.normal() * .02))
+        real = self.files("real", sines, 8)
+        for hz, by in ((369, 1.03), (304, 1.03), (480, 1.02), (205, .97), (1370, 1.015)):
+            ok, said = self.held(real, self.files("ours", sines, 8, 2, tunes=[f * by if f == hz else f for f in ten]))
+            self.assertEqual(said.count("differs: the line"), 1, said)
+            self.assertTrue(not ok and f"differs: the line at {hz} Hz of the real one: ours is {100 * abs(by - 1):.1f} % {'sharp' if by > 1 else 'flat'}" in said, f"{hz} {by}\n{said}")
+        said = self.held(real, self.files("ours", sines, 8, 2))[1]
+        self.assertTrue("differs:" not in said and "pitch of 10 lines compared: one shows if it is 1.0 % or more" in said, said)
+        # recordings of a tape that runs unevenly can't settle it
+        ok, said = self.held(self.files("real", sines, 8, wow=.02), self.files("ours", sines, 8, 2))
+        self.assertTrue(not ok and "can't tell: pitch of the line at" in said and "sharp" not in said and "flat" not in said, said)
     def test_another_shape_with_the_same_end(self):
         """It reaches -10 dB far too soon, and -30 dB when it should."""
         ok, said = self.held(self.files("real", self.tom), self.files("ours", self.tom, 6, 2, quick=.5))

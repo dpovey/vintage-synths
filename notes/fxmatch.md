@@ -31,7 +31,7 @@ What it can't be sure of, such as random numbers or a command that reads a file,
 - **A run that takes too long** ends after `spice.SECONDS` of processor time, with the netlist's first line and the commands.
 - **A run that ngspice gave up** gives what it had by then, and ngspice calls that a success. `spice.run` says `BEWARE` and doesn't keep it.
 - **A wave that ends before the time `tran` asked for** gets the same warning. One that `stop` or `step` cuts on purpose gets none, and isn't kept either.
-- **A wave cut short by a full disk** ends the script with an error.
+- **A result cut short by a full disk** ends the script with an error, whether of `tran`, `ac` or `dc`. So do two whole ones: with `set numdgt=3`, and with a column of an earlier `tran` than the last.
 - **A script that starts ngspice itself** has none of this. It can ask `spice.cut_short` whether its wave is whole.
 
 ## Reading the results
@@ -43,24 +43,27 @@ It refuses a folder inside any Git checkout, or one that leads there by a link. 
 
 - **It names** each part with another value, type or connection, one that is turned round, one that only one reader has, and one with another number at the same place.
 - **It also finds** what ngspice reads otherwise than it was meant, even if both readers typed that: `1M` is a thousandth of an ohm, `4k7` is 4 k, and a capacitor of `0.022` has 0.022 farads.
-- **It compares the volts** that sources hold or send into each node. It names each source that only one reader has, and each that it can't read.
+- **It compares the volts** that sources hold or send into each node. It names each source that only one reader has, and each that it can't read. The volts at which `.ic` begins a node count too.
 - **It can't tell** what both misread alike or both left out, so give the two readers nothing of each other's.
 - **It doesn't compare** what stands for the inside of a chip that the two built in different ways, and names the chip. It compares a transistor's type, not the numbers of its model, which no drawing gives.
 - **Knobs may stand anywhere** if both have the potentiometer's whole value in their `parts.csv`. Without that, another setting shows as another value.
 - **It can't tell which way round** a capacitor of 1 µF or more is, as SPICE has no plus, and says so where the two typed its ends in other orders.
 
-**`hit`** measures each stroke by itself and compares the middle one of ours with the middle one of the real: attack, how long all of it and each octave take to fall by 10, 20 and 30 dB, pitch from 10 to 640 ms, how loud each line is that every stroke has, and how the octaves are balanced over the first 100 ms.
+**`hit`** measures each stroke by itself and compares the middle one of ours with the middle one of the real: attack, how long all of it and each octave take to fall by 10, 20 and 30 dB, pitch from 10 to 640 ms, how loud and how high each line is that every stroke has, and how the octaves are balanced over the first 100 ms.
 
 - **It takes three strokes of each or more,** and gives no verdict on fewer. A cymbal's oscillators run on between strokes, so one stroke can be twice as long as the next.
 - **A figure agrees or differs** only if that holds for the range in which the middle of all strokes lies, 19 times in 20. One line or octave among dozens differs only at 999 in 1000, as a few would by chance. Otherwise it says how many strokes would settle it.
 - **Agreeing means** within 10 % (or 5 ms) in a fall, 1 % in pitch, 3 dB in an octave, 6 dB in a line, 25 % (or 2 ms) in the attack.
+- **A line's pitch** it tells to 1 % in strokes that hold their pitch, a sixth of a semitone. Where pitch wanders from stroke to stroke, or hiss covers the line, it takes more, and a line that can't be settled makes the verdict "can't tell". Each report says how far off a line would have to be to show.
+- **Snares and plain noise** never come out as alike, so it can find a fault in them but not confirm them.
 - **Its last lines say what it didn't compare,** also when all the rest is alike. Read them before you call a drum right.
 - **Hiss or hum in a recording** hides the end of a fall, and above 38 dB below the stroke also the attack. It compares down to 10 dB above the hiss, and can't tell the rest.
 - **A clipped recording** gets no verdict. If a filter came after the clipping, its tops are no longer flat and `hit` can't see it.
-- **A recording that breaks off** counts up to there, also where the last bit's noise follows. What would have come after, it can't tell.
+- **A recording that breaks off** counts up to there, also where the last bit's noise follows. What would have come after, it can't tell. A fade into a hiss at about -54 dB it doesn't see as a cut.
+- **A tom that loses 20 % within its first 10 ms,** and then falls as the real one does, passes.
 - **Strokes at other settings of the knobs** pass for strokes that differ. Give it one setting.
 - **How loud it is** it compares only with `--levels-kept`.
-- **Two tones less than 25 Hz apart** count as one line, and what lies more than 30 dB below the loudest octave counts only if ours has more of it.
+- **Two tones less than 25 Hz apart** count as one line, and further apart in strokes shorter than 160 ms. It compares the 40 loudest lines of each, down to 20 dB below the loudest. An octave more than 30 dB below the loudest counts only if ours has more of it.
 
 **What isn't sound** `hit`, `pair` and `movement` refuse: numbers without a header, and samples of 16 bits or more whose header names another size or byte order. Samples of 8 bits under a header of 16 they take for sound. A header inside the sound, as in most files of one set of a TR-909, is said and left out.
 

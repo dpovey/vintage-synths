@@ -155,12 +155,20 @@ def lines(all_, top):
         if not 40 < f[i] < min(top, 12_000): continue
         round_ = slice(*np.searchsorted(f, (f[i] / 1.4 - 30, f[i] * 1.4 + 30)))
         if mean[i] > 5 * np.median(mean[round_][::4]) and all(x[i - near:i + near + 1].max() > 10 * np.median(x[round_]) for x in s): found.append((mean[i], f[i]))
-    return [float(hz) for _, hz in sorted(found)[::-1][:40]]
+    return [float(hz) for _, hz in sorted(found)[::-1]]
 def level_at(m, hz):
     """dB of the line nearest to `hz`, against all of the stroke's lines together."""
     a, b = np.searchsorted(HERTZ, (hz - reach(hz), hz + reach(hz)))
     return float(10 * np.log10(m["lines"][a:b + 1].max() / m["sum"] + 1e-12))
 def reach(hz): return max(8, .015 * hz)
+def pitch_at(m, hz):
+    """The hertz of that line's own top, which may lie further off than the place where it was looked for."""
+    s = m["lines"]; a, b = np.searchsorted(HERTZ, (hz - reach(hz), hz + reach(hz)))
+    i = a + int(s[a:b + 1].argmax())
+    while i < len(s) - 2 and s[i + 1] > s[i]: i += 1
+    while i > 1 and s[i - 1] > s[i]: i -= 1
+    x, y, z = np.log(s[i - 1:i + 2] + 1e-30)
+    return float((i + (.5 * (x - z) / (x - 2 * y + z) if x - 2 * y + z < 0 else 0)) * HERTZ[1])
 
 def unsure(x, sure=.95):
     """How far the middle one of these may be from the middle of all strokes there could be, 19 times in 20."""
@@ -263,12 +271,14 @@ def hit(a):
         elif "tone" in (x, y): open_.append(f"pitch after {t} ms: it isn't one clear tone in every stroke")
     # lines that every stroke has, for what is several tones or noise with tones in it
     p, q = (lines(ms_, top) if all(m["lines"] is not None for m in ms_) else [] for ms_ in (r, o))
-    wanted = [(f, True) for f in p] + [(f, False) for f in q if all(abs(f - g) > reach(f) for g in p)]
-    steady, unsteady = [], []
+    wanted = [(f, True) for f in p[:40]] + [(f, False) for f in q[:40] if all(abs(f - g) > reach(f) for g in p)]
+    steady, unsteady, told, met = [], [], [], []
     for f, his_ in wanted if enough else []:
         x, y = ([level_at(m, f) for m in ms_] for ms_ in (r, o))
         verdict, off = judged(x, y, LINE, True)[0], float(np.median(y) - np.median(x))
-        if verdict == "agrees": kinds.add("pitch"); continue
+        u, v = (np.log([pitch_at(m, f) for m in ms_]) for ms_ in (r, o))
+        tune, sharp = judged(u, v, np.log(PITCH), True)[0], 100 * (np.exp(np.median(v) - np.median(u)) - 1)
+        if verdict == tune == "agrees": kinds.add("pitch"); told.append(float(np.hypot(unsure(u, .999), unsure(v, .999)))); continue
         # a hum doesn't die away as a drum does
         end = min(RATE // 4, long)
         hums = [10 * np.log10(level[0] / level[1]) for m in r if len(m["y"]) > 2 * end for level in [[spectrum(z, 0, end)[slice(*np.searchsorted(HERTZ, (f - 8, f + 8)))].max() for z in (m["y"][RATE // 100:], m["y"][-end:])]]]
@@ -276,7 +286,15 @@ def hit(a):
         words = f"the line at {f:.0f} Hz of {'the real one' if his_ else 'ours'}, which is {abs(off):.0f} dB {'softer' if off < 0 else 'louder'} in {'ours' if his_ else 'ours than in the real one'}"
         if verdict == "differs": said.append(words)
         elif abs(off) > LINE: open_.append(words)
-        else: unsteady.append(f)
+        elif verdict != "agrees": unsteady.append(f)
+        # a line that is elsewhere, or hardly there, has no pitch to compare
+        if abs(off) > LINE: continue
+        # named from the real one's side already
+        if not his_ and any(abs(f - g) < 3 for g in met): continue
+        if tune != "agrees": met.append(float(np.exp(np.median(v))))
+        if tune == "differs": said.append(f"the line at {f:.0f} Hz of {'the real one' if his_ else 'ours'}: ours is {abs(sharp):.1f} % {'sharp' if sharp > 0 else 'flat'}")
+        elif tune == "can't tell": open_.append(f"pitch of the line at {f:.0f} Hz, which these strokes give only to within {100 * np.expm1(np.hypot(unsure(u), unsure(v))):.1f} %")
+        else: told.append(float(np.hypot(unsure(u, .999), unsure(v, .999))))
     if steady: left.append(f"lines of the recordings that don't die away, as a hum does: {', '.join(f'{f:.0f}' for f in steady)} Hz")
     if unsteady: left.append(f"how loud {len(unsteady)} of {len(wanted)} lines are, which varies too much")
     # how the octaves are balanced: each stroke less the middle of its own
@@ -300,7 +318,9 @@ def hit(a):
     wide = max(len(x[0]) for x in rows)
     for name, u, v, off, verdict in [("", "the real one", "ours", "", "")] + rows: print(f"  {name:{wide}}  {u:>26}  {v:>26}  {off:>6}  {verdict}".rstrip())
     print("lines that stand out in every stroke, Hz: the real one " + (", ".join(f"{f:.0f}" for f in p[:6]) or "none") + "; ours " + (", ".join(f"{f:.0f}" for f in q[:6]) or "none"))
-    left.append("what lies 30 dB or more below the loudest")
+    if max(len(p), len(q)) > 40: left.append("lines fainter than the 40 loudest")
+    left.append("what lies 30 dB or more below the loudest, and single lines 20 dB or more below the loudest line")
+    if told: print(f"pitch of {len(told)} lines compared: one shows if it is {100 * (PITCH * np.exp(max(told)) - 1):.1f} % or more out of tune; lines less than {max(25, 4 * RATE / min(long, RATE // 4)):.0f} Hz apart count as one")
     if not a.levels_kept: print("how loud it is as a whole isn't compared: --levels-kept if the recordings kept that")
     if some: print(f"can't tell: {some} of the real one's strokes {'are' if some > 1 else 'is'} clipped, and that alone changes how a stroke begins, sounds and falls"); return False
     if not enough: print(f"can't tell: there have to be {FEWEST} strokes of each. One may be half or twice as long as the next, so what differs here may be chance"); return False

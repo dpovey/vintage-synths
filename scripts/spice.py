@@ -112,10 +112,13 @@ def run(net, control, columns):
     if key and (data := kept(key)) is not None: return data
     title = next((l.strip() for l in net.splitlines() if l.strip()), "an empty netlist")
     ends, room = asked(net, control)
+    # a wave of time by its time, and another by the first thing that is asked for
+    words = columns.split(); n = next((n for n in range(1, len(words) + 1) if (x := " ".join(words[:n])).count("(") == x.count(")")), 0)
+    count = "time" if ends else "" if words[0].lower() == "all" else " ".join(words[:n])
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
         # how many rows there are it says where no full disk can cut it short
-        (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\n{'print length(time)' if ends else ''}\nquit\n.endc\n.end\n")
+        (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\n{f'print length({count})' if count else ''}\nquit\n.endc\n.end\n")
         done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         # which signal stops it depends on the system
         if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"{title}\nngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{control}\n{net[:200]}")
@@ -124,8 +127,8 @@ def run(net, control, columns):
         except OSError: text, data = "", np.empty((0, 0))
         except ValueError: data = None
         if not text: sys.exit(f"{title}\n{done.stdout[-3000:]}{done.stderr[-2000:]}")
-    rows = re.search(r"^length\(time\) = (\S+)", said, re.M)
-    if data is None or rows and abs(len(data) - float(rows[1])) > 1e-6 * len(data): sys.exit(f"{title}\nthe file of its wave was cut short, as by a full disk, after {len(text)} bytes\n{control}")
+    rows = re.findall(r"^length\(.*\) = (\S+)\s*$", said, re.M)
+    if data is None or count and rows and float(rows[-1]) * (1 - 1e-6) > len(data): sys.exit(f"{title}\nthe file of its wave was cut short, as by a full disk, after {len(text)} bytes\n{control}")
     # some cut a wave on purpose
     meant = re.search(r"(?:^|;)\s*(stop|step)\b", control, re.M | re.I)
     last = data[-1, 0]

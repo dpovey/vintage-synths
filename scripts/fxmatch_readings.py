@@ -63,17 +63,23 @@ def source(text):
         found = re.fullmatch(r"([-+]?[\d.]+(?:e[-+]?\d+)?(?:meg|[tgkmunpf])?)[a-z]*", x)
         try: return spice.number(found[1]) if found else None
         except ValueError: return None
+    t = re.sub(r"(?<=\d)\s+v(olts?)?\b", "v", t)
     if not t: return 0.
     shape = re.search(r"\b(pulse|sin|exp|pwl|sffm|am|trnoise|trrandom)\b", t)
     if not shape: return size(re.sub(r"^dc\s*=?\s*", "", t))
-    words = [x for x in re.split(r"[\s(),]+", t[shape.start():]) if x]
+    # what it gives at rest may stand before the shape or behind it
+    still = re.search(r"\bdc\s*=?\s*([^\s(),]+)", t) or re.match(r"([-+\d.]\S*)\s", t[:shape.start()])
+    if still and size(still[1]) is None: return None
+    words = [x for x in re.split(r"[\s(),]+", re.sub(r"\bdc\s*=?\s*[^\s(),]+", " ", t[shape.start():])) if x]
     if any(size(x) is None for x in words[1:]): return None
-    return f"{words[0]}({' '.join(f'{size(x):g}' for x in words[1:])})"
+    gives = f"{words[0]}({' '.join(f'{size(x):g}' for x in words[1:])})"
+    return gives + (f" with dc {size(still[1]):g}" if still and not same(size(still[1]), rest(gives)) else "")
 
 def rest(gives):
     """The volts before anything moves."""
     if isinstance(gives, float): return gives
-    found = re.match(r"(-?)(\w+)\((.*)\)$", gives)
+    found = re.match(r"(-?)(\w+)\((.*?)\)(?: with dc (\S+))?$", gives)
+    if found and found[4]: return (-1 if found[1] else 1) * float(found[4])
     numbers = [float(x) for x in found[3].split()] if found else []
     return (-1 if found[1] else 1) * numbers[1 if found[2] == "pwl" else 0] if len(numbers) > 1 else float("nan")
 
@@ -87,6 +93,7 @@ class Reading:
     name: str
     parts: dict = dataclasses.field(default_factory=dict)
     held: dict = dataclasses.field(default_factory=dict)     # node: volts
+    begins: dict = dataclasses.field(default_factory=dict)   # node: the volts that .ic gives it
     driven: dict = dataclasses.field(default_factory=dict)   # node: all that its sources give, as typed or as `source` reads it
     raw: set = dataclasses.field(default_factory=set)        # its lines' first words
     one: dict = dataclasses.field(default_factory=dict)      # nodes that are another one
@@ -116,6 +123,10 @@ class Reading:
             elif w[0] == ".ends": inside = None
             elif w[0] in (".include", ".inc", ".lib"): self.unread.append(f"what {l} brings in")
             elif w[0] == ".end": break
+            if w[0] == ".ic" and not inside:
+                for n, x in re.findall(r"v\s*\(\s*([^\s)]+)\s*\)\s*=\s*(\S+)", l):
+                    try: self.begins[node(n)] = spice.number(x)
+                    except ValueError: self.unread.append(f".ic v({n})={x}")
             if inside or w[0][0] in ".*": continue
             kind = w[0][0]
             self.raw.add(w[0])
@@ -181,6 +192,7 @@ class Reading:
         """Two nodes are one."""
         if keep == gone or GROUND in (keep, gone): return
         for p in self.parts.values(): p.pins = [keep if n == gone else n for n in p.pins]
+        if gone in self.begins: self.begins.setdefault(keep, self.begins.pop(gone))
         if gone in self.held: self.held.setdefault(keep, self.held.pop(gone))
         for what in self.driven.pop(gone, []):
             if what not in self.driven.setdefault(keep, []): self.driven[keep].append(what)
@@ -355,9 +367,12 @@ def compare(a, b):
     other = [n for n in a.numbers if n in b.numbers and a.numbers[n] != b.numbers[n]]
     if other: notes.append(f"the models' numbers, which no drawing gives, differ for {', '.join(n.upper() for n in other)}")
     names = [{n[1] for n in at} for at in on.values()]
-    renamed, still, lone = [], [], {a.name: [], b.name: []}
+    renamed, still, begun, lone = [], [], [], {a.name: [], b.name: []}
     for m, n in pairs.items():
         if m == GROUND: continue
+        x, y = a.begins.get(m), b.begins.get(n)
+        if None not in (x, y) and not same(x, y): found.append(f"other volts: .ic begins the node {m[1]} in {a.name}, {n[1]} in {b.name}, at {x:g} V in one and {y:g} V in the other")
+        elif (x is None) != (y is None): begun.append(f"{m[1]} at {x:g} V in {a.name}" if y is None else f"{n[1]} at {y:g} V in {b.name}")
         x, y = a.driven.get(m), b.driven.get(n)
         if x and y:
             (u, v), say = (a.held.get(m), b.held.get(n)), lambda xs: " and ".join(f"{z:g} V" if isinstance(z, float) else z for z in xs)
@@ -381,6 +396,7 @@ def compare(a, b):
     for r, mine in ((a, pairs), (b, {n: m for m, n in pairs.items()})):
         if lone[r.name]: unsure.append(f"{r.name} has no source at {', '.join(lone[r.name])}")
         if alone := [f"{n[1]} ({', '.join(f'{z:g} V' if isinstance(z, float) else z for z in what)})" for n, what in r.driven.items() if n != GROUND and n not in mine]: unsure.append(f"{r.name} has sources where nothing in the other reading could be found: {', '.join(alone)}")
+    if begun: unsure.append(f".ic in only one of the two: {', '.join(begun)}")
     if still: unsure.append(f"only one of {a.name} and {b.name} moves the volts at {', '.join(still)}")
     if not a.driven and not b.driven: notes.append("neither has a supply or another source, so no volts were compared")
     for one, at in zip((a, b), on.values()):
