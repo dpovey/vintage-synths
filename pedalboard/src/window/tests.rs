@@ -169,7 +169,7 @@ fn from_the_first_start_to_a_board_that_plays() {
     assert!(d.find("Chorus-R79").is_none());
     let card = d.find("Fuzz-Da66").unwrap();
     d.point(card);
-    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -1500.0), modifiers: Modifiers::NONE }]);
+    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -1650.0), modifiers: Modifiers::NONE }]);
     d.wait(30);
     d.click_on("Chorus-R79");
     d.wait(30);

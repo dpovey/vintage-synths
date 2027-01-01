@@ -334,7 +334,9 @@ fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
     let tone = sine(330.0, 0.2);
     // the foot switches of these two, as the originals', only take the echoes away
     let echoes = ["echoeh78", "echobo81"];
-    let ids: Vec<u32> = pedals::ALL.iter().filter(|k| !echoes.contains(&k.id)).map(|k| b.add(k.id)).collect();
+    // and this one's leaves the dry sound in its circuit
+    let chorus = "chorusbo79";
+    let ids: Vec<u32> = pedals::ALL.iter().filter(|k| k.id != chorus && !echoes.contains(&k.id)).map(|k| b.add(k.id)).collect();
     b.silent(0.3);
     for id in ids { b.r().step_on(id) }
     // the echo and the reverb ring out first
@@ -346,6 +348,13 @@ fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
         let want = tone((at + k) as f32 / 48000.0);
         assert!((x[0] - want).abs() < 2e-4 && x[0] == x[1], "sample {k}: {x:?} instead of {want}");
     }
+    let id = b.add(chorus);
+    b.r().step_on(id);
+    b.silent(1.0);
+    let dry = rms(&b.play(1.0, tone)[24_000..]) / rms(&x);
+    assert!((0.94..0.98).contains(&dry), "{dry} of the sound through the chorus that is off");
+    b.r().hide(id);
+    b.silent(1.0);
     for id in echoes {
         let echo = b.add(id);
         for on in [true, false] {
