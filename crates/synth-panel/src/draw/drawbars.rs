@@ -91,20 +91,26 @@ fn drawbar(p: &Pen, c: &Placed, col: Color32, v: f32, ghost: Option<f32>, hot: b
     p.line(tip.center() + vec2(8.5 - 0.5 * TIP.x, 3.6), tip.center() + vec2(0.5 * TIP.x - 8.5, 3.6), 0.8, t(0.32));
 }
 /// `names`: for off and on.
-fn rocker(p: &Pen, m: Pos2, names: [&str; 2], on: bool, ghost: bool, hot: bool) {
+/// A switch of two halves. A combo's has a lamp beside it, so its pressed half only lies in the shade; on a console, where nothing else tells,
+/// the half that counts is the bright one.
+fn rocker(p: &Pen, m: Pos2, names: [&str; 2], on: bool, ghost: bool, hot: bool, lamp: bool) {
     let r = Rect::from_center_size(m, ROCKER);
     p.fill(r.expand(2.0), 3.0, Color32::BLACK);
     if ghost { p.edge(r.expand(4.0), 3.0, 1.6, AMBER) }
     let g = |x: u8| Color32::from_rgb(x, x, x.saturating_sub(8)).gamma_multiply(if hot { 1.0 } else { 0.95 });
     let (upper, lower) = (Rect::from_min_max(r.min, pos2(r.max.x, m.y)), Rect::from_min_max(pos2(r.min.x, m.y), r.max));
-    // the half that is pressed in lies in the shade
-    let (a, b) = if on { ([0xf4, 0xe6], [0xa8, 0xc4]) } else { ([0xb4, 0xc8], [0xea, 0xf6]) };
+    let (a, b) = match (lamp, on) {
+        (true, true) => ([0xf4, 0xe6], [0xa8, 0xc4]),
+        (true, false) => ([0xb4, 0xc8], [0xea, 0xf6]),
+        (false, true) => ([0x4a, 0x56], [0xea, 0xf6]),
+        (false, false) => ([0xf6, 0xea], [0x56, 0x4a]),
+    };
     p.grad(upper, &[(0.0, g(a[0])), (1.0, g(a[1]))]);
     p.grad(lower, &[(0.0, g(b[0])), (1.0, g(b[1]))]);
     p.line(upper.left_bottom(), upper.right_bottom(), 0.9, shade(130));
-    let ink = Color32::from_gray(0x28);
-    p.bold(upper.center(), Align2::CENTER_CENTER, names[0], 7.0, ink);
-    p.bold(lower.center(), Align2::CENTER_CENTER, names[1], 7.0, ink);
+    let ink = |counts: bool| Color32::from_gray(if lamp || counts { 0x28 } else { 0xb0 });
+    p.bold(upper.center(), Align2::CENTER_CENTER, names[0], 7.0, ink(!on));
+    p.bold(lower.center(), Align2::CENTER_CENTER, names[1], 7.0, ink(on));
 }
 fn rotary(p: &Pen, m: Pos2, names: &[&str], v: f32, ghost: Option<f32>, hot: bool) {
     let n = names.len();
@@ -185,11 +191,11 @@ fn controls(p: &Pen, organ: Organ, l: &Layout, ps: &[P1], sh: &Shared, v: &View)
             }
             Kind::Cap(_) => {
                 if organ == Organ::Combo {
-                    rocker(p, m, ["OFF", "ON"], at > 0.5, ghost.is_some(), hot);
+                    rocker(p, m, ["OFF", "ON"], at > 0.5, ghost.is_some(), hot, true);
                     light(p, pos2(m.x + 0.5 * ROCKER.x + 13.0, m.y), at > 0.5, Color32::from_rgb(0xff, 0x3a, 0x22));
                 } else {
                     let [off, on] = [0.0, 1.0].map(|v| ps[c.index].text(v).to_uppercase());
-                    rocker(p, m, [&off, &on], at > 0.5, ghost.is_some(), hot);
+                    rocker(p, m, [&off, &on], at > 0.5, ghost.is_some(), hot, false);
                 }
                 p.lines(pos2(m.x, LID + 16.0), Align2::CENTER_CENTER, c.label, SMALL);
             }
