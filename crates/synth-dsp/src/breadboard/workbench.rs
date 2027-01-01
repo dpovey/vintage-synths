@@ -175,9 +175,9 @@ impl Inner {
                 self.begins();
             }
             self.wanted = self.now != self.good;
-        } else if self.before == *tried {
-            self.before = self.undo.last().unwrap_or(&self.now).clone();
         }
+        // a drag can pass the very circuit that it began with, so this can be while that one is shown as well
+        if self.before == *tried { self.before = self.undo.last().unwrap_or(&self.now).clone() }
         self.tidy();
         shown && self.wanted
     }
@@ -389,13 +389,16 @@ impl Workbench {
             self.work(g);
             return false;
         }
+        self.put(g, changes, step);
+        true
+    }
+    fn put(self: &Arc<Self>, mut g: MutexGuard<'_, Inner>, changes: Changes, step: bool) {
         let to = g.now.to(changes);
         let same = to == g.now;
         g.step(to, step);
-        if same { return true }
+        if same { return }
         g.tidy();
         self.want(g);
-        true
     }
     /// The stock circuit, and nothing is kept of what a project had.
     pub fn original(self: &Arc<Self>) {

@@ -13,6 +13,10 @@ fn dear(m: &Made) -> bool {
 fn fault(m: &Made) -> Fault {
     Fault { part: format!("{:?}", m.changes[0].1), why: Why::TooDear(9.0) }
 }
+fn circuit(number: usize, too_dear: bool) -> Changes {
+    let part = |name: &str| (name.to_string(), Change::Be(Kind::Resistor(number as f64)));
+    if too_dear { vec![part("C"), part("X")] } else { vec![part("C")] }
+}
 struct Fake(Changes);
 impl Maker for Fake {
     fn make(&mut self, wanted: &Made, _: Option<Vec<f64>>) -> Result<Report, Fault> {
@@ -23,7 +27,7 @@ impl Maker for Fake {
     fn look(&mut self, _: Option<Vec<f64>>) -> Looked { Looked::default() }
     fn has(&self) -> (Changes, Report) { (self.0.clone(), REPORT) }
 }
-/// What the player did, as the rules see it: each circuit has a number of its own, which is the value of its part C.
+/// What the player did, as the rules see it: each circuit that `edit` makes has a number of its own, which is the value of its part C.
 struct World {
     bench: Arc<Workbench>,
     job: Option<Job>,
@@ -52,16 +56,13 @@ impl World {
     }
     fn edit(&mut self, too_dear: bool, new: bool) {
         self.count += 1;
-        let part = |name: &str| (name.to_string(), Change::Be(Kind::Resistor(self.count as f64)));
-        let mut g = self.bench.lock();
-        let to = Made { changes: if too_dear { vec![part("C"), part("X")] } else { vec![part("C")] }, ..Made::default() };
+        let g = self.bench.lock();
+        let to = Made { changes: circuit(self.count, too_dear), ..Made::default() };
         if new { self.steps += 1; self.held = None }
         let before = if new { g.now.clone() } else { g.before.clone() };
         self.from.insert(to.text(), (before, self.steps));
-        g.step(to.clone(), new);
-        g.tidy();
+        self.bench.put(g, to.changes.clone(), new);
         self.want = to;
-        self.bench.want(g);
     }
     /// False if it can't be done now.
     fn act(&mut self, event: char) -> bool {
@@ -71,6 +72,11 @@ impl World {
             'D' => self.edit(true, true),
             'n' => self.edit(false, false),
             'd' => self.edit(true, false),
+            // to the stock circuit, to one and the same that can be played and to one that can't, as a step or as more of the same drag
+            '0' | 'o' | '1' | 'i' | 'X' | 'x' => {
+                let to = match event { '0' | 'o' => vec![], '1' | 'i' => circuit(1, false), _ => circuit(1, true) };
+                self.bench.put(self.bench.lock(), to, "01X".contains(event));
+            }
             'U' | 'R' => {
                 let g = self.bench.lock();
                 if if event == 'U' { &g.undo } else { &g.redo }.is_empty() { return false }
@@ -140,8 +146,8 @@ impl World {
         }
         all
     }
-    /// Lets all come to its end, and says what is wrong then.
-    fn judge(&mut self) -> Vec<&'static str> {
+    /// Lets all come to its end, and says what is wrong then. `known`: each circuit came once, so that it is known what was there before it.
+    fn judge(&mut self, known: bool) -> Vec<&'static str> {
         self.act('s');
         let mut turns = 0;
         loop {
@@ -154,6 +160,10 @@ impl World {
         let mut wrong = vec![];
         if g.wanted || g.busy || g.maker.is_none() { wrong.push("it isn't at rest") }
         if g.now != g.good || g.now != g.plays || g.maker.as_ref().unwrap().has().0 != g.now.changes { wrong.push("what is shown isn't what sounds") }
+        if g.undo.last() == Some(&g.now) { wrong.push("an undo does nothing") }
+        if g.redo.last() == Some(&g.now) { wrong.push("a redo does nothing") }
+        if g.before != g.now && g.undo.last() != Some(&g.before) { wrong.push("what was there before the step isn't where undo leads") }
+        if !known { return wrong }
         // what the player saw last, or if that can't be played the last of its drag that could be, or else the newest before it
         if g.now != self.want {
             if !dear(&self.want) { wrong.push("a change that can be played is lost") }
@@ -161,12 +171,11 @@ impl World {
         }
         // one that nobody tried, as the next came too soon, is still there, and goes when it is tried
         if !g.undo.iter().rev().filter(|m| !dear(m)).eq(&self.back(&g.now)) || g.undo.iter().any(|m| self.refused.contains(m)) { wrong.push("undo doesn't lead through what was before") }
-        if g.redo.last() == Some(&g.now) { wrong.push("a redo does nothing") }
         if !self.started && match &g.said { Said::Refused(f) => g.now == self.want || *f != fault(&self.want), _ => g.now != self.want } { wrong.push("the refusal isn't said, or is said of what plays") }
         wrong
     }
 }
-fn all(events: &str, most: usize) {
+fn all(events: &str, most: usize, known: bool) {
     let bench = Workbench::new(rat::parts());
     let (mut count, mut wrong) = (0, std::collections::BTreeMap::<&str, (usize, String)>::new());
     let mut orders = vec![String::new()];
@@ -177,7 +186,7 @@ fn all(events: &str, most: usize) {
             for event in order.chars() { world.act(event); }
             if !world.act(event) { continue }
             let order = format!("{order}{event}");
-            for what in world.judge() { wrong.entry(what).or_insert((0, order.clone())).0 += 1 }
+            for what in world.judge(known) { wrong.entry(what).or_insert((0, order.clone())).0 += 1 }
             longer.push(order);
             count += 1;
         } }
@@ -189,14 +198,30 @@ fn all(events: &str, most: usize) {
 /// However changes, undos and the thread's work follow each other: it ends, what is shown is what sounds, nothing that was undone comes back, and nothing that can be played is lost.
 #[test]
 fn every_order_ends_well() {
-    all("NDndURTF", DEPTH);
+    all("NDndURTF", DEPTH, true);
 }
 /// The same with a start of the sound somewhere in it.
 #[test]
 fn every_order_with_a_start_ends_well() {
-    all("NDndURTFSs", DEPTH - 1);
+    all("NDndURTFSs", DEPTH - 1, true);
+}
+/// The player comes back to what was there already, as with a switch. Then it can't be known from a circuit alone what was there before it, and the rules are fewer.
+#[test]
+fn every_order_of_a_few_circuits_ends_well() {
+    all("01oiXxURTF", DEPTH - 1, false);
 }
 const DEPTH: usize = 7;
+/// A drag goes back to what it began with, which nobody had tried yet, and that is refused. Undo doesn't lead there when the drag goes on.
+#[test]
+fn what_a_drag_began_with_is_refused_in_it() {
+    let bench = Workbench::new(rat::parts());
+    let mut world = World::new(&bench);
+    for event in "X1TxFTF".chars() { assert!(world.act(event), "{event}") }
+    assert!(matches!(bench.look().said, Said::Refused(_)) && bench.look().changes == circuit(1, false));
+    bench.put(bench.lock(), circuit(2, false), false);
+    bench.undo();
+    assert!(!bench.is_changed());
+}
 /// A knob has made it dearer since it was made. It goes on sounding, so it stays where it is, and so does the way back.
 #[test]
 fn what_sounds_stays_when_it_is_refused() {
