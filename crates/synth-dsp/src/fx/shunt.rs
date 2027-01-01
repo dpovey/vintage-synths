@@ -160,7 +160,8 @@ impl Effect for Shunt {
                 times = self.side.times(now[2], now[3]);
             }
             let mut x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
-            self.awake |= x != [0.0; 2];
+            // what a slot calls silence wakes nothing: it runs or not by whole blocks
+            self.awake |= x.iter().any(|x| x.abs() >= HUSH);
             if !self.awake {
                 [*l, *r] = [0.0; 2];
                 self.needle.step(if shown < 0.5 { self.meter.at(self.side.volts[0]) as f32 } else { 0.0 });

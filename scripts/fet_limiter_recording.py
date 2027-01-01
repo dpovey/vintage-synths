@@ -70,11 +70,14 @@ def one(root, name, start, run, folder):
         got = list(run.map(tried, settings))
         i = int(np.argmin([g[0] for g in got]))
         say(f"{what}, INPUT {LEVELS[i]} dB", got[i])
+        j = int(np.argmin([g[1] for g in got]))
+        say(f"  by loudness, INPUT {LEVELS[j]} dB", got[j])
         return settings[i], LEVELS[i], got
     at, best, got = best_of("all buttons")
     print("    by INPUT: " + ", ".join(f"{db} {g[0]:.1f} {g[1]:.1f}" for db, g in zip(LEVELS, got)))
     for i, ratio in enumerate(("4:1", "8:1", "12:1", "20:1")): best_of(ratio, Ratio=i)
     others = {"ATTACK at 7": dict(Attack=1), "RELEASE at 3": dict(Release=.333), "RELEASE at 5": dict(Release=.667), "RELEASE at 7": dict(Release=1), "OUTPUT 12 dB": dict(Output=.75), "OUTPUT 0 dB": dict(Output=1)}
+    best_of("all buttons, RELEASE at 5", Release=.667)
     for what, g in zip(others, run.map(lambda c: tried({**at, **c}), others.values())): say(f"all buttons, INPUT {best} dB, {what}", g)
     ours = played(folder, file, at)[:len(dry)]
     c = sound.compared(dry, wet, np.roll(ours, -sound.delay(dry, ours, RATE)[0]), RATE)

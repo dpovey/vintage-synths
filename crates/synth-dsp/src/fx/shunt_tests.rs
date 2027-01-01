@@ -303,7 +303,7 @@ fn silence_stays_silent() {
         let mut it = Shunt::new(48e3);
         let mut loudest = 0.0f32;
         // until something has come in it isn't worked out at all
-        through(&mut it, &opens(), &[1e-9]);
+        through(&mut it, &with(&[(RATIO, if buttons { 0.0 } else { 2.0 })]), &std::array::from_fn::<f32, 4800, _>(|i| if i == 0 { 1.1 * HUSH } else { 0.0 }));
         for _ in 0..40 {
             let mut v = jumping(&mut noise);
             if !buttons { v[RATIO] = 2.0 }
@@ -483,6 +483,34 @@ fn a_pause_and_buttons_change_nothing() {
     println!("after the pause {:.1} dB, a new one {:.1}; {:.1} dB apart", db(most(&y[0][back..]) as f64), db(most(&new) as f64), db(apart as f64));
     assert!(apart < 1e-5);
 }
+/// Nor does it matter how the host cuts up a pause that is never quite silent: a sound that fades in from nothing, and hiss under what a slot calls silence.
+#[test]
+fn a_faint_pause_changes_nothing() {
+    for sr in [44.1e3f32, 48e3, 96e3] {
+        let at = |s: f32| (s * sr) as usize;
+        let sound = tone(sr as f64, 1000.0, 4.0, 0.3);
+        let back = at(12.0) + 13;
+        let mut noise = crate::Noise::new(9);
+        let mut x: Vec<f32> = (0..back + sound.len()).map(|i| if i > at(6.0) { 3e-7 * noise.next() } else { 0.0 }).collect();
+        for (i, s) in sound.iter().enumerate() {
+            x[5 + i] += s;
+            // from -160 dB up in a fifth of a second
+            x[back + i] += s * 10f32.powf(-8.0 * (1.0 - i as f32 / at(0.2) as f32).max(0.0));
+        }
+        let play = |block: usize| {
+            let mut slot = Slot::new(&INFO, sr);
+            let (mut l, mut r) = (x.clone(), x.clone());
+            for (l, r) in l.chunks_mut(block).zip(r.chunks_mut(block)) { slot.process(true, &opens(), l, r) }
+            l
+        };
+        let blocks = [x.len(), 1, 7, 33, 441];
+        let y = many(blocks.into_iter(), play);
+        // the first that a slot calls a sound
+        let first = back + x[back..].iter().position(|x| x.abs() >= HUSH).unwrap();
+        for (n, other) in blocks.iter().zip(&y).skip(1) { assert!(other[first..].iter().zip(&y[0][first..]).all(|(a, b)| a.to_bits() == b.to_bits()), "{sr}: in blocks of {n}") }
+        assert!(most(&y[0][first..]) > 0.05);
+    }
+}
 /// Opened again it is a copy, and plays what one plays that was made by itself.
 #[test]
 fn copies_are_fresh() {
@@ -504,7 +532,7 @@ fn what_shunt_costs() {
         let mut noise = crate::Noise::new(3);
         let mut sound = |f: &mut dyn FnMut(f32, f32) -> f32| (0..sr as usize).map(|i| f(i as f32 / sr, noise.next())).collect::<Vec<f32>>();
         let sounds = [
-            ("silence after a sound", sound(&mut |t, _| if t == 0.0 { 1e-9 } else { 0.0 })),
+            ("silence after a sound", sound(&mut |t, _| if t == 0.0 { 1.1 * HUSH } else { 0.0 })),
             ("a chord", sound(&mut |t, _| 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>())),
             ("drums", sound(&mut |t, n| { let at = t % 0.25; if t % 0.5 < 0.25 { 0.6 * (-at * 14.0).exp() * (6.2832 * 60.0 * at).sin() } else { 0.35 * (-at * 22.0).exp() * (n + (1194.0 * at).sin()) } })),
             ("noise", sound(&mut |_, n| 2.0 * n)),

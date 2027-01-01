@@ -66,7 +66,7 @@ Each ratio has its own threshold, from −2 V to −7, and one capacitor of 80 �
 | The output transformer's 2 H | a guess | it shows below 20 Hz only |
 | Resistors dashed or marked as picked at the factory (R30, R83, a second R46) | R30 as printed, the others left out | no values, or none that belong to D |
 | A box marked UA4706 across the contact of 20:1 (S4A), picked at the factory | left out | no value is given. A resistor there would let the side chain hear more at the lower ratios, and turn down earlier |
-| CR2 and CR3, FD 333, diodes that leak little | our general small diode | no data sheet was used. What leaks goes through RELEASE: with ours the gate rests up to 0.02 V lower with the fastest time than with the slowest |
+| CR2 and CR3, FD 333, diodes that leak little | our general small diode | no data sheet was used. What leaks goes through RELEASE: with ours the gate rests up to 0.02 V lower with the slowest time than with the fastest (−1.848 and −1.824 V) |
 | What full scale in music software is | a peak of 13.8 V, so −18 dB is +4 dBu | the same as in Comp-Te62 and Comp-Ad72 |
 
 ## Against ngspice
@@ -88,12 +88,12 @@ Each ratio has its own threshold, from −2 V to −7, and one capacitor of 80 �
 | | In ngspice | Ours |
 |---|---|---|
 | 4:1, ATTACK fastest | 0.07, 0.56 | 0.07, 0.56 |
-| ATTACK in the middle | 1.43, 4.19 | 1.42, 4.19 |
-| ATTACK slowest | 2.43, 6.71 | 2.43, 6.71 |
-| 20:1, fastest | 0.05, 0.06 | 0.05, 0.05 |
+| ATTACK in the middle | 1.43, 4.19 | 1.42, 4.08 |
+| ATTACK slowest | 2.43, 6.71 | 2.43, 6.70 |
+| 20:1, fastest | 0.05, 0.06 | 0.03, 0.05 |
 | All buttons, fastest | 0.06, 0.09 | 0.06, 0.16 |
-| RELEASE fastest | 54, 124 | 54, 124 |
-| RELEASE in the middle | 377, 964 | 382, 984 |
+| RELEASE fastest | 53, 124 | 53, 124 |
+| RELEASE in the middle | 377, 964 | 377, 963 |
 
 The manual's "less than 20 microseconds" to 800 is the time of the side chain's capacitor; through the whole loop it takes longer.
 
@@ -131,7 +131,7 @@ So the recordings tell all buttons from any single one, and all four passages pu
 **Where it differs:**
 
 - **The real one is dirtier on bass.** Its octave at 1 kHz is 3.8 dB louder than ours in bass 1 and 1.8 in bass 2; the guitars agree there within 0.2. Something in it bends more than in ours. We didn't tune ours to it.
-- **RELEASE isn't certain.** The recordings' description gives "10" for it and calls that the slowest. By octaves, ours fits better with RELEASE at 5 than at its slowest in three of the four passages (basses 1.8 dB instead of 2.5 and 2.2), and in six of eight when four more are added. By loudness the slowest fits better.
+- **RELEASE isn't certain.** The recordings' description gives "10" for it and calls that the slowest. With INPUT fitted anew for each, ours fits better by octaves with RELEASE at 5 than at its slowest: by 0.1 to 0.2 dB on the guitars, and 0.8 to 0.9 on the basses. By loudness it is a draw, within 0.05 dB.
 - **Treble agrees.** In the loudest third of each passage the real one seems to have 2 to 4 dB more at 8 and 16 kHz. That is the recording itself: 6 to 9 of the 156 blocks there stand at digital full scale. Without those the gap is 0.0 to 0.5 dB.
 - **ATTACK can't be told** from these: at its fastest the fit changes by 0.2 dB or less.
 
@@ -140,7 +140,7 @@ So the recordings tell all buttons from any single one, and all four passages pu
 ## What was checked
 
 - **Loud noise** with every knob jumping, twelve different runs at each of four rates: no sample missed. But it does miss some with steady white noise at full scale, INPUT full up and ATTACK off: about 350 of 96,000 steps, and the sound stays in bounds. There the solver goes round in circles between two transistors that are both full on. A limit of 12 V behind INPUT, +21 dBm, keeps that rare.
-- **A microvolt** more or less is at most −136 dB at the output, so nothing howls. With nothing coming in, turning the knobs stays below −99 dB, and the thump of changing the ratio below −77 dB; the original's buttons thump too.
+- **A microvolt** more or less is at most −136 dB at the output, so nothing howls. With nothing coming in, turning the knobs stays below −110 dB, and the thump of changing the ratio below −77 dB; the original's buttons thump too.
 - **Every rate from 8 to 384 kHz** gives the same levels within 0.05 dB.
 - **What folds back,** the worst of eleven tones at 44.1 kHz: 53 dB below the tone when limited and 34 with all buttons (both at 11 kHz), and 26 in clipping (at 15 to 19 kHz). Most other tones are 20 dB better when limited.
 - **Planted faults:** of thirteen wrong parts and wrong steps, the tests catch all.
