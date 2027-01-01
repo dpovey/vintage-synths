@@ -4,7 +4,7 @@
 """One channel of the limiter after the Fairchild 670 in ngspice, typed from the maker's drawing A-96039 in its book of December 1959, against what the book prints.
 notes/comp-fa59.md says what passes, written before the first run.
 
-  uv run scripts/variable_mu_circuit.py [MILLIAMPERES] rest | straight | curves | times | others ...      28 first: the first run
+  uv run scripts/variable_mu_circuit.py [MILLIAMPERES] rest | straight | curves | times | others ...      24 first: the second run
 """
 import sys
 import numpy as np
@@ -12,9 +12,9 @@ import spice
 from valve_stages import AX7, BH7, soft, triode
 from variable_mu_valves import POWER, REMOTE, SHARE
 
-# What neither the drawing nor the book says, and why it is so here. Only `idle` was changed after the curves were seen: 28 mA in the first run.
+# What neither the drawing nor the book says, and why it is so here. All of it was set before any curve was seen.
 GIVEN = dict(
-    idle=24e-3,      # amperes in each half with ZERO set, chosen to fit curves 2 and 3. The meter allows 22.2 and more, and ZERO's track up to 27.1
+    idle=28e-3,      # amperes in each half with ZERO set, by the meter's zero. ZERO's track ends at 27.1, so that is what it gets. 24 was tried and dropped: the note
     tail=-7.,        # volts at C303: the -31 V before the choke L302, by the book's -17 V behind R301, through a choke of 85 ohms, as Sowter has one
     raw=435.,        # the supply ahead of the regulator: 420 to 450 V on the drawing
     bias=-13.75,     # of the 6973: -13 to -14.5 V on the drawing
@@ -243,7 +243,7 @@ def curves(**other):
 
 def others():
     """What hangs on each thing that had to be assumed: gain, and how far curves 2 and 3 are off at worst, each knob set again at 10 dBm in."""
-    for name, other in {"as assumed": {}, "R115 of 100 k": dict(track=100e3), "its tap at a quarter": dict(tap=.25), "at three quarters": dict(tap=.75), "R101 of 150": dict(across=150.), "the first run's 28 mA in a half": dict(idle=28e-3),
+    for name, other in {"as assumed": {}, "R115 of 100 k": dict(track=100e3), "its tap at a quarter": dict(tap=.25), "at three quarters": dict(tap=.75), "R101 of 150": dict(across=150.), "24 mA in a half": dict(idle=24e-3),
                         "C303 at -12 V": dict(tail=-12.), "windings of twice the ohms": dict(t102=(540, 40), t103=(80, 6000), t104=(400, 50, 100))}.items():
         z = zero_for(**other)
         gain = stairs([-10], ac=0., loss=0., zero=z, **other)[0, 0] + 10

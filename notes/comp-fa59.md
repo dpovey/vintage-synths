@@ -1,8 +1,11 @@
 # Comp-Fa59: a limiter with valves whose gain falls
 
-After the Fairchild 670 of 1959. This note holds the first step: one channel in ngspice against what the maker printed. Nothing is built yet.
+After the Fairchild 670 of 1959. This note holds the first step: one channel in ngspice against what the maker printed.
 
-**In short:** with 28 mA at rest in each half, curves 1, 3, 4 and 5 and the release pass, and curve 2, the gain and the attack don't. With 24 mA the gain and curves 2, 3 and 5 pass, and curves 1 and 4 don't. No current was found that passes all, and nothing independent settles which is right.
+**In short:** it is built with 27.1 mA at rest in each half, ZERO at the end of its track. That was set before any curve was seen, so what passes is a real test: curves 1, 3, 4 and 5 and the release.
+What is off stays off: curve 2 by up to 1.7 dB, the gain by 0.65 dB over the limit we had set, and the attack, 1.2 ms where the book has 0.2. 24 mA was tried and dropped: it only moves the misses.
+
+**What a player would notice:** the knee and the loudness at low thresholds may differ a little from a real one, and the attack is slower than the maker's book says.
 
 ## What counts as a pass
 
@@ -82,10 +85,10 @@ None that settles it. Searched on 2 January 2027: the book and its drawing, a la
 |---|---|---|
 | The meter on the drawing | 30 Ω against 4700 Ω and the movement. A VU meter without its rectifier stands at 0 with 0.142 mA | at least 22.2 mA; 27 if the movement has 1 kΩ |
 | ZERO on the drawing | its track goes from about −19 V to ground | in our circuit 15.7 to 27.1 mA |
-| A repairer on GroupDIY | replacement valves drew 14 to 20 mA at rest, and 14 was "not too far off the original" | 28 mA, if that is for a whole valve in this circuit; the page couldn't be opened, and the search's summary doesn't say how it was measured |
+| A search's summary of a GroupDIY page that we couldn't open | replacement valves drew 14 to 20 mA at rest, and 14 was "not too far off the original" | nothing: it is no evidence, as it doesn't say of what or how measured |
 | The book, the drawing, the replicas | no amperes | nothing |
 
-So it is between 22 and 27 mA. The 28 mA of the first run was already at the end of ZERO's track, and its curve 2 failed. **We take 24 mA, chosen to fit curves 2 and 3.** These two are no longer a test.
+So it is between 22 and 27 mA. The 28 mA of the first run was already at the end of ZERO's track, and its curve 2 failed. This run takes 24 mA, chosen to fit curves 2 and 3, so these two are no test in it.
 
 ### What counts as a pass now
 
@@ -116,3 +119,17 @@ Written before this run. The limits are those of the first table, unchanged. Wha
 | Attack, positions 1 and 3; the book 0.2 and 0.4 ms | 1.22, 1.72 ms | 1.13, 1.61 ms | |
 
 **The two currents fail at different ends.** At 24 mA the valves begin to bend at 18 dBm out, where the book promises under 1 %, so the current can't be that low with these valves. At 28 the gain and curve 2 are off. That points away from the current and to the valve: its two halves of data disagree by up to half in transconductance (A above), and gain, straightness and curve 2 all hang on that.
+
+### What we build on
+
+The first run's current, decided on 2 January 2027: 28 mA asked, 27.1 reached. It was set before any curve was seen, and 24 wasn't. No value in between was tried, and the 6386 isn't fitted a third time: either would
+turn the chart from a test into a fit.
+
+| | Ours | The maker's book |
+|---|---|---|
+| Attack, positions 1 and 3: to 63 % of 10 dB of limiting | 1.22 and 1.72 ms | 0.2 and 0.4 ms, without saying of what |
+| Release, positions 1 to 4: from 10 dB of limiting to 1, after a long hold | 0.29, 0.84, 2.48, 4.97 s | 0.3, 0.8, 2, 5 s |
+| Release, positions 5 and 6, after a peak of 20 ms | 4.44 and 0.67 s | 2 and 0.3 s, for a peak of no stated length |
+| Position 5 after 60 s; position 6 after 2 s and after 60 s | 8.4; 18.7 and 21.4 s | 10; 10 and 25 s for longer and longer loud passages |
+
+**Open:** why 10 dB of limiting takes 57 V here and 38 V on the later redrawing.
