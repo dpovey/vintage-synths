@@ -19,7 +19,7 @@ whose patch files it loads.
 - **Editing in the drawer:** EDITOR opens it under the keys, with every value. Drag a box up or down; double-click it for its default.
 - **Patch files:** LOAD takes the original's SysEx files (`.syx`): a bank of 32 voices goes in the cartridge, a single voice is played.
   SAVE writes the cartridge as such a file. STORE and then a number keeps the voice you hear in the cartridge, which is saved with
-  the project. From a shell: `scripts/synth load FILE.syx`. A damaged file is refused. The files have no room for effects, volume or
+  the project. From a shell: `scripts/synth load FILE.syx`. On Windows, loading, saving and `scripts/synth` don't work yet. A damaged file is refused. The files have no room for effects, volume or
   the function settings, and voices sent as SysEx over MIDI are ignored.
 - **ORIGINAL or CLEAN** (function button 8): ORIGINAL computes with the chip's tables, at its sample rate, and rounds as its converter did, which
   leaves a fine grain in loud and fading notes. CLEAN is the same synth without the rounding.

@@ -60,6 +60,11 @@ impl Manuals {
     pub fn new(sr: f32) -> Self {
         Self { each: Default::default(), share: Share::Both, pedal: false, dip: (0.001 * sr) as u32 }
     }
+    /// As a new one, but the pedal stays as it is.
+    pub fn renew(&mut self, sr: f32) {
+        *self = Self { pedal: self.pedal, ..Self::new(sr) };
+        self.each.iter_mut().for_each(|m| m.held.pedal(self.pedal));
+    }
     /// How the keys are shared; whatever is held is let go when that changes.
     pub fn share(&mut self, share: Share) {
         if share == self.share { return }

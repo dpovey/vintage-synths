@@ -18,7 +18,7 @@ synth_plugin::settings! {
         cello: bool = button("Cello", false),
         bass: f32 = amount("Bass Volume", 0.7),
         crescendo: f32 = amount("Crescendo", 0.0),
-        sustain: f32 = FloatParam::new("Sustain Length", 0.67, FloatRange::Linear { min: 0.0, max: 1.0 })
+        sustain: f32 = FloatParam::new("Sustain Length", 0.69, FloatRange::Linear { min: 0.0, max: 1.0 })
             .with_value_to_string(Arc::new(|v| match tail_s(v) { s if s < 0.9995 => format!("{:.0} ms", 1e3 * s), s => format!("{s:.2} s") }))
             .with_string_to_value(Arc::new(|s| {
                 let (s, unit) = match s.trim().strip_suffix("ms") { Some(s) => (s, 1e-3), None => (s.trim().trim_end_matches('s'), 1.0) };
@@ -99,6 +99,11 @@ mod tests {
     #[test]
     fn panel_and_presets_name_real_parameters() {
         synth_plugin::Synth::<StringA74>::check_panel_and_presets();
+    }
+
+    #[test]
+    fn it_sounds_at_every_rate() {
+        synth_plugin::Synth::<StringA74>::check_rates();
     }
 
     #[test]
