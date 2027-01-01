@@ -873,3 +873,27 @@ fn a_part_that_moves_has_a_range() {
     assert_eq!([1e-4, 2e-4].map(|size| moved(None, size)), [true, false]);
     assert_eq!([0.0, 1e-5, 2e-4, 3e-4].map(|size| moved(Some([1e-5, 2e-4]), size)), [true, true, true, false]);
 }
+
+/// A coil's ends always move together, so most of what one end does to another part cancels what the other does. The sums are the same ones at every rate, though there the last digit isn't.
+#[test]
+fn what_cancels_is_gone_at_every_rate() {
+    let mut c = Circuit::default();
+    let x = c.source();
+    let [core, a, b, d, e, held, load] = std::array::from_fn(|_| c.node());
+    let coils = [(a, b, 1.0, 200.0), (d, e, 0.5, 25.0), (held, load, 0.2, 50.0)];
+    for (from, to, turns, ohms) in coils {
+        c.resistor(from, to, ohms);
+        c.resistor(core, GROUND, ohms / (turns * turns));
+        for (by, out, g) in [(core, from, -1.0), (core, to, 1.0), (from, core, -1.0), (to, core, 1.0)] { c.transistors.push((by, out, GROUND, g * turns / ohms)) }
+    }
+    c.inductor(core, GROUND, 15.0);
+    c.resistor(x, a, 1234.0);
+    c.resistor(b, GROUND, 2700.0);
+    c.resistor(held, GROUND, 560.0);
+    c.resistor(load, GROUND, 560.0);
+    c.resistor(d, GROUND, 1e9);
+    for end in [d, e] { c.capacitor(end, GROUND, 40e-12) }
+    c.diode(d, e, 1e-9, 0.05);
+    let marks: std::collections::BTreeSet<u64> = (0..400).map(|i| Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(e, GROUND)], 16e3 * 1.01f64.powi(i)).unwrap().mark()).collect();
+    assert_eq!(marks.len(), 1);
+}

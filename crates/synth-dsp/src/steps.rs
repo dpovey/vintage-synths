@@ -199,7 +199,11 @@ impl Maker {
     fn add(&mut self, a: Val, b: Val) -> Val {
         if a.is_nothing() { return b }
         if b.is_nothing() { return a }
-        if let (Some(x), Some(y)) = (a.number(), b.number()) { return Known(x + y) }
+        if let (Some(x), Some(y)) = (a.number(), b.number()) {
+            // what cancels comes to exactly 0 at some sample rates and to a last digit at others, and then these would have other lists than those
+            let sum = x + y;
+            return if sum.abs() <= 1e-14 * x.abs() { NOTHING } else { Known(sum) };
+        }
         let (t, u) = (self.trial(a), self.trial(b));
         let sum: Trial = std::array::from_fn(|i| t[i] + u[i]);
         let ((a, m), (b, n)) = (self.hold(a), self.hold(b));
@@ -1146,6 +1150,8 @@ impl<const N: usize> Steps<N> {
     }
 }
 
+/// Rounds of the slow way after which everything is held again.
+const AGAIN: usize = 40;
 /// How large a divisor has to be, beside the largest that could be taken in its place. Smaller ones lose that much of every number's precision.
 const SOUND: f64 = 1e-3;
 /// The same where the order is given: less, because a part may have changed since. Then it goes by the lists. With parts taken out, bridged or changed up to 1000 times,
@@ -1352,6 +1358,8 @@ impl Slow {
         let b = self.bending.len();
         let mut hold = Hold::all();
         for round in 1..=most {
+            // once nothing is held any more the lines may go to and fro between the same places for ever; held again from there, they get on
+            if round % AGAIN == 0 { hold = Hold::all() }
             for (i, (_, curve, r)) in self.bending.iter().enumerate() {
                 let size = size(*r);
                 let (amps, slope) = curve.since(self.was[i], self.v[i], size);
