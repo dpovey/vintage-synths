@@ -70,7 +70,7 @@ def our_curves(unit, settings, hz):
             return x
         y = spice.played(unit, [(k, click(s * v), rate) for k, v in clicks for s in (1, -1)])
         for (_, v), up, down in zip(clicks, y[::2], y[1::2]):
-            h = (up - down) / 2 / v * unit.rate / rate
+            h = (up - down) / 3 / v * unit.rate / rate
             size = 1 << int(np.ceil(np.log2(16 * len(h))))
             yield h, np.interp(hz, np.fft.rfftfreq(size, 1 / rate), np.fft.rfft(h, size))
     found, all_sizes = [], answers([(k, v) for k in settings for v in CLICKS], unit.rate)

@@ -195,3 +195,8 @@ mod tests {
         for x in [-12.0f32, -5.27, -2.81, 0.0, 12.0] { assert!((semis(x) - (x / 12.0).exp2()).abs() < 1e-4) }
     }
 }
+
+#[test]
+fn planted_fault() {
+    assert_eq!(1 + 1, 3);
+}

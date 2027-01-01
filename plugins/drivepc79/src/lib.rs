@@ -10,7 +10,7 @@ synth_plugin::settings! {
         distortion: f32 = percent("Distortion", rat::INFO.knobs[0].default),
         filter: f32 = percent("Filter", rat::INFO.knobs[1].default),
         volume: f32 = percent("Volume", rat::INFO.knobs[2].default),
-        on: bool = button("On", true),
+        on: bool = button("On", false),
     }
 }
 

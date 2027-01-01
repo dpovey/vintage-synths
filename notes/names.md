@@ -41,3 +41,5 @@ A project finds a plug-in by its four-letter Audio Unit code (`SUBTYPE` in `bund
 Until 29 December 2026 the names had no maker: Mono-R82 was Mono-82, and Wire-Om75 was Wire-75. Take the letters out of any name in the table to get its old one, except for two: Drum-L82 was half of Drum-82, and Drum-Ob80 has had no other name.
 
 What still takes an old name: `scripts/synth --to Mono-82`, and the app's `--synth mono82`. `scripts/bundle.sh` finds an installed plug-in under its old name too, to replace or uninstall it.
+
+[A page that is gone](planted.md)

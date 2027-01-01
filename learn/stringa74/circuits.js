@@ -41,7 +41,7 @@ export const key = sheet({
     ...eight.parts, ...four.parts,
     q('gQ8', 26, 0, gate, { name: 'IC414' }), c('gC404', 24, -4, 100e-12, 'h', 'Takes off the sharpest edges.'),
     q('gQ4', 26, 22, `${gate} This one is for the 4′ tone, an octave higher.`, { name: 'IC413' }), c('gC403', 24, 18, 100e-12, 'h', 'Takes off the sharpest edges.'),
-    r('gR198', 31, 4, 100e3, 'h', 'Turns the voltage on C279 into the gate’s current: 61 µA while the key is down.'), r('gR180', 31, 26, 100e3, 'h', 'The same for the 4′ gate.', under),
+    r('gR198', 31, 4, 300e3, 'h', 'Turns the voltage on C279 into the gate’s current: 61 µA while the key is down.'), r('gR180', 31, 26, 100e3, 'h', 'The same for the 4′ gate.', under),
     c('gC279', 39, 18, 15e-6, 'v', 'The key’s own memory. It is filled within some 30 ms when the key goes down, and what is left in it afterwards is the note’s release.'),
     r('gR296', 43, 15, 820, 'h', 'Sets how fast a note starts.'),
     w('KEY', 52, 15, 'h', 'KEY', ['down'], 'The key’s contact.', { name: 'Key', by: 'FINGER' }),

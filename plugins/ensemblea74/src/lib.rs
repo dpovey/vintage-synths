@@ -7,7 +7,7 @@ use synth_plugin::{settings::*, outboard::Effect};
 
 synth_plugin::settings! {
     struct Controls {
-        modulation: bool = button("Modulation", true),
+        modulation: bool = button("Modulation", false),
         mix: f32 = percent("Mix", ensemble::INFO.knobs[0].default),
     }
 }
