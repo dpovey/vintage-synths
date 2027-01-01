@@ -8,15 +8,10 @@ mod control_code;
 pub mod oscillator;
 mod oscillator_code;
 
-use synth_dsp::{board::{Board, END, halves}, parts::Parts};
+use synth_dsp::{board::{END, halves}, parts::Parts};
 
 pub const VT: f64 = synth_dsp::board::VT;
 pub const SATURATION: f64 = synth_dsp::board::TRANSISTOR.0;
-
-/// A drawing on these supplies, which are its first two inputs.
-fn board() -> Board {
-    Board::new(&[("+12", 12.0), ("+5.3", 16.0 / 3.0)])
-}
 
 /// The drawing of the amplifier, in two pieces that are solved by themselves: the volume's envelope, which goes with `control`, and what follows the BA662A.
 fn amplifier_s() -> [Parts; 2] {

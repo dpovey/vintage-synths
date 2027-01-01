@@ -4,7 +4,6 @@
 # typed: a file that calls for so many parts itself, where it should take them from a list.
 # kept: the same, for good, and why.
 
-drawing bassr81/control
 drawing bassr81/pitch
 drawing deske71/bank
 drawing deske71/buffer
@@ -94,7 +93,6 @@ typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
-typed plugins/bassr81/src/circuits/control.rs 74
 typed plugins/deske71/src/circuits/high_pass.rs 22
 typed plugins/digic84/src/output.rs 12
 typed plugins/drumk79/src/kit.rs 99
@@ -113,4 +111,5 @@ typed plugins/stringa74/src/voicing.rs 66
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept plugins/bassr81/src/circuits/amplifier.rs 1 the BA662A's buffer, a kind that Parts has no way to take yet
+kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out

@@ -1,8 +1,10 @@
 //! From the gate to two currents: the ladder's, which is the cutoff, and the amplifier's, which is the volume. With the envelope, the accent and its memory.
 
-use super::{control_code, board, END, SATURATION, VT, halves};
+use super::{amplifier_s, control_code, END, SATURATION, VT, halves};
 use synth_dsp::{
+    board::Board,
     circuit::GROUND,
+    parts::Parts,
     solver::{In, Out, Which},
     steps::Steps,
     taper::audio_taper,
@@ -21,21 +23,17 @@ pub struct Knobs {
 /// The processor's outputs, in volts, and what the ladder's foot is at.
 const HIGH: f64 = 5.0;
 const FOOT: f64 = 4.7;
-/// An analogue switch of the 4066, on and off, in siemens.
-const ON: f64 = 1e-2;
+/// An analogue switch of the 4066 that is off, in siemens.
 const OFF: f64 = 1e-10;
 /// Keeps nodes that only diodes and knobs lead to in reach of the solver; nothing beside 1 M.
 const LEAK: f64 = 1e10;
-/// C62, which the envelope is on. 1 uF is printed. With that the shortest decay takes 168 ms to a tenth, where the same service notes say 200, and a recorded accent
-/// falls more slowly still (F-684). A fifth more makes it 200.
-const ENVELOPE_FARADS: f64 = 1.2e-6;
 /// The BA662A's control pin: volts for each factor e of its current. No source says what is inside it, and it decides how a note opens: Q32 empties C42 so far that
 /// Q31 has to charge it again before it passes anything on, up to where this pin stands. Two junctions give a recorded TB-303's start, one a much harder one
 /// (notes/bassr81.md).
 const PIN: f64 = 2.0 * VT;
-/// Trimmer TM3, of 470 k, where the filter rings at 500 Hz with CUT OFF FREQ in the middle, as the service notes ask.
-/// 94 k does it in ngspice; 2 k less stand for the Early effect of Q11, which this leaves out.
-pub const TRIM: f64 = 92e3;
+/// What trimmer TM3 has less here than on the list, in ohms, for the filter to ring at 500 Hz with CUT OFF FREQ in the middle, as the service notes ask: it
+/// stands for the Early effect of Q11, which this leaves out. The list's 94 k does it in ngspice.
+const EARLY: f64 = 2e3;
 
 #[derive(Clone)]
 struct Moving {
@@ -46,13 +44,26 @@ struct Moving {
     accent: [Which; 2],
     resonance: [Which; 2],
     cutoff: [Which; 2],
+    /// A switch that is on, and the knobs' tracks.
+    ohms: Ohms,
+}
+#[derive(Clone)]
+struct Ohms {
+    switch: f64,
+    decay: f64,
+    env_mod: f64,
+    accent: f64,
+    resonance: f64,
+    cutoff: f64,
 }
 impl Moving {
     fn sizes(&self, k: &Knobs, accented: bool) -> [(Which, f64); 11] {
-        let (cutoff, resonance, env_mod, accent) = (halves(50e3, audio_taper(k.cutoff) as f64), halves(50e3, k.resonance as f64), halves(50e3, audio_taper(k.env_mod) as f64), halves(50e3, k.accent as f64));
-        let switch = if accented { ON } else { OFF };
+        let of = &self.ohms;
+        let (cutoff, resonance) = (halves(of.cutoff, audio_taper(k.cutoff) as f64), halves(of.resonance, k.resonance as f64));
+        let (env_mod, accent) = (halves(of.env_mod, audio_taper(k.env_mod) as f64), halves(of.accent, k.accent as f64));
+        let switch = if accented { 1.0 / of.switch } else { OFF };
         [
-            (self.decay, 1.0 / (1e6 * audio_taper(k.decay) as f64 + END)), (self.short, switch), (self.accented, switch),
+            (self.decay, 1.0 / (of.decay * audio_taper(k.decay) as f64 + END)), (self.short, switch), (self.accented, switch),
             (self.env_mod[0], env_mod[0]), (self.env_mod[1], env_mod[1]), (self.accent[0], accent[0]), (self.accent[1], accent[1]),
             (self.resonance[0], resonance[0]), (self.resonance[1], resonance[1]), (self.cutoff[0], cutoff[0]), (self.cutoff[1], cutoff[1]),
         ]
@@ -75,96 +86,38 @@ const GATE: usize = 2;
 impl Control {
     /// It allocates.
     pub fn new(sample_rate: f64) -> Self {
-        Self::trimmed(TRIM, ENVELOPE_FARADS, sample_rate)
-    }
-    pub fn trimmed(trim: f64, envelope: f64, sample_rate: f64) -> Self {
-        let mut b = board();
-        let (key, tail) = (b.source("key"), b.source("tail"));
-        // the gate, and a short trigger from its edge
-        b.r("key", "b37", 22e3); // R146
-        b.r("b37", "gnd", 10e3); // R144
-        b.npn("c37", "b37", "gnd");
-        b.r("b36", "c37", 10e3); // R143
-        b.r("+12", "b36", 10e3); // R142
-        b.c("+12", "b36", 10e-6); // C72
-        b.r("+12", "e36", 22.0); // R147
-        b.pnp("gate", "b36", "e36");
-        b.r("gate", "gnd", 10e3); // R145
-        let edge = b.c("c37", "c54", 0.047e-6); // C54
-        b.r("c54", "b38", 10e3); // R148
-        b.r("+12", "b38", 10e3); // R149
-        b.pnp("trig", "b38", "e38");
-        b.r("+12", "e38", 22.0); // R150
-        b.c("e38", "gnd", 47e-6); // C55
-        b.r("trig", "gnd", 22e3); // R151
-        // the filter's envelope
-        b.d("trig", "d37");
-        b.r("d37", "env0", 100.0); // R152
-        b.c("env0", "gnd", envelope); // C62
-        b.r("env0", "r138", 68e3); // R138
-        let decay = b.moving("r138", "vr6");
-        let short = b.moving("r138", "vr6"); // IC12, pins 3 and 4
-        b.r("vr6", "gnd", LEAK);
-        b.d("vr6", "d28");
-        b.r("d28", "gnd", LEAK);
-        b.d("d28", "d27");
-        b.d("d27", "gnd"); // D26
-        b.r("+5.3", "d27", 22e3); // R117
-        b.follower("env0", "e41");
-        b.r("e41", "gnd", LEAK);
-        b.follower("e41", "env");
-        let (gate, drain) = (b.at("gnd"), b.at("env"));
-        b.c.n_channel(gate, drain, gate, 2e-3, 1.6); // Q39
-        b.r("env", "gnd", LEAK);
-        // what sets the cutoff
-        let env_mod = b.pot("env", "vr5", "r61"); // VR5
-        b.r("r61", "ref", 10e3); // R61
-        b.r("vr5", "base", 220e3); // R63
-        let accented = b.moving("env", "vr7"); // IC12, pins 1 and 2
-        b.r("vr7", "gnd", LEAK);
-        let accent = b.pot("vr7", "push", "gnd"); // VR7
-        b.r("push", "gnd", LEAK);
-        b.d("push", "d24");
-        b.r("d24", "sweep", 47e3); // R46
-        let resonance = b.pot("held", "vr4", "sweep"); // the second half of VR4
-        b.c("held", "gnd", 1e-6); // C13
-        b.r("base", "vr4", 100e3); // R72
-        b.r("base", "ref", 2.2e3); // R71
-        let cutoff = b.pot("+12", "vr3", "r47"); // VR3
-        b.r("r47", "ref", 10e3); // R47
-        b.r("vr3", "e10", trim + 100e3); // TM3 and R73
-        b.pnp("ref", "base", "e10");
-        b.npn("tail", "e10", "ref"); // Q11
-        b.pnp("gnd", "b9", "ref");
-        b.r("+5.3", "b9", 10e3); // R65
-        b.r("b9", "gnd", 10e3); // R64
-        for hangs in ["ref", "e10", "d24"] { b.r(hangs, "gnd", LEAK) }
-        // the volume's envelope
-        b.d("trig", "d36");
-        b.r("d36", "b32", 22e3); // R134
-        b.c("b32", "gnd", 0.1e-6); // C41
-        b.npn("c32", "b32", "e32");
-        b.r("e32", "gnd", 100.0); // R130
-        b.r("c32", "body", 100.0); // R132
-        b.r("+12", "body", 1.5e6); // R123
-        b.c("body", "gnd", 1e-6); // C42
-        b.d("gate", "d35");
-        b.r("d35", "r133", 2.2e3); // R133
-        b.r("r133", "e31", 220e3); // R131
-        b.r("e31", "gnd", LEAK);
-        b.pnp("gain", "body", "e31");
-        b.r("push", "c36", 47e3); // R119
-        b.c("c36", "gnd", 0.033e-6); // C36
-        b.r("c36", "r120", 22e3); // R120
-        b.d("r120", "gain");
-        let gain = b.at("gain");
+        let [volume, _] = amplifier_s();
+        let list = Parts::read(include_str!("../../../../circuits/bassr81/control.txt")).with(volume);
+        let mut b = list.board();
+        let (key, tail) = (b.source(list.edge("KEY")), b.source(list.edge("TAIL")));
+        let coupling = list.take("C54");
+        let edge = b.c(coupling.ends[0], coupling.ends[1], coupling.number());
+        for name in ["Q41", "Q40"] { list.real_follower(&mut b, name); }
+        // the knobs, and the two switches that an accent works
+        let (decay, all_decay) = list.track(&mut b, "VR6", "A");
+        let [(env_mod, all_env_mod), (accent, all_accent), (resonance, all_resonance), (cutoff, all_cutoff)] =
+            [("VR5", "A"), ("VR7", "B"), ("VR4b", "B"), ("VR3", "A")].map(|(name, taper)| list.divider(&mut b, name, taper));
+        let switch = |b: &mut Board, name: &str| {
+            let it = list.take(name);
+            let [from, to] = [0, 1].map(|i| b.at(it.ends[i]));
+            (b.c.swept(from, to, it.number()), it.number())
+        };
+        let ((short, on), (accented, also)) = (switch(&mut b, "IC12c"), switch(&mut b, "IC12d"));
+        assert!(on == also, "two switches of one chip");
+        // the trimmer and the resistor after it
+        let (trimmer, after) = (list.take("TM3"), list.take("R73"));
+        b.r(trimmer.ends[0], after.ends[1], trimmer.number() * trimmer.at.expect("where TM3 stands") - EARLY + after.number());
+        let gain = b.at(list.part("Q31").ends[1]);
         b.c.diode(gain, GROUND, SATURATION, PIN); // the control pin of IC15
-        b.r("gain", "gnd", LEAK);
+        for hangs in ["vr6", "d28", "e41", "env", "vr7", "push", "ref", "e10", "d24", "e31", "gain"] { b.leak(hangs, "gnd", LEAK) }
+        let ohms = Ohms { switch: on, decay: all_decay, env_mod: all_env_mod, accent: all_accent, resonance: all_resonance, cutoff: all_cutoff };
+        let moving = Moving { decay, short, env_mod, accented, accent, resonance, cutoff, ohms };
+        let [env, held, gate, push] = [list.edge("ENV"), list.part("C13").ends[0], list.edge("GATE"), list.edge("PUSH")].map(|n| b.volts(n));
+        let across = Out::Volts(b.at(coupling.ends[0]), b.at(coupling.ends[1]));
+        let outputs = [Out::Amps(tail), Out::Volts(gain, GROUND), env, held, gate, across, push];
+        list.place(&mut b, &[]);
         // transistors short most of its capacitors, and the shortest time here is many samples
         b.c.all_emptied();
-
-        let moving = Moving { decay, short, env_mod, accented, accent, resonance, cutoff };
-        let outputs = [Out::Amps(tail), b.volts("gain"), b.volts("env"), b.volts("held"), b.volts("gate"), Out::Volts(b.at("c37"), b.at("c54")), b.volts("push")];
         let still = Knobs { cutoff: 0.5, resonance: 0.5, env_mod: 0.5, decay: 0.5, accent: 0.5 };
         let mut steps = b.rested(control_code::WRITTEN, &[(In::Volts(key), 0.0), (In::Volts(tail), FOOT)], &outputs, &moving.sizes(&still, false), sample_rate);
         steps.process();
