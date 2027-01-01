@@ -59,14 +59,14 @@ pub(super) fn amplifier() -> Table {
     (t.from, t.per) = (t.from * GAIN, t.per / GAIN);
     t
 }
+/// What the line amplifier is to the pot before it.
+pub(super) const LINE_OHMS: f64 = 25.55e3;
 /// The line amplifier between its bass, which ends at 2 Hz twice. Under its feedback it is flat within 0.01 dB from 20 Hz to 100 kHz, and it has no grid or base that
 /// a loud sound could charge.
 pub(super) struct Line { curve: Table, pass: f64, held: [[f64; 2]; 2] }
 impl Line {
     /// Further than the amplifier before it can go.
     const REACH_V: f64 = 16.0;
-    /// What it is to the pot before it.
-    const OHMS: f64 = 25.55e3;
     /// Radians a second: 47 uF into 1 k, and 15 uF behind the feedback.
     const BASS: f64 = 14.18;
     pub(super) fn new(sample_rate: f64) -> Self {
@@ -74,7 +74,7 @@ impl Line {
         Self { curve, pass: 1.0 - (-Self::BASS / sample_rate).exp(), held: [[0.0; 2]; 2] }
     }
     /// What is left of a sound behind a pot of so many ohms, its wiper there.
-    pub(super) fn share(ohms: f64, at: f64) -> f64 { at * Self::OHMS / (Self::OHMS + ohms * at * (1.0 - at)) }
+    pub(super) fn share(ohms: f64, at: f64) -> f64 { at * LINE_OHMS / (LINE_OHMS + ohms * at * (1.0 - at)) }
     #[inline]
     pub(super) fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
         std::array::from_fn(|l| {

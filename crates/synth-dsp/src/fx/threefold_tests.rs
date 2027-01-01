@@ -241,6 +241,8 @@ fn nothing_throws_it_off() {
             let x: Vec<f32> = (0..1024).map(|i| if k % 7 == 3 { if i / 50 % 2 == 0 { loud } else { -loud } } else { loud * noise.next() }).collect();
             let y = through(&mut it, &v, &x);
             assert!(y.iter().all(|y| y.is_finite() && y.abs() < 2.5), "{}", most(&y));
+            // no capacitor beyond where its follower's gate would hold it: the expander's is held, the compressor's doesn't get there
+            for l in 0..2 { assert!(it.lift.volts[l] < 24.2 && it.hold.volts[l] < 23.5, "{} {}", it.lift.volts[l], it.hold.volts[l]) }
         }
         println!("{rate}: strayed and missed {:?}", troubles(&it));
         assert!(troubles(&it)[1] == 0);
@@ -315,22 +317,34 @@ fn the_knobs_do_not_click() {
         assert!(jump < 0.03 * most(&y).max(0.01), "{}", INFO.knobs[i].name);
     }
 }
-/// `cargo test --release -p synth-dsp what_threefold_costs -- --ignored --nocapture`, shares of a core: silence, a chord that comes again twice a second, and noise above full scale.
+/// `cargo test --release -p synth-dsp --lib what_threefold_costs -- --ignored --nocapture`: shares of a core in blocks of 64, and of the slowest block. Silence, a chord that comes
+/// again twice a second, drums, and noise above full scale.
 #[test]
 #[ignore = "prints how long it takes"]
 fn what_threefold_costs() {
-    let mut noise = crate::Noise::new(3);
-    let chord = (0..48_000).map(|i| { let t = i as f32 / 48e3; 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>() });
-    let sounds = [("silence", vec![0.0; 48_000]), ("a chord", chord.collect()), ("noise", (0..48_000).map(|_| noise.next() * 2.0).collect::<Vec<f32>>())];
-    for (name, v) in [("compressor", with(&[(0, 0.35), (RATIO, 1.0)])), ("and limiter", with(&[(0, 0.35), (RATIO, 1.0), (LIMIT, 1.0)])), ("all three", with(&[(0, 0.35), (RATIO, 1.0), (LIMIT, 1.0), (EXPAND, 0.0)]))] {
-        for (sound, x) in &sounds {
-            // the best of five of each twentieth, so that other work on the computer counts little
-            let mut best = [f64::MAX; 20];
-            for _ in 0..5 {
-                let mut it = Threefold::new(48e3);
-                for (b, x) in best.iter_mut().zip(x.chunks(2400)) { let t = Instant::now(); std::hint::black_box(through(&mut it, &v, x)); *b = b.min(t.elapsed().as_secs_f64()) }
+    let opens: Vec<f32> = INFO.knobs.iter().map(|k| k.default).collect();
+    let mut all = busy().to_vec();
+    (all[0], all[LIMIT]) = (0.5, 1.0);
+    for sr in [48e3f32, 96e3, 192e3] {
+        let mut noise = crate::Noise::new(3);
+        let mut sound = |f: &mut dyn FnMut(f32, f32) -> f32| (0..sr as usize).map(|i| f(i as f32 / sr, noise.next())).collect::<Vec<f32>>();
+        let sounds = [
+            ("silence", sound(&mut |_, _| 0.0)),
+            ("a chord", sound(&mut |t, _| 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>())),
+            ("drums", sound(&mut |t, n| { let at = t % 0.25; if t % 0.5 < 0.25 { 0.6 * (-at * 14.0).exp() * (6.2832 * 60.0 * at).sin() } else { 0.35 * (-at * 22.0).exp() * (n + (1194.0 * at).sin()) } })),
+            ("noise", sound(&mut |_, n| 2.0 * n)),
+        ];
+        for (name, v) in [("as it opens", &opens), ("all three", &all)] {
+            for (sound, x) in &sounds {
+                // the best of seven of each block, so that other work on the computer counts little
+                let mut best = vec![f64::MAX; x.len() / 64];
+                for _ in 0..7 {
+                    let mut it = Threefold::new(sr);
+                    for (b, x) in best.iter_mut().zip(x.chunks_exact(64)) { let t = Instant::now(); std::hint::black_box(through(&mut it, v, x)); *b = b.min(t.elapsed().as_secs_f64()) }
+                }
+                let share = 100.0 * sr as f64 / 64.0;
+                println!("{} kHz, {name}, {sound}: {:.1} %, slowest block {:.1}", sr / 1e3, best.iter().sum::<f64>() / best.len() as f64 * share, best.iter().fold(0.0f64, |m, x| m.max(*x)) * share);
             }
-            println!("{name}, {sound}: {:.1} %", best.iter().sum::<f64>() * 100.0);
         }
     }
 }
@@ -383,4 +397,69 @@ fn it_opens_as_loud_as_it_is() {
         println!("{dbfs} dB: {y:.1} dB louder, needle {:.2}, {:.1} dB less", it.needle(), taken(it.drive[1][0]) - taken(Threefold::new(48e3).drive[1][0]));
         if dbfs == -18.0 { assert!(y.abs() < 1.0 && it.needle() > 0.1) }
     }
+}
+/// Nothing on and both knobs full up, a tone that runs out of volts: dB out, its harmonics, and how high and low it goes. ngspice's: `clip`.
+#[test]
+fn it_runs_out_of_volts_as_ngspice_says() {
+    // far into clipping the real one's capacitors move, which makes the two sides uneven: its second harmonic isn't held to
+    for (dbm, out, third) in [(-20.0, 16.97, -44.9), (-17.0, 19.72, -33.0), (-14.0, 20.71, -16.9), (-10.0, 21.21, -11.9), (0.0, 21.39, -10.2)] {
+        let x = tone(96e3, 1000.0, dbm, 0.6);
+        let y = through(&mut Threefold::new(96e3), &with(&[]), &x);
+        let y = &y[y.len() - 9600..];
+        let h: Vec<f64> = [1000.0, 2000.0, 3000.0].iter().map(|hz| heard(y, 96e3, *hz)).collect();
+        println!("{dbm}: {:.2} and {:.2} V, {:.2} dBm, harmonics {:.1} and {:.1}", y.iter().fold(0.0f32, |m, y| m.max(*y)) as f64 * FULL_V, y.iter().fold(0.0f32, |m, y| m.min(*y)) as f64 * FULL_V, h[0], h[1] - h[0], h[2] - h[0]);
+        assert!((h[0] - out).abs() < 0.1 && (h[2] - h[0] - third).abs() < 1.0, "{dbm}: {h:?}");
+    }
+}
+/// THRESHOLD counts down from the limiter's level: dBm out at 20:1 for -16 dBm. ngspice's: `threshold`.
+#[test]
+fn the_threshold_counts_down_from_the_limiter() {
+    let limiter = steady(&with(&[(LIMIT, 1.0)]), 1000.0, -16.0, 1.5);
+    let y = many(0..11, |i| steady(&with(&[(RATIO, 5.0), (3, i as f32)]), 1000.0, -16.0, 1.5));
+    println!("{y:.1?}, the limiter {limiter:.1}");
+    assert!((y[0] - limiter).abs() < 1.0);
+    assert!(y.windows(2).all(|y| y[1] < y[0] - 1.0));
+}
+/// Milliseconds to 63 and to 90 % of the way for the expander, as it opens at each ATTACK and as it shuts after a loud sound. ngspice's: `doors`.
+#[test]
+fn the_expander_is_as_fast_as_ngspice_says() {
+    let all = [("fast", FAST, [-65.0, -30.0], 0.03, [0.10, 0.12]), ("medium", MEDIUM, [-65.0, -30.0], 0.05, [0.34, 0.64]), ("slow", SLOW, [-65.0, -30.0], 0.15, [4.34, 6.76]), ("shuts", FAST, [-30.0, -65.0], 0.45, [108.0, 170.5])];
+    let y = many(0..4, |i| {
+        let (_, attack, dbm, seconds, _) = all[i];
+        let mut it = Threefold::new(48e3);
+        let v = with(&[(EXPAND, 0.0), (9, attack), (10, 0.35)]);
+        through(&mut it, &v, &tone(48e3, 1000.0, dbm[0], 0.25));
+        let (first, held) = (taken(it.drive[1][0]), it.lift.volts[0]);
+        let y: Vec<f64> = tone(48e3, 1000.0, dbm[1], seconds).iter().map(|x| { through(&mut it, &v, &[*x]); taken(it.drive[1][0]) }).collect();
+        ([0.632, 0.9].map(|share| bench::reached(&y, first, share) as f64 / 48.0), first, *y.last().unwrap(), held)
+    });
+    for ((name, .., want), y) in all.iter().zip(&y) {
+        println!("{name}: {y:.2?}, in ngspice {want:?}");
+        for (y, want) in y.0.iter().zip(want) { assert!((y - want).abs() < 0.06 + 0.05 * want, "{name}: {y} for {want}") }
+    }
+    // the follower's gate holds its capacitor there, in ngspice at 24.0 to 24.1 V
+    assert!((y[3].3 - 24.05).abs() < 0.1, "{}", y[3].3);
+}
+/// Each side chain lights its own lamp, and the limiter's only from about 7 dB on.
+#[test]
+fn each_lamp_is_its_own() {
+    let lit = |v: &[f32], dbm: f64| { let mut it = Threefold::new(48e3); through(&mut it, v, &tone(48e3, 1000.0, dbm, 1.0)); it.lamps };
+    let limiter = [-24.0, -20.0, -13.0].map(|dbm| lit(&with(&[(LIMIT, 1.0)]), dbm));
+    let expander = [-36.0, -52.0].map(|dbm| lit(&with(&[(EXPAND, 0.0), (9, FAST)]), dbm));
+    println!("{limiter:.2?} {expander:.2?}");
+    assert!(limiter[0] == [0.0; 2] && limiter[1][0] < 0.05 && limiter[2][0] > 0.95 && limiter[2][1] == 0.0);
+    assert!(expander[0][1] < 0.05 && expander[1][1] > 0.95 && expander[1][0] == 0.0);
+}
+/// With the expanders joined the loud side holds the soft one open; else each goes by its own.
+#[test]
+fn the_coupling_joins_the_expanders() {
+    let (loud, soft) = (tone(48e3, 1000.0, -30.0, 0.5), tone(48e3, 1000.0, -65.0, 0.5));
+    let less = [0.0, 1.0, 2.0, 3.0].map(|link| {
+        let mut it = Threefold::new(48e3);
+        let (mut l, mut r) = (loud.clone(), soft.clone());
+        it.run(&with(&[(EXPAND, 0.0), (9, FAST), (12, link)]), &mut l, &mut r);
+        -65.0 + 37.12 - heard(&r, 48e3, 1000.0)
+    });
+    println!("{less:.1?}");
+    assert!(less[0] > 15.0 && less[1] > 15.0 && less[2].abs() < 0.3 && less[3].abs() < 0.3);
 }

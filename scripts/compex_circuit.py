@@ -16,7 +16,7 @@ MODELS = """
 .model si d(IS=2.5e-9 N=1.75)
 """
 RATIOS = {1: None, 2: 1, 3: 56e3, 5: 120e3, 10: 1e6, 20: 2.2e6}
-THRESHOLDS = {0: 100e3, -2: 39e3, -4: 22e3, -6: 12e3, -8: 8.2e3, -10: 5.6e3, -12: 3.9e3, -14: 2.2e3, -16: 1.5e3, -18: 680, -20: 1}
+THRESHOLDS = {0: 1, -2: 680, -4: 1.5e3, -6: 2.2e3, -8: 3.9e3, -10: 5.6e3, -12: 8.2e3, -14: 12e3, -16: 22e3, -18: 39e3, -20: 100e3}
 RELEASES = {.025: 15e3, .05: 33e3, .1: 68e3, .2: 120e3, .4: 220e3, .8: 560e3, 1.6: 1e6, 3.2: 2.2e6}
 ATTACKS = dict(F=220, M=1e3, S=10e3)
 E_ATTACKS = dict(F=470, M=4.7e3, S=47e3)
@@ -357,6 +357,32 @@ def times():
     jobs += [(f"1.7:1's nearest, {a}", "attack", dict(ratio=2, threshold=-10, peak=False, attack=a, release=.025), (-40, -18, .02, .1)) for a in "FM"]
     for (name, what, *_), (t, y) in zip(jobs, spice.together(lambda _, __, knobs, step: moved(*step, **knobs), jobs)):
         print(f"{name:>22} {what}: {1000 * reached(t, y, .632):.2f} ms to 63 %, {1000 * reached(t, y, .9):.2f} to 90 %; {np.interp(0, t, y):.1f} dB before, {y[-200:].mean():.1f} after")
+def threshold():
+    """What each of THRESHOLD's positions lets through at 20:1, beside the limiter by itself: dBm out for -16 dBm."""
+    jobs = [(f"{at} dB", dict(ratio=20, threshold=at, peak=False)) for at in THRESHOLDS] + [("the limiter", {})]
+    for (name, _), y in zip(jobs, spice.together(lambda _, knobs: steady(-16, settle=1.5, **knobs), jobs)): print(f"{name:>12}: {y[0]:.1f} dBm out")
+def doors():
+    """How long the expander takes to open and to shut, and what its capacitor holds while the sound is loud."""
+    jobs = [(f"opens, {a}", dict(e_attack=a), (-65, -30, .25, .25 + e)) for a, e in (("F", .03), ("M", .05), ("S", .15))] + [("shuts", dict(e_attack="F"), (-30, -65, .25, .7))]
+    def one(name, knobs, step): return moved(*step, hz=1000, peak=False, expand="expand", e_release=6.8e3 + 4.7e6 * (200 ** .35 - 1) / 199, **knobs)
+    for (name, *_), (t, y) in zip(jobs, spice.together(one, jobs)): print(f"{name:>10}: {1000 * reached(t, y, .632):.2f} ms to 63 %, {1000 * reached(t, y, .9):.2f} to 90 %; from {np.interp(0, t, y):.1f} dB to {y[-200:].mean():.1f}")
+def clip():
+    """Nothing on and both knobs full up: how high and how low the output goes, and its second and third harmonic."""
+    def one(level):
+        got = spice.run(whole(f"SIN(0 {.7746 * 2 ** .5 * 10 ** (level / 20)} 1000)", peak=False), "tran 2u .31 .3 2u", "v(b2) v(b11)")
+        if got[-1, 0] < .30999: sys.exit("ngspice stopped early")
+        t = np.linspace(.3, .31, 5000, endpoint=False); y = np.interp(t, got[:, 0], got[:, -2]); b = got[:, -1]; h = [spice.part(y, 1000 * n, 500e3) for n in (1, 2, 3)]
+        return f"{level:>4} dBm: {y.max():.2f} and {y.min():.2f} V, {spice.db(h[0] / 2 ** .5 / .7746):.2f} dBm, harmonics {spice.db(h[1] / h[0]):.1f} and {spice.db(h[2] / h[0]):.1f}; before OUTPUT {b.max():.2f} and {b.min():.2f}"
+    for line_ in spice.together(one, [(l,) for l in (-20, -17, -14, -10, 0)]): print(line_)
+def screws():
+    """How much hangs on where a trimmer stands: 5:1 from -10, a tone of 1 kHz, soft and at -20 dBm."""
+    def one(name, trim, level):
+        got = spice.run(whole(f"SIN(0 {.7746 * 2 ** .5 * 10 ** (level / 20)} 1000)", trim=trim, ratio=5, threshold=-10, peak=False), "tran 2u .51 .5 2u", "v(b2)")
+        if got[-1, 0] < .50999: sys.exit("ngspice stopped early")
+        t = np.linspace(.5, .51, 5000, endpoint=False); y = np.interp(t, got[:, 0], got[:, -1]); h = [spice.part(y, 1000 * n, 500e3) for n in (1, 2, 3)]
+        return f"{name:>15}, {level} dBm: {spice.db(h[0] / 2 ** .5 / .7746):6.2f} dBm out, harmonics {spice.db(h[1] / h[0]):.1f} and {spice.db(h[2] / h[0]):.1f}"
+    sets = [("as ours", {})] + [(f"{name} {at}", {name: at}) for name, at in (("null", .6), ("inverter", .4), ("inverter", .6), ("bias", .5), ("bias", 1))]
+    for line_ in spice.together(one, [(n, t, l) for n, t in sets for l in (-40, -20)]): print(line_)
 def dirt():
     """The harmonics at the output for a tone of 1 kHz, in dB below it."""
     def one(name, level, outlet, knobs):

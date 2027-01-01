@@ -11,11 +11,11 @@ Not tried in Logic yet.
 
 1. Turn **THRESHOLD** in the lower row to the right until the needle falls by 4 to 8 dB in the loud parts.
 2. Turn **OUTPUT** until it is as loud as before. There is a switch, SYSTEM, to compare.
-3. To keep peaks in check as well, switch **PEAK LIMIT** to IN. Its lamp lights when it turns down more than the compressor does.
+3. To keep peaks in check as well, switch **PEAK LIMIT** to IN. Its lamp lights when it turns down by about 7 dB or more.
 
 ## Controls
 
-- **INPUT** sets how loud the sound goes in, and so how much all three do. **OUTPUT** comes last and changes only the loudness.
+- **INPUT** sets how loud the sound goes in, and so how much the compressor, the limiter and the gate do. The expander hears the sound before INPUT. **OUTPUT** comes last and changes only the loudness.
 - **The meter** shows by how much the sound is turned down, from 0 at the right to 20 dB at the left.
 - **STEREO COUPLING** makes both sides turn down together: the compressors, the expanders, both or neither. The limiters always go by their own side.
 - **SYSTEM:** switched to OUT, the sound goes through unchanged.
@@ -46,8 +46,9 @@ Not tried in Logic yet.
 - It is calculated from the maker's drawings of 1974. It agrees with a circuit simulator to within 0.1 dB in how far the compressor and the limiter turn down, and 0.6 dB for the expander and the gate. We found no recording of a real one to compare it with.
 - The original's trimmers inside are set as its maker would, and its transistors are typical ones. Real units differ.
 - RANGE is marked 0 to 20 dB, which is what the circuit does.
+- The sound comes out about 4 samples late at 48 kHz, 0.09 ms. Your music software isn't told, so mixing it with the dry sound takes a little off the highest treble.
 - It doesn't hum or hiss, and has no transformers, which were an option.
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
-- It takes 6 to 7 % of one core of an M5 Pro for music in stereo, and at most 9 %.
+- It takes 7 to 9 % of one core of an M5 Pro for music in stereo at 48 or 96 kHz, 10 to 11 % for loud noise with all three on, and about twice that at 192 kHz.
 
 [Where each value is from, and how well it fits](../../notes/comp-ad72.md).

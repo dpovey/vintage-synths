@@ -64,15 +64,15 @@ const AHEAD: f64 = 1.0;
 /// Ohms of a way that is open.
 const OPEN: f64 = 1e12;
 
-/// Ohms of RATIO, from 2:1 on; of THRESHOLD, by 2 dB from 0 to -20; of ATTACK, beside 10 k, slow, medium and fast; of RELEASE, and then Auto's.
+/// Ohms of RATIO, from 2:1 on; of THRESHOLD, from 0, where it begins at the limiter's level, in ten steps to -20; of ATTACK, beside 10 k, slow, medium and fast; of RELEASE, and then Auto's.
 const RATIO: [f64; 6] = [OPEN, 1.0, 56e3, 120e3, 1e6, 2.2e6];
-const THRESHOLD: [f64; 11] = [100e3, 39e3, 22e3, 12e3, 8.2e3, 5.6e3, 3.9e3, 2.2e3, 1.5e3, 680.0, 1.0];
+const THRESHOLD: [f64; 11] = [1.0, 680.0, 1.5e3, 2.2e3, 3.9e3, 5.6e3, 8.2e3, 12e3, 22e3, 39e3, 100e3];
 const ATTACK: [f64; 3] = [OPEN, 1e3, 220.0];
 const RELEASE: [f64; 9] = [15e3, 33e3, 68e3, 120e3, 220e3, 560e3, 1e6, 2.2e6, 120e3];
 const AUTO: f64 = 33e3;
 /// Of the expander's ATTACK, beside 47 k.
 const LIFT_ATTACK: [f64; 3] = [OPEN, 4.7e3, 470.0];
-/// The trimmer beside THRESHOLD, set so that it says what it does.
+/// The fixed resistor before THRESHOLD's.
 const SELECT: f64 = 1.6e3;
 /// Before THRESHOLD.
 const SPLITTER_SERIES: f64 = 68e3;
@@ -84,6 +84,9 @@ const LIFT_POT: f64 = 47e3;
 const OFF_V: f64 = 24.0;
 /// Of the meter: what it shows at rest and for 20 dB less, where its scale ends.
 const METER: [f64; 2] = [0.6078, 4.6887];
+
+/// Where the limiter's lamp and the expander's light: the first is behind two transistors and a divider, which want 3.7 V, and is half lit there.
+const LAMP_V: [f64; 2] = [3.575, 1.3];
 
 /// The pots that are logarithmic: about 7 % left in the middle.
 fn taper(x: f32) -> f64 {
@@ -276,9 +279,9 @@ impl Effect for Threefold {
             let of = |f: &dyn Fn(usize) -> f64| f(0).max(f(1));
             let meter = of(&|l| self.meeting.meter(self.hold.volts[l], self.met[l]));
             self.needle.step(((meter - METER[0]) / (METER[1] - METER[0])) as f32);
-            // each on a transistor that wants 0.6 V, the limiter's behind two alike resistors
-            let lit = [of(&|l| 0.5 * self.meeting.way(1, self.peak.volts[l])), if expand > 0.0 { of(&|l| self.meeting.way(2, self.lift.volts[l])) - 0.7 } else { 0.0 }];
-            for (lamp, volts) in self.lamps.iter_mut().zip(lit) { *lamp += (((volts - 0.6) * 4.0).clamp(0.0, 1.0) as f32 - *lamp) * self.fade }
+            // how far each side chain's own follower is above where its lamp's transistors begin to conduct
+            let over = [of(&|l| self.meeting.way(1, self.peak.volts[l])) - LAMP_V[0], if expand > 0.0 { of(&|l| self.meeting.way(2, self.lift.volts[l])) - LAMP_V[1] } else { 0.0 }];
+            for (lamp, volts) in self.lamps.iter_mut().zip(over) { *lamp += ((volts * 4.0).clamp(0.0, 1.0) as f32 - *lamp) * self.fade }
         }
         self.hands = Some(now);
     }

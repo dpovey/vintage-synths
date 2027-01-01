@@ -121,7 +121,8 @@ pub(super) fn amplifier_b() -> Parts<2, 1, 0> {
     bc182_follower(&mut c, c2, vb, e3);
     c.resistor(e3, GROUND, 6.8e3);
     c.capacitor(e3, out, 15e-6);
-    c.resistor(out, GROUND, beside(10e3, 68e3));
+    // OUTPUT with the line amplifier on its wiper, full up, THRESHOLD and DIST NULL: together they say where it runs out, as only 6.8 k pull it down
+    c.resistor(out, GROUND, beside(beside(10e3, super::curves::LINE_OHMS), beside(68e3, 43e3)));
     (c, [(x, 0.0), (supply, SUPPLY_V)], [out], [])
 }
 
@@ -150,7 +151,8 @@ pub(super) fn line() -> Parts<2, 1, 0> {
     c.resistor(mid, supply, 1e3);
     c.capacitor(mid, oo, 15e-6);
     c.capacitor(up, d, 15e-6);
-    bc182_follower(&mut c, up, supply, e3);
+    // whole, because its base is pushed above the supply
+    bc182(&mut c, up, supply, e3);
     c.resistor(e3, oo, 68.0);
     c.resistor(oo, e4, 68.0);
     bc212(&mut c, d, GROUND, e4);

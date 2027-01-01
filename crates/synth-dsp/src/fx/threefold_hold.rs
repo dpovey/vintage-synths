@@ -91,6 +91,8 @@ impl Lift {
     const RANGE_FARADS: f64 = 22e-6;
     const COUPLING_FARADS: f64 = 15e-6;
     const BESIDE: f64 = 1.0 / 33e3;
+    /// The follower's gate conducts to the supply from here, and holds the capacitor there however loud the sound is.
+    const TOP_V: f64 = EXPANDER_V + 0.65;
     pub(super) fn new(sample_rate: f64) -> Self {
         Self { per: sample_rate, meet: Meet::new(), volts: [0.0; 2], range: [0.0; 2], coupled: [[0.0; 2]; 2] }
     }
@@ -120,6 +122,12 @@ impl Lift {
         };
         for l in 0..2 {
             let mut into = t.siemens * (t.volts - self.range[l]);
+            // what the gate takes goes to the supply, not to RANGE
+            let over = self.volts[l] - Self::TOP_V;
+            if over > 0.0 {
+                self.volts[l] = Self::TOP_V;
+                into -= over * (own + t.release);
+            }
             for k in 0..2 {
                 let beside = Self::BESIDE * (behind[l][k] - self.range[l]);
                 self.coupled[l][k] += (through[l][k] + beside) / (Self::COUPLING_FARADS * self.per);
