@@ -4,6 +4,8 @@ One article for each original that a synth here is based on: how its circuits wo
 TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); the second is the TR-808, in [`learn/drumr80`](../learn/drumr80/article.html); the third is the MS-20, in [`learn/monok78`](../learn/monok78/article.html); the fourth is the Solina, in [`learn/stringa74`](../learn/stringa74/article.html); the fifth is the KR-55, in [`learn/drumk79`](../learn/drumk79/article.html). `node learn/build.mjs bassr81` makes the page, and the checks take the same name. The steps as a diagram:
 [how-it-works-flow.html](how-it-works-flow.html) (download it and open it in a browser).
 
+A tutorial that teaches a beginner to read these drawings, “How to make music with circuits”, is in `learn/guide`; its plan is [tutorial.md](tutorial.md).
+
 ## What an article has
 
 | Part | Rule |
@@ -66,7 +68,7 @@ Sizes are relative to the trial, which was an L because it included the engine: 
 
 ## Where it goes
 
-Each article gets a page on the website beside the synth's own, linked from it as "How it works". It goes up with a release, like all else there. The page is one file of about 300 KB that needs no server. `site/build.py` doesn't know about it yet.
+Each article gets a page on the website beside the synth's own, linked from it as "How it works". It goes up with a release, like all else there. The page is one file of about 300 KB that needs no server. It is at `<id>/how-it-works/` once `articles` under `learn` in `site/site.json` names it; the guide's parts are beside it there, at `learn/<part>/`.
 
 ## Not decided
 
