@@ -81,9 +81,10 @@ pub(super) struct Path {
     moving: Moving,
 }
 impl Path {
-    /// `amperes`: for all four chips together.
+    /// `amperes`: for all four chips together. It begins at rest with them, and goes back there when it is cleared.
     pub(super) fn new(amperes: f64, color: f64, sample_rate: f64) -> Self {
-        let (c, inputs, outputs, moving) = sound_path();
+        let (mut c, inputs, outputs, moving) = sound_path();
+        for which in moving.chips { c.resize(which, 0.25 * PER_BIAS * amperes) }
         let steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &GIVEN).expect("every node has a way through fixed parts");
         let mut it = Self { steps, moving };
         it.color(color);

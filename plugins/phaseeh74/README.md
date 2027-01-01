@@ -16,8 +16,8 @@ Not tried in Logic yet.
 
 **Things to know:**
 
-LOUD
-- **It is clean:** a tone at full scale gains 2 % of other harmonics at most. That suits synths and organs as well as guitars.
+- **It is clean:** most tones at full scale gain 3 % of other harmonics or less. That suits synths and organs as well as guitars.
+- **It is quieter than the sound that comes in,** by 1.6 to 2.6 dB, measured with noise. The original loses some too.
 - **The sweep lingers at the bottom,** as the original's does: it spends half of each turn in the lowest third of the way.
 
 ## What differs from the original
@@ -31,6 +31,6 @@ The sound and the sweep both come from the original's circuit, calculated part b
 - The original has no lamp.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - Switched off, the sweep goes back to where it starts. While the plug-in is on it goes on through rests, as the original's does, unless your music software stops a plug-in that has nothing to play.
-COST
+- It takes about 6 to 7 % of one core of an M5 Pro for a chord, and up to 13 % for loud noise.
 
 [Where each value is from, and how well it fits](../../notes/phase-eh74.md).

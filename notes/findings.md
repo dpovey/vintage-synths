@@ -2015,6 +2015,17 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 - **F-1365** (2027-01-01, sourced) No recording of an original Fuzz Face or Rangemaster was found that may be used and has its dry sound: ToneTwist has two copies and an emulation, Wikimedia Commons copies of both, EGFxSet neither.
   Evidence: `notes/fuzz-da66.md` (Recordings). Affects: Fuzz-Da66, which rests on drawings and ngspice only.
+- **F-1600** (2027-01-01, measured) Phase-Eh74 plays from the Electro-Harmonix Small Stone's circuit, issue J. Against ngspice with the same chip, small sounds agree within 0.05 dB, 16 tones up to 1 V within 0.1 % and their harmonics above -60 dB within 0.1 dB.
+  Evidence: `crates/synth-dsp/src/fx/stone_tests.rs`, `scripts/stone_circuit.py`, `notes/phase-eh74.md`. Affects: Phase-Eh74.
+- **F-1601** (2027-01-01, sourced) Three drawings of the Small Stone's issue J agree: Keen's with its list of misprints, and a repairer's traces of units of 1977 and 1979. The feedback's capacitor is 6.8 nF by a trace and by the print on a board, not Keen's 0.1 µF. The version of 1975 has another sweep circuit, drawn by one person.
+  Evidence: `notes/phase-eh74.md` (Which version). Affects: Phase-Eh74; any copy built from Keen's drawing.
+- **F-1602** (2027-01-01, measured) One pair of transistors, two stops and one follower do for a CA3094: fitted to its data sheet, in the four stages of the Small Stone, they are within 0.25 dB of the chip's 13 transistors for small sounds, 0.6 in a notch, and within 3 % for tones up to 1 V. The sheet's gain is 1.14 times what a pair with the bias current alone has.
+  Evidence: `crates/synth-dsp/src/transconductance.rs`, `one_transistor_does_for_the_two_of_the_follower`. Affects: the Mu-Tron III, compressors and synth filters with such chips; Filter-Ma74, whose CA3080 by its own sheet has no such factor.
+- **F-1603** (2027-01-01, measured) ngspice's own errors turn a circuit over that is about to flip. With its usual method and tolerances the Small Stone's sweep came out up to four times too fast, by another amount for each step; with Gear's method and `reltol` 1e-6 it is the same for steps five times apart.
+  Evidence: `sweeper` in `scripts/stone_circuit.py`. Affects: every oscillator of two transistors or a comparator that is checked with ngspice.
+- **F-1604** (2027-01-01, measured) The Small Stone is clean for a phaser: for most tones at 1 V the third harmonic is 30 dB or more down, where the Phase 90's transistors can give as much as the tone. COLOR takes the sweep of the chips' current from 62 to 580 µA to 39.5 to 862, and slows it to 70 %.
+  Evidence: `notes/phase-eh74.md` (The circuit, The sweep). Affects: the manual; which phaser to use on synths.
+- **F-1605** (2027-01-01, negative) No recording of a Small Stone was found that has its dry sound and may be used. Evidence: two web searches; EGFxSet has a Phase 45. Affects: Phase-Eh74, which rests on drawings, a data sheet and ngspice only.
 
 ## Vocoder
 

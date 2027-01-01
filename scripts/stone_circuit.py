@@ -6,7 +6,7 @@ Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/stone_circuit.py NAME...   sheet, turns, rest, curves, swept; `tested` for the rows in stone_tests.rs; `wiring` for whether the solver's circuit has the same parts
 """
-import sys
+import re, sys
 import numpy as np
 import spice
 from spice import db, together
@@ -190,6 +190,18 @@ def one(color, rate, **k):
     a, peak, b = [x for x, _ in ends[-3:]] if not ends[-1][1] else [x for x, _ in ends[-4:-1]]
     grid = a + (b - a) * (np.arange(8) + .5) / 8
     return 1 / (b - a), (peak - a) / (b - a), list(np.interp(grid, t, i)), d, (a, peak, b)
+def leaks():
+    """How much of the sweep itself comes out in silence, peak volts, and how much of that is above 100 Hz: the sweep's current, as a triangle between the logarithms of its ends, into all four chips."""
+    for alike in ("", 1):
+        for hz in (1, 19.6):
+            net = sound(amps=4, alike=alike)
+            wave = f"exp(-9.69+2.235*abs(2*({hz}*time-floor({hz}*time))-1))"   # 62 to 580 uA
+            net = re.sub(r"^I(\d) 0 (p\d) 1.0$", lambda m: f"Bi{m[1]} 0 {m[2]} I=.25*{wave}", net, flags=re.M)
+            net = re.sub(r"(B\d[123] .* I=)([\d.e-]+)\*", lambda m: f"{m[1]}{float(m[2])/4}*{wave}*", net)
+            d = run(net.replace("cputime", "reltol=1e-5 vntol=1e-8 method=gear cputime"), f"tran {.0005/hz} {3/hz+.3} {1/hz+.3} {.0005/hz}", "v(o)")
+            t = np.linspace(d[0, 0], d[-1, 0], 2 ** 16); y = np.interp(t, d[:, 0], d[:, 1]); y = y - y.mean()
+            z = np.fft.rfft(y); z[np.fft.rfftfreq(len(y), t[1] - t[0]) < 100] = 0
+            print(f"{'our chip' if alike else 'the chip'} at {hz} Hz: {np.abs(y).max():.1e} V, above 100 Hz {np.abs(np.fft.irfft(z))[3000:-3000].max():.1e}")
 def wiring():
     for color in (0, 1):
         mine = spice.ours("synth-dsp", f"fx::stone::tests::netlist_with_color_{'on' if color else 'off'}")

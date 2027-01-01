@@ -58,7 +58,9 @@ The one of 1975 is a circuit of its own, drawn by one person. Which one Jean-Mic
 | 39.5 µA, lowest | on | 71 and 418 Hz | +6.5 dB |
 | 862 µA, highest | on | 1.54 and 8.8 kHz | +6.9 dB, at 324 Hz |
 
-**It is clean.** Each chip sees a thirtieth of the sound, so a tone at full scale gets a third harmonic 34 dB below it, and everything else less.
+**It is clean.** Each chip sees a thirtieth of the sound, so for most tones at full scale the strongest harmonic, the third, is about 30 dB or more below.
+
+**The sweep comes through a little,** in the pedal as here. A chip that gets less current needs more volts at its input to hold up its follower, so the stages' outputs move by some millivolts: a slow wave of 3 mV at most. Above 100 Hz that leaves 0.02 mV at 1 Hz and 0.3 to 0.4 mV at the fastest sweep, by ngspice, 68 dB below full scale.
 
 ### The chip
 
@@ -68,7 +70,7 @@ The one of 1975 is a circuit of its own, drawn by one person. Which one Jean-Mic
 |---|---|
 | 2200 µS at 100 µA into the bias pin, and in proportion | the pair divides 1.14 times that current. The sheet's gain is that much more than a pair with the bias current alone can have |
 | 0.2 µA into each input at 100 µA | a gain of 284 |
-| pin 6 up to 3 V below the supply with a load of 13 mA | 2.8 V: our guess for the 0.5 mA here. Full scale doesn't reach it |
+| pin 6 up to 3 V below the supply with a load of 13 mA | the same, also for the 0.5 mA here, where a real one goes a little further |
 | the follower's two transistors amplify 16,000 times together at 3 mA, less below | one transistor with a gain of 4000, for half a milliampere |
 
 A chip such as the CA3080 is the same without the follower; Filter-Ma74 and Desk-E71 have it as `Circuit::pair`.
@@ -98,4 +100,17 @@ Between them the current bends as a transistor's does, so the notches spend half
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions) |
 | A lamp | ours | the original had none; ours needs to show its state |
 
-CHECKS
+## What was checked
+
+By the tests in `crates/synth-dsp/src/fx/stone_tests.rs` and `transconductance.rs`, `scripts/stone_circuit.py` and `plugins/phaseeh74/checks.sh`:
+
+- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately, with the same chip: at four settings of current and COLOR and six pitches from 30 Hz to 8 kHz a small sound is as loud within 0.05 dB. In 16 tones of 0.1 to 1 V the tone agrees within 0.1 %, and harmonics louder than -60 dB within 0.1 dB.
+- **The sweep against ngspice,** at both ends and the middle of RATE: its speed within 0.1 % at the two slower settings and 0.2 % at the fastest with COLOR off, and within 1.6 % with it on. Its current at eight moments of a turn is within 8 %.
+- **Folding,** at full scale and 48 kHz: what comes back is 90 dB below a tone of 9 kHz, and 130 or more below 1 to 5 kHz.
+- **What could throw it off:** noise far over full scale with the knobs jumping. Every sample was solved.
+- **Sample rates:** as loud within 0.04 dB at 44.1 to 192 kHz.
+- **Loudness** with pink noise: 2.6 dB quieter than what comes in with COLOR off, 1.6 with it on. Owners complain of [that loss](https://bernardduur.blogspot.com/2025/01/ehx-small-stone-vintage-versions.html) in the original, and ours leaves it.
+- **Cost:** 6 to 7 % of one core of an M5 Pro for a chord, 3.4 % at rest before it is shut off, and 13 % for white noise at full scale, on a busy Mac. That last is over the 10 % that we aim at.
+- **Rests:** two seconds after the sound ends the sound path is no longer worked out, and only the sweep goes on.
+
+**What this doesn't show:** nobody has heard it or tried it in Logic. It isn't compared with a real one: no recording was found that has its dry sound and may be used. EGFxSet's phaser is a Phase 45.

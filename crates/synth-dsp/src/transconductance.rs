@@ -16,8 +16,8 @@ const GAIN: f64 = 0.5 * PER_BIAS * 100e-6 / 0.2e-6;
 /// One transistor for the two of the follower: their gain together near half a milliampere, where the sheet's curve would go on to and the 47 k inside takes most of what the first
 /// one gives; and the second one's saturation current, a guess that only moves the volts at `held`.
 const FOLLOWER: (f64, f64) = (4e-15, 4000.0);
-/// How far below the supply the follower's output stops: the sheet's 3 V with a load of 13 mA, and 0.2 less with a light one. The pair's own stops are a diode's drop above.
-const SHORT: f64 = 2.8;
+/// How far below the supply the follower's output stops: the sheet's 3 V, which the soft stop reaches from here. The pair's own stops are a diode's drop above.
+const SHORT: f64 = 2.5;
 const DROP: f64 = 0.65;
 const FLOOR: f64 = 0.2 - DROP;
 
@@ -67,7 +67,7 @@ mod tests {
             println!("{amps}: {got:.2e} S");
             assert!((got / siemens - 1.0).abs() < 0.02);
         }
-        for (volts, pin) in [(1.0, 27.2), (-1.0, 0.0)] {
+        for (volts, pin) in [(1.0, 27.0), (-1.0, 0.0)] {
             let (mut s, size) = made(1e9, 2e3);
             s.size(size, 0, PER_BIAS * 100e-6);
             for (i, v) in [15.0 + volts, 15.0, 30.0].into_iter().enumerate() { s.input(i, 0, v) }
