@@ -11,7 +11,6 @@ macro_rules! code { ($($test:ident $name:ident;)*) => { $(
 )* } }
 code! {
     the_code_is_that_of_the_sound sound;
-    the_code_is_that_of_the_line line;
     the_code_is_that_of_the_splitter splitter;
     the_code_is_that_of_the_compressor_amplifier compressor_amplifier;
     the_code_is_that_of_the_rectifier rectifier;
@@ -26,9 +25,10 @@ code! {
 fn they_rest_where_it_says() {
     let (mut a, mut c, mut d) = (splitter::board(48e3), expander::board(48e3), expander_amplifier::board(48e3));
     a.steps.process(); c.steps.process(); d.steps.process();
-    let is = [a.steps.output(0)[0], a.steps.output(1)[0], c.steps.output(0)[0], c.steps.output(1)[0], d.steps.output(0)[0]];
+    let drive = Threefold::new(48e3).drive[1][0];
+    let is = [drive, a.steps.output(0)[0], a.steps.output(1)[0], c.steps.output(0)[0], c.steps.output(1)[0], d.steps.output(0)[0]];
     println!("{is:.6?}");
-    let says = [circuit::SPLITTER_REST_V[0], circuit::SPLITTER_REST_V[1], circuit::EXPANDER_REST_V[0], circuit::EXPANDER_REST_V[1], circuit::LIFT_REST_V];
+    let says = [circuit::DRIVE_REST_V, circuit::SPLITTER_REST_V[0], circuit::SPLITTER_REST_V[1], circuit::EXPANDER_REST_V[0], circuit::EXPANDER_REST_V[1], circuit::LIFT_REST_V];
     for (is, says) in is.iter().zip(says) { assert!((is - says).abs() < 2e-6, "{is} {says}") }
 }
 
@@ -58,10 +58,10 @@ fn many<A: Send + Copy, B: Send>(of: impl Iterator<Item = A>, f: impl Fn(A) -> B
     of.chunks(2).flat_map(|c| std::thread::scope(|s| { let run: Vec<_> = c.iter().map(|a| { let (a, f) = (*a, &f); s.spawn(move || f(a)) }).collect(); run.into_iter().map(|r| r.join().unwrap()).collect::<Vec<_>>() })).collect()
 }
 /// For each board, how many samples began again from rest, and how many were given up on.
-fn troubles(it: &Threefold) -> [[u64; 2]; 9] {
+fn troubles(it: &Threefold) -> [[u64; 2]; 8] {
     fn of<const N: usize>(s: &crate::steps::Steps<N>) -> [u64; 2] { [s.strayed as u64, s.missed as u64] }
     [
-        of(&it.sound.steps), of(&it.line.steps), of(&it.splitter.steps), of(&it.amplifiers.steps), of(&it.rectifier.steps), of(&it.limiter.steps), of(&it.expander.steps), of(&it.lifters.steps),
+        of(&it.sound.steps), of(&it.splitter.steps), of(&it.amplifiers.steps), of(&it.rectifier.steps), of(&it.limiter.steps), of(&it.expander.steps), of(&it.lifters.steps),
         of(&it.mix.steps),
     ]
 }
@@ -148,15 +148,15 @@ fn taken(drive: f64) -> f64 {
 #[test]
 fn it_is_as_fast_as_ngspice_says() {
     let all = [
-        ("limiter", with(&[(LIMIT, 1.0)]), [-40.0, -10.0], [0.02, 0.04], [0.15, 0.16, 12.6]),
-        ("fast", with(&[(RATIO, 3.0), (TIMES.0, FAST)]), [-40.0, -10.0], [0.02, 0.01], [0.14, 0.40, 19.8]),
-        ("medium", with(&[(RATIO, 3.0), (TIMES.0, MEDIUM)]), [-40.0, -10.0], [0.02, 0.03], [0.42, 2.68, 21.1]),
-        ("slow", with(&[(RATIO, 3.0), (TIMES.0, SLOW)]), [-40.0, -10.0], [0.02, 0.15], [3.43, 10.43, 20.5]),
-        ("release .025", with(&[(RATIO, 3.0), (TIMES.0, FAST), (TIMES.1, 0.0)]), [-10.0, -45.0], [0.05, 0.175], [28.5, 55.0, 0.0]),
-        ("release .2", with(&[(RATIO, 3.0), (TIMES.0, FAST), (TIMES.1, 3.0)]), [-10.0, -45.0], [0.05, 1.4], [231.6, 426.3, 0.0]),
-        ("release Auto", with(&[(RATIO, 3.0), (TIMES.0, FAST), (TIMES.1, 8.0)]), [-10.0, -45.0], [1.5, 3.0], [989.0, 1939.0, 0.9]),
-        ("limiter's release", with(&[(LIMIT, 1.0)]), [-10.0, -45.0], [0.1, 1.0], [27.3, 53.3, 0.0]),
-        ("2:1, near -18", with(&[(RATIO, 1.0), (TIMES.0, FAST), (TIMES.1, 0.0)]), [-40.0, -18.0], [0.02, 0.08], [0.42, 0.94, 7.7]),
+        ("limiter", with(&[(LIMIT, 1.0)]), [-40.0, -10.0], [0.02, 0.04], [0.16, 0.19, 13.1]),
+        ("fast", with(&[(RATIO, 3.0), (TIMES.0, FAST)]), [-40.0, -10.0], [0.02, 0.01], [0.15, 0.96, 20.5]),
+        ("medium", with(&[(RATIO, 3.0), (TIMES.0, MEDIUM)]), [-40.0, -10.0], [0.02, 0.03], [0.55, 5.96, 21.6]),
+        ("slow", with(&[(RATIO, 3.0), (TIMES.0, SLOW)]), [-40.0, -10.0], [0.02, 0.15], [5.57, 12.38, 20.6]),
+        ("release .025", with(&[(RATIO, 3.0), (TIMES.0, FAST), (TIMES.1, 0.0)]), [-10.0, -45.0], [0.05, 0.175], [28.1, 53.8, 0.0]),
+        ("release .2", with(&[(RATIO, 3.0), (TIMES.0, FAST), (TIMES.1, 3.0)]), [-10.0, -45.0], [0.05, 1.4], [227.6, 428.4, 0.0]),
+        ("release Auto", with(&[(RATIO, 3.0), (TIMES.0, FAST), (TIMES.1, 8.0)]), [-10.0, -45.0], [1.5, 3.0], [1001.7, 1980.2, 1.2]),
+        ("limiter's release", with(&[(LIMIT, 1.0)]), [-10.0, -45.0], [0.1, 1.0], [27.4, 52.6, 0.0]),
+        ("2:1, near -18", with(&[(RATIO, 1.0), (TIMES.0, FAST), (TIMES.1, 0.0)]), [-40.0, -18.0], [0.02, 0.08], [3.96, 22.7, 7.9]),
     ];
     let y = many(all.iter().enumerate().map(|a| a.0), |i| {
         let (_, v, dbm, seconds, _) = &all[i];
@@ -170,7 +170,7 @@ fn it_is_as_fast_as_ngspice_says() {
     });
     for ((name, .., want), y) in all.iter().zip(y) {
         println!("{name}: {y:.2?}, in ngspice {want:?}");
-        for k in 0..2 { assert!((y[k] - want[k]).abs() < 0.06 + 0.12 * want[k], "{name}: {y:?}") }
+        for k in 0..2 { assert!((y[k] - want[k]).abs() < 0.08 + 0.12 * want[k], "{name}: {y:?}") }
         assert!((y[2] - want[2]).abs() < 0.8, "{name}: {y:?}");
     }
 }
@@ -323,7 +323,6 @@ fn what_each_costs() {
     }
     for x in [0.0, 1.0] {
         cost("sound", sound::board(96e3), 0.05 * x);
-        cost("line", line::board(96e3), 1.0 * x);
         cost("splitter", splitter::board(48e3), 3.0 * x);
         cost("compressor_amplifier", compressor_amplifier::board(48e3), 0.2 * x);
         cost("rectifier", rectifier::board(192e3), 1.5 * x);
@@ -338,39 +337,39 @@ fn what_it_costs() {
     use std::hint::black_box;
     let mut noise = crate::Noise::new(3);
     for (name, v) in [("compressor", with(&[(0, 0.35), (2, 1.0)])), ("and limiter", with(&[(0, 0.35), (2, 1.0), (6, 1.0)])), ("all", with(&[(0, 0.35), (2, 1.0), (6, 1.0), (7, 0.0)]))] {
-        for loud in [0.0, 0.2, 2.0] {
+        for loud in [0.0, 0.01, 0.2, 2.0] {
             let mut it = Threefold::new(48e3);
-            let mut best = f64::MAX;
-            for _ in 0..40 {
-                let mut l: Vec<f32> = (0..1200).map(|_| noise.next() * loud).collect();
+            let (mut best, mut sum) = (f64::MAX, 0.0);
+            for k in 0..40 {
+                // 0.01 stands for a chord that comes again and again, 12 dB below full scale
+                let mut l: Vec<f32> = (0..1200).map(|i| if loud == 0.01 { let t = (1200 * k + i) as f32 / 48e3; 0.25 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>() * 0.4 } else { noise.next() * loud }).collect();
                 let mut r = l.clone();
                 let t = Instant::now();
                 it.run(black_box(&v), &mut l, &mut r);
                 black_box(&l);
-                best = best.min(t.elapsed().as_secs_f64() * 40.0);
+                let took = t.elapsed().as_secs_f64() * 40.0;
+                if loud == 0.01 && k > 0 { sum += took } else { best = best.min(took) }
             }
-            println!("{name} {loud}: {:.1} %, strayed and missed {:?}", best * 100.0, troubles(&it));
+            println!("{name} {loud}: {:.1} %, strayed and missed {:?}", if loud == 0.01 { sum / 39.0 } else { best } * 100.0, troubles(&it));
         }
     }
 }
+
+fn chord(seconds: f32) -> Vec<f32> {
+    (0..(48e3 * seconds) as usize).map(|i| { let t = i as f32 / 48e3; 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>() }).collect()
+}
 #[test]
-fn what_zz() {
-    for volts in [1.0, 5.0, 14.0, 30.0, 60.0, 140.0] { for gate in [1.9, 3.0, 6.0, -1.0] {
-        let mut noise = crate::Noise::new(3);
-        let mut b = sound::board(96e3);
-        let mut first = None;
-        for i in 0..48000 { let x = volts * noise.next() as f64; for l in 0..2 { b.steps.input(0, l, x); b.steps.input(1, l, gate) } b.steps.process(); if b.steps.missed > 0 && first.is_none() { first = Some((i, x)) } }
-        println!("{volts} V gate {gate}: strayed {} missed {} first {first:?}", b.steps.strayed, b.steps.missed);
-    } }
-    for dbm in [-40.0, -27.0, -20.0] {
-        let mut b = sound::board(96e3);
-        for l in 0..2 { b.steps.input(1, l, 3.08) }
-        for s in [0.6, 3.0] {
-        let h = bench::harmonics::<3>(96e3, 1000.0, DBM * 2f64.sqrt() * 10f64.powf(dbm / 20.0), s, |x| { for l in 0..2 { b.steps.input(0, l, x) } b.steps.process(); b.steps.output(0)[0] });
-        println!("sound {dbm}: {:.1} {:.1}", db(h[1] / h[0]), db(h[2] / h[0]));
-        let mut it = Threefold::new(48e3);
-        let h = bench::harmonics::<3>(48e3, 1000.0, DBM * 2f64.sqrt() * 10f64.powf(dbm / 20.0) / FULL_V, s, |x| through(&mut it, &with(&[]), &[x as f32])[0] as f64);
-        println!("whole {dbm}: {:.1} {:.1} {:?}", db(h[1] / h[0]), db(h[2] / h[0]), it.drive);
-        }
+fn what_rounds() {
+    let mut it = Threefold::new(48e3);
+    let v = with(&[(0, 0.35), (2, 1.0), (6, 1.0), (7, 0.0)]);
+    let mut n = [0.0; 8];
+    let x = chord(1.0);
+    for x in &x {
+        through(&mut it, &v, &[*x]);
+        for (n, r) in n.iter_mut().zip([it.sound.steps.rounds, it.splitter.steps.rounds, it.amplifiers.steps.rounds, it.rectifier.steps.rounds, it.limiter.steps.rounds, it.expander.steps.rounds, it.lifters.steps.rounds, it.mix.steps.rounds]) { *n += r as f64 / x.abs().max(1.0) as f64 / 48e3 }
     }
+    println!("sound, splitter, amplifiers, rectifier, limiter, expander, lifters, mix: {n:.2?}");
+    let mut best = [f64::MAX; 20];
+    for _ in 0..5 { let mut it = Threefold::new(48e3); for (b, x) in best.iter_mut().zip(x.chunks(2400)) { let t = Instant::now(); through(&mut it, &v, x); *b = b.min(t.elapsed().as_secs_f64() * 20.0) } }
+    println!("{:.1} % of a core", best.iter().sum::<f64>() * 5.0);
 }

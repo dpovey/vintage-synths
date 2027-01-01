@@ -610,7 +610,15 @@ impl<const N: usize> Steps<N> {
     /// where such a sample would otherwise take more rounds than it gets, or be missed. An answer that both ways find is the same. Choose less than what the parts carry at rest,
     /// and call it again if their sizes change.
     pub fn opens_at(&mut self, amperes: f64) {
-        for p in &mut self.parts { if let Curve::Diode(volts) = p.curve { p.knee = volts * (amperes / self.r[p.size as usize][0]).ln() } }
+        for p in &mut self.parts {
+            let size = self.r[p.size as usize][0];
+            match p.curve {
+                Curve::Diode(volts) => p.knee = volts * (amperes / size).ln(),
+                // no sooner than where it opens
+                Curve::Valve(volts, early, power) => p.knee = volts * ((amperes / size).powf(1.0 / power) / volts).exp_m1().max(1.0).ln() - early,
+                _ => {}
+            }
+        }
         for (b, parts) in self.bunches.iter_mut().zip(0..) { b.knee = std::array::from_fn(|l| self.parts[(parts * LANES + l) / N].knee) }
     }
     pub fn is_written(&self) -> bool {

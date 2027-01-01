@@ -6,8 +6,6 @@ use crate::steps::{Steps, Written};
 
 #[path = "threefold_written/sound.rs"]
 mod sound_written;
-#[path = "threefold_written/line.rs"]
-mod line_written;
 #[path = "threefold_written/splitter.rs"]
 mod splitter_written;
 #[path = "threefold_written/compressor_amplifier.rs"]
@@ -56,6 +54,11 @@ pub(super) mod trim {
     pub const LAW: f64 = 0.0;
 }
 
+/// Of a small transistor by its data sheet, between base and collector, and base and emitter. The drawing doesn't have them, but without them nothing says how fast an
+/// overdriven amplifier swings over, and such a sample has no answer that lasts.
+const OWN_FARADS: (f64, f64) = (4e-12, 9e-12);
+/// What the inverter gives when no side chain wants anything.
+pub(super) const DRIVE_REST_V: f64 = 3.302_540;
 const IS: f64 = 1.8e-14;
 fn bc182(c: &mut Circuit, base: Node, collector: Node, emitter: Node) { c.npn(base, collector, emitter, IS, 300.0, 5.0); }
 fn bc184(c: &mut Circuit, base: Node, collector: Node, emitter: Node) { c.npn(base, collector, emitter, IS, 500.0, 5.0); }
@@ -97,6 +100,7 @@ fn sound() -> Parts<3, 1, 1> {
     c.capacitor(vb2, GROUND, 15e-6);
     c.capacitor(x, b1, 15e-6);
     bc184(&mut c, b1, c1, e1);
+    c.capacitor(b1, c1, OWN_FARADS.0);
     c.resistor(vb2, c1, 180e3);
     c.resistor(e1, e3, 33e3);
     c.resistor(e1, e1r, 560.0);
@@ -104,10 +108,14 @@ fn sound() -> Parts<3, 1, 1> {
     c.capacitor(e1r, GROUND, 100e-6);
     c.resistor(b1, e2r, 220e3);
     bc184(&mut c, c1, c2, e2);
+    c.capacitor(c1, c2, OWN_FARADS.0);
     c.resistor(vb, c2, 47e3);
     c.resistor(e2, e2r, 1.5e3);
     c.resistor(e2r, GROUND, 18e3);
     c.capacitor(e2r, GROUND, 100e-6);
+    for (base, emitter) in [(b1, e1), (c1, e2), (c2, e3)] { c.capacitor(base, emitter, OWN_FARADS.1) }
+    c.capacitor(c2, GROUND, OWN_FARADS.0);
+    c.capacitor(gate, x, 8e-12);
     bc182_follower(&mut c, c2, vb, e3);
     c.resistor(e3, GROUND, 6.8e3);
     c.capacitor(e3, out, 15e-6);
@@ -119,15 +127,16 @@ fn sound() -> Parts<3, 1, 1> {
     pot(&mut c, [top, wiper, GROUND], 10e3, trim::NULL);
     c.resistor(wiper, far, 680e3);
     c.capacitor(far, gate, 0.1e-6);
-    (c, [(input, 0.0), (drive, 3.08), (supply, SUPPLY_V)], [out], [series])
+    (c, [(input, 0.0), (drive, DRIVE_REST_V), (supply, SUPPLY_V)], [out], [series])
 }
 
-/// Board B, right: from OUTPUT's wiper to the socket, loaded as a line of 600 Ohm isn't any more. What moves is what the pot puts before it.
-fn line() -> Parts<2, 1, 1> {
+/// Board B, right: from OUTPUT's wiper to the socket, loaded as a line of 600 Ohm isn't any more. `Line` plays it. Without the capacitors of some picofarads, which are
+/// for 100 kHz and up.
+fn line() -> Parts<2, 1, 0> {
     let mut c = Circuit::default();
     let [input, supply] = std::array::from_fn(|_| c.source());
     let [wiper, vo, b1, c1, e1, oo, f, out] = std::array::from_fn(|_| c.node());
-    let series = c.swept(input, wiper, 1.0);
+    c.resistor(input, wiper, 1.0);
     c.capacitor(wiper, b1, 15e-6);
     c.resistor(supply, vo, 18e3);
     c.capacitor(vo, GROUND, 15e-6);
@@ -139,9 +148,8 @@ fn line() -> Parts<2, 1, 1> {
     c.capacitor(e1, f, 15e-6);
     c.resistor(f, GROUND, 3.3e3);
     c.resistor(f, out, 4.7e3);
-    let [d, up, mid, e3, e4, s] = std::array::from_fn(|_| c.node());
+    let [d, up, mid, e3, e4] = std::array::from_fn(|_| c.node());
     bc182(&mut c, c1, d, GROUND);
-    c.capacitor(c1, d, 3.3e-12);
     c.resistor(d, up, 470.0);
     c.resistor(up, mid, 1e3);
     c.resistor(mid, supply, 1e3);
@@ -151,11 +159,9 @@ fn line() -> Parts<2, 1, 1> {
     c.resistor(e3, oo, 68.0);
     c.resistor(oo, e4, 68.0);
     bc212(&mut c, d, GROUND, e4);
-    c.capacitor(oo, s, 2000e-12);
-    c.resistor(s, GROUND, 2.2e3);
-    c.capacitor(oo, out, 47.01e-6);
+    c.capacitor(oo, out, 47e-6);
     c.resistor(out, GROUND, 1e3);
-    (c, [(input, 0.0), (supply, SUPPLY_V)], [out], [series])
+    (c, [(input, 0.0), (supply, SUPPLY_V)], [out], [])
 }
 
 /// One of the amplifiers before a rectifier, 14.7 times and upside down, from what a splitter gives to its output. Two stand on each side.
@@ -379,27 +385,69 @@ fn mix() -> Parts<4, 4, 0> {
 }
 
 /// What a circuit that remembers nothing makes of one voltage: solved at so many places when the plug-in starts.
-pub(super) struct Table(Vec<f64>);
+pub(super) struct Table { values: Vec<f64>, from: f64, per: f64 }
 impl Table {
     const STEPS: usize = 512;
-    fn new<const I: usize>(parts: Parts<I, 1, 0>) -> Self {
-        let mut board: Board<1, 0> = Board::new(parts, None, 1.0);
-        Self((0..=Self::STEPS).map(|i| {
-            board.steps.input(0, 0, SUPPLY_V * i as f64 / Self::STEPS as f64);
+    /// `rate`: so many steps a second from one place to the next, which are all from `middle` up and then from there down again. Capacitors stand still if that is short.
+    fn new<const I: usize>(parts: Parts<I, 1, 0>, [from, middle, to]: [f64; 3], rate: f64) -> Self {
+        let per = Self::STEPS as f64 / (to - from);
+        let mut board: Board<1, 0> = Board::new(parts, None, OPENS, rate);
+        let mut values = vec![0.0; Self::STEPS + 1];
+        let first = ((middle - from) * per).round() as usize;
+        let mut at = |i: usize, board: &mut Board<1, 0>| {
+            board.steps.input(0, 0, from + i as f64 / per);
             board.steps.process();
-            board.steps.output(0)[0]
-        }).collect())
+            debug_assert!(board.steps.missed == 0);
+            values[i] = board.steps.output(0)[0];
+        };
+        for i in first..=Self::STEPS { at(i, &mut board) }
+        board.steps.reset();
+        for i in (0..first).rev() { at(i, &mut board) }
+        Self { values, from, per }
     }
-    pub(super) fn held() -> Self { Self::new(held()) }
-    pub(super) fn opposite() -> Self { Self::new(opposite()) }
-    pub(super) fn inverter() -> Self { Self::new(inverter()) }
-    /// Between 0 and the supply.
+    pub(super) fn held() -> Self { Self::new(held(), [0.0, 0.0, SUPPLY_V], 1.0) }
+    pub(super) fn opposite() -> Self { Self::new(opposite(), [0.0, 0.0, SUPPLY_V], 1.0) }
+    pub(super) fn inverter() -> Self { Self::new(inverter(), [0.0, 0.0, SUPPLY_V], 1.0) }
+    /// Between its ends, by the cubic through four neighbours.
     #[inline]
     pub(super) fn at(&self, volts: f64) -> f64 {
-        let x = (volts.clamp(0.0, SUPPLY_V) * (Self::STEPS as f64 / SUPPLY_V)).min(Self::STEPS as f64 - 1e-6);
-        let i = x as usize;
-        self.0[i] + (self.0[i + 1] - self.0[i]) * (x - i as f64)
+        let x = ((volts - self.from) * self.per).clamp(0.0, Self::STEPS as f64);
+        let i = (x as usize).clamp(1, Self::STEPS - 2);
+        let x = x - i as f64;
+        let [a, b, c, d] = *self.values[i - 1..].first_chunk::<4>().unwrap();
+        b + x * ((c - b) + (x - 1.0) * ((a - 2.0 * b + c) / 2.0 + (x + 1.0) / 6.0 * (d - 3.0 * c + 3.0 * b - a)))
     }
+}
+
+/// The line amplifier as it is played: its curve between its bass, which ends at 2 Hz twice. Under its feedback it is flat within 0.01 dB from 20 Hz to 100 kHz, and it
+/// has no grid or base that a loud sound could charge.
+pub(super) struct Line { curve: Table, pass: f64, held: [[f64; 2]; 2] }
+impl Line {
+    /// Further than the amplifier before it can go.
+    const REACH_V: f64 = 16.0;
+    /// What it is to the pot before it.
+    const OHMS: f64 = 25.55e3;
+    /// Radians a second: 47 uF into 1 k, and 15 uF behind the feedback.
+    const BASS: f64 = 14.18;
+    pub(super) fn new(sample_rate: f64) -> Self {
+        Self { curve: Table::new(line(), [-Self::REACH_V, 0.0, Self::REACH_V], 1e8), pass: 1.0 - (-Self::BASS / sample_rate).exp(), held: [[0.0; 2]; 2] }
+    }
+    /// What is left of a sound behind a pot of so many ohms, its wiper there.
+    pub(super) fn share(ohms: f64, at: f64) -> f64 { at * Self::OHMS / (Self::OHMS + ohms * at * (1.0 - at)) }
+    #[inline]
+    pub(super) fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
+        std::array::from_fn(|l| {
+            let mut y = volts[l];
+            for (i, held) in self.held[l].iter_mut().enumerate() {
+                *held += (y - *held) * self.pass;
+                y -= *held;
+                // one before the curve, one behind it
+                if i == 0 { y = self.curve.at(y) }
+            }
+            y
+        })
+    }
+    pub(super) fn clear(&mut self) { self.held = [[0.0; 2]; 2]; }
 }
 
 /// One of them at rest, running.
@@ -408,11 +456,10 @@ pub(super) struct Board<const N: usize, const M: usize> {
     moving: [Which; M],
 }
 impl<const N: usize, const M: usize> Board<N, M> {
-    fn new<const I: usize, const O: usize>((c, inputs, outputs, moving): Parts<I, O, M>, written: Option<Written<N>>, sample_rate: f64) -> Self {
+    fn new<const I: usize, const O: usize>((c, inputs, outputs, moving): Parts<I, O, M>, written: Option<Written<N>>, opens: f64, sample_rate: f64) -> Self {
         let given = inputs.map(|i| i.1);
         let mut steps = Steps::at_rest(written, &c, &inputs.map(|i| In::Volts(i.0)), &outputs.map(|o| Out::Volts(o, GROUND)), sample_rate, &given).expect("every node has a way through fixed parts");
-        // well below what any of them carries at rest
-        steps.opens_at(1e-6);
+        steps.opens_at(opens);
         Self { steps, moving }
     }
     /// Of the `i`th part that moves.
@@ -420,20 +467,25 @@ impl<const N: usize, const M: usize> Board<N, M> {
         self.steps.size(self.moving[i], voice, 1.0 / ohms.max(1.0));
     }
 }
-macro_rules! boards { ($($name:ident: $voices:literal, $moving:literal, $written:ident;)*) => { $(
+/// Well below what any part that matters carries at rest.
+const OPENS: f64 = 1e-6;
+macro_rules! boards { ($($name:ident: $voices:literal, $moving:literal, $opens:expr, $written:ident;)*) => { $(
     pub(super) mod $name {
+        #[allow(unused_imports)]
+        use super::OPENS;
         pub(in super::super) type Board = super::Board<$voices, $moving>;
-        pub(in super::super) fn board(sample_rate: f64) -> Board { Board::new(super::$name(), Some(super::$written::WRITTEN), sample_rate) }
+        pub(in super::super) fn board(sample_rate: f64) -> Board { Board::new(super::$name(), Some(super::$written::WRITTEN), $opens, sample_rate) }
+        #[cfg(test)]
+        pub(in super::super) fn slow(sample_rate: f64) -> Board { Board::new(super::$name(), None, $opens, sample_rate) }
     }
 )* } }
 boards! {
-    sound: 2, 1, sound_written;
-    line: 2, 1, line_written;
-    splitter: 2, 1, splitter_written;
-    compressor_amplifier: 4, 0, compressor_amplifier_written;
-    rectifier: 2, 1, rectifier_written;
-    limiter: 2, 0, limiter_written;
-    expander: 2, 1, expander_written;
-    expander_amplifier: 4, 0, expander_amplifier_written;
-    mix: 2, 0, mix_written;
+    sound: 2, 1, 1e-5, sound_written;
+    splitter: 2, 1, OPENS, splitter_written;
+    compressor_amplifier: 4, 0, OPENS, compressor_amplifier_written;
+    rectifier: 2, 1, OPENS, rectifier_written;
+    limiter: 2, 0, OPENS, limiter_written;
+    expander: 2, 1, OPENS, expander_written;
+    expander_amplifier: 4, 0, OPENS, expander_amplifier_written;
+    mix: 2, 0, OPENS, mix_written;
 }

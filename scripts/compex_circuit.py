@@ -302,9 +302,9 @@ def turned(gate, fet=FETS["cell"]):
     over = (fet[1] - gate) / SOFT
     channel = 2 * fet[0] * SOFT * np.logaddexp(0, over) / (1 + np.exp(-over))
     return spice.db(1 + 47e3 * channel / (1 + 47e3 / 560e3 + 47e3 / 220e3))
-def gates(volts=np.arange(0, 15.01, .5), **trim):
+def gates(volts, **trim):
     """The gate's volts for those at the mix point: what the inverter makes of them."""
-    got = spice.run(whole("", trim=trim) + "Vm a14 0 0\n", "dc Vm 0 15 .5", "v(a3)")
+    got = spice.run(whole("", trim=trim) + "Vm a14 0 0\n", "dc Vm 0 15 .05", "v(a3)")
     return np.interp(volts, got[:, 0], got[:, -1])
 METER = {4: .262, 8: .460, 12: .653, 16: .822, 20: 1}   # where the brochure's picture of the meter has its marks, as shares of the needle's whole swing
 def law():
@@ -336,12 +336,14 @@ def below():
     print("dB taken, for dBm in:", levels)
     for i, (name, _) in enumerate(sets): print(f"{name:>22}", np.round([l + 37.12 - y[0] for l, y in zip(levels, got[i * len(levels):][:len(levels)])], 1))
 def moved(before, after, at, end, hz=4000, **knobs):
-    """A tone that jumps from `before` to `after` dBm at `at` seconds: the times from there, and the dB that the cell takes more than at rest, from its gate."""
+    """A tone that jumps from `before` to `after` dBm at `at` seconds: the times from there, and the dB that the cell takes more than at rest. They are from the
+    mix point, because some of the sound itself is on the gate."""
     a, b = (.7746 * 2 ** .5 * 10 ** (l / 20) for l in (before, after))
     net = whole("0", **knobs).replace("Vi in 0 DC 0 0\n", f"Bi in 0 v = (time < {at} ? {a} : {b}) * sin({2 * np.pi * hz} * time)\n")
-    got = spice.run(net, f"tran 10u {end} 0 10u", "v(a3)")
+    got = spice.run(net, f"tran 10u {end} 0 10u", "v(a14)")
     if got[-1, 0] < end * .999: sys.exit("ngspice stopped early")
-    return got[:, 0] - at, turned(got[:, -1]) - turned(got[np.searchsorted(got[:, 0], .0005), -1])
+    less = turned(gates(got[:, -1]))
+    return got[:, 0] - at, less - less[np.searchsorted(got[:, 0], .0005)]
 def reached(t, y, share):
     """When `y`, from what it is at 0 to what it ends at, has gone that share of the way."""
     from_, to = np.interp(0, t, y), y[-200:].mean()
