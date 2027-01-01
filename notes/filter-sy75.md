@@ -22,9 +22,11 @@ In ngspice, against the values above:
 
 | Question | Ours | Otherwise |
 |---|---|---|
-| R6, at BANDWIDTH | 5.1 k, as both copies have it | 51 k on the tracing. BANDWIDTH then goes from about 185 Hz wide to 119, which is next to nothing; with 5.1 k from about 780 to 120. Green-brown-red and green-brown-orange are easily taken for each other, and Aion FX kept 5.1 k with the photographs at hand. All the way up, both are the same |
+| R6, at BANDWIDTH | 5.1 k, as both copies have it | 51 k on the tracing. BANDWIDTH then goes from about 185 Hz wide to 119, which is next to nothing; with 5.1 k from about 780 to 120. At half the peak is 8 dB higher with 51 k; all the way up, both are the same. Green-brown-red and green-brown-orange are easily taken for each other. Aion FX looked at the photographs again in 2026 and lists the errors it found; this isn't among them |
 | C2, into the filter | 10 µF, as on the tracing | 1 µF at Aion FX: 0.2 dB at 30 Hz |
-| C9, at the output | 100 nF | 1 µF in the tracing's schematic, which Aion FX read again as 100 nF: nothing to hear |
+| C9, at the output | 100 nF, as on the tracing, in its schematic and on its board | 1 µF, which Aion FX says the community's schematic listed: nothing to hear |
+| R1, at the input | 1 k, as in the tracing's schematic | 10 k on its board: 0.01 dB |
+| C1, after it | 2.2 nF, as both copies have it | 2 nF on the tracing: 0.05 dB at 30 Hz |
 
 A builder writes on a forum, read in a search engine's extract only, that 51 k was changed to 5.1 k because the knob then did more and it sounded better. So 5.1 k may be somebody's taste, and not what was in the pedal.
 
@@ -76,9 +78,11 @@ A page quotes one of the makers as saying that it has "around 55 dB" of gain. Th
 ## What is heard of it
 
 - **Without GAIN it turns down.** The peak is at best a little louder than what goes in, and the rest is far below. GAIN lifts both by up to 34 dB.
-- **Only the fourth amplifier clips.** The three of the filter are clean up to 1 V at the jack: their third harmonic stays 58 dB under the note and more.
+- **The overdrive is the fourth amplifier's.** With FREQUENCY above about a tenth of its travel the three of the filter are clean up to 1 V at the jack: their third harmonic stays 57 dB under the note and more.
+- **Below that, the filter clips too, in loud sounds.** Little goes round there, so the integrator IC2B has to swing further, and it runs out of supply. With FREQUENCY at 0, BANDWIDTH all the way up and GAIN at 0, a 110 Hz tone comes out with a third harmonic 82 dB under it at 0.3 V, 44 at 0.5 V and 28 at 1 V. At 1 V it is 36 dB under with FREQUENCY at 5 %, and 50 at 8 %.
 - **It clips evenly,** so odd harmonics come: at the peak with GAIN all the way up, 0.3 V gives a third harmonic 10 dB under the note and a fifth 15 under. Even ones are 70 dB under and lower.
 - **The clipped sound isn't filtered.** The peak decides which notes clip, and their harmonics all come out.
+- **All knobs up, it is loud:** a tone of 0.03 at the peak gains 36 dB, and one at full scale comes out with peaks 11.7 dB over full scale.
 
 ## Decisions
 
@@ -115,8 +119,9 @@ At a tenth of full scale 4 steps give −82 dB at 1.1 kHz, which is the worst, a
 
 By the tests in `crates/synth-dsp/src/fx/energizer_tests.rs`, `scripts/energizer_circuit.py` and the checks in `plugins/filtersy75/checks.sh`:
 
-- **ngspice,** from a netlist typed from the drawings. Small sounds are within 0.1 dB from 30 Hz to 10 kHz at seven settings. Twelve tones of 3 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.9 %, and the first six within 0.2 % of the strongest. What is left is that the solver's chips amplify a steady sound without end, and ngspice's 10,000 times.
+- **ngspice,** from a netlist typed from the drawings. Small sounds are within 0.1 dB from 30 Hz to 10 kHz at seven settings. Fourteen tones of 3 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.9 %, and the first six within 0.2 % of the strongest. What is left is that the solver's chips amplify a steady sound without end, and ngspice's 10,000 times.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for how each makes a chip, and the same gain within 0.01 dB.
+- **Sides:** a tone at one side leaves the other silent, 173 dB below. `a_sound_at_one_side_stays_there` in `crates/synth-dsp/src/fx/tests.rs` asks that of every effect.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
 - **Rates** from 44.1 to 192 kHz: a tone is as loud. It runs at 8 to 384 kHz.
 - **What could throw it off:** noise ten times over full scale with the knobs jumping. Every sample was solved, and it came back to rest.

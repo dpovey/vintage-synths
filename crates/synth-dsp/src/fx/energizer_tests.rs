@@ -230,7 +230,7 @@ fn a_rest_is_as_long_as_it_is() {
         }
         let off: Vec<f32> = a.iter().zip(&b).map(|(a, b)| a - b).collect();
         println!("{rest} s of silence: {:.1} dB off", rms(&off) - rms(&b));
-        assert!(rms(&off) - rms(&b) < -20.0);
+        assert!(rms(&off) - rms(&b) < -100.0);
     }
 }
 /// At the usual rates a tone comes out as loud as at 48 kHz, soft and overdriven.
@@ -278,7 +278,7 @@ fn clipping_folds_little_back() {
     }
     assert!(!far);
 }
-const LIMITS: [f64; 4] = [-60.0, -50.0, -40.0, -30.0];
+const LIMITS: [f64; 4] = [-90.0, -54.0, -60.0, -66.0];
 /// The host is told when it has nothing more to say.
 #[test]
 fn it_is_at_rest_when_its_tail_ends() {
@@ -303,6 +303,11 @@ fn how_loud_it_is() {
         println!("{v:?}: {:+.1} dB, peak {:.2}", rms(&y) - rms(&lead), most(&y));
         assert!(v != start || (rms(&y) - rms(&lead)).abs() < 3.0 && most(&y) < 0.9);
     }
+    // what the manual says of all knobs up, for a tone at the peak: a soft one's gain, and the peak that a full one comes to
+    let up = |loud: f64| db(most(&through(&mut Energizer::new(48e3), ALL_UP, &sine(48e3, 1145.0, loud, 1.0))[24_000..]) as f64);
+    let (gain, peak) = (up(0.03) - db(0.03), up(1.0));
+    println!("all up, 1145 Hz: 0.03 comes out {gain:+.1} dB, and full scale at {peak:+.1} dB of it");
+    assert!((gain - 35.7).abs() < 0.3 && (peak - 11.7).abs() < 0.3);
 }
 #[test]
 #[ignore = "prints how long it takes"]
@@ -346,7 +351,7 @@ const GAINS: [(f64, f64, f64, [f64; 10]); 7] = [
     (0.15, 1.0, 0.0, [-34.74, -23.6, -16.21, -2.26, -7.71, -15.63, -17.36, -23.14, -31.47, -37.51]),
 ];
 /// The same three; hertz and volts in; volts of the strongest harmonic, and the first to the sixth below it in dB
-const TONES: [(f64, f64, f64, f64, f64, f64, [f64; 6]); 12] = [
+const TONES: [(f64, f64, f64, f64, f64, f64, [f64; 6]); 14] = [
     (1.0, 1.0, 1.0, 1145.0, 0.003, 0.18253, [0.0, -109.7, -140.7, -149.6, -149.7, -146.5]),
     (1.0, 1.0, 1.0, 1145.0, 0.03, 1.82525, [0.0, -89.8, -101.5, -112.5, -112.5, -112.4]),
     (1.0, 1.0, 1.0, 1145.0, 0.3, 3.47273, [0.0, -82.9, -9.9, -77.7, -15.2, -75.1]),
@@ -359,4 +364,7 @@ const TONES: [(f64, f64, f64, f64, f64, f64, [f64; 6]); 12] = [
     (0.3, 0.0, 1.0, 630.0, 0.3, 2.56219, [0.0, -49.4, -76.5, -101.2, -121.6, -116.8]),
     (1.0, 1.0, 1.0, 5000.0, 0.3, 0.37735, [0.0, -53.8, -81.8, -112.8, -117.6, -118.1]),
     (1.0, 1.0, 0.0, 1145.0, 1.0, 1.18989, [0.0, -55.9, -71.8, -83.8, -94.4, -102.7]),
+    // here the filter's own integrator runs out of supply
+    (0.0, 1.0, 0.0, 110.0, 0.5, 0.94171, [0.0, -50.7, -44.4, -76.9, -52.8, -84.5]),
+    (0.0, 1.0, 0.0, 110.0, 1.0, 1.27308, [0.0, -39.6, -28.5, -67.4, -45.7, -84.4]),
 ];

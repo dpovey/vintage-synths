@@ -28,7 +28,7 @@ Ro o out 100
 """
 def net(source="AC 1", frequency=1, width=1, gain=1, supply=7.5, ideal=0, hertz=.5e6, slew=.5e6, short=1.0, most=1e4, idss=4e-3, shut=2.0, **parts):
     """The shares of the three pots, as far as they are turned up: `frequency` and `gain` of their ohms, `width` of BANDWIDTH's track from the first chip's output to its capacitor."""
-    p = dict(R6="5.1k", C2="10u", C9="100n") | parts
+    p = dict(R1="1k", C1="2.2n", R6="5.1k", C2="10u", C9="100n") | parts
     left = lambda x, whole: whole * min(max(x, 1e-4), 1 - 1e-4)
     return f"""* harmonic energizer
 {LIMIT}{chip(hertz * (1000 if ideal else 1), slew * (1000 if ideal else 1), short, most)}
@@ -36,8 +36,8 @@ def net(source="AC 1", frequency=1, width=1, gain=1, supply=7.5, ideal=0, hertz=
 Vs va 0 {supply}
 Vh vb 0 {supply / 2}
 Vi in 0 DC 0 {source}
-R1 in a 1k
-C1 a g 2.2n
+R1 in a {p['R1']}
+C1 a g {p['C1']}
 R2 g 0 10Meg
 J1 va g s j
 R3 s 0 22k
@@ -130,7 +130,7 @@ AT = {1: 1145, .3: 634, .03: 225}
 def doubts():
     """What isn't on the drawings, or is told in two ways: small sounds with all knobs up and FREQUENCY at 1 and at .03, then tones at the peak with GAIN at .1 of its ohms and at 1."""
     tries = {"as built": {}, "short 0.7 V": dict(short=.7), "short 2 V": dict(short=2), "supply 9 V": dict(supply=9), "supply 6.1 V": dict(supply=6.1), "chips twice as quick": dict(hertz=1e6, slew=1e6), "ideal chips": dict(ideal=1),
-             "chips that amplify 1000 times at most": dict(most=1e3), "chips without such an end": dict(most=1e8), "JFET 2 mA 1 V": dict(idss=2e-3, shut=1), "JFET 9 mA 5 V": dict(idss=9e-3, shut=5), "C2 1 uF": dict(C2="1u"), "C9 1 uF": dict(C9="1u"), "R6 51k": dict(R6="51k")}
+             "chips that amplify 1000 times at most": dict(most=1e3), "chips without such an end": dict(most=1e8), "JFET 2 mA 1 V": dict(idss=2e-3, shut=1), "JFET 9 mA 5 V": dict(idss=9e-3, shut=5), "C2 1 uF": dict(C2="1u"), "C9 1 uF": dict(C9="1u"), "R6 51k": dict(R6="51k"), "R1 10k": dict(R1="10k"), "C1 2n": dict(C1="2n")}
     jobs = [(n, ("small", f)) for n in tries for f in (1, .03)] + [(n, (f, v, g)) for n in tries for f, v in LOUD for g in (.02, 1)]
     def one(n, t): return gains(frequency=t[1], **tries[n]) if t[0] == "small" else tone(t[1], AT[t[0]], frequency=t[0], gain=t[2], steps=200, **tries[n])
     got = dict(zip(jobs, together(one, jobs)))
@@ -141,11 +141,13 @@ def doubts():
             if t[0] == "small": print(f"    frequency {t[1]}:", " ".join(f"{x:.1f}" for x in y))
             else: print(f"    {AT[t[0]]} Hz {t[1]} V gain {t[2]}: {y[1:].max():.3f} V;", " ".join(f"{db(x / y[1:].max()):.1f}" for x in y[1:7]), flush=True)
 def bends():
-    """Where it runs out of supply: the filter's own three outputs and the last chip's, peak to peak against how far they can go."""
-    jobs = [(f, v, g, at) for f in (1, .3, .03) for v in (.03, .1, .3, 1) for g in (0, .1, 1) for at in ("f1", "f2", "f3", "o4")]
-    got = together(lambda f, v, g, at: tone(v, AT[f], frequency=f, gain=g, at=at, steps=200), jobs)
+    """Where it runs out of supply: a tone at the peak, at the filter's own three outputs and the last chip's. `low`: the lowest twentieth of FREQUENCY's travel, where the filter itself does."""
+    low = (0, .002, .004, .006, .01, .015)
+    hertz = AT | dict(zip(low, (round(x[0]) for x in together(lambda f: peak(frequency=f, gain=0), [(f,) for f in low]))))
+    jobs = [(f, v, g, at) for f in (1, .3, .03) for v in (.1, 1) for g in (0, .1, 1) for at in ("f1", "f2", "f3", "o4")] + [(f, v, 0, at) for f in low for v in (.3, .5, 1) for at in ("f1", "f2", "f3", "o4")]
+    got = together(lambda f, v, g, at: tone(v, hertz[f], frequency=f, gain=g, at=at, steps=200), jobs)
     for i in range(0, len(jobs), 4):
-        f, v, g, _ = jobs[i]; print(f"  {AT[f]} Hz, {v} V, gain {g}:", ", ".join(f"{jobs[i + k][3]} {got[i + k][1]:.2f} V 3rd {db(got[i + k][3] / got[i + k][1]):.0f}" for k in range(4)), flush=True)
+        f, v, g, _ = jobs[i]; print(f"  frequency {f}, {hertz[f]} Hz, {v} V, gain {g}:", ", ".join(f"{jobs[i + k][3]} {got[i + k][1]:.2f} V 3rd {db(got[i + k][3] / got[i + k][1]):.0f}" for k in range(4)), flush=True)
 
 def fine():
     """Whether the steps and the wait of `tone` are enough, and how high the peak is with finer ones."""
@@ -155,7 +157,7 @@ def fine():
 # the shares of FREQUENCY, BANDWIDTH and GAIN
 KNOBS = [(1, 1, 1), (.15, .5, .15), (.03, 1, 1), (.3, 0, 0), (0, .9, .3), (1, 0, 1), (.15, 1, 0)]
 TONES = [(1, 1, 1, 1145, .003), (1, 1, 1, 1145, .03), (1, 1, 1, 1145, .3), (1, 1, 1, 330, .1), (.03, 1, 1, 110, .1), (.03, 1, 1, 225, .03), (.03, 1, 1, 225, 1), (.15, .5, .15, 440, .1), (.15, .5, .15, 440, 1),
-         (.3, 0, 1, 630, .3), (1, 1, 1, 5000, .3), (1, 1, 0, 1145, 1)]
+         (.3, 0, 1, 630, .3), (1, 1, 1, 5000, .3), (1, 1, 0, 1145, 1), (0, 1, 0, 110, .5), (0, 1, 0, 110, 1)]
 def small():
     """The rows for small sounds that `energizer_tests.rs` holds the solver to."""
     for k, g in zip(KNOBS, together(lambda f, w, g: gains(frequency=f, width=w, gain=g), KNOBS)): print(f"    ({', '.join(f'{float(x)}' for x in k)}, {[round(float(x), 2) for x in g]}),", flush=True)
