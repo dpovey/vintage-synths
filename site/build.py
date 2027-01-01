@@ -243,7 +243,7 @@ def learned():
         for to in re.findall(r'href="([^"]+)"', said):
             need(re.match(r"https?:|#|\.\./\.\./", to), f"learn's {name} links to {to}, which isn't in `learn` in site/site.json")
             at = re.sub(r"#.*", "", to)[6:] if to.startswith("../../") else ""
-            need(at in ("", "play/", "icon.svg", *LEARN.values()) or Path("plugins", at).exists(), f"learn's {name} links to {to}, a page that the site doesn't have")
+            need(at in ("", "play/", "icon.svg", *LEARN.values()) or re.fullmatch(r"\w+/", at) and Path("plugins", at, "README.md").exists(), f"learn's {name} links to {to}, a page that the site doesn't have")
         out[folder] = text
     return out
 
