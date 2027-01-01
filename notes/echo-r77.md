@@ -33,7 +33,7 @@ input ─ mixer ─┬─ direct ───────────────�
 | Tape | a loop of 4.5 m | [`tape_loop.rs`](../crates/synth-dsp/src/tape_loop.rs), [below](#the-tape-loop) |
 | Heads | 40, 80 and 210 ms at the fastest; 130, 260 and 720 at the slowest | 16, 32 and 85.3 mm behind the recording head, which gives 39.4, 78.8 and 210 ms, and 135, 270 and 720 |
 | Sound on sound | a fourth head before the erasing one, with an amplifier of its own to output B. What it plays isn't recorded again | the same: each sound comes back once, a round of 4.06 m later. That length is estimated from the notes' 10, 15 and 35 s |
-| Head amplifiers, mixer of heads | a 2SK68A each, then IC13a | the circuit. Two or three heads share one resistor network, so each is softer: by 3.4 and 5.9 dB |
+| Head amplifiers, mixer of heads | a 2SK68A each, then IC13a | the circuit. Two or three heads share one resistor network, so each is softer: by 3.8 and 6.5 dB with their trimmers in the middle |
 | INTENSITY, ECHO VOLUME, REVERB VOLUME | three pots on one wire | one circuit, as they load each other |
 | Chorus | a limiter with a lamp and a light sensor, an MN3004 delay chip at 25 to 125 kHz, filters round it | the filters are the circuit; the chip is [`bucket.rs`](bucket-brigade.md); the limiter and the clock are formulas for their parts |
 | Spring | a Z-3F tank, driven by a TA7200P | the springs of [`springs.rs`](../crates/synth-dsp/src/springs.rs), with this tank's times assumed; the amplifiers are the circuit |
@@ -46,7 +46,7 @@ The circuits are in [`tape_echo/circuits.rs`](../crates/synth-dsp/src/tape_echo/
 **What makes it sound as it does:**
 
 - **The tape's speed sets its treble.** A head loses by the wavelength on the tape. At 8 kHz ours loses 9 dB at 210 ms, 15 at 340 ms and 35 at 720 ms. The recording amplifier makes up for part of it: at 10 kHz it lifts by 11 dB at 210 ms and by 21 at 720.
-- **Each repeat goes through all of it again,** so treble and low bass go first, and a loud sound is bent once more.
+- **Each repeat goes through all of it again,** and a loud sound is bent once more. Bass dies first. Which tones last longest depends on REPEAT TIME, [not simply the low ones](#how-fast-the-repeats-die): the recording amplifier lifts treble before the tape loses it.
 - **The heads' two edges hear a little too,** which makes ripples of up to 2 dB below 500 Hz. Their places move with the speed.
 - **The speed changes what is played, not what was recorded.** When the motor slides, a sound is off pitch by the speed now over the speed when it was recorded.
 
@@ -65,11 +65,11 @@ The circuits are in [`tape_echo/circuits.rs`](../crates/synth-dsp/src/tape_echo/
 | Binson Echorec | four heads, any mix of them, and a fixed speed | its steel drum: other losses, no splice, a round of its own length for what the eraser leaves; its valve amplifiers |
 | Maestro Echoplex | one head at a distance that changes: `Heads::place_at` | its slider's range and feel, and its amplifier. `Heads` works out the place every 16 samples; a quick slide hasn't been tested |
 
-**Why not what was there:** [`tape.rs`](tape-machine.md) plays a recorded phrase at any speed, with one head and no loss by wavelength; the echo that every synth has is a digital delay. Used as they were: `bucket.rs`, which got one new function to start again from the same state, the springs, `Doubled`, and the circuit solver.
+**Why not what was there:** [`tape.rs`](tape-machine.md) plays a recorded phrase at any speed, with one head and no loss by wavelength; the echo that every synth has is a digital delay. Used as they were: `bucket.rs`, the springs, `Doubled`, and the circuit solver.
 
 ## Fitted, set and assumed
 
-**Fitted to the RE-201 of Tom Erbe:** the heads are 7.8 µm from the magnetic layer, which includes the layer's thickness, with a gap of 9 µm. The edges are 2.57 mm from the middle and pick up 21 %. With the 201's own circuit taken off, that is 0.24 dB rms from the measurement between 70 Hz and 12 kHz, and without the edges 0.50. It assumes that the recording was of head 3, which makes the speed 25 cm/s, and that its ECHO VOLUME stood in the middle.
+**Fitted to the RE-201 of Tom Erbe:** the heads are 7.8 µm from the magnetic layer, which includes the layer's thickness, with a gap of 9 µm. The edges are 2.57 mm from the middle and pick up 21 %. With the 201's own circuit taken off, that is 0.31 dB rms from the measurement between 70 Hz and 12 kHz; the worst is 1.6 dB, near 12 kHz. Up to 9 kHz it is 0.23 rms. The fit gave less weight to what is above 9 kHz; counted so, it is 0.24, and 0.50 without the edges. It assumes that the recording was of head 3, which makes the speed 25 cm/s, and that its ECHO VOLUME stood in the middle.
 
 **Set as the notes tell a technician to:**
 
@@ -77,24 +77,25 @@ The circuits are in [`tape_echo/circuits.rs`](../crates/synth-dsp/src/tape_echo/
 |---|---|---|
 | Each head's level | echo as loud as the direct sound | within 0.01 dB |
 | Reverb | 80 mV where the direct sound is 88, so −0.83 dB | −0.84 dB, with a band of noise |
-| VR18, INTENSITY | with MODE at 1, the echo runs away from 6 to 7 of 10 on | from 66 % at 320 ms. At 210 and 720 ms from 48 to 52 %, and with all heads from 44 % |
+| VR18, INTENSITY | with MODE at 1 and INTENSITY at point A, drawn at 7.4 of 10, the echo oscillates as loud as the direct sound (adjustment 2-8) | at 74 % and 320 ms it settles 0.1 dB below the direct sound at 0 VU. At 210 and 720 ms it is 3.5 dB louder. It starts to oscillate at 65 %, and at other speeds sooner: from 44 % at 500 ms, 48 at 720 and 51 at 210. With two heads it starts from 35 %, with three from 34 |
 | Chorus | 65 mV, so −2.63 dB | −2.71 dB. **Nothing was set for this one:** it follows from the parts |
 
 **Assumed, because no source found says:**
 
-- how loud a sound overloads the tape: 1 % of third harmonic at 0 VU;
-- wow and flutter of a machine in good order: four slow waves of 0.03 to 0.04 %, besides the sway that the notes draw, and eight times that with WEAR full up;
+- how loud a sound overloads the tape: 1 % of third harmonic at 0 VU. Adjustment 2-8 supports it: the tape's overload is what stops an oscillation from growing, and with this value it stops where the notes want it;
+- wow and flutter of a machine in good order: four slow waves of 0.03 to 0.04 %, besides the sway that the notes draw, and eight times that with WEAR full up. Together the speed moves by up to ±0.38 % with WEAR at 0, 6.5 cents, and most of that is the sway as drawn;
 - the limiter's light sensor: a common one's law, 15 ms to grip and 80 ms to let go;
 - 0.8 V to shut off a 2SK68A; 10 kΩ into the TA7200P and ±6 V out of it; 1.2 µs for the gates in the chorus's clock. With that the clock runs at 27 to 113 kHz where the drawing says 25 to 125;
 - the MN3004 loses treble and bends like the MN3007, whose data sheet was fitted for [the chip block](bucket-brigade.md);
 - the spring's times: 33 and 41 ms, and 2 s to fade;
-- trimmers that the notes set by ear stand in the middle.
+- trimmers that the notes set by ear stand in the middle, VR18 apart.
 
 ### Where the sources differ
 
 | Question | The sources | Ours |
 |---|---|---|
 | Delays of heads 1 and 2 | the notes' table: 40 and 80 ms at 210, 130 and 260 at 720, so not the same ratio at each end | 3 : 6 : 16, which is its middle row, 60, 120 and 320 ms, and within 4 % of the others |
+| How fast the motor's own oscillator goes | the drawing prints T = 1 s; its parts (C27, R74 to R76) give 0.7 | the parts': 1.4 times a second |
 | How VR11, the recording treble, is set | the notes: treble at the middle speed equal to that at the slowest | its end stop. With these heads the two come nearest there, and never quite equal |
 
 ## Decisions
@@ -107,7 +108,7 @@ The circuits are in [`tape_echo/circuits.rs`](../crates/synth-dsp/src/tape_echo/
 | SYNC | sets the last head that plays | that is the one which is fed back last and carries the beat |
 | How loud is 0 VU? | a sine with its peaks at −11 dBFS | leaves the tape 11 dB of headroom below full scale |
 | The same sound each time | wow, flutter, hiss and the splice start from the same state at each start | so a bounce is what was heard. They depend on samples played and not on block sizes |
-| Rest in silence? | no | a gap between repeats looks like silence, and the splice would lose its place |
+| Rest in silence? | 3 s after the last sound everywhere in the machine is 140 dB below full scale; after a whole round with SOUND ON SOUND; never with WEAR up or where an echo may grow | the longest gap between repeats is 0.72 s. The tape, the motor and the slow oscillators go on, so the splice keeps its place and the sound after a rest is the same |
 | Noise of the machine | only the tape's hiss, with WEAR | hum and hiss of the amplifiers are left out |
 | The input's three sensitivities | left out; LEVEL is in dB | they differ by gain alone |
 
@@ -120,7 +121,17 @@ For the 1980 Doctor Who theme, with VOLUME at 50 %, measured with a soft tone of
 | one repeat after 0.317 s | MODE 3, REPEAT TIME 317 ms, SINGLE DELAY on | −6.5, then below −95 |
 | about six, 0.288 s apart | MODE 3, REPEAT TIME 288 ms, INTENSITY 45 % | −6.4, −12.4, −18.5, −24.5, −30.5, −36.5, −42.5 |
 
-What counts as audible depends on the mix: INTENSITY changes the steps, which are 6 dB at 45 %. Other tones die a little sooner or later than this one.
+### How fast the repeats die
+
+Those six repeats are a tone of 600 Hz. At INTENSITY 45 % each repeat is softer than the last by, in dB:
+
+| REPEAT TIME | 150 Hz | 600 Hz | 2 kHz | 4 kHz | 6 kHz |
+|---|---|---|---|---|---|
+| 210 ms | 9.0 | 5.9 | 3.8 | 1.8 | 1.2 |
+| 288 ms | 6.9 | 6.0 | 4.5 | 3.4 | 3.7 |
+| 500 ms | 7.2 | 4.6 | 0.5 | 0.8 | 3.1 |
+
+So a bright sound takes about 12 repeats to fall by 40 dB at 288 ms, where 600 Hz takes 7. For six repeats of a bright sound turn INTENSITY down.
 
 ## What was checked
 
@@ -133,7 +144,7 @@ By the tests in `crates/synth-dsp/src/tape_echo/tests.rs` and `tape_loop_tests.r
 - **The same each time:** blocks of 1, 17, 64, 1000 and 1024 samples, and a new start after something else, give the same sound to the last bit at 44.1, 48 and 96 kHz. So do two runs in the test host, live and ahead of time.
 - **Rates** from 44.1 to 192 kHz: each of four repeats as loud within 0.3 dB.
 - **Gaps:** six repeats 720 ms apart come on time and aren't cut, also when the sound starts inside a block of 1024. A soft note after 14 s of digital silence is as loud as at the start, within 0.05 dB.
-- **Runaway:** it settles in about half a minute at about −9 dB and stays there.
+- **Runaway:** it settles within a minute and stays there, at −9 to −1 dB rms below full scale with VOLUME full, by MODE and REPEAT TIME. Its peaks reach +4.4 dBFS with MODE at 6.
 - **What could throw it off:** noise 30 times over full scale with all knobs jumping, and input that is no number. It stays finite and recovers.
 - **A microvolt** more at the input changes the output by less than −130 dB. **Folding** of a loud 7.1 kHz tone: below −100 dB.
 - **Cost:** 4.8 % of one core of an M5 Pro at rest, 5.0 with a guitar as it starts, 5.6 with everything on, 6.2 with loud noise. A second run gave 5.6 to 5.9 as it starts and 6.2 to 6.6 with everything on, and the silence after a sound cost no more than the sound. The slowest of 600 blocks of 256 samples took 7.7 % of its time.
