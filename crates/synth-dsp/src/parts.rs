@@ -218,9 +218,11 @@ impl Parts {
         let (_, [plus, minus, out]) = self.taken(b, name, &["op-amp"]);
         b.c.amplifier(plus, minus, out);
     }
-    /// An analogue switch, for the caller to open and close; and its ohms when it is on. Nothing of it goes to its control.
+    /// An analogue switch, for the caller to open and close; and its ohms when it is on. Its control gets no node: one that nothing hangs on would stop the solver.
     pub fn switch(&self, b: &mut Board, name: &str) -> (Which, f64) {
-        let (p, [x, y, _]) = self.taken(b, name, &["switch"]);
+        let p = self.take(name);
+        let ("switch", &[x, y, _]) = (p.kind, &p.ends[..]) else { panic!("{name} is no switch, but a {}", p.kind) };
+        let (x, y) = (b.at(x), b.at(y));
         (b.c.swept(x, y, 1e4), p.number())
     }
     /// A capacitor placed as it is drawn, and its number, for `Steps::charge`.
@@ -434,6 +436,21 @@ mod tests {
         s.input(0, 0, 1.0);
         for _ in 0..50 { s.process() }
         for i in [0, 1] { assert!((s.output(i)[0] - 0.75).abs() < 1e-6, "{}", s.output(i)[0]) }
+    }
+    /// Nothing else hangs on its control here.
+    #[test]
+    fn a_switch_opens_and_shuts() {
+        let l = Parts::read("input in IN\nR1 resistor 1k in a\nR2 resistor 1k a ground\nS1 switch 1k a b gate\nR3 resistor 1M b ground");
+        let mut b = l.board();
+        let input = b.source(l.edge("IN"));
+        let (which, on) = l.switch(&mut b, "S1");
+        l.place(&mut b, &[]);
+        let out = b.volts("b");
+        let mut s = crate::steps::Steps::<1>::new(&b.c, &[In::Volts(input)], &[out], 48e3).expect("its control needs no node");
+        s.input(0, 0, 1.0);
+        let mut volts = |g: f64| { s.size(which, 0, g); for _ in 0..50 { s.process() } s.output(0)[0] };
+        let (shut, open) = (volts(1.0 / on), volts(1e-10));
+        assert!((shut - 0.5).abs() < 2e-3 && open.abs() < 1e-3, "{shut} {open}");
     }
     #[test]
     fn two_lists_meet_only_where_they_say_so() {
