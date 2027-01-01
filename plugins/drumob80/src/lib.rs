@@ -133,6 +133,7 @@ impl Instrument for DrumOb80 {
         Ix::bass_level as usize, Ix::snare_level as usize, Ix::hat_level as usize, Ix::toms1_level as usize, Ix::toms2_level as usize,
         Ix::cymbal_level as usize, Ix::perc1_level as usize, Ix::perc2_level as usize, Ix::volume as usize,
     ];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[
         Ix::bass_tune as usize, Ix::snare_tune as usize, Ix::hat_tune as usize, Ix::toms1_tune as usize, Ix::toms2_tune as usize,
         Ix::cymbal_tune as usize, Ix::perc1_tune as usize, Ix::perc2_tune as usize,

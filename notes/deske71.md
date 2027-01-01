@@ -186,7 +186,7 @@ for that again.
 | one in every column, so that all modules run | 32 | 6 |
 | every hole | 36 | 15 |
 
-The targets are from before the filters and ring modulators were solved part by part, which takes about 4 for each of filters 1 to 4 that is heard, 2 to 4 for each of 5 to 8, 7 to 8 with loud noise, and 2 to 5 for each ring modulator, 8 with the noise generators and 27 with noise of 5 V at both inputs; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
+The figures are from before the solver's rounds got cheaper (F-1021); [what the whole plug-in takes now](circuit-solver.md#what-it-costs). The targets are from before the filters and ring modulators were solved part by part, which takes about 4 for each of filters 1 to 4 that is heard, 2 to 4 for each of 5 to 8, 7 to 8 with loud noise, and 2 to 5 for each ring modulator, 8 with the noise generators and 27 with noise of 5 V at both inputs; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
 
 The open window adds about 15 while the console's meters move, much as Grid-E71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
 (`EVERY` in `crates/synth-panel/src/studio.rs`), and the small matrices are stripes, not 5,488 dots.

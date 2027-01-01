@@ -274,6 +274,11 @@ impl Keys {
         self.slots.iter_mut().for_each(|v| (v.gate, v.struck) = (false, false));
     }
 
+    /// As a new one, but the pedal stays as it is: `settle` finds it.
+    pub fn renew(&mut self) {
+        *self = Self { pedal: self.pedal, ..Self::new() };
+    }
+
     /// Lets a half's voices go and forgets its keys.
     fn dismiss(&mut self, h: usize) {
         let (first, voices) = self.now.play.voices(h);

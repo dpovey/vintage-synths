@@ -21,3 +21,6 @@ synth-plugin.workspace = true
 synth-surface.workspace = true
 nih_plug.workspace = true
 clap-wrapper = { workspace = true, optional = true }
+
+[dev-dependencies]
+review-host = { path = "../../crates/review-host" }

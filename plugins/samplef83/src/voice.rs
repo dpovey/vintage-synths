@@ -481,11 +481,11 @@ impl Engine for Voices {
         }
     }
     fn reset(&mut self) {
-        self.kept = 0;
-        self.last = [None; SETS];
+        // the sounds stay in the memory
+        self.cards = std::array::from_fn(|_| Card::new());
+        (self.count, self.kept, self.last, self.fresh_keys) = (0, 0, [None; SETS], 0);
         self.player.reset();
-        for c in &mut self.cards { *c = Card { since: c.since, ..Card::new() } }
-        self.down = Default::default();
+        (self.volume, self.bus, self.down, self.quiet) = (-1.0, [[0.0; 2 * BLOCK]; 2], Default::default(), 0);
     }
     fn show(&mut self, s: &Screen) {
         for (i, c) in self.cards.iter().enumerate() {

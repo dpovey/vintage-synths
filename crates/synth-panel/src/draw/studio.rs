@@ -3,6 +3,7 @@
 use super::suitcase::{PINS, fine, leather, print, upright};
 use super::*;
 use crate::studio::{self as desk, CONSOLE, Part, SEQUENCER, SIGNALS, Sheet, Studio, end, tab};
+use synth_surface::cables::Cable;
 
 mod roll;
 
@@ -357,7 +358,7 @@ fn wrapped(p: &Pen, at: Pos2, t: &str, wide: f32) {
     p.p.galley(p.at(at), g, INK);
 }
 
-fn side(p: &Pen, d: &Studio, l: &Layout, ps: &[P1], sh: &Shared, v: &View, board: &Board, f: &Follow) {
+fn side(p: &Pen, d: &Studio, l: &Layout, ps: &[P1], sh: &Shared, v: &View, board: &Board, cables: &[Cable], f: &Follow) {
     let desk = &v.studio;
     let hot = |x: Part| v.hover == Some(Hit::Studio(x));
     let text = |at: Pos2, a: Align2, t: &str, size: f32, c: Color32| fine(p, at, a, t, size, c);
@@ -382,8 +383,8 @@ fn side(p: &Pen, d: &Studio, l: &Layout, ps: &[P1], sh: &Shared, v: &View, board
         text(r.center(), Align2::CENTER_CENTER, t, 9.0, if on { Color32::WHITE } else { INK });
     };
     button(desk::LENS, "twice as large", desk.lens.is_some(), hot(Part::Lens));
-    let lines = d.lines(board, desk);
-    let pins = board.cables().iter().filter(|c| board.jacks()[c.0].board == desk.page - SIGNALS).count();
+    let lines = d.lines(board, cables, desk);
+    let pins = cables.iter().filter(|c| board.jacks()[c.0].board == desk.page - SIGNALS).count();
     for (i, t) in [format!("Pins in ({pins})"), "Modules".into()].into_iter().enumerate() { button(desk::TABS[i], &t, desk.search.is_empty() && desk.modules == (i == 1), hot(Part::Tab(i as u8))) }
     p.fill(desk::LIST, 2.0, paper);
     if lines.is_empty() { text(desk::LIST.center(), Align2::CENTER_CENTER, if desk.search.is_empty() { "No pins in this matrix" } else { "Nothing has that name" }, 10.0, INK.gamma_multiply(0.6)) }
@@ -413,7 +414,7 @@ fn side(p: &Pen, d: &Studio, l: &Layout, ps: &[P1], sh: &Shared, v: &View, board
     let name = Rect::from_min_size(r.min + vec2(6.0, 5.0), vec2(r.width() - 12.0, 19.0));
     p.fill(name, 3.0, HERE);
     text(name.center(), Align2::CENTER_CENTER, d.modules[m as usize].name, 11.0, Color32::WHITE);
-    let [into, from] = d.ends(board, m);
+    let [into, from] = d.ends(cables, m);
     for (side, (all, head, colour)) in [(into, "COMES FROM", FROM), (from, "GOES TO", TO)].into_iter().enumerate() {
         let x = r.min.x + r.width() * (0.25 + 0.5 * side as f32);
         p.bold(pos2(x, r.min.y + 34.0), Align2::CENTER_CENTER, head, 7.6, mix(colour, Color32::BLACK, 0.35));
@@ -465,7 +466,7 @@ pub(super) fn panel(p: &Pen, d: &Studio, def: &Panel, l: &Layout, ps: &[P1], sh:
         SEQUENCER => roll::page(p, d, l, ps, sh, v),
         _ => {
             matrix(p, d, v, board, &f);
-            side(p, d, l, ps, sh, v, board, &f);
+            side(p, d, l, ps, sh, v, board, &cables, &f);
         }
     }
 

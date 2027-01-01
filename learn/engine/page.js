@@ -56,7 +56,7 @@ else {
     const [r, was] = await Promise.all([ask(f.k, mine, probe ?? undefined, w), changed() ? before() : null]);
     if (r.dropped || was?.dropped) { f.busy = f.again = false; return calculate(f); }
     f.last = r; f.ghost = was; r.lines.forEach(l => { if (!l.name) l.probe = true; }); f.busy = false; f.el.classList.remove('busy');
-    $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ` Grey: as ${START.maker ?? 'Roland'} built it.` : '');
+    $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ` Grey: ${START.grey ?? `as ${START.maker ?? 'Roland'} built it`}.` : '');
     scope(f); if (f.again) { f.again = false; calculate(f); }
   }
   let timer; const refresh = () => { figs.forEach(f => f.stale = true); clearTimeout(timer); timer = setTimeout(() => figs.filter(f => f.seen).forEach(calculate), 90); };
