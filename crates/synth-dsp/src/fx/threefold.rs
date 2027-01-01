@@ -6,11 +6,14 @@
 //! expander hears the input, and as a gate the turned down sound.
 use super::*;
 use crate::{oversample::Doubled, vu::Needle};
-use circuit::{Line, Table, compressor_amplifier, expander, expander_amplifier, limiter, mix, rectifier, sound, splitter};
+use circuit::sound;
+use curves::{Clamps, Lifters, Line, Meeting, Peak, Rectifier, Table};
 use hold::{Hold, Lift, Span, Times};
 
 #[path = "threefold_circuit.rs"]
 mod circuit;
+#[path = "threefold_curves.rs"]
+mod curves;
 #[path = "threefold_hold.rs"]
 mod hold;
 
@@ -29,15 +32,15 @@ pub const INFO: Info = Info {
         share("output", "Output", 0.9),
         step("ratio", "Ratio", 5.0, 1.0),
         step("threshold", "Threshold", 10.0, 5.0),
-        // medium, slow, fast, as the switch has them: of the compressor, and below of the expander
-        step("attack", "Attack", 2.0, 0.0),
+        // slow, medium, fast, from the top of the switch: of the compressor, and below of the expander
+        step("attack", "Attack", 2.0, 1.0),
         // and Auto
         step("release", "Release", 8.0, 3.0),
         step("limit", "Peak Limit", 1.0, 1.0),
         // expander, off, gate
         step("expand", "Expander", 2.0, 1.0),
         share("expand_threshold", "Expander Threshold", 0.5),
-        step("expand_attack", "Expander Attack", 2.0, 0.0),
+        step("expand_attack", "Expander Attack", 2.0, 1.0),
         share("expand_release", "Expander Release", 0.5),
         share("range", "Range", 1.0),
         // none, the compressors, the expanders, both
@@ -61,16 +64,18 @@ const AHEAD: f64 = 1.0;
 /// Ohms of a way that is open.
 const OPEN: f64 = 1e12;
 
-/// Ohms of RATIO, from 2:1 on; of THRESHOLD, by 2 dB from 0 to -20; of ATTACK, beside 10 k, medium, slow and fast; of RELEASE, and then Auto's.
+/// Ohms of RATIO, from 2:1 on; of THRESHOLD, by 2 dB from 0 to -20; of ATTACK, beside 10 k, slow, medium and fast; of RELEASE, and then Auto's.
 const RATIO: [f64; 6] = [OPEN, 1.0, 56e3, 120e3, 1e6, 2.2e6];
 const THRESHOLD: [f64; 11] = [100e3, 39e3, 22e3, 12e3, 8.2e3, 5.6e3, 3.9e3, 2.2e3, 1.5e3, 680.0, 1.0];
-const ATTACK: [f64; 3] = [1e3, OPEN, 220.0];
+const ATTACK: [f64; 3] = [OPEN, 1e3, 220.0];
 const RELEASE: [f64; 9] = [15e3, 33e3, 68e3, 120e3, 220e3, 560e3, 1e6, 2.2e6, 120e3];
 const AUTO: f64 = 33e3;
 /// Of the expander's ATTACK, beside 47 k.
-const LIFT_ATTACK: [f64; 3] = [4.7e3, OPEN, 470.0];
+const LIFT_ATTACK: [f64; 3] = [OPEN, 4.7e3, 470.0];
 /// The trimmer beside THRESHOLD, set so that it says what it does.
 const SELECT: f64 = 1.6e3;
+/// Before THRESHOLD.
+const SPLITTER_SERIES: f64 = 68e3;
 /// INPUT and OUTPUT, and THRESHOLD of the expander.
 const POT: f64 = 10e3;
 const LIFT_POT: f64 = 47e3;
@@ -118,36 +123,31 @@ fn hands(v: &[f32]) -> [f64; HANDS] {
     h
 }
 
-/// Both sides' two amplifiers, from a splitter's two outputs, which rest at `rest`: for each side, what both make of it.
-#[inline]
-fn amplified(steps: &mut crate::steps::Steps<4>, from: [[f64; 2]; 2], rest: [f64; 2]) -> [[f64; 2]; 2] {
-    for l in 0..2 { for k in 0..2 { steps.input(0, 2 * l + k, from[k][l] - rest[k]) } }
-    steps.process();
-    let [a, b, c, d] = steps.output(0);
-    [[a, b], [c, d]]
-}
-
 struct Threefold {
     /// What stands still in each side's sound, and how fast that follows.
     still: [f32; 2],
     settle: f32,
+    sr: f32,
     /// To twice the host's rate and back, unless that is high already.
     rate: Option<[Doubled; 2]>,
     sound: sound::Board,
+    amplifier: Table,
     line: Line,
-    splitter: splitter::Board,
-    /// Both of the left side, then both of the right.
-    amplifiers: compressor_amplifier::Board,
-    rectifier: rectifier::Board,
-    limiter: limiter::Board,
-    expander: expander::Board,
-    lifters: expander_amplifier::Board,
-    mix: mix::Board,
-    held: Table,
-    opposite: Table,
-    inverter: Table,
+    clamps: Clamps,
+    rectifier: Rectifier,
     hold: Hold,
+    peak: Peak,
+    lifters: Lifters,
+    /// THRESHOLD's share of the expander's sound.
+    lifted: f64,
+    meeting: Meeting,
+    /// How the three side chains met in the last step.
+    met: [f64; 2],
     lift: Lift,
+    /// THRESHOLD's share of the sound.
+    ahead: f64,
+    /// RATIO, in siemens.
+    ratio: f64,
     /// What both sides had before OUTPUT in the last step.
     middle: [f64; 2],
     /// Volts for both gates, for this step and for the one before.
@@ -155,6 +155,8 @@ struct Threefold {
     hands: Option<[f64; HANDS]>,
     /// It has run since it was made or cleared. Before that the expander is shut, as with the power just on.
     awake: bool,
+    /// Samples until the gate listens: the cell jumps shut when it starts, and it would hear that.
+    deaf: usize,
     glide: f64,
     needle: Needle,
     /// How bright the limiter's and the expander's lamps are.
@@ -166,24 +168,21 @@ impl Threefold {
         let twice = sr < 80e3;
         let (host, rate) = (sr as f64, sr as f64 * if twice { 2.0 } else { 1.0 });
         let mut it = Self {
-            rate: twice.then(Default::default), still: [0.0; 2], settle: pole(STILL_HZ, sr),
-            sound: sound::board(rate), line: Line::new(rate), splitter: splitter::board(rate), amplifiers: compressor_amplifier::board(rate), rectifier: rectifier::board(rate), limiter: limiter::board(rate),
-            expander: expander::board(host), lifters: expander_amplifier::board(host), mix: mix::board(rate),
-            held: Table::held(), opposite: Table::opposite(), inverter: Table::inverter(), hold: Hold::new(rate), lift: Lift::new(host),
-            middle: [0.0; 2], drive: [[0.0; 2]; 2], hands: None, awake: false, glide: pole(HAND_HZ, sr) as f64, needle: Needle::new(sr), lamps: [0.0; 2], fade: pole(8.0, sr),
+            rate: twice.then(Default::default), still: [0.0; 2], settle: pole(STILL_HZ, sr), sr,
+            sound: sound::board(rate), amplifier: curves::amplifier(), line: Line::new(rate), clamps: Clamps::new(rate), rectifier: Rectifier::new(rate),
+            hold: Hold::new(rate), peak: Peak::new(rate), lifters: Lifters::new(), lifted: 0.0, lift: Lift::new(host), meeting: Meeting::new(), met: [0.0; 2],
+            ahead: 0.0, ratio: 0.0, middle: [0.0; 2], drive: [[0.0; 2]; 2], hands: None, awake: false, deaf: 0, glide: pole(HAND_HZ, sr) as f64, needle: Needle::new(sr), lamps: [0.0; 2], fade: pole(8.0, sr),
         };
         it.clear();
         it
     }
     /// The volts for the gates from what the side chains hold.
-    fn mixed(&mut self, peak: [f64; 2], expand: f64) -> [f64; 2] {
-        for l in 0..2 {
-            self.mix.steps.input(0, l, self.held.at(self.hold.volts[l]));
-            self.mix.steps.input(1, l, peak[l]);
-            self.mix.steps.input(2, l, self.opposite.at(OFF_V + (self.lift.volts[l] - OFF_V) * expand));
-        }
-        self.mix.steps.process();
-        self.mix.steps.output(0).map(|v| self.inverter.at(v))
+    fn mixed(&mut self, expand: f64) -> [f64; 2] {
+        std::array::from_fn(|l| {
+            let lift = if expand > 0.0 { self.meeting.way(2, OFF_V + (self.lift.volts[l] - OFF_V) * expand) } else { 0.0 };
+            self.met[l] = Meeting::together([self.meeting.way(0, self.hold.volts[l]), self.meeting.way(1, self.peak.volts[l]), lift]);
+            self.meeting.gate(self.met[l])
+        })
     }
     /// Both sides' sound through the unit, for one step of the rate that it runs at.
     #[inline]
@@ -196,18 +195,14 @@ impl Threefold {
             self.sound.steps.input(1, l, after[l] + (after[l] - before[l]) * AHEAD);
         }
         self.sound.steps.process();
-        let middle = self.sound.steps.output(0);
+        let middle = self.sound.steps.output(0).map(|v| self.amplifier.at(v));
         self.middle = middle;
-        for l in 0..2 { self.splitter.steps.input(0, l, middle[l]) }
-        self.splitter.steps.process();
-        let y = amplified(&mut self.amplifiers.steps, [self.splitter.steps.output(0), self.splitter.steps.output(1)], circuit::SPLITTER_REST_V);
-        for l in 0..2 { for k in 0..2 { self.rectifier.steps.input(k, l, y[l][k]) } }
-        self.rectifier.steps.process();
-        self.hold.step(self.rectifier.steps.output(0), times, joined);
-        for l in 0..2 { self.limiter.steps.input(0, l, middle[l] * limit) }
+        let y = self.clamps.process(middle.map(|v| v * self.ahead));
+        let held = self.rectifier.process(y, self.ratio);
+        self.hold.step(held, times, joined);
         // switched off it costs nothing, once it has let go
-        if limit > 0.0 || self.limiter.steps.output(0).iter().any(|v| *v > 1e-3) { self.limiter.steps.process() } else { self.limiter.steps.reset() }
-        let drive = self.mixed(self.limiter.steps.output(0), expand);
+        if limit > 0.0 || self.peak.volts.iter().any(|v| *v > 1e-3) { self.peak.process(middle.map(|v| v * limit)); } else { self.peak.clear() }
+        let drive = self.mixed(expand);
         self.drive = [after, drive];
         self.line.process(middle.map(|v| v * down)).map(|y| (y / FULL_V) as f32)
     }
@@ -216,14 +211,14 @@ impl Threefold {
         let at = |which: Hand| h[which as usize];
         let input = at(Hand::Input);
         let lift = at(Hand::LiftThreshold);
-        for l in 0..2 {
-            self.sound.ohms(0, l, 47e3 + POT * input * (1.0 - input));
-            self.splitter.ohms(0, l, 1.0 / at(Hand::Threshold));
-            self.rectifier.ohms(0, l, 1.0 / at(Hand::Ratio));
-            // as a gate it gets its sound through as much again
-            let before = LIFT_POT * (1.0 - lift + at(Hand::Gate));
-            self.expander.ohms(0, l, 220e3 + beside(beside(before.max(1.0), (LIFT_POT * lift).max(1.0)), 1e6));
-        }
+        let threshold = beside(1.0 / at(Hand::Threshold), Clamps::INTO);
+        self.ratio = at(Hand::Ratio);
+        self.ahead = threshold / (SPLITTER_SERIES + threshold);
+        for l in 0..2 { self.sound.ohms(0, l, 47e3 + POT * input * (1.0 - input)) }
+        // as a gate it gets its sound through as much again
+        let before = LIFT_POT * (1.0 - lift + at(Hand::Gate));
+        let series = 220e3 + beside(beside(before.max(1.0), (LIFT_POT * lift).max(1.0)), 1e6);
+        self.lifted = lift / (1.0 + at(Hand::Gate)) * Lifters::INTO / (Lifters::INTO + series);
     }
 }
 
@@ -235,6 +230,7 @@ impl Effect for Threefold {
         if self.hands.is_none() {
             self.set(&now);
             if !self.awake { self.lift.rest(Span::range(now[Hand::Range as usize]).1, [[circuit::LIFT_REST_V; 2]; 2]) }
+            if !self.awake { self.deaf = (0.001 * self.sr) as usize }
             self.awake = true;
         }
         let at = |h: &[f64; HANDS], which: Hand| h[which as usize];
@@ -271,19 +267,18 @@ impl Effect for Threefold {
             let (siemens, volts) = Span::range(at(&now, Hand::Range));
             // switched off it costs nothing
             if expand > 0.0 {
-                let pot = at(&now, Hand::LiftThreshold) / (1.0 + gate);
-                for l in 0..2 { self.expander.steps.input(0, l, pot * (x[l] as f64 * FULL_V * (1.0 - gate) + self.middle[l] * gate)) }
-                self.expander.steps.process();
-                let y = amplified(&mut self.lifters.steps, [self.expander.steps.output(0), self.expander.steps.output(1)], circuit::EXPANDER_REST_V);
+                let own = if self.deaf > 0 { self.deaf -= 1; 0.0 } else { gate };
+                let y = std::array::from_fn(|l| self.lifters.at(self.lifted * (x[l] as f64 * FULL_V * (1.0 - gate) + self.middle[l] * own)));
                 self.lift.step(y, Span { attack: at(&now, Hand::LiftAttack), release: at(&now, Hand::LiftRelease), siemens, volts }, link & 2 != 0);
             } else {
-                self.expander.steps.reset();
-                self.lifters.steps.reset();
                 self.lift.rest(volts, [[circuit::LIFT_REST_V; 2]; 2]);
             }
-            let out = |i: usize| { let v = self.mix.steps.output(i); v[0].max(v[1]) };
-            self.needle.step(((out(1) - METER[0]) / (METER[1] - METER[0])) as f32);
-            for (lamp, volts) in self.lamps.iter_mut().zip([out(2), out(3) - 0.7]) { *lamp += (((volts - 0.6) * 4.0).clamp(0.0, 1.0) as f32 - *lamp) * self.fade }
+            let of = |f: &dyn Fn(usize) -> f64| f(0).max(f(1));
+            let meter = of(&|l| self.meeting.meter(self.hold.volts[l], self.met[l]));
+            self.needle.step(((meter - METER[0]) / (METER[1] - METER[0])) as f32);
+            // each on a transistor that wants 0.6 V, the limiter's behind two alike resistors
+            let lit = [of(&|l| 0.5 * self.meeting.way(1, self.peak.volts[l])), if expand > 0.0 { of(&|l| self.meeting.way(2, self.lift.volts[l])) - 0.7 } else { 0.0 }];
+            for (lamp, volts) in self.lamps.iter_mut().zip(lit) { *lamp += (((volts - 0.6) * 4.0).clamp(0.0, 1.0) as f32 - *lamp) * self.fade }
         }
         self.hands = Some(now);
     }
@@ -300,14 +295,16 @@ impl Effect for Threefold {
     fn clear(&mut self) {
         if let Some(rate) = &mut self.rate { for r in rate { r.clear() } }
         (self.still, self.middle) = ([0.0; 2], [0.0; 2]);
-        for s in [&mut self.sound.steps, &mut self.splitter.steps, &mut self.rectifier.steps, &mut self.limiter.steps, &mut self.expander.steps, &mut self.mix.steps] { s.reset() }
-        for s in [&mut self.amplifiers.steps, &mut self.lifters.steps] { s.reset() }
+        self.sound.steps.reset();
         self.line.clear();
+        self.clamps.clear();
+        self.rectifier.clear();
+        self.peak.clear();
         self.hold.clear();
         self.lift.rest(OFF_V, [[circuit::LIFT_REST_V; 2]; 2]);
         (self.hands, self.awake, self.lamps) = (None, false, [0.0; 2]);
         self.needle.clear();
-        let drive = self.mixed([0.0; 2], 0.0);
+        let drive = self.mixed(0.0);
         self.drive = [drive; 2];
     }
     fn needle(&self) -> f32 {

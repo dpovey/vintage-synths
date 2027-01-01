@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Eleven are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md) and [Comp-Te62](comp-te62.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Twelve are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md) and [Comp-Ad72](comp-ad72.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -23,7 +23,8 @@ Eleven are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-P
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
 | 8 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
 | 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
-| 10 | UREI 1176LN, then Fairchild 670 | the fast compressor and the valve one | M, L | no recordings we may use found |
+| 10, built | Audio & Design F760X "Compex" | compressor, limiter and expander on one transistor; named among the Radiophonic Workshop's effects | M | no recordings we may use found |
+| 10, next | UREI 1176LN, then Fairchild 670 | the fast compressor, whose gain cell is of the same kind as the F760's, and the valve one | M, L | no recordings we may use found |
 
 After these, take the lists below in any order.
 
@@ -104,6 +105,7 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 |---|---|---|---|
 | **Compressors** | | | |
 | Teletronix LA-2A | a glowing panel and a light sensor; the release is half done in about 60 ms, and the rest takes seconds, by how much it was turned down before (its manual says 0.5 to 5 s in one place, 1 to 15 in another) | seen: [manual of 1966 with schematic](https://tile.loc.gov/storage-services/master/mbrs/recording_preservation/manuals/Teletronix%20Model%20LA-2A%20Leveling%20Amplifier.pdf) | S-M |
+| Audio & Design F760X | three side chains that set one transistor, and the highest wins; its expander doubles as a gate | seen: [the maker's drawings](http://www.brianroth.com/library/audio+design/compex-schematics.pdf), which [`comp-ad72.md`](comp-ad72.md) reads | M |
 | UREI 1176LN | a transistor as a variable resistor; very fast, and dirty when pushed | seen: [manual, 60 pages](https://archive.org/details/Urei_1176LN_owners_manual), with a schematic for each revision from A to H and for K, a log of what changed, and UREI's test procedure | M |
 | Fairchild 670 | valves whose gain falls as they are turned down | seen: [schematic](https://archive.org/details/JL10881); listed: [manual](https://archive.org/details/JL10878), [paper on a model](https://www.dafx.de/paper-archive/details/fXaFOgrmG4Fm3OHNSlHn6g) | L |
 | SSL 4000 G bus compressor | gentle, for a whole mix | [console service manual, 335 pages](https://funkwerkes.com/web/wp-content/techdocs/MixedProAudio/SSL-4000G-Console-Service-Manual-v1_1.pdf), with the compressor's cards at pages 203 to 206 | M |
@@ -147,6 +149,8 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
 | A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |
 | Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
+| A field-effect transistor that turns the sound down as a resistor, and opens softly | F760: built, `Circuit::soft_p_channel` | 1176 |
+| How a compressor's gain moves after a jump, measured the same way in every test | F760: built, `bench::jump` and `reached` | 1176, Fairchild |
 | A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
 | A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `guitar` in `fx/face_circuit.rs` | pedals with a low input: the Tone Bender, the Octavia |

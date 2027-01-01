@@ -292,8 +292,11 @@ impl Bunch {
     fn all<const N: usize>(parts: &[Part], still: &[[f64; N]]) -> Vec<Self> {
         (0..parts.len() * N / LANES).map(|k| {
             let of = |f: &dyn Fn(&Part) -> f64| each(|l| f(&parts[(k * LANES + l) / N]));
+            let mut power: [Lanes; 3] = std::array::from_fn(|i| of(&|p| p.curve.power()[i]));
+            // valves divide by it, and nothing should be no number in the lanes that are left over either
+            if power[2] != [0.0; LANES] { for per in &mut power[0] { if *per == 0.0 { *per = 1.0 } } }
             Self {
-                power: std::array::from_fn(|i| of(&|p| p.curve.power()[i])),
+                power,
                 near: of(&|p| 1.0 / p.curve.near()), far: of(&|p| p.curve.plain()[0]), high: of(&|p| p.curve.plain()[1]), knee: of(&|p| p.knee),
                 still: each(|l| still[(k * LANES + l) / N][(k * LANES + l) % N]), reach: of(&|p| p.curve.reach()),
             }
