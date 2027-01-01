@@ -21,7 +21,7 @@
 <section id="switch">
 <p>A <dfn>transistor</dfn> <svg class="sym" viewBox="0 0 30 26" role="img" aria-label="a bar with one line on one side and two slanting lines on the other, one with an arrow"><path d="M0 13h11M11 5v16M11 10L22 4V0M11 16l11 6v4M17 22.500l5-.5-2.600-4.300"/></svg> has three legs. The <dfn>emitter</dfn> has the arrow. The <dfn>base</dfn> is alone on its side of the bar. The third is the <dfn>collector</dfn>. With the arrow pointing out, it is an <dfn>NPN</dfn>.</p>
 <figure class="lesson-figure" data-figure="lamp"><figcaption>The dots move as fast as the currents flow. Those at the base do move, only some 200 times as slowly.</figcaption></figure>
-<p>Until the base is about 0.6 V above the emitter, hardly any current flows. Then a small one runs from base to emitter and lets a large one through from the collector: here some {lamp.times:-1} times as much. That number differs a lot from one to the next, so good circuits don’t count on it.[^bjt] The base never gets far above 0.7 V. R1 takes the rest, and without it the transistor would burn out.</p>
+<p>Until the base is about 0.6 V above the emitter, hardly any current flows. Then a small one runs from base to emitter and lets a large one through from the collector: here some {lamp.times:-1} times as much. That number differs a lot from one to the next, so good circuits don’t count on it.[^bjt] The base never gets far past 0.7 V above the emitter. R1 takes the rest, and without it the transistor would burn out.</p>
 <p><strong>On, it joins its collector to its emitter, here to ground. Off, whatever is above pulls the collector up.</strong> So the collector says the opposite of the base.</p>
 <p>A <dfn>PNP</dfn> is the same thing upside down. Its arrow points in, and it is on when its base is pulled <em>down</em>.</p>
 <h3>A switch for sound</h3>
@@ -30,7 +30,7 @@
 <p>The <dfn>4066</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="two triangles, tip to tip"><path d="M0 8h6M28 8h6M6 1v14L28 1v14z"/></svg> is a chip with four switches. A high voltage at the middle leg closes one, a low voltage opens it.[^4066]</p>
 <details><summary>What is in a 4066</summary><p><dfn>Field-effect</dfn> transistors: a voltage moves them, and they take almost no current for it. The leg that does this is called a gate too. There are also single ones, and many of those are on until that leg is pulled down.[^fet]</p></details>
 <h3>A push that stays</h3>
-<figure class="lesson-figure" data-figure="latch"><figcaption>W1 is closed while you touch. Q1, an NPN, then pulls down the base of Q2, a PNP, and Q2 lights the lamp.</figcaption></figure>
+<figure class="lesson-figure" data-figure="latch"><figcaption>A touch closes W1 for a moment. Q1, an NPN, then pulls down the base of Q2, a PNP, and Q2 lights the lamp.</figcaption></figure>
 <p class="try"><strong>Challenge.</strong> Make the lamp stay lit after a single touch.</p>
 <p>Two transistors that keep each other on are a <dfn>latch</dfn>.[^latch] In the oscillators of the TB-303 and the MS-20, such a pair throws the capacitor back to its start, then lets go.</p>
 <h3>Read one alone</h3>
