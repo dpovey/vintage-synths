@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Twenty-five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mu75](phase-mu75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Echo-Bo81](echo-bo81.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md), [Comp-Ad72](comp-ad72.md) and [Rotor-Le63](rotor-le63.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Twenty-six are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mu75](phase-mu75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Echo-Bo81](echo-bo81.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md), [Comp-Ad72](comp-ad72.md), [Rotor-Le63](rotor-le63.md) and [Eq-Pu61](eq-pu61.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -27,7 +27,7 @@ Twenty-five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Dr
 | 7, built | Mu-Tron Bi-Phase | two phasers that share two sweep generators and a pedal | M | no type is given for its light sensors, and no recording we may use found |
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
 | 8, built | Roland RE-301, the RE-201 with a chorus | its tape loop then serves the Echoplex and the Echorec | L | the notes give no number for the tape's overload, nor how much it wavers; no recording with its dry sound found |
-| 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
+| 9, built | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its iron is fitted to one published distortion for each transformer; no recording that we may use found |
 | 10, built | Audio & Design F760X "Compex" | compressor, limiter and expander on one transistor; named among the Radiophonic Workshop's effects | M | no recordings we may use found |
 | 10, next | UREI 1176LN, then Fairchild 670 | the fast compressor, whose gain cell is of the same kind as the F760's, and the valve one | M, L | no recordings we may use found |
 
@@ -117,7 +117,7 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 | Fairchild 670 | valves whose gain falls as they are turned down | seen: [schematic](https://archive.org/details/JL10881); listed: [manual](https://archive.org/details/JL10878), [paper on a model](https://www.dafx.de/paper-archive/details/fXaFOgrmG4Fm3OHNSlHn6g) | L |
 | SSL 4000 G bus compressor | gentle, for a whole mix | [console service manual, 335 pages](https://funkwerkes.com/web/wp-content/techdocs/MixedProAudio/SSL-4000G-Console-Service-Manual-v1_1.pdf), with the compressor's cards at pages 203 to 206 | M |
 | **EQs** | | | |
-| Pultec EQP-1A | boost and cut of the same bass at once, which don't cancel | seen: [amplifier's schematic](https://archive.org/details/Pultec_EQP-1A_owners_manual); [paper on its passive half](https://repositori.upf.edu/server/api/core/bitstreams/a5b72470-a1f4-4020-a42e-670709310c85/content) | M |
+| Pultec EQP-1A | boost and cut of the same bass at once, which don't cancel | built: [Eq-Pu61](eq-pu61.md). Seen: [amplifier's schematic](https://archive.org/details/Pultec_EQP-1A_owners_manual); [paper on its passive half](https://repositori.upf.edu/server/api/core/bitstreams/a5b72470-a1f4-4020-a42e-670709310c85/content) | M |
 | Neve 1073 | inductors in the EQ, transformers at both ends | seen: [Neve's drawing EH10023](https://archive.org/details/neve_1073_channel_amplifer_schematic_EH10023). The amplifiers are boxes on it, so their cards' drawings are needed too | M |
 | API 550A | a narrower curve the more it boosts (from memory) | seen: [sales sheet with schematic](https://archive.org/details/api_API_550_orig_sales_lit_w_schem), faint in places. Its sales pages are for the 550 and its installation page for the 550A; the schematic doesn't say which | S-M |
 | **Tape and oddities** | | | |
@@ -159,7 +159,8 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A field-effect transistor that turns the sound down as a resistor, and opens softly | F760: built, `Circuit::soft_p_channel` | 1176 |
 | How a compressor's gain moves after a jump, measured the same way in every test | F760: built, `bench::jump` and `reached` | 1176, Fairchild |
 | A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
-| A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
+| A coil | wah: built, `Circuit::inductor`, without a core that saturates | Neve |
+| A transformer's iron, which saturates and remembers | Pultec: built, `iron.rs`, fitted by `scripts/iron_fit.py` | Neve, tape machines, the Fairchild |
 | A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `fx/guitar.rs`, with or without a tone pot | pedals with a low input: the Tone Bender |
 | A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender, the Harmonic Percolator |
 | A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |

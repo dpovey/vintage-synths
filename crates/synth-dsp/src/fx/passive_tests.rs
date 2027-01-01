@@ -228,7 +228,7 @@ fn it_sounds_the_same_at_any_rate() {
         let fits: Vec<f64> = hz.into_iter().filter(|hz| *hz < 0.35 * sr as f64).collect();
         let off: Vec<f64> = curve(sr, &knobs, &fits).iter().zip(&want).map(|(a, b)| a - b).collect();
         println!("{sr}: {off:.2?} dB from 48 kHz");
-        assert!(off.iter().all(|o| o.abs() < 0.3), "{sr}");
+        assert!(off.iter().all(|o| o.abs() < 0.05), "{sr}");
     }
 }
 /// Loud noise with every knob jumping: every sample is solved, and it comes back to silence within the tail that the host is told.
