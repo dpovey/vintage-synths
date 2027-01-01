@@ -29,6 +29,8 @@ impl Drawn {
     }
 }
 
+/// IC7's control current for the volts that the motor's speed gives, which are 0 or below.
+pub(super) fn treble_amperes(volts: f64) -> f64 { (volts + 13.8).max(0.0) / 10e3 }
 /// The recording amplifier, IC5b. Inputs: the mixer's output, and what INTENSITY sends back, at the other side of the amplifier. Output: what drives the head through R15.
 /// Its one bending part is IC7, which takes treble out of the feedback and so lifts it, the more so the slower the tape: size 0 is its control current.
 pub(super) fn record_drawn() -> Drawn {
@@ -44,7 +46,8 @@ pub(super) fn record_drawn() -> Drawn {
     c.resistor(middle, a, 2.2e3);
     c.capacitor(a, b, 3300e-12);
     c.resistor(b, GROUND, 220.0);
-    c.pair(b, GROUND, &[(middle, GROUND, 1.0)], 0.5e-3, VT2);
+    let treble = c.pair(b, GROUND, &[(middle, GROUND, 1.0)], 0.5e-3, VT2);
+    c.goes(treble, [RAIL as f64, 0.0].map(|below| treble_amperes(-below)));
     c.capacitor(out, head, 1e-6);
     c.resistor(head, GROUND, 6.8e3);
     Drawn::new(c, &[mix, back], &[head])

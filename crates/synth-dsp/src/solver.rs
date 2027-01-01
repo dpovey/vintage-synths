@@ -143,7 +143,7 @@ impl Circuit {
         self.bend(Curve::Swept, (a, b), vec![(a, b, 1.0)], 1.0 / ohms)
     }
     /// Between which sizes a part moves, for the search for quick code and the test of that code, which try it at both. A moving resistor of which nothing is said may go
-    /// from 1e-12 to 10 siemens, and not every circuit has an order of divisors that is sound all over that. The other parts stay as they are drawn, if nothing is said.
+    /// from 1e-12 to 10 siemens, and not every circuit has an order of divisors that is sound all over that. The other parts have to stay as they are drawn, if nothing is said.
     pub fn goes(&mut self, which: Which, [a, b]: [f64; 2]) {
         assert!(a > 0.0 && b > 0.0);
         self.bends[which].ends = Some([a.min(b), a.max(b)]);

@@ -300,6 +300,9 @@ impl Loaded {
         let ends = ["bias15", "in15"].map(|n| r124.other(n));
         let (mut b, [saw, out], c17) = whole(&parts, Some((loading, &["R126"])));
         let [plus, minus] = ends.map(|n| b.at(n));
+        // from the least that `Scale::amperes` gives to its most at the highest rate there is, 8 steps a sample at 192 kHz
+        let scale = Scale::new(&parts, 8.0 * 192e3);
+        for i in 0..LADDER_PAIRS { b.c.goes(i, [0.0, f64::INFINITY].map(|hz| scale.amperes(hz))) }
         let gain = List::read(parts.list).part("Q12a").of_type("gain");
         Some(Self { circuit: Steps::by(loaded_code::WRITTEN, &b.c, &[In::Volts(saw)], &[Out::Volts(plus, minus), Out::Volts(out, GROUND)], sample_rate)?, c17, collected: gain / (gain + 1.0), scale: Scale::new(&parts, sample_rate) })
     }
