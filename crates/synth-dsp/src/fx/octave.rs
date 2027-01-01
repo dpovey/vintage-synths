@@ -12,7 +12,7 @@ pub const INFO: Info = Info {
     name: "Octave Fuzz",
     knobs: &[
         Knob { id: "volume", name: "Volume", min: 0.0, max: 1.0, default: 0.7, power: 1.0, unit: Unit::Share },
-        Knob { id: "boost", name: "Boost", min: 0.0, max: 1.0, default: 0.5, power: 1.0, unit: Unit::Share },
+        Knob { id: "boost", name: "Boost", min: 0.0, max: 1.0, default: 0.2, power: 1.0, unit: Unit::Share },
         Knob { id: "guitar", name: "Guitar", min: 0.0, max: 1.0, default: 1.0, power: 1.0, unit: Unit::Share },
         Knob { id: "tone", name: "Tone", min: 0.0, max: 1.0, default: 1.0, power: 1.0, unit: Unit::Share },
         Knob { id: "octave", name: "Octave", min: 0.0, max: 1.0, default: 1.0, power: 1.0, unit: Unit::Step },
@@ -29,8 +29,8 @@ const MOST: f32 = 10.0;
 /// How fast a knob follows, in hertz.
 const HAND_HZ: f32 = 16.0;
 const DOUBLINGS: usize = 2;
-/// The circuit gives several volts, as it has no clipper to ground. So that a guitar's track stays under full scale, it comes out 14 dB lower than that.
-const DOWN: f64 = 0.2;
+/// The circuit gives several volts, as it has no clipper to ground. So that a guitar's track stays under full scale, it comes out 20 dB lower than that.
+const DOWN: f64 = 0.1;
 /// Folded over, the sound stands to one side of zero. The next pedal's or the amplifier's input capacitor takes that off, which begins about here.
 const BLOCK_HZ: f32 = 7.0;
 

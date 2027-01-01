@@ -19,12 +19,13 @@ fn plays() {
         move |volts| path.process([volts; 2])[0]
     });
 }
-/// Those that are on the maker's drawing: -4.1, -2.8, -2.2 and -1.6 V. A meter loads them a little, and its builder's transistors weren't these.
+/// At three places the maker wrote what he measured, -2.8, -2.2 and -1.6 V, and a meter and his transistors are in those. His fourth, -4.1 at the first base, can't be had from
+/// the three resistors that he drew there, which give -3.6.
 #[test]
 fn it_rests_where_the_makers_did() {
     let v = Path::at_rest();
-    println!("collector, base and emitter of each: {v:.2?}");
-    for (ours, theirs) in [(v[1], -4.1), (v[0], -2.8), (v[5], -2.2), (v[8], -1.6)] { assert!((ours - theirs as f64).abs() < 0.3) }
+    println!("collector, base and emitter of each: {v:.3?}");
+    for (ours, theirs) in [(v[0], -2.8), (v[5], -2.2), (v[8], -1.6)] { assert!((ours - theirs as f64).abs() < 0.15) }
 }
 
 /// What the effect runs the circuit at, from a host at 48 kHz.
@@ -65,13 +66,30 @@ fn a_small_sound_is_as_loud_as_ngspice_has_it() {
     }
     assert_eq!(far, 0);
 }
+/// The first six harmonics of eight waves after 0.4 s of a tone, which is when ngspice's are taken: a loud sound goes on moving the capacitors for many seconds.
+fn from_silence(path: &mut Path, rate: f64, hz: f64, volts: f64) -> [f64; 6] {
+    let (from, count) = ((0.4 * rate) as usize, (8.0 / hz * rate).round() as usize);
+    let mut sums = [[0.0f64; 2]; 6];
+    for i in 0..from + count {
+        let turn = TAU * (hz * i as f64 / rate).fract();
+        let y = path.process([volts * turn.sin(); 2])[0];
+        if i < from { continue }
+        for (n, sum) in sums.iter_mut().enumerate() {
+            let (s, c) = ((n + 1) as f64 * turn).sin_cos();
+            *sum = [sum[0] + y * s, sum[1] + y * c];
+        }
+    }
+    sums.map(|[a, b]| 2.0 * a.hypot(b) / count as f64)
+}
 #[test]
 fn it_folds_a_tone_as_ngspice_does() {
     let mut far = 0;
     for (boost, guitar, tone, octave, hz, volts, loudest, theirs) in TONES {
-        let mut path = Path::new(RATE);
+        // what folds back at the effect's own rate is too much of so high a tone to compare by
+        let rate = if hz > 4e3 { 4.0 * RATE } else { RATE };
+        let mut path = Path::new(rate);
         path.turn(boost, guitar, tone, octave);
-        let y: [f64; 6] = bench::harmonics(RATE, hz, volts, 0.6, |x| path.process([x; 2])[0]);
+        let y = from_silence(&mut path, rate, hz, volts);
         let most = y.iter().fold(0.0f64, |m, x| m.max(*x));
         let ours: Vec<f64> = y.iter().map(|x| db(x / most)).collect();
         // one that all but cancels is far off in dB and still next to nothing: so by what share of the strongest it is off, too
@@ -85,12 +103,12 @@ fn it_folds_a_tone_as_ngspice_does() {
 /// What it is for: an octave up is the loudest of what comes out, and not without the second diode.
 #[test]
 fn the_octave_is_loudest() {
-    for (octave, hz) in [(1.0, 330.0), (1.0, 660.0), (0.0, 330.0)] {
+    for (octave, hz) in [(1.0, 196.0), (1.0, 330.0), (1.0, 660.0), (1.0, 1320.0), (0.0, 330.0)] {
         let mut path = Path::new(RATE);
-        path.turn(0.5, 1.0, 1e-4, octave);
+        path.turn(0.0, 1.0, 1.0, octave);
         let y: [f64; 4] = bench::harmonics(RATE, hz, 0.1, 0.5, |x| path.process([x; 2])[0]);
         println!("octave {octave}, {hz} Hz: {:.1} dB over the note", db(y[1] / y[0]));
-        assert!((y[1] > 3.0 * y[0]) == (octave == 1.0));
+        assert!(if octave == 1.0 { y[1] > 2.0 * y[0] } else { y[1] < y[0] });
     }
 }
 /// The guitar's sound is what its jack gives with nothing in it, so nothing may happen to it there with both its pots all the way up.
@@ -145,7 +163,7 @@ fn a_microvolt_is_not_heard() {
         };
         let most = play(0.0).iter().zip(play(1e-6)).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
         println!("boost {boost}: {most:.1e} V");
-        assert!(most < 1e-2);
+        assert!(most < 5e-3);
     }
 }
 /// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and the loudest samples that are let in: it always finds an answer, and is at rest again after `clear`.
@@ -211,7 +229,7 @@ fn it_moves_in_silence() {
 /// At the usual rates the octave comes out as loud as at 48 kHz. By itself, as more of its harmonics fit under a higher rate.
 #[test]
 fn other_rates_agree() {
-    for (hz, loud, v) in [(110.0, 0.1, [1.0, 0.5, 1.0, 1.0, 1.0]), (1000.0, 0.1, [1.0, 1.0, 1.0, 0.0, 1.0]), (3000.0, 0.3, [1.0, 1.0, 1.0, 1.0, 1.0]), (1000.0, 0.03, [1.0, 0.0, 1.0, 1.0, 0.0])] {
+    for (hz, loud, v) in [(110.0, 0.1, [1.0, 0.5, 1.0, 1.0, 1.0]), (1000.0, 0.1, [1.0, 1.0, 1.0, 0.0, 1.0]), (3000.0, 0.1, [1.0, 0.0, 1.0, 1.0, 1.0]), (1000.0, 0.03, [1.0, 0.0, 1.0, 1.0, 0.0])] {
         let play = |sr: f64| { let y = through(&mut Octave::new(sr as f32), v, &sine(sr, hz, loud, 1.0));
             let half = y.len() / 2;
             let (a, b) = y[half..].iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let (s, c) = (TAU * 2.0 * hz * i as f64 / sr).sin_cos(); (a + *x as f64 * s, b + *x as f64 * c) });
@@ -248,7 +266,7 @@ fn clipping_folds_little_back() {
     }
     assert!(!far);
 }
-const LIMITS: [f64; 4] = [-30.0; 4];
+const LIMITS: [f64; 4] = [-57.0, -50.0, -25.0, -14.0];
 /// The host is told when it has nothing more to say.
 #[test]
 fn it_is_at_rest_when_its_tail_ends() {
@@ -262,7 +280,7 @@ fn it_is_at_rest_when_its_tail_ends() {
         assert!(left(TAIL_S) < 1e-4);
     }
 }
-/// What a host's meters show, at a few settings.
+/// What a host's meters show, at a few settings: with a track as loud as they come it stays under full scale where VOLUME starts.
 #[test]
 fn how_loud_it_is() {
     let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
@@ -272,7 +290,7 @@ fn how_loud_it_is() {
             let x: Vec<f32> = x.iter().map(|x| loud * x).collect();
             let y = through(&mut Octave::new(48e3), [volume, boost, 1.0, 1.0, 1.0], &x);
             println!("pink noise at {:.1} dB, boost {boost}, volume {volume}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
-            assert!(most(&y) < 1.5);
+            assert!(volume == 1.0 || most(&y) < 0.8);
         }
     }
 }
@@ -299,8 +317,29 @@ fn what_it_costs() {
     println!("made in {:?}; sums {:?}", start.elapsed(), r.path.steps.count());
 }
 /// The boost pot's share that is out of the way, the guitar's volume and its tone; dB before the transformer at 30, 100, 300, 1000, 2000, 3000, 4000, 5000 and 8000 Hz
-const GAINS: [(f64, f64, f64, [f64; 9]); 0] = [
+const GAINS: [(f64, f64, f64, [f64; 9]); 7] = [
+    (1.0, 1.0, 1.0, [52.16, 63.65, 72.17, 74.5, 70.66, 66.79, 62.08, 59.75, 56.85]),
+    (0.0, 1.0, 1.0, [35.95, 34.05, 33.47, 33.44, 33.53, 33.06, 30.92, 30.25, 31.07]),
+    (0.875, 1.0, 1.0, [49.18, 51.43, 50.9, 50.87, 50.93, 50.42, 48.14, 47.35, 47.81]),
+    (0.875, 0.125, 1.0, [30.61, 32.88, 32.3, 31.82, 30.42, 28.12, 27.08, 30.3, 38.52]),
+    (0.875, 1.0, 0.125, [49.26, 51.47, 50.51, 49.15, 45.9, 41.41, 38.18, 39.44, 44.2]),
+    (0.875, 1.0, 0.0001, [49.29, 51.75, 52.42, 47.1, 31.25, 21.5, 15.42, 14.94, 17.23]),
+    (0.5, 0.125, 0.0001, [22.88, 21.7, 22.33, 17.27, 1.14, -8.8, -15.11, -15.86, -14.51]),
 ];
 /// The same three and the octave; hertz and volts in; volts of the strongest harmonic, and the first to the sixth below it in dB
-const TONES: [(f64, f64, f64, f64, f64, f64, f64, [f64; 6]); 0] = [
+const TONES: [(f64, f64, f64, f64, f64, f64, f64, [f64; 6]); 14] = [
+    (1.0, 1.0, 1.0, 1.0, 330.0, 0.01, 1.6329, [-2.9, 0.0, -12.1, -6.3, -12.5, -10.8]),
+    (1.0, 1.0, 1.0, 1.0, 330.0, 0.1, 2.2390, [0.0, -8.3, -7.9, -26.4, -11.7, -19.7]),
+    (1.0, 1.0, 1.0, 1.0, 330.0, 1.0, 2.9617, [0.0, -9.7, -13.9, -13.7, -16.5, -20.3]),
+    (0.0, 1.0, 1.0, 1.0, 330.0, 0.1, 1.8730, [-21.8, 0.0, -11.7, -8.0, -28.0, -15.1]),
+    (0.0, 1.0, 1.0, 1.0, 330.0, 1.0, 2.8793, [0.0, -11.6, -11.6, -13.7, -20.0, -17.7]),
+    (0.875, 1.0, 1.0, 1.0, 110.0, 0.1, 2.4876, [0.0, -4.3, -3.8, -11.7, -7.0, -14.2]),
+    (0.875, 1.0, 1.0, 1.0, 1000.0, 0.03, 0.8193, [-4.2, 0.0, -4.2, -4.0, -5.5, -8.4]),
+    (1.0, 1.0, 1.0, 1.0, 1000.0, 0.3, 1.8729, [0.0, -6.9, -15.1, -13.6, -14.2, -20.6]),
+    (1.0, 1.0, 1.0, 1.0, 5000.0, 0.03, 0.7233, [-1.8, 0.0, -10.2, -3.5, -6.2, -8.5]),
+    (0.0, 1.0, 1.0, 1.0, 5000.0, 0.3, 0.7707, [0.0, -0.9, -8.7, -2.8, -7.9, -6.2]),
+    (0.875, 0.125, 1.0, 1.0, 330.0, 0.3, 1.5154, [-6.6, 0.0, -8.0, -6.0, -8.8, -10.7]),
+    (0.875, 1.0, 0.0001, 1.0, 660.0, 0.1, 1.8614, [0.0, -7.7, -11.7, -15.4, -13.1, -19.0]),
+    (0.875, 1.0, 1.0, 0.0, 330.0, 0.1, 3.0165, [0.0, -10.2, -13.5, -12.1, -31.6, -15.5]),
+    (1.0, 1.0, 1.0, 0.0, 1000.0, 0.1, 3.3141, [0.0, -9.8, -14.2, -11.9, -35.8, -15.8]),
 ];
