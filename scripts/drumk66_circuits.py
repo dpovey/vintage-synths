@@ -5,15 +5,19 @@
 
   uv run scripts/drumk66_circuits.py [voice ...]          the drawing in ngspice beside the plug-in's own code, at the preamplifier's output; without a name: all
   uv run scripts/drumk66_circuits.py drawing [voice ...]  the drawing alone: pitch, loudness, and how long it rings
+  uv run scripts/drumk66_circuits.py pitches              where each coil rings, for the pitches that the sheet prints
   uv run scripts/drumk66_circuits.py parts                the plug-in's lists beside this netlist, part by part
   uv run scripts/drumk66_circuits.py coils                the bass drum beside the sheet's own sketch of it, for several losses of the coil
   uv run scripts/drumk66_circuits.py rails                the supplies with the whole machine on them
   uv run scripts/drumk66_circuits.py bus                  what a small current into the bus and its two filters gives at the preamplifier, at six pitches
   uv run scripts/drumk66_circuits.py numbers              ngspice's volts for the tests, into plugins/drumk66/src/kit/ngspice.txt
 
-Noise is a tone here, for two noises can't be compared.
+  uv run scripts/drumk66_circuits.py recording FOLDER     the plug-in's own voices beside one unit's, recorded: notes/drum-k66.md says where those are
+
+Noise is a tone here, for two noises can't be compared, but with a recording it is the plug-in's own.
 """
-# The sheet numbers no part, so these names are this script's. Coils have their wire's resistance behind them, which the sheet doesn't give: {ohms a henry}
+# The sheet numbers no part, so these names are this script's. Coils have their wire's resistance behind them, which the sheet doesn't give: {ohms a henry}, or this share of that
+WIRE = {"d": .5, "m": .25}
 GATE = """Rg{v} {v}t 0 100k
 C1{v} {v}t {v}1 22n
 R1{v} {v}1 {v}b 33k
@@ -23,7 +27,9 @@ Q1{v} {v}c {v}b 0 q828
 D1{v} {v}c {v}h dsg
 """
 def gate(v, s="v15"): return GATE.format(v=v, s=s)
-def coil(name, a, b, henries): return f"L{name} {a} {name}_w {henries}\nRw{name} {name}_w {b} {{{henries}*ohms}}\n"
+def coil(name, a, b, henries): return f"L{name} {a} {name}_w {henries}\nRw{name} {name}_w {b} {{{henries}*ohms{f"*{WIRE[name]}" if name in WIRE else ""}}}\n"
+# 250 mH on a laminated core: for its sheets a chain of coils with a resistor each, of 8/pi^2 of it, a ninth of that, a 25th..., here as two that come to the same within 0.4 dB
+def laminated(name, a, b): return f"L{name} {a} {name}_k 203m\nRk{name} {a} {name}_k {{core}}\nL{name}2 {name}_k {name}_w 47m\nRk{name}2 {name}_k {name}_w {{1.9*core}}\nRw{name} {name}_w {b} {{.25*ohms}}\n"
 BLOCKS = {
 "cy1": gate("y") + """C2y yh 0 33n
 R5y yh yk 2.2meg
@@ -72,7 +78,7 @@ Q2r ro rg tge q828
 C6r v15 ro 10n
 C4r ro rp 4.7n
 R8r rp bus 680k
-""" + coil("r", "v15", "ro", "250m"),
+""" + laminated("r", "v15", "ro"),
 "sd2": gate("s") + """Rs sc 0 {trim*50k+10}
 C2s sh 0 10n
 R5s sh sk 2.2meg
@@ -83,7 +89,7 @@ Q2s so sg tge q828
 C6s v15 so 10n
 C4s so sp 4.7n
 R8s sp bus 470k
-""" + coil("s", "v15", "so", "250m"),
+""" + laminated("s", "v15", "so"),
 "tam": gate("j") + """Rj jc 0 {trim*50k+10}
 C2j jh 0 6.8n
 R5j jh jg 2.2meg
@@ -327,8 +333,8 @@ MODELS = """.model q828 npn(IS=1e-14 BF=250 BR=4 VAF=100 CJE=10p CJC=4p TF=0.5n)
 # the same without what a small transistor has inside, for what that makes
 PLAIN = re.sub(r" (VAF|CJE|CJC|TF|RS|CJO|TT)=[\w.]+", "", MODELS)
 # what the plug-in assumes of every coil: notes/drum-k66.md
-OHMS_A_HENRY = 100
-TRIMS = dict(ohms=OHMS_A_HENRY, trim=.5, tone=.5, noise=.5, gain=.1, balance=.5, up=1)
+OHMS_A_HENRY, CORE = 100, 2000
+TRIMS = dict(ohms=OHMS_A_HENRY, core=CORE, trim=.5, tone=.5, noise=.5, gain=.1, balance=.5, up=1)
 # in the plug-in's order of drums: the blocks, the trigger's net, and the hertz of the tone in place of the hiss
 VOICES = {
     "bass": (["bass"], "dt", None), "snare1": (["sd1"], "rt", 3e3), "snare2": (["sd2"], "st", 3e3), "rim": (["rim"], "kt", None), "hat": (["hh"], "it", 8e3),
@@ -341,7 +347,7 @@ VOLTS = .1   # of that tone, at the noise amplifier's output
 # what a silent voice still hangs on the bus, by the names of its parts here; an emitter that drives it is 100 ohms to ground
 TAILS = {
     "conga": "C7o R6o", "cowbell": "C7b R6b C9b Cb1 Cb2 Rb1 Lbh Rwbh", "small": "C4m C5m R4m Lm Rwm", "large": "C4l R5l C5l C6l R4l Ll Rwl", "claves": "C4c C5c C6c R4c Lc Rwc", "rim": "C4k R5k C5k C6k R4k Lk Rwk",
-    "sd1": "C6r C4r R8r Lr Rwr", "sd2": "C6s C4s R8s Ls Rws", "hh": "R7i C6i C4i R8i Li Rwi", "cy1": "R7y Ry C4y R8y", "cy2": "R7z Rz C4z R8z", "tam": "C8j", "quijada": "C5q C6q Lq Rwq", "guiro": "Ru5 Cu3 Cu4 Lu Rwu",
+    "sd1": "C6r C4r R8r Lr Rkr Lr2 Rkr2 Rwr", "sd2": "C6s C4s R8s Ls Rks Ls2 Rks2 Rws", "hh": "R7i C6i C4i R8i Li Rwi", "cy1": "R7y Ry C4y R8y", "cy2": "R7z Rz C4z R8z", "tam": "C8j", "quijada": "C5q C6q Lq Rwq", "guiro": "Ru5 Cu3 Cu4 Lu Rwu",
     "bass": "C3d R5d C4d R6d Ld Rwd",
 }
 EMITTERS = {"conga": "o5", "cowbell": "b5", "tam": "je"}
@@ -405,6 +411,12 @@ def bus(names):
     for to in ("ct", "bass", "bus"):
         print(to, [round(float(spice.run(f"{at}Itest 0 {to} dc 0 ac 1\n", f"ac lin 1 {h} {h}", "vm(out)")[0][1]) / 1e3, 2) for h in (63, 200, 400, 1000, 3000, 8000)])
 
+def pitches(names):
+    """Where each coil rings with what hangs on it while its voice is at rest: a small current into it, and the pitch at which the most volts stand there."""
+    for v, node in (("bass", "d3"), ("conga", "o3"), ("large", "l3"), ("small", "m3"), ("claves", "c3"), ("rim", "k3"), ("cowbell", "b3"), ("cowbell", "b7"), ("snare1", "ro"), ("snare2", "so"), ("cymbal1", "tank"), ("hat", "io"),
+                    ("tambourine", "jt"), ("quijada", "qt"), ("guiro", "ut")):
+        x = spice.run(net([v], {}, "4.5") + f"Itest 0 {node} dc 0 ac 1u\n", "ac dec 2000 30 15000", f"vm({node})"); k = int(x[:, 1].argmax())
+        wide = x[x[:, 1] > x[k, 1] / 2 ** .5, 0]; print(f"{v:11} {x[k, 0]:6.0f} Hz, half as strong from {wide[0]:.0f} to {wide[-1]:.0f}")
 def rings(y):
     """Hertz, and ms until it stays below a tenth."""
     big = np.abs(y).max(); k = int(np.argmax(np.abs(y)))
@@ -420,7 +432,7 @@ def drawing(names):
 def coils(names):
     """Peaks of the bass drum at BT for each loss, in shares of the largest. The sketch under BT has, in pixels, 29 up, 38 down, 15 up, 5 down, 6 up."""
     jobs = [(o,) for o in (20, 50, 100, 200, 300, 500)]
-    for (o,), y in zip(jobs, spice.together(lambda o: drawn("bass", 120, node="v(d4)", ohms=o), jobs)):
+    for (o,), y in zip(jobs, spice.together(lambda o: drawn("bass", 120, node="v(d4)", ohms=o / WIRE["d"]), jobs)):
         z = np.r_[0, np.nonzero(np.sign(y[1:]) * np.sign(y[:-1]) < 0)[0] + 1, len(y)]
         peaks = [y[a:b][np.argmax(np.abs(y[a:b]))] for a, b in zip(z[:-1], z[1:]) if b - a > 200]
         print(f"{o:4} ohms a henry: " + " ".join(f"{p / max(np.abs(peaks)):+.2f}" for p in peaks[:8]))
@@ -462,7 +474,8 @@ def parts(names):
     """Each block of this netlist beside the plug-in's list of it: what is soldered to what. A pot counts by its ohms."""
     for blocks, name in LISTS.items():
         text = "\n".join(block(b) for b in blocks.split())
-        text = re.sub(r"\{([\d.]+)(m?)\*ohms\}", lambda m: f"{float(m[1]) * (1e-3 if m[2] else 1) * OHMS_A_HENRY}", text)
+        text = re.sub(r"\{([\d.]+)(m?)\*ohms(?:\*([\d.]+))?\}", lambda m: f"{float(m[1]) * (1e-3 if m[2] else 1) * OHMS_A_HENRY * float(m[3] or 1)}", text)
+        text = text.replace("{.25*ohms}", f"{.25 * OHMS_A_HENRY}").replace("{core}", f"{CORE}").replace("{1.9*core}", f"{1.9 * CORE}")
         text = re.sub(r"\{[^}]*?\*([\d.]+k)\+10\}", r"\1", text)
         used = set(text.split())
         text += PLAIN + "\n".join(f"V{n} {n} 0 {v}" for n, v in RAILS.items() if n in used)
@@ -474,7 +487,7 @@ def ours(jobs):
     asked = []
     for voice, ms, how in jobs:
         before = int(T0 * RATE); n = int(ms * RATE / 1e3); hz = VOICES[voice][2] or 0
-        knobs = dict(voice=list(VOICES).index(voice), before=before, length=how.get("length", .1 if voice == "guiro" else LENGTH), since=how.get("since", 0))
+        knobs = dict(voice=list(VOICES).index(voice), before=before, length=how.get("length", .1 if voice == "guiro" else LENGTH), since=how.get("since", 0), hiss=how.get("hiss", 0), speed=how.get("speed", .5))
         asked.append(({k: float(v) for k, v in knobs.items()}, VOLTS * np.sin(2 * np.pi * hz * np.arange(before + n) / RATE), RATE))
     return [y[int(T0 * RATE):] for y in spice.played(Unit(), asked)]
 class Unit: plays = ("drumk66", "kit::tests::plays_for_a_script")
@@ -492,6 +505,43 @@ def compare(names, ms=150):
     for v, x, y in zip(names, spice.together(lambda v: drawn(v, ms), [(v,) for v in names]), got):
         d, louder = far(x, y); off = bands(y) - bands(x); loud = bands(x) > bands(x).max() - 25
         print(f"{v:11} what differs is {d:6.1f} dB, louder by {louder:+.2f} dB; peaks {np.abs(x).max():.3f} and {np.abs(y).max():.3f} V; octaves {' '.join(f'{o:+.1f}' if l else '.' for o, l in zip(off, loud))}", flush=True)
+# the recording's names of our voices. Its first cymbal is the short one
+RECORDED = {"bass": "Kickdrum", "conga": "Bongo3", "large": "Bongo2", "small": "Bongo1", "claves": "Clave", "rim": "Rimshot", "cowbell": "Cow", "snare1": "Snare1", "snare2": "Snare2", "cymbal1": "Cymbal2", "cymbal2": "Cymbal1",
+            "hat": "Maracas", "tambourine": "Tambourine", "quijada": "Quijada", "guiro": "Guira"}
+THIRDS = [1000, 1260, 1587, 2000, 2520, 3175, 4000, 5040, 6350, 8000, 10080, 12700]
+def thirds(y, rate):
+    """What is in each third of an octave, in dB."""
+    n = int(rate * .046) // 2 * 2; y = np.r_[y, np.zeros(n)]
+    p = sum(np.abs(np.fft.rfft(y[i:i+n] * np.hanning(n))) ** 2 for i in range(0, len(y) - n, n // 2)); f = np.fft.rfftfreq(n, 1 / rate)
+    return np.array([10 * np.log10(p[(f >= c / 2 ** (1/6)) & (f < c * 2 ** (1/6))].sum() + 1e-30) for c in THIRDS])
+def fades(y, rate, db):
+    """Milliseconds from its loudest 5 to so many dB below them."""
+    b = int(.005 * rate); e = np.array([np.sqrt(np.mean(y[i:i+b] ** 2)) for i in range(0, len(y) - b, b)]); k = int(e.argmax()); under = np.nonzero(e[k:] < e[k] * 10 ** (-db / 20))[0]
+    return 5 * under[0] if len(under) else np.nan
+def tones(y, rate, many):
+    """Its strongest tones, at least a third of an octave apart: hertz, and the milliseconds in which each falls to a third, from 2 to 20 dB below its top."""
+    from scipy.signal import butter, hilbert, sosfiltfilt
+    n = 1 << 19; f = np.fft.rfftfreq(n, 1 / rate); p = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], n)); p[f < 40] = 0; found = []
+    for _ in range(many):
+        hz = f[int(p.argmax())]; p[(f > hz / 1.26) & (f < hz * 1.26)] = 0
+        e = 20 * np.log10(np.abs(hilbert(sosfiltfilt(butter(2, [hz * .75, min(hz * 1.25, .49 * rate)], "band", fs=rate, output="sos"), np.r_[y, np.zeros(2000)])))[:len(y)] + 1e-9)
+        k = int(e.argmax()); t = np.arange(len(y)) / rate; end = k + np.argmax(np.r_[e[k:], -999] < e[k] - 20); used = np.arange(len(y)); used = (used > k + rate / hz) & (used < end) & (e < e[k] - 2)
+        found.append((hz, -8686 / np.polyfit(t[used], e[used], 1)[0] if used.sum() > 20 else np.nan))
+    return sorted(found)
+def recording(names):
+    import wave
+    folder, *names = names
+    for v in names or RECORDED:
+        with wave.open(f"{folder}/{RECORDED[v]}.wav") as w: x, rate = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768, w.getframerate()
+        y, = ours([(v, 900, dict(hiss=1, length=.46 if v == "guiro" else .005, speed=.65 if v == "guiro" else .5))])
+        if v in ("snare1", "snare2", "cymbal1", "cymbal2", "hat", "tambourine", "quijada", "guiro"):
+            a, b = thirds(x, rate), thirds(y, RATE); off = b - a; off -= np.mean(off[a > a.max() - 20])
+            print(f"{v:11} ours less the recording in thirds from 1 to 12.7 kHz: {' '.join(f'{o:+.0f}' if q > a.max() - 20 else '.' for o, q in zip(off, a))}, {np.sqrt(np.mean(off[a > a.max() - 20] ** 2)):.1f} dB; "
+                  f"ms to -10 and -20 dB: recorded {fades(x, rate, 10):.0f} {fades(x, rate, 20):.0f}, ours {fades(y, RATE, 10):.0f} {fades(y, RATE, 20):.0f}", flush=True)
+        else:
+            many = 2 if v == "cowbell" else 1
+            say = lambda y, rate: ", ".join(f"{hz:.0f} Hz {ms:.1f} ms" for hz, ms in tones(y, rate, many))
+            print(f"{v:11} recorded {say(x, rate)}; ours {say(y, RATE)}", flush=True)
 def numbers(names):
     """What the tests compare with: every n-th sample. 187 keeps clear of the tones."""
     how = {"rim": (10, 1), "claves": (40, 4), "cymbal1": (300, 187), "cymbal2": (200, 187), "guiro": (100, 16), "quijada": (80, 16)}
@@ -503,6 +553,6 @@ def numbers(names):
 
 if __name__ == "__main__":
     what = sys.argv[1:]
-    does = {"drawing": drawing, "coils": coils, "parts": parts, "numbers": numbers, "rails": rails, "bus": bus}
+    does = {"drawing": drawing, "coils": coils, "parts": parts, "numbers": numbers, "rails": rails, "bus": bus, "recording": recording, "pitches": pitches}
     if what[:1] and what[0] in does: does[what[0]](what[1:])
     else: compare(what)

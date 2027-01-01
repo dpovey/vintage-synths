@@ -5,7 +5,7 @@ input hiss WHITE-NOISE-OUT
 output emitters TG-EMITTA
 output tambourine-out TAM-OUT
 
-# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 RTAM1 resistor 100k trigger ground
 CTAM1 capacitor 22n trigger tambourine-edge
 RTAM2 resistor 33k tambourine-edge tambourine-gate-base

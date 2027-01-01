@@ -10,7 +10,7 @@ const NEAR: Mics = Mics { metres: 1.0, apart: 0.25 };
 #[test]
 fn it_is_as_the_solver() {
     for (volts, at) in [(0.1, 1.0), (3.0, 0.7), (10.0, 1.0), (30.0, 1.0)] {
-        let (mut a, (mut b, volume)) = (Amplifier::new(RATE), circuit::whole(RATE));
+        let (mut a, (mut b, volume, turns)) = (Amplifier::new(RATE), circuit::whole(RATE));
         a.volume(at);
         b.size(volume, 0, trimmed(at));
         let (mut off, mut all) = (0.0, 0.0);
@@ -20,7 +20,7 @@ fn it_is_as_the_solver() {
             b.input(0, 0, 0.5 * x);
             b.input(1, 0, -0.5 * x);
             b.process();
-            let (y, z) = (a.process(x), b.output(0)[0] / circuit::TURNS);
+            let (y, z) = (a.process(x), b.output(0)[0] / turns);
             (off, all) = (off + (y - z).powi(2), all + z * z);
         }
         let far = db((off / all).sqrt());

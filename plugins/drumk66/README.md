@@ -1,7 +1,7 @@
 # Drum-K66
 
 A drum machine with fifteen voices and twenty rhythms, based on the Korg Mini Pops 7 of 1966. Every voice plays from the original's circuit, calculated part by part.
-**The rhythms are our own,** in the styles that its keys name, and not copied from Korg's drawing. **How long its bells, drums and sticks ring is an assumption:** no source says what its coils lose, and no recording of this model was found to measure.
+**The rhythms are our own,** in the styles that its keys name, and not copied from Korg's drawing. **How long its coils ring is fitted to a recording of one unit,** because Korg's drawing doesn't say what they lose.
 
 ![A silver-green plate between wooden cheeks: five sliders with blue and yellow caps, a large tempo knob and two switches, two rows of rhythms' names over ten white keys, and behind it a brown board with eleven blue trimmers](../../demo/drumk66.png)
 
@@ -26,7 +26,7 @@ Another rhythm begins with the next measure.
 
 ## The trimmers behind it
 
-The original has eleven small screws inside, set once in the factory. Ours are on the board behind the plate. Korg's drawing doesn't say how they stood, so ours start in the middle, and PREAMP low.
+The original has eleven small screws inside, set once in the factory. Ours are on the board behind the plate. Korg's drawing doesn't say how they stood, so ours start in the middle, and PREAMP low. GUIRO SPEED starts where the drawing's 65 scrapes a second are.
 
 | Trimmer | What it does |
 |---|---|
@@ -69,13 +69,14 @@ The MK2's PLAY and STOP turn START on and off; REWIND and FAST FORWARD load the 
 ## What differs from the original
 
 - **Rhythms** are ours, as above.
-- **How long it rings** is assumed: 100 ohms of wire for each henry of a coil, the same for all. A small sketch on Korg's drawing of the bass drum's wave fits about that.
-- **Two voices miss the pitch that Korg printed,** because the parts that Korg printed do. The rim shot rings at 1.55 kHz and not 860 Hz, and the snares' coils at about 3 kHz and not 5.5. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
+- **How long it rings** is set by the losses of its coils, which Korg's drawing leaves out. Bass drum, small bongo and snares are fitted to a recording of one unit; the other coils have a usual loss, which fits most of them.
+- **The rim shot misses the pitch that Korg printed,** because the parts that Korg printed do: it rings at 1.55 kHz and not 860 Hz, as the recorded unit does.
+- **The quijada's rattle stops** while no quijada sounds; the original's runs on unheard. So where in a tooth a stroke begins differs. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
 - **Added:** keys and pads, softer strokes, START BY, and the effects.
 - **Left out:** the quieter of its two output jacks, its lamps and the foot switch's socket.
 - Pitch wheel and mod wheel do nothing.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
-**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 9 % with the first patch's rhythm, 11 to 12 % with Hot Preamp, the dearest patch, and up to 18 % with every voice struck eight times a second.
+**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 8 % with the first patch's rhythm, 11 % with Hot Preamp, the dearest patch, and up to 17 % with every voice struck eight times a second.
 
 How it works, with the measurements: [design](../../notes/drum-k66.md). Where the numbers come from: [findings](../../notes/findings.md#drum-k66-based-on-the-korg-mini-pops-7).

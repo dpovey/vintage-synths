@@ -20,6 +20,6 @@ RCY16 resistor 820k cymbal-1-held cymbal-1-base
 CCY14 capacitor 33n cymbal-1-base hiss
 QCY12 npn 2SC828 cymbal-1-base cymbal-1-collector emitters
 RCY17 resistor 2.2k cymbal-1-fed cymbal-1-collector
-VRCY1 pot 5kB +15 cymbal-1-fed falls at 0.5
+VRCY1 pot 5kB +15 cymbal-1-fed at 0.5
 CCY15 capacitor 3.3n cymbal-1-collector cymbal-1-through
 RCY18 resistor 33k cymbal-1-through cymbals-coil

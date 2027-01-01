@@ -18,6 +18,6 @@ RCY25 resistor 2.2M cymbal-2-hold cymbal-2-base
 CCY23 capacitor 22n cymbal-2-base hiss
 QCY22 npn 2SC828 cymbal-2-base cymbal-2-collector emitters
 RCY26 resistor 2.2k cymbal-2-fed cymbal-2-collector
-VRCY2 pot 5kB +15 cymbal-2-fed falls at 0.5
+VRCY2 pot 5kB +15 cymbal-2-fed at 0.5
 CCY24 capacitor 3.3n cymbal-2-collector cymbal-2-through
 RCY27 resistor 47k cymbal-2-through cymbals-coil

@@ -5,7 +5,7 @@ input hiss WHITE-NOISE-OUT
 output emitters TG-EMITTA
 output treble CT
 
-# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 RHH1 resistor 100k trigger ground
 CHH1 capacitor 22n trigger hat-edge
 RHH2 resistor 33k hat-edge hat-gate-base

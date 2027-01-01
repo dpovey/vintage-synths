@@ -44,10 +44,12 @@ This is for the delay chip's typical figures. Its maker lets it be 4 dB louder o
 | What goes in | Peaks at the output |
 |---|---|
 | nothing more, once it runs away | +3 dBFS, and +6 while you turn REPEAT RATE |
-| a note that peaks at -12 dBFS | +5 dBFS |
-| at -6 dBFS | +7 dBFS |
-| at 0 dBFS | +9 dBFS |
+| a note that peaks at -12 dBFS | +6 dBFS |
+| at -6 dBFS | +8 dBFS |
+| at 0 dBFS | +10 dBFS |
 | far too much | +12 dBFS: nothing makes it louder |
+
+Turning REPEAT RATE under a loud note can add up to 2 dB to these, but never more than the last line.
 
 To stop it, turn INTENSITY down or press the foot switch. ECHO down makes it silent, but it goes on.
 

@@ -3,7 +3,7 @@
 input trigger LB
 output bus PRE-IN
 
-# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 CLB1 capacitor 3.3n trigger ground
 RLB1 resistor 10k trigger pulled
 RLB2 resistor 470k pulled ground

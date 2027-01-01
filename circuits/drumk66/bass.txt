@@ -3,7 +3,7 @@
 input trigger BD
 output bass-end BT
 
-# the pulse shuts QBD1 until CBD1 has charged, and CBD2 gets its charge in that time; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the pulse shuts QBD1 until CBD1 has charged, and CBD2 gets its charge in that time; of a coil's wire the sheet says nothing: 50 ohms a henry, as a recording dies away (notes/drum-k66.md)
 RBD1 resistor 100k trigger ground
 CBD1 capacitor 1u edge trigger
 RBD2 resistor 15k edge gate-base
@@ -14,7 +14,7 @@ DBD1 diode SG9150 gate hold
 CBD2 capacitor 100n hold ground
 RBD5 resistor 47k hold tank
 LBD1 coil 4 tank wire
-RLBD1 resistor 400 wire ground printed nothing
+RLBD1 resistor 200 wire ground printed nothing
 CBD3 capacitor 1.5u tank ground
 RBD6 resistor 47k tank through
 CBD4 capacitor 10n through ground

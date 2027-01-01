@@ -3,7 +3,7 @@
 input trigger SB
 output bus PRE-IN
 
-# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 25 ohms a henry, as a recording dies away (notes/drum-k66.md)
 CSB1 capacitor 3.3n trigger ground
 RSB1 resistor 10k trigger pulled
 RSB2 resistor 470k pulled ground
@@ -12,7 +12,7 @@ CSB2 capacitor 4.7n struck ground
 RSB3 resistor 1M struck ground
 CSB3 capacitor 1.5n struck tank
 LSB1 coil 4 tank wire
-RLSB1 resistor 400 wire ground printed nothing
+RLSB1 resistor 100 wire ground printed nothing
 CSB4 capacitor 15n tank ground
 CSB5 capacitor 1.5n tank through
 RSB4 resistor 330k through bus

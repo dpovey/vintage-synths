@@ -99,23 +99,46 @@ const DENSITY: f64 = 3.4e-5;
 const WIDE: f64 = 20e3;
 const SEED: u32 = 66;
 #[derive(Clone)]
-pub struct Hiss { white: synth_dsp::Noise, size: f64, turn: f64, low: f64, amplifier: Drawn<2>, rest: f64 }
+pub struct Hiss {
+    white: synth_dsp::Noise,
+    size: f64,
+    turn: f64,
+    low: f64,
+    amplifier: Drawn<2>,
+    /// Where the trimmer is, as its halves, and the volts that stand at the output there, which the capacitors after it keep out.
+    at: f64,
+    halves: [f64; 2],
+    rest: f64,
+    rests: [f64; RESTS_AT + 1],
+}
+/// So many places of the trimmer, evenly spread, have what stands there worked out; between them it goes straight.
+const RESTS_AT: usize = 32;
+/// Steps a second that bring the amplifier to rest in a few of them.
+const SLOW_HZ: f64 = 20.0;
 impl Hiss {
     pub fn new(sr: f64) -> Self {
-        let mut amplifier = hiss(sr);
-        let [rest] = amplifier.next([0.0]);
+        let mut still = hiss(SLOW_HZ);
+        let rests = std::array::from_fn(|i| {
+            still.turn(gain(i as f64 / RESTS_AT as f64));
+            (0..60).fold(0.0, |_, _| { let [y] = still.next([0.0]); y })
+        });
         // evenly spread from -1 to 1 it has a power of a third, over half the rate
-        Self { white: synth_dsp::Noise::new(SEED), size: DENSITY * (1.5 * sr).sqrt(), turn: 1.0 - (-std::f64::consts::TAU * WIDE / sr).exp(), low: 0.0, amplifier, rest }
+        Self { white: synth_dsp::Noise::new(SEED), size: DENSITY * (1.5 * sr).sqrt(), turn: 1.0 - (-std::f64::consts::TAU * WIDE / sr).exp(), low: 0.0, amplifier: hiss(sr), at: 0.5, halves: gain(0.5), rest: rests[RESTS_AT / 2], rests }
     }
     pub fn renew(&mut self) {
         (self.white, self.low) = (synth_dsp::Noise::new(SEED), 0.0);
         self.amplifier.settle();
     }
-    /// Volts at WHITE NOISE OUT, without what stands there.
+    /// Volts at WHITE NOISE OUT, without what stands there. `trimmer`: how far up it is.
     #[inline]
-    pub fn next(&mut self, trimmer: [f64; 2]) -> f64 {
+    pub fn next(&mut self, trimmer: f64) -> f64 {
+        if trimmer != self.at {
+            let place = trimmer.clamp(0.0, 1.0) * RESTS_AT as f64;
+            let (i, on) = ((place as usize).min(RESTS_AT - 1), place.fract() + (place == RESTS_AT as f64) as u8 as f64);
+            (self.at, self.halves, self.rest) = (trimmer, gain(trimmer), self.rests[i] + (self.rests[i + 1] - self.rests[i]) * on);
+        }
         self.low += (self.white.next() as f64 * self.size - self.low) * self.turn;
-        self.amplifier.turn(trimmer);
+        self.amplifier.turn(self.halves);
         let [y] = self.amplifier.next([self.low]);
         y - self.rest
     }

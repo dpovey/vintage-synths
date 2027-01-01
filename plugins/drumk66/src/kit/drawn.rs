@@ -12,10 +12,6 @@ use synth_dsp::{
 /// The flip-flops' volts as a rhythm rests, and while one strikes a voice.
 pub const RESTS: f64 = 15.0;
 pub const STRIKES: f64 = 0.2;
-/// Volts for where a transistor's curves meet (the Early effect): usual for a small one.
-pub const EARLY: f64 = 100.0;
-/// Farads between a transistor's collector and its base with some volts there: its gain makes this count where a coil rings at the collector.
-pub const INSIDE: f64 = 1.5e-12;
 
 /// A circuit's list by its file's name.
 pub fn listed(name: &str) -> Parts {

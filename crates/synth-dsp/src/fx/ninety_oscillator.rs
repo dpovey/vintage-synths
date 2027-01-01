@@ -2,6 +2,7 @@
 //! part, as `ninety` plays it. `notes/phase-mx74.md` says where each value is from.
 use super::{HALF_V, SUPPLY_V, circuit::SHUT};
 use crate::circuit::{Circuit, GROUND};
+use crate::parts::sharp_stops;
 use crate::solver::{In, Out, Which};
 use crate::steps::Steps;
 
@@ -17,7 +18,7 @@ const STOPS: (f64, f64) = (1.0, 8.0);
 const TRIMMER: f64 = 250e3;
 const LEAST: f64 = 0.02;
 /// The capacitor's lowest at the slowest speed, by `scripts/phase_circuit.py turns`; and with it the trimmer's volts, without load.
-const LOWEST: f64 = 3.55;
+const LOWEST: f64 = 3.51;
 /// From the wiper to the gates, with what the trimmer itself comes to near where it is set, and from the oscillator's capacitor.
 pub(super) const TO_WIPER: f64 = 1e6 + 0.2436 * TRIMMER;
 pub(super) const TO_SWEEP: f64 = 3.9e6;
@@ -32,7 +33,7 @@ pub(in crate::fx) type Turns = [(f32, f32); 13];
 /// How fast it turns with the pot at these ohms, as the test `how_fast_it_turns` prints it.
 pub(super) const TURNS: Turns = [
    
-    (0.0, 10.0747), (1000.0, 8.6404), (2000.0, 7.5780), (4000.0, 6.1025), (7000.0, 4.7423), (12000.0, 3.4743), (20000.0, 2.4444), (35000.0, 1.5786), (60000.0, 0.9963), (100e3, 0.6281), (180e3, 0.3618), (300e3, 0.2212), (500e3, 0.1340),
+    (0.0, 9.9815), (1000.0, 8.5555), (2000.0, 7.5008), (4000.0, 6.0354), (7000.0, 4.6875), (12000.0, 3.4309), (20000.0, 2.4123), (35000.0, 1.5568), (60000.0, 0.9820), (100e3, 0.6186), (180e3, 0.3561), (300e3, 0.2177), (500e3, 0.1318),
 ];
 /// The other way round.
 fn pot(turns: &Turns, hz: f32) -> f64 {
@@ -50,7 +51,7 @@ pub(in crate::fx) fn chip(c: &mut Circuit, [plus, minus, inside, out]: [usize; 4
     const SLEW: f64 = 0.5e6;
     c.capacitor(inside, GROUND, CHARGE);
     c.pair(plus, minus, &[(GROUND, inside, 1.0)], SLEW * CHARGE, SLEW / (std::f64::consts::TAU * HERTZ));
-    c.limited_between(inside, stops.0, stops.1, (supply, SUPPLY_V), SLEW * CHARGE);
+    sharp_stops(c, inside, stops, (supply, SUPPLY_V), SLEW * CHARGE);
     c.amplifier(inside, out, out);
 }
 

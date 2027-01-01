@@ -5,7 +5,7 @@
 Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/phase_circuit.py            all the tables but `wiring`
-  uv run scripts/phase_circuit.py NAME...    only these: rest, turns, wave, sweep, spread, firm, chips, tick, tested
+  uv run scripts/phase_circuit.py NAME...    only these: rest, turns, wave, sweep, spread, firm, chips, tick, stops, tested
   uv run scripts/phase_circuit.py wiring     whether the circuits that the solver plays have the same parts at the same places as these, and the same gains
 """
 import sys
@@ -30,15 +30,16 @@ VERSIONS = {"script": dict(stage=22e3, feedback=None), "block": dict(stage=24e3,
 # between the oscillator's chip and its pot, which decides the fastest speed: read off photos of an early board and of a later one (the note's sources)
 SERIES = {"script": 10e3, "block": 4.7e3}
 
-def chip(name, plus, minus, out, ideal=False, hertz=1e6, slew=.5e6, low=LOW, high=HIGH):
-    """An op-amp: without limits, or one that is as fast as a 741 and stops short of its supplies."""
+def chip(name, plus, minus, out, ideal=False, hertz=1e6, slew=.5e6, low=LOW, high=HIGH, sharp=False):
+    """An op-amp: without limits, or one that is as fast as a 741 and stops short of its supplies. Its stops give way over their last fiftieth, as the solver's `Curve::Limit` does, or `sharp`: over a millivolt."""
     if ideal: return f"Ex{name} {out} 0 {plus} {minus} 1e6\n"
     amps = 30e-12 * slew
+    stops = (f"{1e3 * amps}*max(v(i{name})-{high},0)", f"{1e3 * amps}*max({low}-v(i{name}),0)") if sharp else (f"{amps}*max(1+(v(i{name})/{high}-1)*50,0)^2", f"{amps}*max(1+(({SUPPLY}-v(i{name}))/{SUPPLY - low}-1)*50,0)^2")
     return f"""Cx{name} i{name} 0 30p
 Rx{name} i{name} 0 {2e5 / (2 * np.pi * hertz * 30e-12)}
 Bx{name}a 0 i{name} I={amps}*tanh(v({plus},{minus})*{2 * np.pi * hertz * 30e-12 / amps})
-Bx{name}b i{name} 0 I={amps}*max(1+(v(i{name})/{high}-1)*50,0)^2
-Bx{name}c 0 i{name} I={amps}*max(1+(({SUPPLY}-v(i{name}))/{SUPPLY - low}-1)*50,0)^2
+Bx{name}b i{name} 0 I={stops[0]}
+Bx{name}c 0 i{name} I={stops[1]}
 Ex{name} {out} 0 i{name} 0 1
 """
 
@@ -80,7 +81,7 @@ C9 k o 47n
 R29 o 0 150k
 """
 
-def turning(speed=4.7e3, least=LEAST, swing=(LOW, HIGH), farads=15e-6, series=4.7e3, amp="", half=HALF, zener=0):
+def turning(speed=4.7e3, least=LEAST, swing=(LOW, HIGH), farads=15e-6, series=4.7e3, amp="", half=HALF, zener=0, like=dict(sharp=True)):
     """The oscillator and what it does to the gates. `speed`: ohms of the pot; `least`: how far above what shuts the transistors the gates' lowest is at the slowest speed."""
     return f"""* the oscillator
 Vs vcc 0 {SUPPLY}
@@ -95,14 +96,14 @@ R19 c m 150k
 C8 m out 10n IC=0
 R25 out p 470k
 R23 p half 150k
-{chip('6', 'p', 'm', 'out', low=swing[0], high=swing[1], hertz=2e4)}
+{chip('6', 'p', 'm', 'out', low=swing[0], high=swing[1], **like)}
 Vw w 0 {wiper(least)}
 R17 w gate {TO_WIPER}
 R18 c gate 3.9meg
 C10 gate half 47n IC=-2
 """
 # the capacitor's lowest volts at the slowest speed
-LOWEST = 3.55
+LOWEST = 3.51
 def wiper(least):
     """Volts of the trimmer without its load, that let the gates down to so far above what shuts the transistors."""
     gate = HALF - SHUT + least
@@ -148,6 +149,18 @@ def turns():
     jobs = [(s, k) for k in changes.values() for s in (500e3, 0)]
     found = together(lambda s, k: say(s, **k), jobs)
     for i, n in enumerate(changes): print(f"  {n}:\n    500 k: {found[2 * i]}\n    0:     {found[2 * i + 1]}")
+
+def stops(made=None, rough=None, quick=dict(hertz=1e6)):
+    """What the chip's model does to the sweep: with stops that give way over their last fiftieth, and with sharp ones, as slow as the solver's chip is and as quick as a real one."""
+    speeds = (0, 20e3, 100e3, 500e3)
+    chips = {"gives way, slow": dict(hertz=2e4), "gives way, quick": quick, "sharp, slow": dict(hertz=2e4, sharp=True), "sharp, quick": dict(quick, sharp=True)}
+    jobs = [(s, n, fine) for s in speeds for n in chips for fine in ((1, 4) if n == "sharp, quick" else (1,))]
+    found = dict(zip(jobs, together(lambda s, n, fine: one_turn(s, fine=fine, like=chips[n], **{k: v for k, v in dict(made=made, rough=rough and rough(s)).items() if v}), jobs)))
+    print("the pot's ohms and the chip: turns a second and how far from the sharp, quick one; the capacitor's and the gates' least and most volts, and the harmonics 2 to 5 of the gates', dB")
+    for (s, n, fine), (hz, c, g, o) in found.items():
+        if not hz: print(f"  {s:6.0f} {n}: doesn't turn"); continue
+        h = np.abs(np.fft.rfft(g))[1:6]; true = found[s, "sharp, quick", 1][0]
+        print(f"  {s:6.0f} {n:16} {'finer' if fine > 1 else '':5} {hz:8.4f} {100 * (hz / true - 1):+6.2f} %  {c.min():.3f} {c.max():.3f}  {g.min():.4f} {g.max():.4f}  {' '.join(f'{x:.1f}' for x in db(h[1:] / h[0]))}  out {o.min():.3f} {o.max():.3f}")
 
 def wave():
     print("one turn of the oscillator, from its lowest: the capacitor's volts and the gates' above what shuts them, at 16 moments; the first five harmonics of the gates', dB")
@@ -206,7 +219,7 @@ def wiring():
         mine = spice.ours("synth-dsp", f"fx::ninety::tests::netlist_of_the_{test}_version")
         print(f"\n{name}:"); spice.compare(net(above=.1, ideal=True, first=True, **VERSIONS[name]), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc", "z", "w", "c"))
     print("\nthe oscillator:"); mine = spice.ours("synth-dsp", "fx::ninety::tests::netlist_of_the_oscillator")
-    spice.compare(turning(500e3), mine, inputs=("vcc", "half", "w"))
+    spice.compare(turning(500e3, like=dict(hertz=2e4)), mine, inputs=("vcc", "half", "w"))
 
 def played(above=.1, block=0, shut=SHUT, beta=BETA, source="AC 1", **k):
     return net(source=source, above=above, shut=shut, beta=beta, **VERSIONS["block" if block else "script"], **k)
@@ -215,4 +228,4 @@ UNIT = spice.Unit(net=played, out="v(o)", settings={f"{v}{n}": dict(above=a, blo
                   plays=("synth-dsp", "fx::ninety::tests::plays"), alike={"ideal": True}, volts=(.03, .1, .3, 1, 2))
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "turns", "wave", "sweep", "spread", "firm", "chips", "tick", "tested"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "turns", "wave", "sweep", "spread", "firm", "chips", "tick", "stops", "tested"]: globals()[name]()

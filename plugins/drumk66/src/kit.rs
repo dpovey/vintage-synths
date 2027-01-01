@@ -65,7 +65,7 @@ struct Set {
     balance: [f64; 2],
     volume: [f64; 2],
     gain: [f64; 2],
-    noise: [f64; 2],
+    noise: f64,
     /// Quijada, guiro, tambourine: siemens, and the share at the wiper.
     knobs: [[f64; 2]; 3],
     /// The same three, as their halves.
@@ -81,7 +81,7 @@ impl Set {
         let [balance, volume, quijada, guiro, tambourine, cymbal1, cymbal2, hat, snare1, snare2, tam, noise, _, tone, _, gain] = k.map(|k| k.clamp(0.0, 1.0) as f64);
         let knobs: [[f64; 2]; 3] = std::array::from_fn(|i| knob(SLIDER, ON[i], [quijada, guiro, tambourine][i]));
         Self {
-            of: *k, balance: amp::balance(balance), volume: amp::volume(volume), gain: amp::gain(gain), noise: amp::gain(noise), knobs, sliders: [quijada, guiro, tambourine].map(amp::slider),
+            of: *k, balance: amp::balance(balance), volume: amp::volume(volume), gain: amp::gain(gain), noise, knobs, sliders: [quijada, guiro, tambourine].map(amp::slider),
             moves: Moves::new([cymbal1, cymbal2, tone], knobs[2][0], knobs[0][0]), trimmers: [0.0, 0.0, hat, snare1, snare2, tam, 0.0],
         }
     }

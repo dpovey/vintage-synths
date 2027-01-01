@@ -18,7 +18,7 @@ QGD1 npn 2SC828 on-base on +0.6
 RGD4 resistor 4.7k pin on
 RGD5 resistor 22k +15 pin
 
-# the capacitor that charges and is emptied. QGUI1's arrow is drawn as an NPN's, but its double ring is the 2SA564's, a PNP; as an NPN it could not fire; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the capacitor that charges and is emptied. QGUI1's arrow is drawn as an NPN's, but its double ring is the 2SA564's, a PNP; as an NPN it could not fire; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 RGUI1 resistor 22k +13.5 divided
 RGUI2 resistor 15k divided ground
 VRGUI pot 500kB divided tuned falls at 0.5

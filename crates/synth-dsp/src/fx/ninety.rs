@@ -21,8 +21,8 @@ const ZENER_OHMS: f64 = 443.0;
 const LOAD_A: f64 = 38.2e-6;
 
 /// What the later version's pot goes from and to; and where the older one's stops.
-pub const SPEED: [f32; 2] = [0.134, 10.07];
-pub const OLDER_FASTEST: f32 = 5.42;
+pub const SPEED: [f32; 2] = [0.132, 9.98];
+pub const OLDER_FASTEST: f32 = 5.36;
 
 pub const INFO: Info = Info {
     id: "ninety",
