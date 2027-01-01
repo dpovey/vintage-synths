@@ -14,7 +14,7 @@ A synth with eight voices and two filters in each, based on the Oberheim OB-Xa.
 - **Filters:** a two-pole, bright and open, and with 4 POLE a darker one. The mixer has switches and no knobs, as the original does: the
   other colour is in the oscillators, with SYNC, and F-ENV, which sends the filter's envelope to oscillator 2's pitch.
 - **CHORD and HOLD:** press CHORD while you hold a chord, and one key then plays it, from its lowest note up. The chord isn't
-  saved with the project. In a split each half keeps its own notes of it. HOLD keeps notes going after you let go. The PORTAMENTO buttons beside the keys make it go in semitones (STEPS) or at a different
+  saved with the project. In a split each half keeps its own notes of it. HOLD keeps notes going after you let go. The PORTAMENTO buttons below the preset list make it go in semitones (STEPS) or at a different
   speed in each voice (OFFSET).
 
 ## Two patches at once
