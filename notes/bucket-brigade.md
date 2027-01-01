@@ -1,7 +1,7 @@
 # The delay chip
 
 For whoever builds a flanger, a chorus or an echo with a bucket-brigade chip: [`bucket.rs`](../crates/synth-dsp/src/bucket.rs) in `synth-dsp`, what it does and doesn't do, and which units it is enough for.
-[Flange-Eh78](flange-eh78.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md) and [Echo-Bo81](echo-bo81.md) use it.
+[Flange-Eh78](flange-eh78.md), [Chorus-Bo79](chorus-bo79.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md) and [Echo-Bo81](echo-bo81.md) use it.
 
 A bucket-brigade chip is a row of capacitors. At each tick of a clock every second one hands its charge to the next, so a sound comes out after half as many clock periods as there are stages. The clock sets the delay, and it also decides how high the chip can hear.
 
@@ -51,11 +51,11 @@ Another chip needs seven numbers from its sheet.
 
 ## What other units need
 
-Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2, the Dimension D, the Deluxe Memory Man and the DM-2 are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
+Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2, the Dimension D, the Deluxe Memory Man, the DM-2 and the CE-2 are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
 
 | Unit | Chip | What else | Only values and wiring? |
 |---|---|---|---|
-| Boss CE-2 | not named on the drawing; a [description](https://electrosmash.com/posts/boss-ce2-analysis/) has an MN3007, here at 9 V | three transistors as followers, two op-amps, a triangle | yes, but for the chip's window at 9 V |
+| Boss CE-2 | not named on the drawing; a [description](https://electrosmash.com/posts/boss-ce2-analysis/) has an MN3007, here at 9 V | three transistors as followers, two op-amps, a triangle | built: [Chorus-Bo79](chorus-bo79.md). The chip's window at 9 V is assumed |
 | Electro-Harmonix Small Clone | MN3007 in the clone | op-amps, a triangle | yes, but for the window |
 | Ibanez CS-9 | seen: MN3207 | followers, op-amps, two outputs, and a gate that a level detector closes | yes, and the gate |
 | Boss BF-2 | MN3207 in the clone | feedback, a triangle | yes |

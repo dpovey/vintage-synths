@@ -411,6 +411,27 @@ fn it_starts_again_as_a_new_one() {
     for (l, r) in l.chunks_mut(37).zip(r.chunks_mut(37)) { it.process(&s, l, r) }
     assert!(l == new);
 }
+/// It rests and wakes at the same sample however long the host's blocks are: bursts of noise with pauses between them, in which it goes to rest.
+#[test]
+fn pauses_sound_the_same_in_any_blocks() {
+    for sr in [48e3, 96e3, 192e3] {
+        let mut noise = crate::Noise::new(3);
+        // the pauses end beside every block's border
+        let x: Vec<f32> = [0.0107, 1.3141, 1.2718].iter().flat_map(|s| { let n = (sr * s) as usize; (0..n + (0.1 * sr) as usize).map(|i| if i < n { 0.0 } else { 0.3 * noise.next() }).collect::<Vec<_>>() }).collect();
+        let play = |size: usize| {
+            let (mut it, mut l, mut r, mut rests) = (PedalEcho::new(sr as f32), x.clone(), x.clone(), 0);
+            for (l, r) in l.chunks_mut(size).zip(r.chunks_mut(size)) { let was = it.resting; it.process(&Settings { time: 0.05, intensity: 0.1, ..Settings::default() }, l, r); rests += (it.resting && !was) as usize }
+            ([l, r], rests)
+        };
+        let (one, rests) = play(1);
+        assert_eq!(rests, 2);
+        for size in [37, 64, 512, 4096] {
+            let far = play(size).0.iter().flatten().zip(one.iter().flatten()).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+            println!("{sr} Hz, blocks of {size}: {far:.1e}");
+            assert!(far == 0.0);
+        }
+    }
+}
 #[test]
 fn a_microvolt_is_not_heard() {
     for intensity in [0.0, 0.4] {

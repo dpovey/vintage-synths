@@ -2,8 +2,8 @@
 //! foot switch and its clock; the chips are `bucket` and `compander`. `notes/echo-bo81.md` has the sources, and says what is assumed.
 //!
 //! It is one pedal with one input, so a stereo sound goes in as the sum of its sides.
-use crate::{bucket::Buckets, compander::{Compressor, Expander}, oversample::Doubled};
-use circuits::{AMPLIFIER, CHIP, Circuits, Clock, Foot, LATE};
+use crate::{bucket::Buckets, compander::{Compressor, Expander}, foot_switch::Foot, oversample::Doubled};
+use circuits::{AMPLIFIER, CHIP, Circuits, Clock, LATE};
 use std::sync::LazyLock;
 
 mod circuits;
@@ -127,7 +127,7 @@ impl PedalEcho {
             settings: Settings::default(), fresh: true, resting: true, quiet: 0,
             sharp: (fine == 2).then(Doubled::default),
             circuits, compressor, chip: Buckets::new(&CHIP, rate), expander, rests,
-            share: circuits::back(), back: [0.0; 2], foot: Foot::new(), ohms: 0.0, pots: [0.0; 2], still: false, period: [100e-6, 0.0], at: 0,
+            share: circuits::back(), back: [0.0; 2], foot: circuits::foot(), ohms: 0.0, pots: [0.0; 2], still: false, period: [100e-6, 0.0], at: 0,
             #[cfg(test)]
             seen: [0.0; 7],
         }
@@ -213,25 +213,23 @@ impl PedalEcho {
 
     pub fn process(&mut self, settings: &Settings, left: &mut [f32], right: &mut [f32]) {
         if *settings != self.settings { (self.settings, self.still) = (*settings, false) }
-        if self.resting {
-            if left.iter().chain(right.iter()).all(|x| x.abs() * VOLTS <= HUSH) {
-                left.fill(0.0);
-                right.fill(0.0);
-                return;
-            }
-            self.resting = false;
-        }
-        if self.fresh { self.begin() }
-        let ((ohms, pots), ease) = (self.goal(), 1.0 - (-1.0 / (KNOB_S * self.rate)).exp());
-        let mut levels = std::mem::take(&mut self.levels);
+        let ((ohms, pots), ease, patience) = (self.goal(), 1.0 - (-1.0 / (KNOB_S * self.rate)).exp(), (PATIENCE_S * self.rate) as usize);
+        // whether it rests is asked at every sample, as the host's blocks mustn't decide where the chip's clock starts
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let x = (0.5 * VOLTS * (*l + *r)).clamp(-MOST, MOST);
+            if self.resting {
+                if x.abs() <= HUSH {
+                    (*l, *r) = (0.0, 0.0);
+                    continue;
+                }
+                self.resting = false;
+            }
+            if self.fresh { self.begin() }
+            let mut levels = std::mem::take(&mut self.levels);
             let y = raised(&mut levels, x, &mut |x| self.step(x, ohms, pots, ease)) / VOLTS;
+            self.levels = levels;
             (*l, *r) = (y, y);
-        }
-        self.levels = levels;
-        if self.quiet as f64 > PATIENCE_S * self.rate {
-            self.clear();
+            if self.quiet > patience { self.clear() }
         }
     }
 

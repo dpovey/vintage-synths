@@ -30,6 +30,7 @@ phasecm74 = { path = "../plugins/phasecm74" }
 pitchev75 = { path = "../plugins/pitchev75" }
 filtermu72 = { path = "../plugins/filtermu72" }
 phaseeh74 = { path = "../plugins/phaseeh74" }
+chorusbo79 = { path = "../plugins/chorusbo79" }
 chorusbo85 = { path = "../plugins/chorusbo85" }
 chorusr79 = { path = "../plugins/chorusr79" }
 echor77 = { path = "../plugins/echor77" }

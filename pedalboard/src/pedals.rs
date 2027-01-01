@@ -59,6 +59,7 @@ pedals! {
     flangeeh78 = 1.0,
     phasese68 = 0.78,
     phasemu75 = 0.7,
+    chorusbo79 = 1.0,
     chorusbo85 = 1.0,
     chorusr79 = 0.9,
     chorusr82 = 0.9,
