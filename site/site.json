@@ -15,6 +15,7 @@
   "learn": { "guide": ["sound", "volts"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74"] },
   "effects": {
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
+    "driveib79": [["driveib79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["driveib79-settings", ["String, off", "Drive 30 %", "100 %", "60 %, 1982", "60 %, Uneven", "Chords, off", "Chords, Drive 20 %"]]],
     "drivepc79": [["drivepc79-guitar", ["Guitar chords, off", "Distortion 15 %", "Guitar lead, off", "Distortion 75 %"]], ["drivepc79-settings", ["String, off", "Distortion 10 %", "40 %", "100 %", "100 %, dark", "Chords, off", "Chords, 10 %"]]],
     "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],
     "flangeeh78": [["flangeeh78-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["flangeeh78-settings", ["String, off", "Slow sweep", "Quick and narrow", "Filter matrix", "Chords, off", "Slow, much color"]]],

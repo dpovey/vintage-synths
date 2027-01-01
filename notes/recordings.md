@@ -30,6 +30,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | Fuzz-Da66 (Fuzz Face, Rangemaster) | nothing: [only copies and an emulation](fuzz-da66.md#recordings) | — | nothing | everything; its circuits agree with another simulation of the same drawings: F-1360 |
 | [Filter-Ma74](filter-ma74.md#what-was-checked) (Maestro FSH-1) | nothing: no recording with its dry sound found | — | nothing | everything; its circuit agrees with ngspice: F-1200 |
 | [Flange-Eh78](flange-eh78.md#against-recordings) (Deluxe Electric Mistress) | how the delay moves, in one recording of a real one and three notes through a copy: F-1085 | the shape of the sweep, and that dry and delayed add: F-1086 | nothing | how the knobs are marked, tone |
+| [Drive-Ib79](drive-ib79.md#against-recordings-of-a-real-one) (Tube Screamer) | five guitar notes, dry and through a Tube Screamer Mini, at one setting: F-1184 | the TS808 at the setting that the set names: 0.5 to 0.9 dB rms off | nothing | other settings, how loud it is, a TS808 or TS9 itself, the SD-1 |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |

@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Eight are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md) and [Flange-Eh78](flange-eh78.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Nine are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Flange-Eh78](flange-eh78.md) and [Drive-Ib79](drive-ib79.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -13,6 +13,7 @@ Eight are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc
 | 2, built | Dunlop Cry Baby wah | a paper gives the main circuit's parts and the curves measured on a real one | S | needs a pedal, or something to move it, to be any use |
 | 3, built | ProCo Rat | the first clipper, with recordings of one to check against | S | a clipper needs care against aliasing: solved with 8 steps a sample; the recorded Rat is a later version than the drawing |
 | 4, built | Big Muff in four versions | reuses the Rat's steps, its panel and its tests | S | which version and which TONE the recorded one had isn't said |
+| 4, built | Tube Screamer in two versions, and the SD-1 | reuses the Rat's steps, and has a recording to check against | S | the recorded one is a Mini, at one setting |
 | 4, next | FY-2 | reuses the same again | S | no recordings of a real one found |
 | 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
 | 5, built | Electro-Harmonix Deluxe Electric Mistress | the first with a bucket-brigade delay chip | M | its range is from its maker's alignment sheet and one measured unit |
@@ -74,9 +75,9 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Octavia, Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Octavia](https://generalguitargadgets.com/pdf/ggg_toct_sc.pdf), [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf), [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf) and [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |
 | **Overdrive and distortion** | | | |
 | ProCo Rat | [Jeff Beck, Kurt Cobain, Graham Coxon](https://en.wikipedia.org/wiki/Pro_Co_RAT) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_rodent_sc.pdf); a second one and a clone's parts list agree. Its chip's gain-bandwidth shapes the treble; its famous slowness [decides little up to half a volt](drive-pc79.md#the-chip), in our model. ProCo had changed to the OD07DP by 1996 | S |
-| Ibanez Tube Screamer | [Stevie Ray Vaughan](https://en.wikipedia.org/wiki/Ibanez_Tube_Screamer) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_its8_sc.pdf); [stage by stage](https://electrosmash.com/posts/tube-screamer-analysis/) | S |
+| Ibanez Tube Screamer | [Stevie Ray Vaughan](https://en.wikipedia.org/wiki/Ibanez_Tube_Screamer) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_its8_sc.pdf); [stage by stage](https://electrosmash.com/posts/tube-screamer-analysis/); [a trace of a TS9](https://kanengomibako.github.io/pages/00336.html); [Boss's diagram of the SD-1](https://www.hobby-hour.com/electronics/s/sd1-super-overdrive.php), the same circuit with other values. [Where they differ](drive-ib79.md#where-the-sources-differ-and-what-decided) | S for all three |
 | Klon Centaur | its price second-hand (from memory) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_kc_sc.pdf); [stage by stage](https://electrosmash.com/posts/klon-centaur-analysis/) | S |
-| Boss DS-1, MXR Distortion +, Marshall Guv'nor and Bluesbreaker | the everyday ones | stage by stage: [DS-1](https://electrosmash.com/posts/boss-ds1-distortion-analysis/), [Distortion +](https://electrosmash.com/posts/mxr-distortion-plus-analysis/), [Guv'nor](https://electrosmash.com/posts/marshall-guvnor-analysis/); seen: [Bluesbreaker redraw](https://generalguitargadgets.com/pdf/ggg_mbb_sc.pdf) | S each |
+| Boss DS-1, MXR Distortion +, Marshall Guv'nor and Bluesbreaker | the everyday ones; [what the Distortion + needs](drive-ib79.md#for-the-next-one) | stage by stage: [DS-1](https://electrosmash.com/posts/boss-ds1-distortion-analysis/), [Distortion +](https://electrosmash.com/posts/mxr-distortion-plus-analysis/), [Guv'nor](https://electrosmash.com/posts/marshall-guvnor-analysis/); seen: [Bluesbreaker redraw](https://generalguitargadgets.com/pdf/ggg_mbb_sc.pdf) | S each |
 | Boss HM-2 | [Entombed's "Left Hand Path"](https://catalinbread.com/blogs/kulas-cabinet/boss-hm-2) | seen: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--HM-2--service--ID10976) of 1983, with the schematic, waveforms to match, and the tone controls' three peaks; [its tone circuit explained](https://forum.pedalpcb.com/threads/tone-stacks-part-3-tube-screamer-hm-2-gyrators.8557) | S-M |
 | **Echo** | | | |
 | Roland RE-201 | dub (from memory) | seen: [service notes, 28 pages](https://archive.org/details/Roland_RE-101_RE-201_Service_Manual), with its block diagram and schematics | L |
@@ -141,7 +142,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | Part | First needed by | Then |
 |---|---|---|
 | A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | LA-2A, Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
-| An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the Tube Screamer, the MXR Distortion + |
+| An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
 | A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `guitar` in `fx/face_circuit.rs` | pedals with a low input: the Tone Bender, the Octavia |
 | A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender, the Harmonic Percolator |
