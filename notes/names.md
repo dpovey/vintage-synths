@@ -19,6 +19,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Eh | Electro-Harmonix | Flange-Eh78, Fuzz-Eh70 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |
+| H | Hammond | Organ-H55 |
 | Ib | Ibanez | Drive-Ib79 |
 | K | Korg | Mono-K78, Drum-K79 |
 | L | Linn | Drum-L82 |
@@ -35,7 +36,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Te | Teletronix | Comp-Te62 |
 | Y | Yamaha | Twin-Y77, Digi-Y83 |
 
-Kept for makers that may come: Ak Akai, Bu Buchla, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, N New England Digital, Rh Rhodes, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
+Kept for makers that may come: Ak Akai, Bu Buchla, Em E-mu, En Ensoniq, Fa Farfisa, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, N New England Digital, Rh Rhodes, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
 
 ## What a new name must not change
 

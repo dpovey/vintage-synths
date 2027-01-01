@@ -276,7 +276,8 @@ impl Engine for Organ {
         self.follow(before);
     }
     fn reset(&mut self) {
-        (self.down, self.held_over, self.pedal, self.closed, self.going, self.pressed) = (0, 0, false, [0; BARS], [0; BARS], 0);
+        // the wheels and the pedals stay where the player has them
+        (self.down, self.held_over, self.closed, self.going, self.pressed) = (0, 0, [0; BARS], [0; BARS], 0);
         self.manual.clear();
         *self.loud = Default::default();
         self.clear();

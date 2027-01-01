@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 
 # one of them for each build: web/build.sh
 [features]
+organh55 = ["dep:organh55"]
 monom70 = ["dep:monom70"]
 deske71 = ["dep:deske71"]
 gride71 = ["dep:gride71"]
@@ -40,6 +41,7 @@ frankensynth26 = ["dep:frankensynth26"]
 
 [dependencies]
 synth-plugin.workspace = true
+organh55 = { path = "../../plugins/organh55", optional = true }
 monom70 = { path = "../../plugins/monom70", optional = true }
 deske71 = { path = "../../plugins/deske71", optional = true }
 gride71 = { path = "../../plugins/gride71", optional = true }
