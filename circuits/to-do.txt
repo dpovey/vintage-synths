@@ -96,6 +96,7 @@ kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a li
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept crates/synth-dsp/src/fx/octave_circuit.rs 4 the transformer as the resistors that stand for it, and the octave's switch
+kept crates/synth-dsp/src/fx/passive_circuit.rs 9 the output transformer's coils, its leakage and its ohms, with the numbers that its type has in circuits/types.txt; the ohms before the grids, which the network's list gives; and the line that it plays into
 kept crates/synth-dsp/src/fx/overdrive_circuit.rs 1 the output of the first chip, whose inside no drawing has
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out

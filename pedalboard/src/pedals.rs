@@ -52,6 +52,7 @@ pedals! {
     compte62 = 0.66,
     compad72 = 0.66,
     compur70 = 0.7,
+    eqpu61 = 0.7,
     driveib79 = 1.0,
     drivepc79 = 1.0,
     fuzzeh70 = 1.0,
