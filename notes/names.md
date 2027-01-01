@@ -40,6 +40,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Se | Shin-ei | Phase-Se68, Fuzz-Se73 |
 | Te | Teletronix | Comp-Te62 |
 | Ty | Tycobrahe | Fuzz-Ty75 |
+| Ur | UREI | Comp-Ur70 |
 | Vo | Vox | Organ-Vo66 |
 | Y | Yamaha | Twin-Y77, Digi-Y83 |
 

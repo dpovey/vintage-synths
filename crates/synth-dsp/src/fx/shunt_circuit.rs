@@ -100,9 +100,8 @@ fn walk<const O: usize>((c, inputs): Drawn, outputs: [Node; O], way: [f64; 3], s
 fn winding(b: &mut Board, t: &Part, core: Node) {
     let supply = b.at(t.ends[1]);
     let [high, low] = [b.at(t.ends[2]), b.at(t.ends[4])];
-    let (n, ohms) = (t.of_type("turns"), t.of_type("second"));
-    let across = ohms / n;
-    for (x, y, ohms) in [(core, supply, ohms / (n * n)), (high, low, ohms), (core, high, across), (supply, low, across), (core, low, -across), (supply, high, -across)] { b.c.resistor(x, y, ohms) }
+    let n = t.of_type("turns");
+    for (x, y, share) in [(core, supply, 1.0 / (n * n)), (high, low, 1.0), (core, high, 1.0 / n), (supply, low, 1.0 / n), (core, low, -1.0 / n), (supply, high, -1.0 / n)] { b.c.resistor(x, y, share * t.of_type("second")) }
 }
 /// The output transformer, all of it.
 pub(super) fn transformer(b: &mut Board, list: &Parts) {
@@ -122,7 +121,7 @@ pub(super) fn line() -> Table {
     list.take("R23");
     transformer(&mut b, &list);
     // the solver wants a way through fixed parts to where one transistor's emitter meets the next one's base
-    b.r("emitter5", "emitter6", 1e8);
+    b.leak("emitter5", "emitter6", 1e8);
     let out = b.at(list.edge("OUTPUT"));
     let again = line_list();
     list.place(&mut b, QUICK);
@@ -141,17 +140,18 @@ const LADDER: &str = "R58 R61 R62 R63 R64 S1B S2B S3B S4B C21 R59 R35 R60";
 const RECTIFIER: &str = "C19 C20 R52 R53 CR2 CR3 R54 C27 R55 C22 R56 R57";
 /// The amplifier before the rectifier, the ladder that says from which volts on that conducts, and the rectifier.
 pub(super) fn pieces() -> [Parts; 3] { side_list().cut([AMPLIFIER, LADDER, RECTIFIER], &[("S9", "at ATTACK's end the amplifier gets no sound")]) }
-/// Ohms of a button that is pressed.
-const CONTACT: f64 = 0.01;
+/// The buttons of one ladder: those pressed are closed, the others aren't there.
+fn press(b: &mut Board, list: &Parts, buttons: &[&str], pressed: &[usize]) {
+    for (i, name) in buttons.iter().enumerate() {
+        if pressed.contains(&i) { list.closed(b, name) } else { list.take(name); }
+    }
+}
 /// From the preamplifier to the rectifier's two capacitors, the sound the right way up and upside down.
 pub(super) fn amplifier(pressed: &[usize]) -> [Table; 2] {
     let [list, ..] = pieces();
     let mut b = list.board();
     b.source("before-output");
-    for (i, name) in TAPS.iter().enumerate() {
-        let ends = list.take(name).ends.clone();
-        if pressed.contains(&i) { b.r(ends[0], ends[1], CONTACT) }
-    }
+    press(&mut b, &list, &TAPS, pressed);
     for q in ["Q8", "Q10"] { list.real_follower(&mut b, q); }
     let outputs = ["up", "down"].map(|n| b.at(n));
     let [again, ..] = pieces();
@@ -167,31 +167,30 @@ pub(super) const FOLLOWER_OHMS: f64 = 98.0;
 pub(super) struct Ladder { pub(super) amps: [f64; 3], pub(super) bias: [f64; 3] }
 impl Ladder {
     pub(super) fn of(pressed: &[usize]) -> Self {
-        let at = |volts: f64, amps: f64| {
+        // volts at the threshold and at the wiper, for amperes into each
+        let at = |into: [f64; 2]| {
             let [_, list, _] = pieces();
             let mut b = list.board();
-            b.source("holds");
-            b.r("holds", "threshold", CONTACT);
             list.take("C21");
-            for (i, name) in LEVELS.iter().enumerate() {
-                let ends = list.take(name).ends.clone();
-                if pressed.contains(&i) { b.r(ends[0], ends[1], CONTACT) }
+            press(&mut b, &list, &LEVELS, pressed);
+            b.straight("bias");
+            let outputs = [b.volts("threshold"), b.volts("bias")];
+            let (mut inputs, mut given): (Vec<In>, Vec<f64>) = list.supplies().iter().copied().map(|(n, v)| (In::Volts(b.at(n)), v)).unzip();
+            for (net, amps) in [("threshold", into[0]), ("bias", into[1])] {
+                inputs.push(In::Amps(b.at(net)));
+                given.push(amps);
             }
-            let bias = b.at("bias");
-            let outputs = [b.volts("bias"), Out::Volts(b.at("threshold"), b.at("holds"))];
-            let (mut inputs, mut given): (Vec<In>, Vec<f64>) = list.supplies().iter().copied().chain([("holds", volts)]).map(|(n, v)| (In::Volts(b.at(n)), v)).unzip();
-            inputs.push(In::Amps(bias));
-            given.push(amps);
-            // all of this is straight, and the solver wants something that bends: a diode that stays shut
-            b.c.diode(bias, GROUND, 1e-18, 0.05);
             list.place(&mut b, &[]);
             let mut s = Steps::<1>::at_rest(None, &b.c, &inputs, &outputs, 48e3, &given).expect("every node has a way through fixed parts");
             s.process();
-            [s.output(1)[0] / CONTACT, s.output(0)[0]]
+            [0, 1].map(|i| s.output(i)[0])
         };
-        let (none, volt, milliampere) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1e-3));
-        let [amps, bias] = [0, 1].map(|i| [none[i], volt[i] - none[i], (milliampere[i] - none[i]) / 1e-3]);
-        Self { amps, bias }
+        const SMALL: f64 = 1e-4;
+        let none = at([0.0; 2]);
+        let [capacitor, release] = [[SMALL, 0.0], [0.0, SMALL]].map(|into| { let y = at(into); [0, 1].map(|i| (y[i] - none[i]) / SMALL) });
+        // turned round: the capacitor holds its volts, and the amperes follow
+        let amps = [none[0] / capacitor[0], -1.0 / capacitor[0], release[0] / capacitor[0]];
+        Self { amps, bias: [none[1] - capacitor[1] * amps[0], -capacitor[1] * amps[1], release[1] - capacitor[1] * amps[2]] }
     }
     /// Partly this one, partly another: while a button goes in.
     pub(super) fn towards(&self, to: &Self, share: f64) -> Self {
