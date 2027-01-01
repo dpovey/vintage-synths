@@ -1,5 +1,5 @@
 {
- "made_from": "f63bbe4eb33e1c47",
+ "made_from": "a306f11d1ab3f83d",
  "trigger": {
   "plain": 4.2687,
   "least": 4.2172,
@@ -71,11 +71,17 @@
   "accentDecay": 15
  },
  "claves": {
-  "hz": 2498.9,
+  "hz": 2498.2,
+  "plain": 3.2621,
+  "accent": 9.6079,
+  "decay": 26,
+  "accentDecay": 26
+ },
+ "r313": {
   "plain": 6.9756,
   "accent": 9.6428,
-  "decay": 37,
-  "accentDecay": 35
+  "grows": 0.24491,
+  "fades": 0.84339
  },
  "r324": {
   "k100": 4.8469,

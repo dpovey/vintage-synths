@@ -14,4 +14,4 @@ The inputs are summed to mono first, as the original has one. On a mono track, c
 
 ## What differs from the original
 
-Sweeps are matched to recordings of a real unit. It is without the original's noise.
+Sweeps are matched to recordings of a real unit, and the filters to the original's circuit. It is without the noise and distortion of the original's delay chips.

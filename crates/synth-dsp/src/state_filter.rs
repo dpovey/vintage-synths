@@ -118,16 +118,13 @@ impl StateFilter {
     /// Run it at double the host's rate or more.
     pub fn new(sample_rate: f32) -> Self {
         let mut new = Self { net: Self::made(sample_rate as f64), rate: sample_rate as f64, hz: 0.0, resonance: -1.0 };
-        new.settle();
+        // The followers hold their outputs half a volt above the capacitors, which the loop takes a while to find. Wide open it is there in a moment; a first note would thump.
+        for _ in 0..(0.1 * sample_rate) as usize { new.next(0.0, 15e3, 0.5); }
+        new.net.begins_here();
         new
     }
     pub fn reset(&mut self) {
         self.net.reset();
-        self.settle();
-    }
-    /// The followers hold their outputs half a volt above the capacitors, which the loop takes a while to find. Wide open it is there in a moment, so the first note doesn't thump.
-    fn settle(&mut self) {
-        for _ in 0..(0.1 * self.rate) as usize { self.next(0.0, 15e3, 0.5); }
     }
     /// The current into each CA3080 that puts the frequency there, when nothing is late.
     pub fn amperes(hz: f64) -> f64 {
