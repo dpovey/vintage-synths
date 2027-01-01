@@ -15,6 +15,7 @@ The name: H for Hammond, 55 for the year in which both were first built: Hammond
 | HammondWiki on [the AO-28's response](http://www.dairiki.org/HammondWiki/AO-28FrequencyResponse) | four measured curves, by the expression pedal |
 | Werner, Dunkel and Germain, [the vibrato's line](http://dafx16.vutbr.cz/dafxpapers/38-DAFx-16_paper_54-PN.pdf), DAFx-16 | its parts and taps, the same as in the drawing; 500 mH for the coils, which the drawing leaves out |
 | Electro Music's [drawing of the 122](https://hammond-leslie.info/DeansSchematics/Leslie/) | the cabinet's amplifier and volts |
+| Hammond's [guide to its Sk organs](https://hammondorganco.com/wp-content/uploads/2015/06/03-DRAWBARS-PERCUSSION-corrected.pdf), page 60 | how far percussion at NORMAL lowers the original's drawbars: 3 dB |
 | Smith, Serafin, Abel and Berners, [Doppler simulation and the Leslie](https://ccrma.stanford.edu/~jos/doppler/) | the horn's sound all round, every 15° |
 | Two [recordings of a cabinet](https://commons.wikimedia.org/wiki/File:LeslieCabinetSlowFastSlow.ogg), public domain | how the horn and the drum speed up and slow down |
 | Data sheets of General Electric and Tung-Sol | the valves: [`valves.rs`](../crates/synth-dsp/src/solver/valves.rs) names each |
@@ -43,7 +44,8 @@ Everything up to the cabinet's amplifier runs at twice the host's rate. Where on
 |---|---|---|---|
 | The gears of E | 69 to 67 teeth, or 103 to 100 | 69 to 67 | in a CC0 recording of an M-100, E over C is 5.040088: 0.04 cents from the first and 0.29 from the second |
 | Pedal wiring | changed at serial number 56000 | the later one | it is the one that the manual gives in full |
-| The percussion's output transformer | no ratio is printed. The drawing has V7 amplify 5.5 times at 25 V; the manual says FAST is "about 50 %" louder | 1.5 to 1 | 5.6 times, and FAST 29 % louder. 1 to 1 gives 4.4 and 53 % |
+| The percussion's output transformer | no ratio is printed. The drawing has V7 amplify 5.5 times at 25 V; the manual says FAST is "about 50 %" louder | 1.5 to 1 | 5.6 times, and FAST louder by 30 % at NORMAL and by 67 % at SOFT. 1 to 1 gives 4.4, and 53 % at NORMAL |
+| How far the drawbars drop with percussion at NORMAL | the manual: enough to balance with the lower manual, no figure. [HammondWiki](https://www.dairiki.org/HammondWiki/EliminatingThePercussionVolumeDrop): "substantially". Hammond's guide to the Sk organs: −3 dB "replicates the original"; the one to the B-3 mk2 offers −3 and −5 | 3 dB for a chord in the middle, more below | R1 is 3.9 MΩ in the drawing and, by HammondWiki, in the organs. Alone it would take 15 dB or more, so what lies across it decides: [assumed](#assumed) |
 | The coils of the vibrato's line | not printed; builders measure 440 to 500 mH, one 340 to 350 | 500 mH, 435 Ω | most measurements, and the paper's value |
 | The cabinet's fast speed | drum 342 turns a minute by one owner's 147; 395 and 396 by two others | 395 | in the recording the drum still speeds up at 366 |
 | The horn's directivity | the paper measured a Leslie 600's horn | the same | its authors say that all models have that horn |
@@ -56,6 +58,7 @@ No source says these. Each is the first thing to change when one does.
 |---|---|---|
 | When a key's nine contacts close | one after another within 1.5 ms for a fast key and 21.5 ms for a slow one; 5 ms to open | the key click. The paper that measured them, Moro and others in the JASA of 2017, couldn't be obtained. Contacts don't bounce in ours |
 | The scanner's capacitance | 30 pF | makes the organ as loud with vibrato as without at 500 Hz |
+| Stray capacitance across R1, which percussion puts in the drawbars' way | 2 nF | makes them drop by 3 dB, as Hammond says. In the drawing a shielded lead goes from there to the tablets and back; lead and winding together may have 0.5 to 1.5 nF by our estimate. With 1 nF a chord in the middle would drop by about 5 dB, with 3 nF by 2. No measurement of an original was found |
 | The expression capacitor's size | 200 pF in all | only its shares could be fitted |
 | The choke in the pedals' wiring | 14 mH | takes the harmonics from the lowest pedal tones |
 | The pedals' resistance wires | 24 Ω | the manual says "similar to those used in the manual" |
@@ -101,19 +104,22 @@ By the tests of [`plugins/organh55`](../plugins/organh55/src), [`rotary_tests.rs
 
 | What | Result |
 |---|---|
-| The organ from contacts to line, against ngspice, pedal down or half down | within 0.6 dB at 34 Hz, 0.25 dB from 66 Hz to 3 kHz and 0.45 dB at 6 kHz |
+| The organ from contacts to line, against ngspice, pedal down or half down | within 0.6 dB at 34 Hz, 0.25 dB from 66 Hz to 3 kHz, 0.4 with the chorus, and 0.45 dB at 6 kHz; the same with percussion at NORMAL |
+| Below all tones, at 3 and 10 Hz | within 0.3 dB |
 | The same with the pedal up | within 0.9 dB: our network of the pedal is worked out for the middle of its way |
 | The vibrato's line alone, at six places | within 0.15 dB up to 3 kHz, 0.9 dB at 6 kHz |
 | The cabinet's amplifier, up to 30 V in | level within 0.1 dB, harmonics 3 and 5 within 0.3 dB |
 | Played [from its tangent](circuit-solver.md#amplifiers-with-valves), against the circuit solver | the same to 125 dB below the sound or better; no sample missed, also with 10 kV of noise |
 | The shops' rule: key 25 with four drawbars gives 3 to 5 V on the line | 4.48 V |
 | Folding, for the worst of the loud notes tried | 76 dB below the sound on the line, 71 from the cabinet |
-| All 73 keys, all drawbars, the cabinet at full | peak 1.15; no key takes another's place |
+| All 73 keys, all drawbars, the cabinet at full | peak 2.2 at LEVEL 1; no key takes another's place |
 | Blocks of any size | the same within a millionth |
 | 44.1, 96 and 192 kHz | three tones of a key within 0.01 dB |
 | A reset | as a new one |
 
-**A step that is the circuit's own:** PERCUSSION switched on or off under held keys makes a small thump, as the switch moves a valve's rest. The other tablets and the drawbars get there within 1.3 ms and never raise the peak.
+**Switching while keys are held:** no tablet makes the sound louder than the louder of its two settings. PERCUSSION gives the loudest click: 0.15 from one sample to the next, in a chord that peaks at 0.54 and moves by 0.007 a sample. It comes from the circuit, where the switch moves a valve's rest, so we left it in. Whether a real B-3 clicks as loudly isn't known. V-3 clicks by 0.06, the others by 0.024 or less.
+
+**Left out:** with PERCUSSION on, the original takes the chosen harmonic for its strike and gives it back to its drawbar by way of V5, a third winding of T5 and R50. Ours leads the contacts to that drawbar directly. V5's stage is flat within 0.1 dB over all pitches that percussion uses, and its harmonics lie 70 dB or more below the tone. How loud the winding gives it back isn't printed; R50 is about as large as a key's wire, so we took it to be as loud as before.
 
 ## How it stays quick
 

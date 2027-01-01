@@ -177,6 +177,23 @@ mod tests {
         }
         for key in FIRST_KEY..128 { for b in 0..BARS { assert!((12..WHEELS).contains(&wheel(key, b).unwrap())) } }
     }
+    /// Rows of the service manual's chart, each wheel from 1: the lowest busbar's two, and so on. The lowest one's second changes at the eighth pedal.
+    #[test]
+    fn the_pedals_are_wired_as_on_the_chart() {
+        for (pedal, row) in [
+            (1, [1, 13, 13, 25, 32, 37, 41, 44]), (5, [5, 17, 17, 29, 36, 41, 45, 48]), (7, [7, 19, 19, 31, 38, 43, 47, 50]), (8, [8, 0, 20, 32, 39, 44, 48, 51]), (12, [12, 0, 24, 36, 43, 48, 52, 55]),
+        ] { assert_eq!(pedal_wheels(pedal).as_flattened().iter().map(|w| w.map_or(0, |w| w + 1)).collect::<Vec<_>>(), row, "pedal {pedal}") }
+        // in between each is a semitone above the last
+        for p in (2..=12).filter(|p| *p != 8) { assert_eq!(pedal_wheels(p), pedal_wheels(p - 1).map(|b| b.map(|w| w.map(|w| w + 1))), "pedal {p}") }
+    }
+    /// On ten organs no wheel was far from its neighbours. The lowest twelve have no filter and give 12 dB more.
+    #[test]
+    fn no_wheel_stands_out() {
+        for w in 1..WHEELS {
+            let step = 20.0 * (wheels::volts(w) / wheels::volts(w - 1)).log10();
+            assert!((step - if w == LOWEST { -11.7 } else { 0.0 }).abs() < 1.2, "wheel {}: {step:.2} dB", w + 1);
+        }
+    }
     /// Equal to solving the whole network node by node, with every busbar on its tap.
     #[test]
     fn the_sums_are_the_network() {

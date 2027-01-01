@@ -13,7 +13,7 @@ use synth_dsp::{
 /// were measured on an AO-28, to 0.7 dB. Only the shares are certain; the whole was assumed.
 const PEDAL: f64 = 200e-12;
 const SHARES: [f64; 5] = [0.011, 0.069, 0.361, 0.58, 0.767];
-/// C22, the trimmer that sets the organ's loudness at the factory. Its range is 24 to 90 pF; with this, four drawbars on one key give 4.6 V, where the shops aim at 3 to 5.
+/// C22, the trimmer that sets the organ's loudness at the factory. Its range is 24 to 90 pF; with this, four drawbars on one key give 4.5 V, where the shops aim at 3 to 5.
 const TRIMMER: f64 = 75e-12;
 /// T3: turns, what its primary holds, its wire, and what leaks between its windings: the last two behind the same measured curves.
 pub const TURNS: f64 = 7.07;

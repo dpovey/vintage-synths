@@ -21,9 +21,11 @@ use synth_dsp::{
 
 /// The matching transformer's secondary, in turns; each drawbar has up to 64.
 pub const SECONDARY: f64 = 30_500.0;
-/// R1, which percussion puts in the way of the drawbars unless it is set to SOFT; and the stray capacitance across it, assumed: a shielded lead and the winding.
+/// R1, which percussion puts in the way of the drawbars unless it is set to SOFT; and the stray capacitance across it, of a shielded lead to the tablets and the winding.
+/// No drawing has that. It decides how far the drawbars drop: with this, 3 dB for a chord in the middle with the first three out, which is what Hammond's guide to a later
+/// organ gives for the original. Without it they would drop by 15.
 const R1: f64 = 3.9e6;
-const STRAY: f64 = 1e-9;
+const STRAY: f64 = 2e-9;
 
 /// What the drawbars bring to one of the two channels: the manual's transformer, whose lower end percussion lifts off the ground, and the pedals'.
 pub struct Ways { bars: Which, lifted: Which, pedals: Which }

@@ -8,7 +8,7 @@ Here every circuit is whole: all four valves of the preamplifier share their cat
 coils. The plug-in's are cut apart where one feels little of the next, so that this also tests the cuts.
 
   uv run scripts/tonewheel_circuit.py            all the tables but `tested`
-  uv run scripts/tonewheel_circuit.py NAME...    only these: rest, gain, line, decay, speaker
+  uv run scripts/tonewheel_circuit.py NAME...    only these: rest, gain, drop, line, decay, speaker
   uv run scripts/tonewheel_circuit.py tested     the rows that the plug-in's and the cabinet's tests hold the solver to
 """
 import sys
@@ -31,20 +31,23 @@ def coils(name, first, second, ratio, henries, leak, wire):
 def taps():
     """What lies on the line's first six places."""
     return "".join(f"Ru{i} l{i} tap{i} {a}\nRd{i} tap{i} com {b}\n" for i, (a, b) in enumerate((("27k", "68k"), ("56k", "150k"), ("39k", "150k"), ("33k", "180k"), ("18k", "180k"), ("12k", "180k"))))
-def preamp(v1="", v2="", drum="", pedal=1, tone=.82, loud=True, chorus=False, tap=None, bars=1e-6, whole=True):
+def preamp(v1="", v2="", drum="", pedal=1, tone=.82, loud=True, chorus=False, tap=None, bars=1e-6, whole=True, lifted=False, stray=2e-9, held=False):
     """Amperes into the two channels' transformers and the percussion's volts, to the line. `tap`: the place on the vibrato's line that the scanner stands at.
-    `whole`: with that line, which takes ngspice long; without it 10 kOhm stand for it."""
+    `whole`: with that line, which takes ngspice long; without it 10 kOhm stand for it. `lifted`: percussion is on, and not SOFT, so R1 is in, with `stray` farads across it.
+    `held`: the cathodes that share R17 stay where they are, as in the plug-in."""
     share = np.interp(4 * pedal, range(5), SHARES)
     coil = "".join(f"Lv{i} l{i} wire{i} .5\nRv{i} wire{i} l{i + 1} 435\nCv{i + 1} l{i + 1} com {'4n' if i < 17 else '1n'}\n" for i in range(18))
     return f"""* the preamplifier, AO-28
 V280 hh 0 280
 V290 h2 0 290
-I1 0 a DC 0 {v1}
+I1 low a DC 0 {v1}
 I2 0 b DC 0 {v2}
 Vdrum drum 0 DC 0 {drum}
-Rload1 a 0 {1 / bars}
-R2 a 0 1meg
-C1 a 0 470p
+Rload1 a low {1 / bars}
+R2 a low 1meg
+C1 a low 470p
+R1 low 0 {3.9e6 if lifted else .01}
+Cstray low 0 {stray}
 Rload2 b 0 {1 / bars}
 R2b b 0 1meg
 C1b b 0 470p
@@ -71,8 +74,7 @@ Cgk2 g2 k 5.5p
 R20 hh s2 2.2meg
 C10 s2 0 .33u
 R19 hh p2 470k
-{pentode("v2", "p2", "g2", "s2", "k", AU6, share=.38)}R17 k 0 1200
-C9 k 0 30u
+{pentode("v2", "p2", "g2", "s2", "k", AU6, share=.38)}{'Vk k 0 1.78' if held else 'R17 k 0 1200' + chr(10) + 'C9 k 0 30u'}
 C12 p2 g3a 4700p
 R21 g3a q 1meg
 R25 h2 p3a 100
@@ -230,16 +232,23 @@ def rest():
 
 HERTZ = (34, 66, 130, 500, 1000, 3000, 6000)
 def at(net, out, hertz=HERTZ):
-    got = run(net, "ac dec 100 20 12k", out)
+    got = run(net, f"ac dec 100 {min(20, hertz[0])} 12k", out)
     return [round(float(np.interp(np.log(f), np.log(got[:, 0]), got[:, 1])), 2) for f in hertz]
 WAYS = [("without vibrato, the pedal down", dict(v1="AC 1")), ("half down", dict(v1="AC 1", pedal=.5)), ("up", dict(v1="AC 1", pedal=0)), ("SOFT", dict(v1="AC 1", loud=False)),
         ("tone at 0", dict(v1="AC 1", tone=0)), ("with vibrato, at place 0", dict(v2="AC 1", tap="tap0")), ("at place 18", dict(v2="AC 1", tap="l18")), ("chorus, at place 18", dict(v2="AC 1", tap="l18", chorus=True)),
-        ("percussion", dict(drum="AC 1"))]
+        ("percussion", dict(drum="AC 1")), ("percussion on NORMAL", dict(v1="AC 1", lifted=True))]
+DEEP = (3, 10, 34)
 def gain():
     print(f"volts on the line in dB for an ampere, or for a volt of the percussion's, at {HERTZ} Hz")
     for (name, knobs), y in zip(WAYS, together(lambda name, knobs: at(preamp(**knobs), "vdb(out)"), WAYS)): print(f"  {name:<32}", y)
     print("gains at 130 Hz, by the drawing 27, 75 and 62 for V1 and V4, 18 for V3: from a to f1, d to p4a, r to p4b, g3 to p3")
     print(" ", run(preamp(v1="AC 1"), "ac lin 1 130 130", "vm(f1)/vm(a) vm(p4a)/vm(d) vm(p4b)/vm(r) vm(p3)/vm(g3) vm(k3a)/vm(b)")[0][1:].round(1))
+def drop():
+    """Percussion on NORMAL against SOFT. Siemens of the contacts: one key with the first three drawbars out brings 4.3e-7, four keys 1.5e-6."""
+    print(f"dB that the drawbars drop by with percussion on NORMAL, by the farads across R1, at {HERTZ} Hz")
+    for bars in (4.3e-7, 1.5e-6):
+        soft = at(preamp(v1="AC 1", bars=bars), "vdb(out)")
+        for stray in (1e-12, 1e-10, 5e-10, 1e-9, 2e-9, 3e-9): print(f"  {bars:g} S, {stray:g} F", [round(a - b, 1) for a, b in zip(at(preamp(v1="AC 1", bars=bars, lifted=True, stray=stray), "vdb(out)"), soft)])
 PLACES = ("tap0", "tap1", "tap3", "l6", "l12", "l18")
 def line():
     print(f"the vibrato's line: dB from the driver to some of its places, and the milliseconds that 500 Hz takes, at {HERTZ} Hz")
@@ -259,6 +268,7 @@ def tested():
     row = lambda y: f"[{y[0]:.5g}, {', '.join(f'{db(x / y[0]):.1f}' for x in y[1:])}]"
     print("// whole: amperes or volts to the line, dB")
     for (name, knobs), y in zip(WAYS, together(lambda name, knobs: at(preamp(**knobs), "vdb(out)"), WAYS)): print(f'("{name}", {y}),')
+    print("// the lowest, with the cathodes held, at", DEEP); print([at(preamp(v1="AC 1", held=True), "vdb(out)", DEEP), at(preamp(drum="AC 1", held=True), "vdb(out)", DEEP)])
     print("// the line: dB from its near end")
     for chorus in (False, True):
         for p in PLACES: print(f'({str(chorus).lower()}, "{p}", {at(preamp(v2="AC 1", chorus=chorus), f"db(v({p})/v(l0))")}),')
@@ -270,4 +280,4 @@ def tested():
     for (name, _, _, x, hz, _), y in zip(loud, together(lambda name, net, out, x, hz, wait: tone(net, out, x, hz, wait), loud)): print(f'("{name}", {hz:.1f}, {x:g}, {row(y)}),')
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "gain", "line", "decay", "speaker"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "gain", "drop", "line", "decay", "speaker"]: globals()[name]()

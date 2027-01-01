@@ -32,6 +32,14 @@ fn part(y: &[f32], hz: f64) -> f64 {
 }
 fn db(x: f64) -> f64 { 20.0 * x.max(1e-12).log10() }
 fn peak(y: &[f32]) -> f32 { y.iter().fold(0.0, |m, x| m.max(x.abs())) }
+fn rms(y: &[f32]) -> f64 { (y.iter().map(|y| (*y as f64).powi(2)).sum::<f64>() / y.len() as f64).sqrt() }
+/// What `keys` sound like for `seconds` after `wait`.
+fn sound(keys: &[u8], p: &Patch, wait: f32, seconds: f32) -> Vec<f32> {
+    let mut o = Organ::new(SR);
+    for k in keys { o.note_on(*k, 1.0, p) }
+    play(&mut o, p, wait);
+    play(&mut o, p, seconds)
+}
 fn missed(o: &Organ) -> usize {
     o.mixer.solved.missed + o.driver.solved.missed + o.percussion.strike.missed + o.percussion.pair.missed + o.output.solved.missed + o.amplifier.missed()
 }
@@ -130,6 +138,99 @@ fn percussion_strikes_once() {
     let again = db(part(&play(&mut o, &p, 0.2)[960..], hertz(wiring::wheel(64, 3).unwrap())));
     assert!(again > at(0.02) - 8.0, "{again}");
 }
+/// What the tablets do to the drawbars, once the strike has died away: 1' goes with PERCUSSION, and at NORMAL all others get softer.
+#[test]
+fn percussion_takes_from_the_drawbars() {
+    let off = Patch { feet16: 8, feet513: 8, feet8: 8, ..plain() };
+    let [soft, normal] = [true, false].map(|soft| Patch { percussion: true, soft, ..off });
+    let level = |keys: &[u8], p: &Patch| db(rms(&sound(keys, p, 4.0, 0.5)));
+    for (name, keys) in [("C2", &[36u8][..]), ("C3", &[48]), ("C4", &[60]), ("C5", &[72]), ("C3 E3 G3", &[48, 52, 55]), ("C4 E4 G4", &[60, 64, 67]), ("C5 E5 G5", &[72, 76, 79])] {
+        let (a, b, c) = (level(keys, &off), level(keys, &soft), level(keys, &normal));
+        println!("{name}: SOFT {:.2} dB, NORMAL {:.2} dB", b - a, c - a);
+        assert!((b - a).abs() < 0.05);
+        // Hammond's guide to a later organ gives the original 3 dB
+        if name == "C4 E4 G4" { assert!((c - a + 3.0).abs() < 0.5) }
+    }
+    let hz = hertz(wiring::wheel(60, 8).unwrap());
+    let top = |p: Patch| db(part(&sound(&[60], &Patch { feet1: 8, ..p }, 1.0, 0.3), hz));
+    println!("1': {:.1} dB, with percussion {:.1}", top(off), top(soft));
+    assert!(top(off) > -35.0 && top(soft) < top(off) - 35.0);
+}
+/// How loud a strike is, by VOLUME and DECAY, as in ngspice, with the pedal where no valve is overloaded: and the first is as the next, also after a reset.
+#[test]
+fn every_strike_is_as_loud() {
+    let hz = hertz(wiring::wheel(60, 4).unwrap());
+    let strike = |o: &mut Organ, p: &Patch| {
+        o.note_on(60, 1.0, p);
+        let y = play(o, p, 0.5);
+        o.note_off(60, p);
+        play(o, p, 1.0);
+        [0.005, 0.2].map(|s| db(part(&y[(s * SR) as usize..][..1440], hz)))
+    };
+    let all: [f64; 4] = std::array::from_fn(|i| {
+        let p = Patch { percussion: true, fast: i & 1 == 1, soft: i & 2 == 2, volume: 0.3, ..plain() };
+        let mut o = Organ::new(SR);
+        let (first, next) = (strike(&mut o, &p), strike(&mut o, &p));
+        o.reset();
+        let anew = strike(&mut o, &p);
+        println!("fast {}, soft {}: {first:.2?}, then {next:.2?}, after a reset {anew:.2?} dB", p.fast, p.soft);
+        for k in 0..2 { assert!((first[k] - next[k]).abs() < 0.1 && (first[k] - anew[k]).abs() < 0.1) }
+        first[0]
+    });
+    let [slow, fast, slow_soft, fast_soft] = all;
+    // ngspice, with the charge held where the key finds it: a little of FAST's has gone by the time that this hears
+    println!("SOFT takes {:.2} dB in SLOW and {:.2} in FAST; FAST adds {:.2} at NORMAL and {:.2} at SOFT", slow - slow_soft, fast - fast_soft, fast - slow, fast_soft - slow_soft);
+    for (is, want) in [(slow - slow_soft, 5.45), (fast - fast_soft, 3.29), (fast - slow, 2.31), (fast_soft - slow_soft, 4.47)] { assert!((is - want).abs() < 0.3, "{is}, {want}") }
+}
+/// The chorus adds the plain sound, so that a tone swings. The switch does that under held keys as well.
+#[test]
+fn the_chorus_opens_under_held_keys() {
+    let [v, c] = [2, 5].map(|kind| Patch { feet8: 8, shake: true, kind, ..plain() });
+    let seen = |y: &[f32]| {
+        let loud: Vec<f64> = y.chunks_exact(480).map(|c| db(rms(c))).collect();
+        [db(rms(y)), loud.iter().fold(f64::MIN, |m, x| m.max(*x)) - loud.iter().fold(f64::MAX, |m, x| m.min(*x))]
+    };
+    let turned = |from: &Patch, to: &Patch| { let mut o = Organ::new(SR); o.note_on(72, 1.0, from); play(&mut o, from, 0.5); play(&mut o, to, 0.5); seen(&play(&mut o, to, 1.0)) };
+    let (vibrato, chorus) = (turned(&v, &v), turned(&c, &c));
+    let (to_chorus, to_vibrato) = (turned(&v, &c), turned(&c, &v));
+    println!("loudness and swing in dB: V-3 {vibrato:.2?}, C-3 {chorus:.2?}; V-3 to C-3 {to_chorus:.2?}, C-3 to V-3 {to_vibrato:.2?}");
+    assert!(chorus[1] > 4.0 && vibrato[1] < 2.0);
+    for i in 0..2 { assert!((to_chorus[i] - chorus[i]).abs() < 0.05 && (to_vibrato[i] - vibrato[i]).abs() < 0.05) }
+}
+/// TONE against ngspice, and which way the rotor's switch, both wheels and the sustain pedal go.
+#[test]
+fn the_controls_go_the_right_way() {
+    let p = Patch { feet1: 8, ..plain() };
+    let hz = hertz(wiring::wheel(66, 8).unwrap());
+    let less = db(part(&sound(&[66], &p, 0.5, 0.3), hz) / part(&sound(&[66], &Patch { tone: 0.0, ..p }, 0.5, 0.3), hz));
+    println!("TONE from 0.82 to 0 takes {less:.2} dB from {hz:.0} Hz");
+    assert!((less - 9.97).abs() < 0.3);
+
+    let mut o = Organ::new(SR);
+    for (rotor, wheel, want) in [(0, 0.0, [0.0, 0.0]), (1, 0.0, [0.8, 0.67]), (2, 0.0, [6.67, 6.58]), (2, 1.0, [0.8, 0.67]), (1, 1.0, [6.67, 6.58])] {
+        o.wheel(wheel);
+        play(&mut o, &Patch { rotor, cabinet: true, ..plain() }, 20.0);
+        let speeds = o.rotors.speeds();
+        assert!(speeds.iter().zip(want).all(|(a, b)| (a - b).abs() < 0.05), "{rotor}, {wheel}: {speeds:?}");
+    }
+
+    let p = Patch { feet8: 8, ..plain() };
+    let hz = hertz(wiring::wheel(60, 2).unwrap());
+    let mut o = Organ::new(SR);
+    o.bend(0.5);
+    o.pedal(true, &p);
+    o.note_on(60, 1.0, &p);
+    play(&mut o, &p, 0.2);
+    o.note_off(60, &p);
+    play(&mut o, &p, 0.2);
+    let y = play(&mut o, &p, 0.5);
+    let level = [-1.0, 0.0, 1.0].map(|n: f64| db(part(&y, hz * (n / 12.0).exp2())));
+    println!("held by the pedal and bent up a semitone: {level:.1?} dB a semitone below, at the key and above");
+    assert!(level[2] > -30.0 && level[0] < level[2] - 40.0 && level[1] < level[2] - 40.0);
+    o.pedal(false, &p);
+    play(&mut o, &p, 0.5);
+    assert!(o.closed == [0; BARS] && peak(&play(&mut o, &p, 0.1)) < 1e-3);
+}
 /// The vibrato goes 6.87 times a second and bends the pitch more from V-1 to V-3; without it the pitch stands still.
 #[test]
 fn the_vibrato_bends_the_pitch() {
@@ -154,6 +255,11 @@ fn the_vibrato_bends_the_pitch() {
     let v: [f64; 3] = std::array::from_fn(|k| bend(&Patch { shake: true, kind: k, ..base }));
     println!("without {still:.4}, V-1 to V-3 {v:.3?} turns of {hz:.0} Hz");
     assert!(still < 0.01 && v[0] > 0.05 && v[1] > 1.2 * v[0] && v[2] > 1.2 * v[1]);
+    // how much of V-3's bending goes with each turn of the scanner, and how much twice as fast
+    let y = sound(&[72], &Patch { shake: true, kind: 2, ..base }, 0.5, 2.0);
+    let bends = [412.0 / 60.0, 824.0 / 60.0].map(|turns| { let side = |n: f64| part(&y, hz + n * turns); (side(1.0).powi(2) + side(-1.0).powi(2)).sqrt() });
+    println!("beside the tone: {:.4} at 6.87 Hz, {:.4} at 13.73", bends[0], bends[1]);
+    assert!(bends[0] > 2.0 * bends[1]);
 }
 /// The contacts of a key close one after the other, sooner for a fast key, and differently from key to key.
 #[test]
@@ -195,7 +301,7 @@ fn blocks_make_no_difference() {
     let (a, b) = (run(BLOCK), run(7));
     let apart = a.iter().zip(&b).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
     println!("{apart:.1e} apart of {:.2}", peak(&a));
-    assert!(peak(&a) > 0.01 && apart < 2e-3 * peak(&a));
+    assert!(peak(&a) > 0.01 && apart < 5e-6 * peak(&a));
 }
 /// A key sounds the same at every rate that a host uses.
 #[test]
@@ -213,7 +319,7 @@ fn rates_agree() {
         })
     };
     let first = at(48_000.0);
-    for sr in [44_100.0, 96_000.0, 192_000.0] { let other = at(sr); println!("{sr}: {other:.2?}, {first:.2?}"); for (a, b) in first.iter().zip(other) { assert!((a - b).abs() < 0.2) } }
+    for sr in [44_100.0, 96_000.0, 192_000.0] { let other = at(sr); println!("{sr}: {other:.2?}, {first:.2?}"); for (a, b) in first.iter().zip(other) { assert!((a - b).abs() < 0.01) } }
 }
 /// How long a contact's click takes to come out, against `latency`: the middle of what a high tone's beginning does.
 #[test]
@@ -277,24 +383,27 @@ fn little_folds_back() {
         assert!(worst.2 < -60.0);
     }
 }
-/// A tablet, a drawbar or the cabinet's switch under a held chord makes no step that the chord itself doesn't.
+/// A tablet, a drawbar or the cabinet's switch under a held chord, over and over. None goes above the louder of its two states, and what each puts above the chord's own
+/// tones stays within 1.5 times what it was when this was written. PERCUSSION's is a step that the circuit makes: the switch moves a valve's rest.
 #[test]
 fn switches_do_not_click() {
     let base = Patch { feet16: 8, feet8: 6, rotor: 0, drive: 0.3, ..plain() };
     // what lies above the chord's own tones, which end far below it
     let treble = |y: &[f32]| y.windows(4).fold(0.0f32, |m, w| m.max((w[3] - 3.0 * w[2] + 3.0 * w[1] - w[0]).abs()));
-    for (name, other) in [
-        ("cabinet", Patch { cabinet: true, ..base }), ("drawbar", Patch { feet4: 8, ..base }), ("vibrato", Patch { shake: true, ..base }), ("volume", Patch { quiet: true, ..base }), ("tone", Patch { tone: 0.2, ..base }),
-        ("percussion", Patch { percussion: true, ..base }),
+    for (name, most, other) in [
+        ("cabinet", 0.01, Patch { cabinet: true, ..base }), ("drawbar", 0.001, Patch { feet4: 8, ..base }), ("vibrato", 0.045, Patch { shake: true, ..base }), ("volume", 0.03, Patch { quiet: true, ..base }), ("tone", 0.026, Patch { tone: 0.2, ..base }),
+        ("percussion", 0.35, Patch { percussion: true, ..base }),
     ] {
         let mut o = Organ::new(SR);
         for k in [48, 52, 55] { o.note_on(k, 1.0, &base) }
         play(&mut o, &base, 0.5);
-        let loud = peak(&play(&mut o, &base, 0.3));
-        let still = treble(&play(&mut o, &base, 0.3)).max(treble(&{ let mut o = Organ::new(SR); for k in [48, 52, 55] { o.note_on(k, 1.0, &other) } play(&mut o, &other, 0.5); play(&mut o, &other, 0.3) }));
-        let mut worst = 0.0f32;
+        let states = [play(&mut o, &base, 0.5), sound(&[48, 52, 55], &other, 2.0, 0.5)];
+        let (loud, still) = states.iter().fold((0.0f32, 0.0f32), |(a, b), y| (a.max(peak(y)), b.max(treble(y))));
+        let next = |y: &[f32]| y.windows(2).fold(0.0f32, |m, w| m.max((w[1] - w[0]).abs()));
+        let (mut worst, mut step, walk) = (0.0f32, 0.0f32, next(&states[0]).max(next(&states[1])));
         let mut peaks = [0.0; 6];
-        for i in 0..6 { let y = play(&mut o, if i % 2 == 0 { &other } else { &base }, 0.1); worst = worst.max(treble(&y)); peaks[i] = peak(&y) }
-        println!("{name}: {still:.1e} while nothing moves, {worst:.1e} when it does; peaks {loud:.2}, then {peaks:.2?}");
+        for i in 0..6 { let y = play(&mut o, if i % 2 == 0 { &other } else { &base }, 0.1); worst = worst.max(treble(&y)); peaks[i] = peak(&y); step = step.max(next(&y)) }
+        println!("{name}: {still:.1e} while nothing moves, {worst:.1e} when it does; from sample to sample {walk:.3}, then {step:.3}; peaks {loud:.2}, then {peaks:.2?}");
+        assert!(worst < most && peaks.iter().all(|p| *p < 1.02 * loud), "{name}");
     }
 }

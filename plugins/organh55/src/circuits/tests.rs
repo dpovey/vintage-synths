@@ -87,9 +87,11 @@ const HERTZ: [f64; 7] = [34.0, 66.0, 130.0, 500.0, 1000.0, 3000.0, 6000.0];
 #[derive(Clone, Copy, Debug)]
 enum From { Bars, Scan { setting: usize, plate: usize, chorus: bool }, Drum }
 /// Everything between the drawbars and the line, as the engine joins it. `pedal`, `tone`, and whether VOLUME is at SOFT.
-fn whole(from: From, pedal: f64, tone: f64, soft: bool) -> impl FnMut(f64) -> f64 {
+fn whole(from: From, pedal: f64, tone: f64, soft: bool) -> impl FnMut(f64) -> f64 { joined(from, pedal, tone, soft, false) }
+/// `lifted`: percussion is on, and not SOFT.
+fn joined(from: From, pedal: f64, tone: f64, soft: bool, lifted: bool) -> impl FnMut(f64) -> f64 {
     let (mut m, mut o, mut v, mut l) = (mixer::Mixer::new(RATE), output::Output::new(RATE), vibrato::Driver::new(RATE), vibrato::Line::new(RATE));
-    m.slide(Load::default());
+    m.slide(Load { lifted, ..Load::default() });
     v.slide(Load::default());
     o.slide(tone, soft);
     o.press(output::share(pedal));
@@ -128,7 +130,39 @@ fn small_tones_are_ngspices() {
         let off: [f64; 7] = std::array::from_fn(|i| got[i] - want[i]);
         println!("{name}: {off:.2?} dB from ngspice");
         // the cathodes that are held still here move a little in the whole circuit, most at the lowest tones; and what the pedal's capacitor takes from the ladder is right for half way
-        for (i, off) in off.into_iter().enumerate() { assert!(off.abs() < if i == 0 || pedal == 0.0 { 0.9 } else { 0.65 }, "{name}, {} Hz", HERTZ[i]) }
+        let most = if pedal == 0.0 { [0.5, 0.3, 0.4, 0.35, 0.35, 0.55, 0.9] } else { [0.6, 0.25, 0.2, 0.25, 0.2, 0.4, 0.45] };
+        for (i, off) in off.into_iter().enumerate() { assert!(off.abs() < most[i], "{name}, {} Hz: {off:.2}", HERTZ[i]) }
+    }
+}
+/// Percussion on NORMAL: R1 and what lies across it are in.
+#[test]
+fn the_drop_with_percussion_is_ngspices() {
+    let want = [125.26, 130.65, 134.38, 133.45, 129.32, 122.5, 117.72];
+    let off: [f64; 7] = std::array::from_fn(|i| db(bench::harmonics::<1>(RATE, HERTZ[i], 1e-9, 0.5, joined(From::Bars, 1.0, 0.82, false, true))[0] / 1e-9) - want[i]);
+    println!("{off:.2?} dB from ngspice");
+    for (off, most) in off.iter().zip([0.6, 0.25, 0.2, 0.2, 0.2, 0.2, 0.2]) { assert!(off.abs() < most) }
+}
+/// Below all tones, where only the coupling capacitors decide; ngspice had its cathodes held as they are here.
+#[test]
+fn the_lowest_end_is_ngspices() {
+    for (name, from, size, want) in [("drawbars", From::Bars, 1e-9, [79.72, 122.3, 138.73]), ("percussion", From::Drum, 1e-3, [-43.07, 0.23, 16.79])] {
+        for (hz, want) in [3.0, 10.0, 34.0].into_iter().zip(want) {
+            let off = db(bench::harmonics::<1>(RATE, hz, size, 3.0, whole(from, 1.0, 0.82, false))[0] / size) - want;
+            println!("{name}, {hz} Hz: {off:.2} dB from ngspice");
+            assert!(off.abs() < 0.3);
+        }
+    }
+}
+/// What the charge does while nothing is heard is what it does while something is, also down from FAST to SLOW.
+#[test]
+fn the_charge_rests_as_it_plays() {
+    for (held, fast, from) in [(false, false, 31.4), (false, true, 15.0), (false, false, 15.0), (true, true, 31.4), (true, false, 27.9)] {
+        let (mut a, mut b) = (percussion::Percussion::new(RATE), percussion::Percussion::new(RATE));
+        (a.charge, b.charge) = (from, from);
+        for _ in 0..9600 { a.process(0.0, held, fast); }
+        b.rest(9600.0, held, fast);
+        println!("held {held}, fast {fast}, from {from} V: {:.4} and {:.4}", a.charge, b.charge);
+        assert!((a.charge - b.charge).abs() < 1e-3 && (a.charge - from).abs() > 0.1);
     }
 }
 #[test]

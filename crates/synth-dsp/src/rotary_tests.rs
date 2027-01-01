@@ -93,6 +93,33 @@ fn the_treble_swings_and_the_bass_stays() {
     }
     assert!(swing(80.0, Turning::Fast).1 < 2.5 && swing(1600.0, Turning::Fast).1 > 8.0);
 }
+/// How loud five tones are on average and how far they swing, as the crossover, the horn's and the drum's depth and the walls make them: for any change to be meant.
+#[test]
+fn the_cabinet_is_as_it_was_set() {
+    for (hz, mean, up_and_down) in [(200.0, 0.1, 4.1), (400.0, 0.5, 6.6), (800.0, 1.9, 17.3), (1600.0, 7.0, 29.4), (3200.0, 1.1, 22.7)] {
+        let (a, b) = swing(hz, Turning::Fast);
+        println!("{hz} Hz: {a:.2} dB, {b:.2} up and down");
+        assert!((a - mean).abs() < 0.3 && (b - up_and_down).abs() < 1.0);
+    }
+}
+/// The horn passes the left microphone first and the drum the right one, a quarter of a turn apart as the microphones are.
+#[test]
+fn they_turn_against_each_other() {
+    let mut r = Rotors::new(SR);
+    r.settle(Turning::Fast);
+    let looks: Vec<[[f32; 2]; 2]> = (0..SR as usize / LOOK).map(|_| { for _ in 0..LOOK { r.process(0.0, Turning::Fast, NEAR); } r.ways.map(|side| [side[0].loud[1], side[WAYS].loud[1]]) }).collect();
+    for (i, want) in [0.25, 0.75].into_iter().enumerate() {
+        // where in its turn each side is loudest, by the first harmonic of how loud it gets
+        let [left, right] = [0, 1].map(|side| {
+            let turns = |k: usize| (k * LOOK) as f32 / SR * r.speeds()[i];
+            let (a, b) = looks.iter().enumerate().take_while(|(k, _)| turns(*k) < 6.0).fold((0.0, 0.0), |(a, b), (k, x)| { let (s, c) = (TAU * turns(k)).sin_cos(); (a + x[side][i] * s, b + x[side][i] * c) });
+            a.atan2(b) / TAU
+        });
+        let later = (right - left).rem_euclid(1.0);
+        println!("the right microphone hears it {later:.3} turns after the left one");
+        assert!((later - want).abs() < 0.02);
+    }
+}
 /// A high tone's pitch goes up and down by as much as the mouth comes closer and goes away: 0.18 m round at 6.67 turns a second are 7.5 m/s, and so 38 cents.
 #[test]
 fn the_horn_bends_the_pitch() {

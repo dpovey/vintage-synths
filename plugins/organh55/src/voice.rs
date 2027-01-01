@@ -22,7 +22,7 @@ const CONTACT: usize = 2;
 const HAND: usize = 128;
 /// Full scale for a volt on the line, and for one at the loudspeakers.
 const LINE: f32 = 0.05;
-const CABINET: f32 = 0.005;
+const CABINET: f32 = 0.0095;
 /// So long after the last contact has opened nothing is calculated any more, and so long after the last sound in them the vibrato and percussion rest.
 const REST_S: f32 = 1.5;
 const IDLE_S: f32 = 0.5;
@@ -37,7 +37,7 @@ const MANUAL: usize = 0;
 const PEDALS: usize = 1;
 const STRUCK: usize = 2;
 
-/// What decides the loudness of every wheel, besides the contacts.
+/// What the player sets that changes a circuit or the loudness of a wheel, besides the contacts.
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct Hands {
     bars: [usize; BARS],
@@ -46,6 +46,7 @@ struct Hands {
     soft: bool,
     third: bool,
     shakes: [bool; 2],
+    chorus: bool,
 }
 
 pub struct Organ {
@@ -160,7 +161,7 @@ impl Organ {
     fn hands(p: &Patch, percussion: bool) -> Hands {
         Hands {
             bars: [p.feet16, p.feet513, p.feet8, p.feet4, p.feet223, p.feet2, p.feet135, p.feet113, if percussion { 0 } else { p.feet1 }].map(|b| b.min(8)),
-            pedals: [p.pedal16.min(8), p.pedal8.min(8)], percussion, soft: p.soft, third: p.third, shakes: [p.shake, p.shake_pedals],
+            pedals: [p.pedal16.min(8), p.pedal8.min(8)], percussion, soft: p.soft, third: p.third, shakes: [p.shake, p.shake_pedals], chorus: p.kind >= 3,
         }
     }
     /// What every wheel is to be now, in so many steps.
@@ -180,6 +181,7 @@ impl Organ {
         self.mixer.slide(self.loads[0]);
         self.driver.slide(self.loads[1]);
         self.percussion.slide(h.soft);
+        self.line.open(h.chorus);
     }
     fn turning(&self, p: &Patch) -> Turning {
         match (p.rotor, self.wheel >= 0.5) { (0, false) => Turning::Still, (1, false) | (2, true) => Turning::Slow, _ => Turning::Fast }
@@ -293,7 +295,7 @@ impl Engine for Organ {
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         let n = left.len();
         let to = self.turning(p);
-        if self.fresh { self.rotors.settle(to); self.fresh = false }
+        if self.fresh { self.rotors.settle(to); self.percussion.settle(p.fast); self.fresh = false }
         let tune = 0.01 * p.tune.0 + BEND * self.bend;
         if tune != self.tuned {
             self.tuned = tune;
@@ -317,7 +319,6 @@ impl Engine for Organ {
                 let steps = if moved && self.hands.is_some() && !any { HAND } else { CONTACT };
                 self.hands = Some(hands);
                 self.bring(hands, steps);
-                self.line.open(p.kind >= 3);
             }
             for l in self.loud.iter() { if let Some(left) = l.left() { run = run.min(left.div_ceil(2)) } }
             let (out, other) = (&mut left[from..from + run], &mut right[from..from + run]);

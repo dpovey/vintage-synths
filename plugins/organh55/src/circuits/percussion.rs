@@ -72,6 +72,7 @@ const GIVEN: [f64; 4] = [PLATE_V, HELD_V, SLOW_V, SLOW_V];
 const SLOW_V: f64 = 27.9;
 const FAST_V: f64 = 31.4;
 const SHUT_V: f64 = 15.0;
+fn full(fast: bool) -> f64 { if fast { FAST_V } else { SLOW_V } }
 /// C31; through what it leaks away in SLOW and FAST; and through what it is charged.
 const FARADS: f64 = 0.33e-6;
 const LEAKS: [f64; 2] = [4.7e6, 1.0 / (1.0 / 4.7e6 + 1.0 / 1.5e6)];
@@ -94,12 +95,19 @@ impl Percussion {
         Self { strike, pair, soft, rate, charge: SLOW_V }
     }
     pub fn slide(&mut self, soft: bool) { self.pair.size(self.soft, if soft { 1.0 / (12e3 * TURNS * TURNS) } else { 1e-12 }) }
+    /// Where the charge goes, and through how many ohms.
+    #[inline]
+    fn way(&self, held: bool, fast: bool) -> (f64, f64) {
+        let to = if held { SHUT_V } else { full(fast) };
+        // the diode only lets it up; from FAST to SLOW it leaks down
+        (to, if held || self.charge > to { LEAKS[fast as usize] } else { CHARGES })
+    }
+    /// As it is when no key has been down for long.
+    pub fn settle(&mut self, fast: bool) { self.charge = full(fast) }
     /// From the drawbar's volts to those that join the rest. `held`: a key is down; `fast`: the decay.
     #[inline]
     pub fn process(&mut self, volts: f64, held: bool, fast: bool) -> f64 {
-        let (to, ohms) = if held { (SHUT_V, LEAKS[fast as usize]) } else { (if fast { FAST_V } else { SLOW_V }, CHARGES) };
-        // the diode only lets it up; from FAST to SLOW it leaks down
-        let ohms = if !held && self.charge > to { LEAKS[fast as usize] } else { ohms };
+        let (to, ohms) = self.way(held, fast);
         self.charge += (to - self.charge) / (ohms * FARADS * self.rate);
         let y = self.strike.process([volts * STEP_UP])[0];
         let gone = self.charge - SLOW_V;
@@ -108,13 +116,13 @@ impl Percussion {
     /// What it is doing nothing with but the charge.
     #[inline]
     pub fn rest(&mut self, samples: f64, held: bool, fast: bool) {
-        let (to, ohms) = if held { (SHUT_V, LEAKS[fast as usize]) } else { (if fast { FAST_V } else { SLOW_V }, CHARGES) };
+        let (to, ohms) = self.way(held, fast);
         self.charge = to + (self.charge - to) * (-samples / (ohms * FARADS * self.rate)).exp();
     }
+    /// The charge stays: it is the keys' doing.
     pub fn clear(&mut self) {
         self.strike.reset();
         self.pair.reset();
-        self.charge = SLOW_V;
     }
     /// V7's circuit by the solver.
     #[cfg(test)]

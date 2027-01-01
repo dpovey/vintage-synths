@@ -35,7 +35,7 @@ A registration is often written as nine digits, from left to right: 88 8000 000 
 | Control | What it does |
 |---|---|
 | **PERCUSSION** | adds one harmonic that dies away. It strikes only when no other key is down, so play detached. It switches the 1' drawbar off |
-| **VOLUME** (percussion) | SOFT: the percussion is softer. At NORMAL the drawbars are a little softer instead |
+| **VOLUME** (percussion) | SOFT: the percussion is softer. At NORMAL the drawbars are softer instead, by about 3 dB in the middle of the keys and more in the bass |
 | **DECAY** | how soon it dies away |
 | **HARMONIC** | SECOND is an octave above the note, THIRD an octave and a fifth |
 | **VIBRATO** | V-1 to V-3 bend the pitch more and more. C-1 to C-3, the chorus, add the plain sound to it |
@@ -81,8 +81,8 @@ Faders: the nine drawbars. Knobs: EXPRESSION, CAB. VOLUME, MIC DISTANCE, MIC WID
 
 ## What differs from the original
 
-- **Assumed,** as no source we found says it: how far apart a key's contacts close (1.5 to 21.5 ms), how deep the drum's tremolo is, how the cabinet's walls reflect, and a few parts that the drawings don't give in numbers. [The list](../../notes/organ-h55.md#assumed).
-- **Left out:** the second manual, the upper 13 pedals, the preset keys, reverb, hum and the motors' noise.
+- **Assumed,** as no source we found says it: how far apart a key's contacts close (1.5 to 21.5 ms), how deep the drum's tremolo is, how the cabinet's walls reflect, the stray capacitance that decides how much softer the drawbars get with percussion, and a few parts that the drawings don't give in numbers. [The list](../../notes/organ-h55.md#assumed).
+- **Left out:** the second manual, the upper 13 pedals, the preset keys, the way back of percussion's harmonic to its drawbar through a valve, reverb, hum and the motors' noise.
 - **Ours:** the bend, the sustain pedal, the tuning and the microphones.
 
 [How it is made](../../notes/organ-h55.md); where the numbers come from: [findings](../../notes/findings.md#organ-h55-based-on-the-hammond-b-3-and-the-leslie-122).
