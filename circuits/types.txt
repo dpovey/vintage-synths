@@ -101,6 +101,12 @@ pnp MPS6519 is=2e-14 gain=350 reverse=4 cb=4e-12 be=10e-12
 diode 1N270 is=2e-7 slope=1.3
 transformer octavia turns=3 henries=1 first=180 second=1600
 
+# Fuzz-If75's. Both transistors are fitted together to ten volts that a clone's maker measured in two copies, of which the meter is a part; the reverse gain stands for 0.16 µA of
+# leakage. Their farads are assumed, and four times as many change nothing that is heard. The diode is a germanium one like any other
+pnp 2N404A is=1.09e-6 gain=26 reverse=9.076 cb=10e-12 be=100e-12
+npn 2N3565 is=1e-14 gain=161 reverse=4 cb=2.5e-12 be=8e-12
+diode 1N695 is=2e-7 slope=1.3
+
 # Drive-Ib79's. Its usual numbers, with a gain of 300
 npn 2SC1815 is=1e-14 gain=300 reverse=4
 

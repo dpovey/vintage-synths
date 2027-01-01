@@ -241,8 +241,8 @@ fn nothing_throws_it_off() {
             r.run(&with([v[0], v[1], v[2], v[3], v[4].round()], c), &mut x, &mut y);
             assert!(x.iter().chain(&y).all(|x| x.abs() < 12.0));
         }
-        println!("circuit {c}: strayed and missed: {:?}", r.paths[c].troubles());
-        assert_eq!(r.paths[c].troubles()[1], 0);
+        println!("circuit {c}: strayed and missed: {:?}", r.paths.paths[c].troubles());
+        assert_eq!(r.paths.paths[c].troubles()[1], 0);
         r.clear();
         let rest = most(&through(&mut r, c, [1.0; 5], &[0.0; 9600]));
         println!("at rest {rest:.1e}");
@@ -353,7 +353,7 @@ fn the_other_circuit_comes_without_a_click() {
                 z.extend(through(&mut silent, to, v, &[0.0; 9600]));
                 println!("boost {boost}, {loud} V, {from} to {to}: corner {:.4}, by themselves {corners:.4?}; peak {:.3}, by themselves {peaks:.3?}; half a second on {:.1} dB from one that began then; in silence {:.1e}", quick(&y[4800..]), most(&y), rms(&ends) - rms(&fresh[24_000..]), most(&z));
                 assert!(quick(&y[4800..]) < 1.05 * corners[0].max(corners[1]) && most(&y) < 1.05 * peaks[0].max(peaks[1]) && most(&z) < 1e-6);
-                assert!(r.now == to && r.next.is_none() && rms(&ends) - rms(&fresh[24_000..]) < -60.0);
+                assert!(r.paths.now == to && r.paths.next.is_none() && rms(&ends) - rms(&fresh[24_000..]) < -60.0);
             }
         }
     }
@@ -376,7 +376,7 @@ fn the_other_circuit_forgets_the_last_time() {
             if wakes { r.wake() }
             let off = apart(&through(&mut r, c, v, &soft), &fresh);
             println!("circuit {c}, after a rest {wakes}: {off:.1} dB from a fresh one");
-            assert!(off < -60.0 && r.now == c);
+            assert!(off < -60.0 && r.paths.now == c);
         }
     }
 }
@@ -390,7 +390,7 @@ fn a_knob_may_turn_through_the_change() {
             let [a, b] = [from, to].map(|boost| [1.0, boost, 1.0, 1.0, 1.0]);
             let [mut r, mut stays, mut alone] = [1 - c, 1 - c, c].map(|c| { let mut r = Octave::new(48e3); through(&mut r, c, a, &[0.0]); r });
             let (y, stays, alone) = (through(&mut r, c, b, &tone), through(&mut stays, 1 - c, b, &tone), through(&mut alone, c, b, &tone));
-            let along = (ALONG_S * 48e3) as usize;
+            let along = (switched::ALONG_S * 48e3) as usize;
             // each 10 ms of the first 100
             let level = |x: &[f32]| -> Vec<f64> { x[..4800].chunks(480).map(rms).collect() };
             let over = level(&y).iter().zip(level(&stays)).zip(level(&alone)).fold(f64::MIN, |m, ((y, a), b)| m.max(y - a.max(b)));
@@ -409,13 +409,13 @@ fn a_rest_ends_a_change() {
             let mut r = Octave::new(48e3);
             through(&mut r, c, v, &tone);
             through(&mut r, next, v, &short);
-            assert!(r.now == c && r.next.is_some() == (next != c));
+            assert!(r.paths.now == c && r.paths.next.is_some() == (next != c));
             r.wake();
             r
         });
         assert!(through(&mut back, c, v, &tone) == through(&mut never, c, v, &tone));
         let first = through(&mut on, 1 - c, v, &tone[..1]);
-        assert!(on.now == 1 - c && on.next.is_none() && first[0].is_finite());
+        assert!(on.paths.now == 1 - c && on.paths.next.is_none() && first[0].is_finite());
         let (y, fresh) = (through(&mut on, 1 - c, v, &tone[1..]), through(&mut Octave::new(48e3), 1 - c, v, &tone));
         println!("from circuit {c}: {:.1} dB from a fresh one", apart(&y, &fresh[1..]));
         assert!(apart(&y, &fresh[1..]) < -60.0);
@@ -431,7 +431,7 @@ fn the_switch_may_be_flicked() {
         assert!(most(&through(&mut r, (noise.next() > 0.0) as usize, v, &x)) < 12.0);
     }
     through(&mut r, OLDER, [1.0; 5], &[0.0; 9600]);
-    assert!(r.now == OLDER && r.next.is_none() && r.paths.iter().all(|p| p.troubles()[1] == 0));
+    assert!(r.paths.now == OLDER && r.paths.next.is_none() && r.paths.paths.iter().all(|p| p.troubles()[1] == 0));
 }
 /// What came before the switch sounds as it did, to the bit: this is all that the effect was then, for its one circuit.
 #[test]
@@ -592,7 +592,7 @@ fn what_it_costs() {
     }
     let start = std::time::Instant::now();
     let r = Octave::new(48e3);
-    println!("made in {:?}; sums {:?}", start.elapsed(), r.paths[c].steps.count());
+    println!("made in {:?}; sums {:?}", start.elapsed(), r.paths.paths[c].steps.count());
 }
 /// The boost pot's share that is out of the way, the guitar's volume and its tone; dB before the transformer at 30, 100, 300, 1000, 2000, 3000, 4000, 5000 and 8000 Hz
 const GAINS: [(f64, f64, f64, [f64; 9]); 7] = [
