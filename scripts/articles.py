@@ -33,7 +33,9 @@ def files(name):
                     text = f.read_text()
                     if f.parent != LEARN / "checks" and re.search(r"""['"`]\.\./\.\./""", text) and "guide/" not in folder:
                         return None
-                    todo |= {a for a in everyone if re.search(rf"""\.\./{re.escape(a)}/""", text)} - folders
+                    # the guide's own check is in learn/checks and looks into many articles, for the guide alone
+                    if f != LEARN / "checks/guide.mjs":
+                        todo |= {a for a in everyone if re.search(rf"""\.\./{re.escape(a)}/""", text)} - folders
     return sorted(found)
 
 
