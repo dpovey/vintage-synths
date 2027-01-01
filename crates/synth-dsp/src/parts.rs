@@ -85,6 +85,15 @@ pub type LeftOut = (&'static str, &'static str);
 /// What a version hasn't got.
 const NONE: &str = "none";
 
+/// Stops a node inside a chip's model `low` and `high` volts from ground, as sharply as a real chip does, where `amperes` is the most that anything drives it with. A `Curve::Limit` of
+/// that size gives way over the last fiftieth of its volts, which lets an oscillator turn round early. With a hundred times the current it is a tenth of that, just above the fiftieth.
+/// `supply`: a node, and how many volts it is held at.
+pub(crate) fn sharp_stops(c: &mut crate::circuit::Circuit, node: Node, (low, high): (f64, f64), supply: (Node, f64), amperes: f64) {
+    const SHARPER: f64 = 100.0;
+    let ends = |volts: f64| volts / (1.0 - 0.95 / 50.0);
+    c.limited_between(node, supply.1 - ends(supply.1 - low), ends(high), supply, SHARPER * amperes);
+}
+
 /// Every part of a list ends up in the sound in one of three ways: taken by its name (`knob`, `follower`, `take` and so on), left out for a reason, or put on the board as it is
 /// drawn by `place`, which comes last. So none is forgotten, and no value is typed.
 pub struct Parts {
@@ -291,16 +300,13 @@ impl Parts {
     /// An op-amp by its data sheet: its speed, how quickly its output goes at most, the same up as down, how near its supply's ends it stops, and the ohms of its output. Its supply is one of the list's.
     pub fn chip(&self, b: &mut Board, name: &str) {
         const INSIDE: f64 = 30e-12;
-        // a `Curve::Limit` gives way over the last fiftieth of its volts, which lets an oscillator turn round early. With a hundred times the current it is a tenth of that, just above the fiftieth
-        const SHARPER: f64 = 100.0;
-        let ends = |volts: f64| volts / (1.0 - 0.95 / 50.0);
         let (p, [plus, minus, out, supply]) = self.taken(b, name, &["chip"]);
         let volts = self.supplies.iter().find(|s| s.0 == p.ends[3]).unwrap_or_else(|| panic!("{name} has no supply")).1;
         let (inside, driven, slew) = (b.c.node(), b.c.node(), p.of_type("rising"));
         assert_eq!(slew, p.of_type("falling"), "{name} goes up as quickly as down");
         b.c.capacitor(inside, crate::circuit::GROUND, INSIDE);
         b.c.pair(plus, minus, &[(crate::circuit::GROUND, inside, 1.0)], slew * INSIDE, slew / (std::f64::consts::TAU * p.of_type("hertz")));
-        b.c.limited_between(inside, volts - ends(volts - p.of_type("bottom")), ends(volts - p.of_type("top")), (supply, volts), SHARPER * slew * INSIDE);
+        sharp_stops(&mut b.c, inside, (p.of_type("bottom"), volts - p.of_type("top")), (supply, volts), slew * INSIDE);
         b.c.amplifier(inside, driven, driven);
         b.c.resistor(driven, out, p.of_type("output"));
     }
