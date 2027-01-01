@@ -277,6 +277,12 @@ impl<const C: usize> Buckets<C> {
         self.lacks = [[0.0; C]; TAPS];
         (self.now, self.high) = ([0.0; C], false);
     }
+    /// As a new one with the same bias, noise and leak, without taking memory.
+    pub fn renew(&mut self) {
+        self.clear();
+        (self.ahead, self.behind, self.periods, self.at) = (Ticks::default(), Ticks::default(), [0.0; TAPS], 0);
+        self.hiss(self.hiss.is_some());
+    }
 }
 
 #[cfg(test)]

@@ -88,6 +88,8 @@ pub trait Effect: Send {
     fn gap_s(&self, values: &[f32]) -> f32;
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
+    /// As a new one, for a host's reset: also what goes on when there is no sound, such as a sweep. As cheap.
+    fn renew(&mut self) { self.clear() }
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
     fn wake(&mut self) {}
     /// It is on, but rests for so many samples: a sweep that never stops in the original goes on, and nothing else is worked out.
@@ -153,9 +155,10 @@ impl Slot {
     pub fn reduction(&self) -> f32 {
         if self.running { self.effect.reduction() } else { 0.0 }
     }
-    /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
+    /// For a new start, as a new one: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {
         self.stop();
+        self.effect.renew();
         self.fresh = true;
     }
     fn stop(&mut self) {

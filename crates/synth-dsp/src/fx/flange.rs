@@ -63,7 +63,7 @@ impl Effect for Flange {
             *color += (to - *color) * self.glide;
             // half the clock periods that there are stages, in this time
             let clock = 256.0 / delay(self.modulator.step(ohms, range, matrix));
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) * FULL_V } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST) * FULL_V);
             let y = if self.doubled {
                 let [a, b] = [0, 1].map(|i| self.rate[i].up(x[i]));
                 let [c, d] = [0, 1].map(|k| self.sound.process([a[k], b[k]], clock, *color));
@@ -91,6 +91,10 @@ impl Effect for Flange {
         for r in &mut self.rate { r.clear() }
         self.sound.clear();
         (self.modulator, self.color) = (self.started, None);
+    }
+    fn renew(&mut self) {
+        self.clear();
+        self.sound.renew();
     }
 }
 

@@ -628,8 +628,10 @@ impl Engine for Voice {
         self.all_off();
         self.still();
         let sr = self.sr;
-        // the pins are read again
-        (self.grid, self.version, self.loads, self.since_load, self.was) = (Grid::new(sr), None, 0, 0.0, None);
+        // the pins are read again. The switches stay as they are, and so does a recorder that is told to record
+        (self.grid, self.version) = (Grid::new(sr), None);
+        self.filter.renew();
+        self.ring.renew();
         self.one.renew(ONE);
         (self.two, self.three, self.held) = (Other::second(TWO), Other::third(THREE), [0.0; 4]);
         (self.white, self.dice) = (Noise::new(WHITE), Noise::new(DICE));
