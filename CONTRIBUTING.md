@@ -74,6 +74,7 @@ The website: `site/build.py` makes it from the documents, pictures and recording
 | `crates/synth-panel` | draws a panel from a description; mouse, preset list, keyboard | nih-plug, egui |
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
 | `web` | the synths in a browser ([how to build it](web/README.md), [design](notes/browser.md)) | every synth |
+| `crates/synth-host` | hosts our plug-ins in a program without a DAW: their CLAP side, a place for a panel, MIDI keyboards ([design](notes/app.md)) | `synth-plugin` |
 | `crates/synth-kit` | the voice of a sampled drum machine, from a list of its sounds and circuits; Drum-Ob80 and Drum-L82 are two such lists ([design](notes/sampled-drums.md)) | `synth-dsp`, `synth-plugin` |
 | `learn/<synth>` | an article on how the original works, with its circuits to try, and the program they share ([how](notes/how-it-works.md)) | nothing |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
