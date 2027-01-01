@@ -153,12 +153,14 @@ Folding is the loudest tone that isn't in the sound, against the louder of the t
 
 | Steps a sample at 48 kHz | In | 442 Hz | 1.1 kHz | 3.1 kHz | 5 kHz |
 |---|---|---|---|---|---|
-| 2 | 0.1 V | D1 |
+| 2 | 0.1 V | −61 dB | −39 | −16 | −12 |
+| | 1 V | −49 | −34 | −25 | −21 |
 | **4** | 0.1 V | **−58** | **−52** | **−33** | **−26** |
 | | 1 V | **−65** | **−47** | **−33** | **−27** |
-| 8 | 0.1 V | D3 |
+| 8 | 0.1 V | −74 | −72 | −60 | −41 |
+| | 1 V | −65 | −63 | −43 | −39 |
 
-Each step finer costs nearly twice as much. The highest fret of a guitar is a little over 1 kHz, so four steps keep its notes clean, and a bright synth above 3 kHz isn't.
+Each step finer costs nearly twice as much. The highest fret of a guitar is a little over 1 kHz, and up to there four steps keep what folds back 47 dB down or more. A bright synth above 3 kHz isn't clean.
 
 ### After a loud sound
 
