@@ -247,7 +247,6 @@ fn the_congas_slap_is_the_recorded_ones() {
         println!("{ms:?} ms: skew {skew:.2}");
         assert!((-0.3..-0.05).contains(&skew));
     }
-    // with the drawn capacitor -3.0
     let fade = 10.0 * (mean(60..130, 2) / mean(10..60, 2)).log10();
     println!("fades by {fade:.2} dB");
     assert!((fade + 2.6).abs() < 0.2);
@@ -375,6 +374,29 @@ fn the_slap_softens_the_stroke() {
     println!("{tom} V, {conga} V");
     // calculated: -2.4 V after 5 us
     assert!((conga + 2.4).abs() < 0.15 && tom < -4.0);
+}
+
+/// Behind a diode and a hundred ohms or so, a capacitor that fills within a step could take too much (F-746). These hold what they do in steps of a sixth of a
+/// microsecond: the snare drum's, whose own volts are to be had, and the one of the congas' slap, by the noise that it lets through.
+#[test]
+fn a_strike_fills_its_capacitors_as_far_as_it_should() {
+    let snare = |sr: f32| {
+        let mut w = Wires::new(sr);
+        w.hit(0.06, sr);
+        (0..(0.02 * sr) as usize).map(|_| { w.net.input(0, 0, w.line.next() as f64); w.net.process(); w.net.output(2)[0] }).fold(0.0, f64::min)
+    };
+    let slap = |sr: f32| {
+        let mut s = Tom::new(false, sr).slap;
+        s.hit(0.06, sr);
+        // the noise stands still, and what the transistor lets through is the amplifier's output while its capacitor still follows
+        (0..(0.002 * sr) as usize).map(|_| s.next(0.05)[2]).last().unwrap() as f64
+    };
+    let exact = [snare(6.144e6), slap(6.144e6)];
+    for sr in [88200.0, 96000.0, 192000.0] {
+        let ours = [snare(sr), slap(sr)];
+        println!("{sr}: {ours:.4?} V for {exact:.4?}");
+        for (a, b) in ours.iter().zip(exact) { assert!((a / b - 1.0).abs() < 0.005) }
+    }
 }
 
 /// The snare drum's circuit and the congas': the code of one conga is the other's, whose resistors are others.

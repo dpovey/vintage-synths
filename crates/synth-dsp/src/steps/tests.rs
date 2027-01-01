@@ -123,6 +123,32 @@ fn capacitors_keep_their_charge_when_a_part_is_added() {
     assert!((old.output(0)[0] - 0.3).abs() < 1e-3 && (new.output(0)[0] - 0.3).abs() < 1e-3, "{:?} {:?}", old.output(0), new.output(0));
 }
 
+/// Their volts would belong to other parts.
+#[test]
+fn a_circuit_with_more_parts_starts_them_afresh() {
+    let build = |diodes: usize| {
+        let mut c = Circuit::default();
+        let input = c.source();
+        let mut out = GROUND;
+        for _ in 0..diodes {
+            out = c.node();
+            c.resistor(input, out, 10e3);
+            c.diode(out, GROUND, 2.5e-9, 0.045);
+        }
+        Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap()
+    };
+    // two numbers that fill as many bunches
+    let (mut old, mut new) = (build(LANES + 1), build(LANES + 4));
+    old.input(0, 0, 5.0);
+    old.process();
+    let fresh = new.v.clone();
+    new.take_over(&old);
+    assert_eq!(new.v, fresh);
+    let mut same = build(LANES + 1);
+    same.take_over(&old);
+    assert_eq!(same.v, old.v);
+}
+
 #[test]
 fn a_node_that_goes_nowhere_is_no_circuit() {
     let mut c = Circuit::default();

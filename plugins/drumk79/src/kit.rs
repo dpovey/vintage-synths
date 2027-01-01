@@ -443,12 +443,11 @@ impl Slap {
         let plus = strike(&mut c, b);
         c.resistor(t, GROUND, 470e3);
         c.diode(e, t, DIODE[0], DIODE[1]);
-        // drawn is 0.22 µF; this agrees with a recorded unit
-        c.capacitor(e, GROUND, 0.264e-6);
+        c.capacitor(e, GROUND, 0.22e-6);
         c.resistor(e, GROUND, 2.2e6);
         c.resistor(e, base, 1e6);
         let (hiss, out, sum) = (c.node(), c.node(), c.node());
-        c.resistor(noise, hiss, 2.2e3);
+        c.resistor(noise, hiss, 2.2e3 + VR10);
         c.resistor(hiss, GROUND, 1.5e3);
         c.pnp(base, hiss, out, PNP[0], PNP[1], SLAP);
         c.resistor(out, GROUND, 100e3);
@@ -907,10 +906,10 @@ struct Hiss {
     gain: f32,
     low: Filter<1, 1>,
 }
-/// Volts that the noise is taken to have on average, up to 48 kHz: the snare drum's, and what goes into the congas' filter. The drawing gives neither;
-/// with these the drums agree with a recorded unit.
+/// Volts that the noise is taken to have on average, up to 48 kHz, and how much of the 20k trimmer is between the low noise and the congas. The drawing gives
+/// neither; with these the drums agree with a recorded unit.
 const WHITE: f32 = 0.6;
-const LOW_NOISE: f32 = 0.12;
+const VR10: f64 = 12e3;
 impl Hiss {
     fn new(sr: f32) -> Self {
         // two resistors of 100k, 0.0047 µF to ground and 0.0068 µF back from the output, which is 1.45 times as large
@@ -934,7 +933,7 @@ impl Hiss {
             self.white = self.gain * (self.source.next() + self.source.next() + self.source.next());
         }
         self.hold.0 -= 1;
-        (self.white, self.low.process([LOW_NOISE / WHITE * self.white])[0])
+        (self.white, self.low.process([self.white])[0])
     }
 }
 

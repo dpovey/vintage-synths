@@ -107,7 +107,7 @@ pub fn bass(sr: f32) -> Drawn<4> {
     b.c("leg", "gnd", WITHIN);
     b.c("b43", "leg", WITHIN);
     // R170 is printed as 470k. What it gives back is nearly all that the T loses, so at the end of DECAY one percent of it is a third of the drum's length: 465k rings as
-    // long there as a recorded unit, 1.6 dB less every tenth of a second, where 470k takes 2.2 (F-787)
+    // long there as a recorded unit, 1.6 dB less every tenth of a second, where 470k takes 2.2 (F-892)
     b.r("back", "mid", 465e3);
     let (minus, back) = (b.at("m12"), b.at("back"));
     b.c.amplifier(GROUND, minus, back); // IC12
@@ -200,7 +200,7 @@ pub fn bell(sr: f32) -> Drawn<2> {
     Drawn::new(b, bell_code::WRITTEN, &["pulse", "osc1", "osc2"], &["jack"], [(level[0], half[0]), (level[1], half[1])], sr)
 }
 impl Drawn<2> {
-    /// `on`: the share of this sample for which each oscillator is high.
+    /// `on`: how high each oscillator is, 0 to 1. Between those it is in an edge, which `Metal` spreads over two samples and `shared` counts for its share.
     #[inline]
     pub fn bell(&mut self, pulse: f32, on: [f32; 2], level: Knob) -> f32 {
         self.turn(halves(5e3, level.audio as f64));
@@ -289,7 +289,8 @@ impl Drawn<3> {
     }
 }
 
-/// A hi-hat's envelope, charged by the pulse through one transistor.
+/// A hi-hat's envelope, charged by the pulse through one transistor. The original has one R136 and C61 for both hats; here each has its own, so two struck at once don't share
+/// what C61 holds. It is a hundred times as large as what it fills.
 fn charged(b: &mut Board, ohms: f64) {
     b.r("+15", "charge", 100.0); // R136
     b.c("charge", "gnd", 47e-6); // C61

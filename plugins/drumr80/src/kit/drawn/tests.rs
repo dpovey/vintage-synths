@@ -36,7 +36,7 @@ fn they_are_as_loud_as_the_drawings() {
                 }).sum::<f32>() / strokes as f32;
                 let off = 20.0 * (v / is).log10();
                 println!("{sr} Hz, {c:?} at {volts} V: {v:.2} V for {is}, {off:+.1} dB");
-                assert!(off.abs() < 1.6, "{c:?}");
+                assert!(off.abs() < 1.0, "{c:?}");
             }
         }
     }

@@ -1,8 +1,9 @@
 //! The original's sound circuits, part by part: volts, ohms, farads and seconds, with the parts numbered as in its service notes.
-//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-612 to F-614, F-620, F-621, F-623, F-747, F-748, F-750, F-751).
+//! Where the values come from, and what is simplified, is in notes/findings.md (F-320 to F-326, F-612, F-620, F-621, F-747, F-748, F-890 to F-899).
 //!
 //! A bridged T around an op-amp rings when it is struck: the drums. A transistor chops an envelope with a sound: everything with noise
-//! or metal in it. That is `Chop`, which is solved with the circuit around it, or in the cowbell the formula `Swing`.
+//! or metal in it. That transistor is solved with the
+//! circuit around it: `Chop`, or in cow bell, cymbal and hi-hats a part of the whole circuit in `drawn`.
 
 use synth_dsp::{
     Noise,
@@ -378,7 +379,7 @@ impl Rim {
             c.resistor(b, minus, 33e3);
             c.resistor(minus, back, 33e3);
             c.amplifier(GROUND, minus, back);
-            // R313 is printed as 390k, but with that the tone grows instead of fading. A recorded unit fades by 0.87 dB a millisecond, which takes 500k (F-770)
+            // R313 is printed as 390k, but with that the tone grows instead of fading. A recorded unit fades by 0.87 dB a millisecond, which takes 500k (F-893)
             if claves { c.resistor(back, mb, 500e3) }
             c.resistor(a, mix, 220e3);
             c.resistor(back, mix, 22e3);
