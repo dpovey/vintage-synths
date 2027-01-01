@@ -2188,6 +2188,47 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   (F-845, F-1670, the three of F-1671 and Drum-K79's claves) the test fails. It adds under 1 s of processor time to most plug-ins; the most are 6.1 s for Desk-E71, 3.5 for Frankensynth-26, 4.0 for Drum-R80, 3.4 for Grid-E71 and 2.9 for Phase-Se68.
   The patches alone aren't enough: four of the six faults need knobs where no patch has them. Nor is it enough to look for what is no number. Desk-E71, Grid-E71, Mono-K78 and Frankensynth-26 make 0 of it where their cables meet, so a filter that runs off there shows only in the level. For these four each patch's level
   at 8, 12.3 and 16 kHz is compared with that at 22.05 kHz, and more than 20 dB fails; a part that runs off and is hardly heard would still get through. Evidence: `crates/synth-plugin/src/rates.rs`. Affects: every new synth and effect.
+- **F-1400** (2027-01-01, measured) GitHub's computers run all of `scripts/check.sh`, in parts side by side. The first green run took 23 min 27 s (53062081495); 22 of them went to one job on one core, the TR-808 article's figures, which three computers share since. The full check of the same `main` took 2,176 s on our Mac beside other builds. Evidence: `.github/workflows/tests.yml`, `scripts/parts.py`. Affects: no full check is
+  needed on our Mac before a merge.
+- **F-1401** (2027-01-01, measured) The same check can give other digits on another computer. `claims.json` of all articles comes out byte for byte the same on GitHub's M1 Macs with node 24 as on ours; on Linux with an ARM processor one value of
+  Mono-K78 differs in its last digit, on Linux x64 several do. So the claims run on Macs and the articles' other checks on Linux. `a_sound_is_made_in_a_moment` needs more than its 60 ms of processor time on GitHub's Linux x64; its crate is tested
+  on a Mac, with the limit as it was. Ubuntu 24.04's ngspice 45.2 takes `x**3` for |x|³ and fails two tests of `fxmatch`; Homebrew's 47 passes on Linux too. Evidence: `scripts/parts.py` (`MAC_KINDS`, `MAC_TESTS`), GitHub's runs 53055818044 and 53056606682.
+  Affects: which computer a new check runs on.
+- **F-1402** (2027-01-01, measured) GitHub's Macs are virtual and have no accelerated OpenGL: baseview asked for it and ended the host ("Could not create OpenGL context"), so no panel opened there. Now it asks again without acceleration, and Apple's
+  software draws. With that all plug-ins' panel checks and the app's tour of every synth pass there (run 53058030490). On a Mac with a graphics processor nothing changes: the first request succeeds. Evidence: `vendor/baseview/src/gl/macos.rs`. Affects: the
+  plug-ins as well, which now open a slow panel where they ended the host before.
+- **F-1405** (2027-01-01, measured) cargo 1.100 puts what it makes for each crate into a folder of its own, `build/CRATE/HASH`. `scripts/choose.py --audit` looked in the old places, read no file, and passed. It knows both now, and fails if it has read nothing.
+  Affects: the Mac, as soon as its Rust is newer than 1.99.
+- **F-1403** (2027-01-01, measured) A fault planted in each of the 21 parts turned that part and "Tests passed" red, by its own message: runs 53059972991 (documents, tests, Windows, `fxmatch`, app, `mac-1`, `mac-3`, `mac-tests`, four articles), 53065256859 (`numbers`, the KR-55 article, the three parts with the
+  TR-808's figures), 53068195079 (`mac-2`) and 53068226461 (`together`). A run that a new push ends isn't green either. On Macs with Intel all parts for Macs passed, with what `NOT_ON_INTEL` in `scripts/parts.py` leaves out (53068165592); that run was red in `tests-1`, on Linux, where `synth-host` doesn't
+  compile without the app. It is tested in `mac-tests` since, and hasn't run on a Mac with Intel yet. Evidence: the commits named PLANTED, each taken out
+  by the next. Affects: trust in a green run.
+- **F-1404** (2027-01-01, measured) One full run of 9,490 s of processor time on GitHub's computers (run 53062081495) went to:
+
+  | Job of `scripts/check.sh` | Processor time | Most of it |
+  |---|---|---|
+  | `learn`, the articles | 2,999 s | the TR-808 article's figures, about 1,300 s |
+  | `units`, the crates' tests | 1,978 s | `frankensynth26`, 680 s, and `synth-dsp`, 580 s, in an earlier run |
+  | `compile_plugins` | 1,537 s | four Macs compile each its own share |
+  | the plug-ins' own checks | about 1,700 s | `deske71`, `samplef83`, `monok78` and `frankensynth26`, 144 to 163 s each |
+  | `compile_tests` | 1,024 s | |
+  | `fxmatch` | 179 s | |
+
+  Done: a passed check of an article isn't repeated on the same files (F-1407); libraries from elsewhere are kept between runs, which cut the compilers on Linux from about 100 to 65 s; on our Mac the articles and the tools' tests start beside the compilers.
+  Not done: the ten longest tests, `frankensynth26`'s cables first; our own crates are compiled again in each part. Evidence: the list at the end of each part's output. Affects: where faster tests pay.
+- **F-1406** (2027-01-01, measured) The checks that Ensemble-A74 and Pitch-Ev75 sound wide also passed with a width of 0.0000: the pattern went on into the next number of the line. A fault planted in Ensemble-A74 showed it. Both now read only the width. Evidence:
+  `plugins/ensemblea74/checks.sh`, `plugins/pitchev75/checks.sh`. Affects: patterns with `*` in other checks: let them end at the next word.
+- **F-1407** (2027-01-01, measured) A passed check of an article is remembered by the content of all it reads: the article's files, `learn/engine`, `learn/checks`, `learn/build.mjs`, the job in `check.sh`, node, ngspice and the kind of computer. One other byte in any of those files
+  and it runs again. In the job itself, for Mono-K78: 1 s with nothing changed, and every check again after a change to one value in a drawing, to the engine, and to a check. Evidence: `scripts/articles.py`, `scripts/articles_tests.py`. Affects: an article that reads a file outside `learn` is
+  never left out.
+- **F-1409** (2027-01-01, measured) The circuits' solver adds differently on ARM than on Intel and Windows (`plus` in `crates/synth-dsp/src/solver/curve.rs`), and a test on one kind of processor doesn't see a fault in the other's sums. With a fault in the ARM branch
+  `several_at_once_are_the_same` failed on ARM only, with one in the other branch on x64 only. So every crate is tested on ARM, as on our Mac, and those that name the solver in `tests-x64` too. In the same way a fault for each of the guide's five checks (path, claims, guide, faults, ngspice) made the
+  job `guide` fail. All of these were planted on our Mac, x64 under Rosetta, not on GitHub. Evidence: `solves` in `scripts/parts.py`, `test_both_kinds_of_processor` in `scripts/choose_tests.py`. Affects: code that asks which processor it runs on.
+- **F-1408** (2027-01-01, sourced) GitHub tests a pull request as a trial merge with `main` at that moment. It makes no new one when `main` moves, and running it again takes the old one. A job that was skipped counts as passed for a required check. Merge queues, which
+  would test each merge in turn, are only for organisations' repositories, not for a person's like this one. Evidence:
+  [merge queues](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue),
+  [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+  [required checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks). Affects: `scripts/tested.py`, CONTRIBUTING.md.
 
 ## History
 
