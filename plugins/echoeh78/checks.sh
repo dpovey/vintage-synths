@@ -20,10 +20,10 @@ tail_is '<1000->.*' set Feedback=1
 comes() { local want="$1"; shift; local a=() i; for ((i = 0; i < 40; i++)); do a+=(run .02133); done
   local got=$(host set Blend=1 set Feedback=0 "$@" tone 440 .3 $a | sed -n 's/^run 0.02.*peak \([^ ]*\).*/\1/p' | awk '$1 > 0.02 {print NR; exit}')
   [[ $got == ${~want} ]] && echo "ok   comes back in step $got" || { echo "FAIL wanted step $want, got $got"; exit 1; }; }
-comes 1[78]                                                # 350 ms
-comes [23] set Delay=0                                     # 40 ms
-comes 2[56] set Delay=1                                    # 520 ms
-comes 1[23] set Sync=6 tempo 120                           # an eighth, 250 ms
+comes '1[78]'     # 350 ms
+comes '[23]' set Delay=0     # 40 ms
+comes '2[56]' set Delay=1     # 520 ms
+comes '1[23]' set Sync=6 tempo 120     # an eighth, 250 ms
 # the same sound each time, as Logic renders it ahead and live
 same() { local d=target/check/echoeh78; mkdir -p $d; host "$@" raw $d/1 >/dev/null; host offline 1 "$@" raw $d/2 >/dev/null; cmp -s $d/1 $d/2 && [[ -s $d/1 ]] && echo "ok   the same twice" || { echo "FAIL not the same twice"; exit 1; }; }
 same set Depth=.5 set Level=.8 set Feedback=.8 tone 440 .3 run .3 tone 0 0 run 2
