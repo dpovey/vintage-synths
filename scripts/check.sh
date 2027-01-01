@@ -19,7 +19,7 @@ SECONDS=0
 put() { repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
-part=0 app=1 crates=() chosen=() left=()
+part=0 app=1 board=1 crates=() chosen=() left=()
 (( ! $# )) || { set_by=$(scripts/choose.py "$@") || exit 1; eval $set_by; }
 # A plug-in whose checks are missing, empty or misnamed would pass
 for p in $P; do grep -qsE '^ *use ' plugins/$p/checks.sh || { echo "FAIL $p has no plugins/$p/checks.sh with a line \"use NAME SUBTYPE\""; exit 1; }; done
@@ -39,7 +39,8 @@ compile_tests() { scripts/tests.py --build $crates; }
 compile_plugins() {
   (( ! $#P )) || cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
   for p in $P; do scripts/bundle.sh $p --built || return 1; done
-  (( ! app )) || scripts/app.sh
+  (( ! app )) || scripts/app.sh || return 1
+  (( ! board )) || scripts/pedalboard.sh
 }
 compile_windows() {
   local some=($P $crates) which=(--workspace) features=(); (( ! part )) || which=(-p${^${(u)some}})
@@ -49,11 +50,12 @@ compile_windows() {
 no_gpl() {
   for p in $P; do ! cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in $p"; exit 1; }; done
   (( ! app )) || ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
+  (( ! board )) || ! cargo tree -p synth-pedalboard -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the pedalboard"; exit 1; }
 }
 documents() { scripts/docs.py; }
 first=(documents)
 (( part && ! $#crates )) || first+=compile_tests
-(( part && ! $#P && ! app )) || first+=(compile_plugins no_gpl)
+(( part && ! $#P && ! app && ! board )) || first+=(compile_plugins no_gpl)
 # if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if (( $#first > 1 )); then [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 # runs functions at the same time, and prints what the failed ones said
@@ -261,6 +263,15 @@ answers
 [[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-S78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
 exec 8>&-; wait $pid
 }
+# its window, with devices that don't exist: no input is opened and nothing is heard. Its tests do the rest without a window
+pedalboard() {
+echo "-- the pedalboard"
+local B="target/Vintage Pedalboard.app" d=target/check/pedalboard said; rm -rf $d; mkdir -p $d
+plutil -extract NSMicrophoneUsageDescription raw "$B/Contents/Info.plist" > /dev/null && codesign -d --entitlements - --xml "$B" 2>/dev/null | grep -q com.apple.security.device.audio-input \
+  && echo "ok   it may ask for the guitar" || { echo "FAIL macOS wouldn't let it hear a guitar"; exit 1; }
+said=$("$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data $d/data --every --picture $d/board.png --for 4)
+[[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[3] == 11 && match[2] == 11 && match[1] > 0 )) && [[ -s $d/board.png ]] && echo "ok   $said" || { echo "FAIL its window: $said"; exit 1; }
+}
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 units() { scripts/tests.py $crates; }
@@ -281,7 +292,7 @@ learn() {
   done
 }
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here
-jobs=(glow effects formats order panels closing app units reads site fxmatch learn)
+jobs=(glow effects formats order panels closing app pedalboard units reads site fxmatch learn)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
 turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; put 6 ${SYNTH_CORES:-16}

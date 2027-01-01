@@ -19,20 +19,22 @@ def after(*files):
 class Chosen(unittest.TestCase):
     def test_a_plug_in_brings_its_own_job_and_no_other_plug_in(self):
         c = after("plugins/wahdu82/src/lib.rs")
-        self.assertEqual((c.compiled, c.tested), ({"wahdu82"}, {"wahdu82"}))
+        self.assertEqual((c.compiled, c.tested), ({"wahdu82"}, {"wahdu82", "synth-pedalboard"}))
         self.assertIn("wahdu82", c.run)
         self.assertNotIn("app", c.run)   # effects aren't in it
+        self.assertIn("pedalboard", c.run)
 
     def test_a_synth_is_in_the_app(self):
         c = after("plugins/octar81/src/lib.rs")
         self.assertIn("app", c.run)
+        self.assertNotIn("pedalboard", c.run)
         self.assertLessEqual({"octar81", "synth-app", "web-engine"}, c.tested)
 
     def test_synth_dsp_is_in_everything(self):
         c = after("crates/synth-dsp/src/fx/wah.rs")
         self.assertEqual(c.compiled, set(JOBS.plugins))
         self.assertEqual(c.tested, CRATES.members)
-        self.assertLessEqual({j for j, plays in JOBS.plays.items() if plays} | set(choose.ANY) | {"app"}, c.run)
+        self.assertLessEqual({j for j, plays in JOBS.plays.items() if plays} | set(choose.ANY) | {"app", "pedalboard"}, c.run)
 
     def test_a_crate_that_only_tests_use_changes_no_plug_in(self):
         c = after("crates/synth-schematic/src/page.rs")

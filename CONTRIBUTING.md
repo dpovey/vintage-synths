@@ -81,6 +81,7 @@ The website: `site/build.py` makes it from the documents, pictures and recording
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
 | `plugins/<effect>` | parameters, panel layout | all but `patches` |
 | `app` | plays any of the synths without a DAW | all of the above |
+| `pedalboard` | the effects as pedals on a board, to play a guitar through, on a Mac ([design](notes/pedalboard.md)) | `synth-host`, every effect |
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth
@@ -119,7 +120,7 @@ none of them needs a line about it. It also needs:
    They are the job `<id>`; a second file, `checks-midi.sh`, would be the job `<id>-midi`.
 3. **A picture:** `plugins/<id>/pictures.json` names a patch and what is done before the shutter. `scripts/pictures.py` makes the large one for the manual and the small one for the README and the app.
 4. **A place in the app** (synths only): a line in `app/src/synths.rs`, with its type, and its crate in `app/Cargo.toml`. `scripts/check.sh` fails until it is there.
-   Effects and the vocoders are not in it: the app has no sound input.
+   Effects and the vocoders are not in it: the app has no sound input. An effect gets a place on the pedalboard: a line in `pedalboard/src/pedals.rs`, with its size there, and its crate in `pedalboard/Cargo.toml`. A test fails until it is there.
    [How the app hosts the synths](notes/app.md) has the design, and what Windows still needs.
 5. **Patches,** their volumes and their recording: [how patches work](patches/README.md#format). Demo audio is `.m4a`, never WAV.
 6. **Sounds for the website** (effects only): `plugins/<id>/demo.sh`, which `scripts/effect_demos.sh` runs, and its recordings in `site/site.json`. A synth's come from its reel.

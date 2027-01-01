@@ -17,7 +17,9 @@ HERE = Path.cwd()
 CHECK = "scripts/check.sh"
 OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
-ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "learn", "reads")
+ANY, OTHER = ("formats", "order", "panels"), ("app", "pedalboard", "units", "site", "fxmatch", "learn", "reads")
+# and the jobs that open a program of ours, by its crate
+PROGRAMS = {"synth-app": "app", "synth-pedalboard": "pedalboard"}
 
 # Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same.
 READS = [
@@ -145,8 +147,8 @@ class Choice:
             self.tested.add(word)
         elif word in self.crates.members:
             self.tested.add(word)
-            if word == "synth-app":
-                self.run.add("app")
+            if word in PROGRAMS:
+                self.run.add(PROGRAMS[word])
         elif word in self.jobs.body:
             self.run.add(word)
             self.compiled |= set(self.jobs.plugins) if word in ANY else self.jobs.plays[word]
@@ -177,8 +179,7 @@ class Choice:
         self.tested |= (reached | set(tests) | {t for c in reached for t in self.crates.tested_with[c]}) & self.crates.members
         self.run |= {j for j, plays in self.jobs.plays.items() if plays & reached}
         self.plug_ins(reached & set(self.jobs.plugins))
-        if "synth-app" in reached:
-            self.run.add("app")
+        self.run |= {j for c, j in PROGRAMS.items() if c in reached}
         for j in self.run - set(ANY):
             self.compiled |= self.jobs.plays[j]
 
@@ -248,14 +249,14 @@ class Choice:
         if self.tested:
             self.run |= {"units", "reads"} & set(jobs)
         self.run.add("site")
-        app = int("app" in self.run)
+        app, board = (int(j in self.run) for j in PROGRAMS.values())
         run = [j for j in jobs if j in self.run]
         left = [j for j in jobs if j not in self.run]
         plugins, untested = sorted(self.compiled), sorted(self.crates.members - self.tested)
         out = [("jobs not run", left), ("plug-ins not compiled", sorted(set(self.jobs.plugins) - self.compiled)), ("crates not tested", untested)]
         print(f"plug-ins: {' '.join(plugins) or 'none'}\ntests of: {' '.join(sorted(self.tested)) or 'none'}\njobs: {' '.join(run)}, and the documents", file=sys.stderr)
         quoted = " ".join(f"'{what}: {' '.join(some)}'" for what, some in out if some)
-        print(f"part=1 app={app} P=({' '.join(plugins)}) crates=({' '.join(sorted(self.tested))}) chosen=({' '.join(run)}) left=({quoted})")
+        print(f"part=1 app={app} board={board} P=({' '.join(plugins)}) crates=({' '.join(sorted(self.tested))}) chosen=({' '.join(run)}) left=({quoted})")
 
 
 def audit():

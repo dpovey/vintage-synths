@@ -1543,6 +1543,15 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-1384** (2027-01-01, unverified, sourced) Instrument inputs at their lowest gain are full at +12 dBu (Focusrite Scarlett Solo and 2i2, 4th gen, Focusrite's specifications), +12.5 (Universal Audio Volt 2, 2nd gen) and +16 (MOTU M2), the last two from shops' listings only. With 1 V at full scale, as our pedals have it, +12 dBu needs a trim of +12.8 dB.
   Evidence: `notes/pedalboard.md` (Input level). Affects: how hard the distortions are driven.
 - **F-1385** (2027-01-01, estimate) All eleven effects on one board take about 60 % of one core of an M5 Pro with a guitar, adding up the dearest figure in each one's note; wah, distortion, phaser and chorus take 22 to 32 %. Not measured together, nor in blocks of 64 samples. Affects: how many pedals fit.
+  Superseded by F-1387 (2027-01-01): measured together.
+- **F-1386** (2027-01-01, measured) A pedal with a delay inside clicks if its input starts at full strength: Pitch-Ev75, added while a tone plays, gives a step 30 ms later, after its own fade is over. So the board fades a pedal's input as well as its output. Evidence: `every_change_to_the_board_is_smooth_and_takes_no_memory_on_the_audio_thread`
+  in `pedalboard/src/rig/tests.rs`. Affects: every effect with a delay, echoes and reverbs most.
+- **F-1387** (2027-01-01, measured) At 48 kHz in blocks of 64 samples, with a guitar at 0.85 V, the slowest block takes 32 % of one core of an M5 Pro for wah, distortion, phaser and chorus, 67 for all eleven effects, and 78 for all eleven with the distortions all the way up. Drive-Pc79 into Phase-Se68 takes 37 at most, so a distortion doesn't drive Phase-Se68 into its slow region.
+  Pedals that are off or hidden take 0.2 or less for all eleven. Evidence: `pedalboard/examples/cost.rs`, the quickest of seven runs for each block, on a busy machine. Affects: how many pedals fit; the load warning.
+- **F-1388** (2027-01-01, measured) One Core Audio callback keeps time at 64 samples on three outputs without an input, and on an aggregate device of two: about 750 calls a second with none reported late, with silence. Their own reports give 200 to 704 samples between the two time stamps, far more than two blocks on a monitor's HDMI output.
+  Evidence: `silent_outputs_are_called_in_time` in `pedalboard/src/mac.rs`, run by hand. Limits: no input has ever been opened. Affects: the delay that the bar shows is the device's own.
+- **F-1389** (2027-01-01, unverified, sourced) A Zoom LiveTrak L-12's Hi-Z input is full at about +10 dBu and an L12next's at +14 dBu, worked out from the gain ranges in Zoom's manuals, which don't state it. The L-12 sends the computer each channel before its fader, and its main mix as inputs 13 and 14. Its Hi-Z channels, 1 and 2, have no PAD.
+  Evidence: `notes/pedalboard.md` (Input level). Affects: the rows for both mixers, and the manual.
 
 ## In a browser
 

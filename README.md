@@ -129,6 +129,10 @@ The [installer](#download) brings the app; [building](#build-and-hear-one) makes
 
 ![The app's first page: a picture of each synth to click, with the sound output and MIDI keyboards below](demo/app.png)
 
+## Play a guitar through the effects
+
+[Vintage Pedalboard](pedalboard/README.md) is a Mac program with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface, and [building](pedalboard/README.md#build-it).
+
 ## Play
 
 Click a panel's display for its patches. [Using the synths](docs/using.md) covers what they share:

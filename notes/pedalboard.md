@@ -1,12 +1,12 @@
 # The pedalboard: a program to play a guitar through our effects
 
-A plan, for whoever builds or reviews it; not built yet on 1 January 2027. [Interactive diagram](pedalboard-flow.html) of the sound's way and of a change
+How [Vintage Pedalboard](../pedalboard/README.md) is built and why, for whoever changes or reviews it. [Interactive diagram](pedalboard-flow.html) of the sound's way and of a change
 to the board (download it and open it in a browser).
 
 ## Decision
 
 A program of its own, beside the [synth app](app.md), hosts the effects' crates as the app hosts the synths, and draws their own panels as pedals on one board.
-Both programs share the host code, moved into a crate `synth-host`. The synth app stays without a permission for the microphone.
+Both programs share the host code, in the crate `synth-host`. The synth app stays without a permission for the microphone.
 
 | Question | Decision | Because |
 |---|---|---|
@@ -16,7 +16,7 @@ Both programs share the host code, moved into a crate `synth-host`. The synth ap
 | Changing the board | the pedal that changes is faded out and in; the others play on | see [Changes while playing](#changes-while-playing) |
 | Direction | guitar at the right, amplifier at the left | real boards run that way, and the panels print IN at the right |
 | The same effect twice | allowed | a second instance; nothing extra to build |
-| Windows | not at first | needs `cpal` with two streams and a resampler that follows, and WASAPI's delay is longer |
+| Windows | not yet | needs `cpal` with two streams and a resampler that follows, and WASAPI's delay is longer |
 
 ## Which effects
 
@@ -28,14 +28,15 @@ Eleven: the pedals Wah-Du82, Fuzz-Eh70, Drive-Pc79, Phase-Mx74, Flange-Eh78 and 
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
 Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing.
-The compressor, equaliser, echo and reverb inside our synths are not plug-ins and have no panels. A guitarist will miss echo and reverb first.
+The compressor and equaliser inside our synths are not plug-ins and have no panels.
 
-A new effect joins by one line in a list. A test compares the list with the effects in `plugins/` and fails if one is neither on it nor on the list of those left out.
+A new effect joins by one line in `pedalboard/src/pedals.rs`, with its size on the board, and its crate in `pedalboard/Cargo.toml`. A test compares the list with `plugins/` and fails if an effect is neither on it nor on the list of those left out.
 
 ## The board
 
-- **Order:** the first pedal in the sound is at the right of the front row; a full row goes on in the one behind. The board shrinks its pedals to fit, down to
-  a size where their knobs can still be used, then scrolls.
+- **Order:** the first pedal in the sound is at the right of the front row; a full row goes on in the one behind.
+- **Places:** rows are packed as full as the width takes, and the scale and the number of rows are chosen together, so that the pedals come out as large as the window allows. Two low units share a place,
+  one behind the other. Small changes of the window keep the rows; another order or a much better fit makes new ones. The size can also be set by hand, and then the board scrolls.
 - **Drag:** a press on a knob, button or fader belongs to the pedal; a press anywhere else picks the pedal up. The others make room while it moves, and the cables follow.
 - **Three different things:**
 
@@ -48,7 +49,7 @@ A new effect joins by one line in a list. A test compares the list with the effe
 - **Units without a footswitch** (Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75, Tape-70, and Phase-Se68, whose CANCEL is a small button) stand on a strip with one, which is the board's.
 - **Without the mouse:** the arrow keys select a pedal, with Shift they move it, Space is its footswitch, H hides it, A opens the drawer, 1 to 9 are the first nine footswitches.
   Each pedal also has buttons to move and hide it. Undo and redo cover order, add and hide.
-- **MIDI:** note or controller messages from a foot controller learn onto footswitches with the app's MIDI code; a wah takes controllers 4 and 11 already.
+- **MIDI:** notes, controllers and program changes from a foot controller learn onto footswitches; a wah takes controllers 4 and 11 already.
 - **Boards:** the last one comes back at the start, and named ones can be saved and opened. A board is a list of effects, places, switches and the state that each plug-in saves. A pedal
   that can't be read is left out with a message, and the damaged file is kept under another name.
 
@@ -66,7 +67,15 @@ So a change is made at one pedal, and the rest never stop:
 | Move | the first, then the second, at the new place: one pedal is out for about 30 ms |
 | Open another board | fades the sound out over 10 ms, changes all pedals, fades in |
 
-Pedals travel in boxes through queues of a fixed size, so the audio thread neither allocates, frees nor waits. The app's test that counts allocations covers it here too.
+A pedal's input fades with it: a sound that starts at full strength inside Pitch-Ev75's delay would click when it comes out 30 ms later (F-1386).
+
+Pedals travel through queues of a fixed size, so the audio thread neither allocates, frees nor waits; a test counts its allocations during every kind of change.
+
+**Tails.** What a footswitch does to an echo or a reverb: switched off, it gets no more sound and what is in it dies away; hidden, it fades in 10 ms. A plug-in with a footswitch of its own decides for itself, in its own circuit.
+For one without, the board's switch does it if its line in `pedals.rs` ends in `and rings`. It is stopped, and costs nothing, once it has been silent for two seconds.
+
+**A pedal that fails,** by giving something that isn't a number or is over 1000 V, is left out from that sample on. What it was away from its input dies away in 2 ms. Another with the same settings takes its place at once, and a line names it.
+If that fails too within ten seconds, it stays out until somebody steps on it.
 
 ## Input level
 
@@ -77,10 +86,17 @@ The pedals calculate in volts: full scale is 1 V peak at the jack. An interface'
 | Focusrite Scarlett Solo and 2i2, 4th gen | +12 dBu | 4.36 | +12.8 dB | Focusrite: [Solo](https://us.focusrite.com/usb-audio-interfaces/scarlett-solo/specifications), [2i2](https://us.focusrite.com/usb-audio-interfaces/scarlett-2i2/specifications) |
 | Universal Audio Volt 2, 2nd gen | +12.5 dBu | 4.62 | +13.3 dB | a shop's listing; not confirmed at the maker's |
 | MOTU M2 | +16 dBu | 6.91 | +16.8 dB | a shop's listing; not confirmed at the maker's |
+| Zoom LiveTrak L-12, Hi-Z on, GAIN at +6 dB | +10 dBu | 3.46 | +10.8 dB | worked out from the two gain ranges in [Zoom's manual](https://zoomcorp.com/documents/189/E_L-12.epub): 0 dBu at +16 dB, and Hi-Z reaches 10 dB lower |
+| Zoom LiveTrak L12next, Hi-Z on, GAIN at 0 dB | +14 dBu | 5.49 | +14.8 dB | the same way from [its manual](https://zoomcorp.com/manuals/l12next-en/): −2 dBu at +16 dB, and Hi-Z reaches 16 dB lower |
 
 The player chooses the interface and tells the gain set on it; the trim is the interface's volts less that gain. The default is +12.8 dB. Under the choice stands what it means: "Its loudest input
-stands for 4.36 volts at the first pedal". The meter shows the level before the trim, because that is where an interface clips, and the clip lamp stays on for three seconds.
-Nothing clips after the trim: the pedals take more than 1 V.
+stands for 4.36 volts at the first pedal".
+
+**Any other interface** is set by playing: the loudest of five seconds of hard chords counts as 0.85 V, a hard open chord's peak at the bridge pickup in [Rod Elliott's table](https://sound-au.com/articles/guitar-voltage.htm).
+That measures how somebody plays and not the circuit, and the page says so.
+
+ The meter shows the level before the trim, because that is where an interface clips, and the clip lamp stays on for three seconds.
+The pedals take more than 1 V, so after the trim only the output can clip.
 
 ## Delay
 
@@ -98,14 +114,25 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Cost
 
-Percent of one core of an M5 Pro in stereo, from each effect's note: Drive-Pc79 12 to 18, Fuzz-Eh70 6 to 14, Wah-Du82 5 to 8, Phase-Se68 6 to 8, Phase-Mx74 4 to 5, Flange-Eh78 2 to 4, the other five about 1 each.
+Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1387). The slowest block counts, for that is what crackles.
 
-- A usual board (wah, distortion, phaser, chorus) takes 22 to 32 %.
-- All eleven take about 60 % at their dearest, by adding up. Two more distortions would be too many.
-- Loud noise costs more: Drive-Pc79 up to 38, and Phase-Se68 up to 49 when it is driven 10 dB too hard. A distortion in front of Phase-Se68 may do that, so that order is measured first.
-- A pedal that is off or hidden costs nothing.
+| Board | Mean | Slowest block |
+|---|---|---|
+| Wah, distortion, phaser, chorus | 27 | 32 |
+| Drive-Pc79 into Phase-Se68 | 28 | 34 |
+| the same, distortion and volumes all the way up | 28 | 37 |
+| All eleven | 56 | 67 |
+| All eleven, distortions and volumes all the way up | 65 | 78 |
+| All eleven, off | 0.2 | 0.2 |
+| All eleven, hidden | 0.1 | 0.1 |
 
-The bar shows the slowest block of the last second against the time it has. The build measures the whole board in blocks of 64 samples, where a slow block counts and not the average.
+- Distortions decide it: Drive-Pc79 alone takes 16, and 22 in its slowest block. A second one on a full board may be too many.
+- A distortion in front of Phase-Se68 doesn't drive it into the slow region that loud noise does.
+- A slower Mac has less room; nobody has measured one.
+
+Measured with `pedalboard/examples/cost.rs`, which plays each board seven times and takes each block's quickest time, since other programs were busy. So these are the pedals' own times; in the program another program can add to them.
+
+The bar shows the slowest block of the last second against the time it has. When blocks come too late and the load is over 70 %, a line says so and offers a longer block.
 
 If one core isn't enough, first calculate one side only as far as the first stereo effect: a guitar has the same sound on both, so this nearly halves a board of clippers. A second core would cost one more block of delay.
 
@@ -117,7 +144,15 @@ If one core isn't enough, first calculate one side only as far as the first ster
 | The input is a built-in microphone | the sound is off at every start, and a line says why: through speakers it howls |
 | The microphone is refused | a page says where in System Settings to allow it; the board can still be arranged |
 | The interface is unplugged | silence and a line; the board waits and goes on when it is back |
-| Another sample rate | a short fade, then the pedals are started again at the new rate |
+| Another sample rate | silence, then the pedals are started again at the new rate and the sound fades in |
+| The chosen input is no longer there | the sound stays off, and a line says which input it was |
+| The input is the mixer's own output | the sound stays off; the list of inputs marks those that a name or a known Zoom mixer gives away |
+| Our own sound comes back and grows | the sound goes off and stays off, and a line says why |
+
+**Against howling.** The guard looks for a level that keeps rising, stays up without falling, or sits at full scale. A held note can look the same, so it then makes the output silent for 0.12 s: if the input falls by 10 dB, it was our own sound, and the sound
+stays off. If not, somebody is playing, and it asks again after 30 s at the earliest, each time four times later. It may also stop the sound for that moment in a long swell.
+
+**A mixer** sends many inputs and can take the sound back on any pair of channels. The page lists every input with its name, if the device gives one, and its level, and remembers the choice for each device.
 
 macOS counts every sound input as a microphone. The program therefore needs `NSMicrophoneUsageDescription` and, under the hardened runtime, the entitlement `com.apple.security.device.audio-input`.
 
@@ -131,24 +166,35 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 | Does Core Audio keep time at 64 samples? | Yes, with silence and other programs busy: the longest wait between callbacks was 1.37 ms for blocks of 1.33. |
 | Can an aggregate device be made without the user? | Yes, in 9 ms, private to the program, with drift correction. It was not started, because that opens the microphone. |
 
-## Risks
+## Checked, and not
 
-- Input was never opened in the trials. The aggregate device with a real input, and an interface being unplugged, are proven only when someone plays.
-- Two host programs share the code of `synth-host`: moving it touches the synth app, whose tests must pass unchanged.
-- Without a loudspeaker cabinet distortion sounds harsh in headphones or flat speakers. The manual says to play into a guitar amplifier, or to put a cabinet plug-in after the board.
+| What | How |
+|---|---|
+| Each of the eleven against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails | tests with a made-up device behind the interface that Core Audio has here |
+| The start, a board being opened, a device that goes and returns, 44.1 kHz, a device with 28 inputs, howling through a loop | the same |
+| The board's mouse, keys and pages | a tour that clicks and types through the window, without a screen |
+| Core Audio's callback, and two devices joined | by hand, with silence, on devices that have no input |
+| **Not checked:** a real input, the guitar's level against a real pedal, the delay by a cable, the interface pulled out while playing, macOS's question for permission | needs somebody with a guitar: [what to try](#what-to-try-with-a-guitar) |
 
-## Steps
+## What to try with a guitar
 
-| Step | Size | Done when |
-|---|---|---|
-| `synth-host` out of the app; it takes audio in | M | the app's tests pass; every effect loads damaged states without stopping |
-| The player: chain, fades, trim, meters | M | tests with a made-up device: every change without a click, an allocation or a lost block |
-| Core Audio: duplex, aggregate, device changes | M | runs with a made-up device behind the same interface; permission page |
-| The board: pictures, drag, drawer, undo, keys, saving | L | the clicks and keys of a tour through the window |
-| Bundle, entitlement, manual, measurements | S | opens from a signed bundle; cost of all eleven in the note |
+Start with the amplifier or the headphones turned down.
+
+1. Open the program and choose the interface. macOS asks for the microphone; say yes. *The input that moves when you play is the guitar's, and the meter at the right follows it.*
+2. Turn the sound on with an empty board. *It starts quietly and sounds like the guitar.*
+3. Play as hard as you ever do. *The clip lamp stays off with the interface's gain at its lowest.*
+4. Add Drive-Pc79 with DISTORTION at a quarter. *Soft playing is nearly clean and hard playing breaks up, as with a real one.* If you have a distortion pedal, compare the two.
+5. Hold a chord, and step pedals on and off, drag one to another place, hide it and undo. *No click, no gap.*
+6. Look at the delay in the bar and play fast. *It feels immediate at 64 samples; try 32 and 128.*
+7. Pull the interface's cable out while you play, and put it back. *Silence and a line, then the sound comes back by itself, without a bang.*
+8. Hold one note as long as it lasts, with the distortion high. *At most one gap of an eighth of a second.*
+9. With a mixer: choose its main mix as the input. *The sound stays off and says why.*
+10. Quit and open it again. *The board is as it was, at −12 dB.*
 
 ## Not in it
 
-- **A tuner:** the input is there and a pitch finder is small, but it needs a place on the board and a mute. Next.
-- **An amplifier and cabinet:** an amplifier's circuits suit our [solver](circuit-solver.md). A cabinet needs measured responses with a licence that lets us pass them on; none has been looked for.
-- **Echo and reverb as pedals:** the synths' own, given panels.
+- **A tuner:** a pitch finder is small, and the input is there. It needs a mute between the chain and the volume, and a place on the board. Next.
+- **An amplifier and cabinet:** an amplifier's circuits suit our [solver](circuit-solver.md). A cabinet needs measured responses with a licence that lets us pass them on; none has been looked for. They would stand after the last pedal, and
+  a guitar amplifier is mono, so the chain needs a point where its two sides become one.
+- **Echo and reverb:** two effects that are being made, Echo-R77 (based on the Roland RE-301) and Plate-Et57 (based on the EMT 140), join the board like any other. What their footswitch does to the tail is under [Tails](#changes-while-playing).
+- **The installer:** `scripts/release/mac.sh` doesn't bring the program yet. It needs the bundle as `scripts/pedalboard.sh` makes it, signed with `pedalboard/entitlements.plist` (without that entitlement macOS gives a notarised program silence), a choice in the installer, its line in `check-mac.sh`, and its crates in the licence notices.
