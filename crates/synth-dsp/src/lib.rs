@@ -32,6 +32,7 @@ pub mod hybrid;
 pub mod jet_filter;
 pub mod ladder;
 pub mod lamp;
+pub mod led_cell;
 pub mod lfo;
 pub mod made;
 pub mod matrix_filter;

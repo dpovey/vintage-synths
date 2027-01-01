@@ -6,7 +6,7 @@
 //     tone HZ LEVEL      what goes into an effect from here on: this sine
 //     feed FILE.wav      or this file (16-bit, stereo as `wav` writes or mono), from its start, then silence
 //     side FILE.wav      the same into the side chain
-//     info               parameters, latency and an effect's tail, and how often the host has been told of another of either
+//     info               parameters, latency and an effect's tail, and how often the host has been told of another of either, and the time
 //     ids                the parameters' numbers, in the order a host gets them
 //     hear N             from here on measure and record this output instead of the main one, 0; the others are rendered too
 //     set NAME=VALUE     set a parameter (the host's own scale)
@@ -431,6 +431,7 @@ int main(int c, char **v) { @autoreleasepool {
       Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\ntold of another %d times\noutputs %u\n", t * SR, latencies, buses);
       if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
       printf("told its tail %d times, last %.3f s\n", tails, told_tail);
+      printf("clock %.2f s\n", clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e9);
     } else if ([a isEqual:@"ids"]) {
       AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); for (UInt32 k = 0; k < n; k++) printf("%u%s", (unsigned)q[k], k + 1 < n ? " " : "\n");
     } else if ([a isEqual:@"hear"]) { heard_bus = atoi(ARG); if (heard_bus >= buses) { fprintf(stderr, "there are %u outputs\n", buses); return 1; } }
