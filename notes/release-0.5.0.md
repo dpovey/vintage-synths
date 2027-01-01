@@ -53,7 +53,7 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Fuzz-Eh70](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz in four versions, from about 1972 to the 1990s | 5 % |
 | [Fuzz-Da66](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzda66/README.md) | Dallas Arbiter Fuzz Face and Dallas Rangemaster | three fuzzes and a treble booster, with the guitar's pickup and volume knob | 3 to 6 % |
 | [Fuzz-Se73](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzse73/README.md) | Shin-ei FY-2 | a harsh fuzz with the middle taken out | 4 % |
-| [Fuzz-Ty75](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzty75/README.md) | Tycobrahe Octavia | a fuzz that puts an octave on top of soft and high notes | 9 to 10 % |
+| [Fuzz-Ty75](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzty75/README.md) | Tycobrahe Octavia | a fuzz that puts an octave on top of soft and high notes | 5 to 6 % |
 | [Comp-Te62](https://github.com/dpovey/vintage-synths/blob/main/plugins/compte62/README.md) | Teletronix LA-2A | a leveling amplifier for voices, basses and whole tracks | 3 % |
 | [Comp-Ad72](https://github.com/dpovey/vintage-synths/blob/main/plugins/compad72/README.md) | Audio & Design F760X "Compex" | a compressor, a peak limiter and an expander or gate | 7 to 9 % |
 
