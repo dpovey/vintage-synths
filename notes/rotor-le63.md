@@ -60,7 +60,7 @@ By the tests in `crates/synth-dsp/src/fx/turning_tests.rs` and the checks in `pl
 | One core of an M5 Pro at 48 kHz, by cycles at 4.5 GHz | in silence 0.1 %; a guitar 3.5 % at DRIVE 40 % and 4.0 at 100 %; full-scale noise 10.4 and 13.0 % |
 | Blocks of 1, 7, 33 and 4800 samples against 480, with every knob moving | the same bits |
 | A DRIVE that moves while a sound plays | ends 139 dB from one that always stood there |
-| Planted faults | 31, one at a time, 12 of them a reviewer's; the tests notice each |
+| Planted faults | 30, one at a time, 11 of them a reviewer's; the tests notice each |
 
 **Against recordings:** only how the horn and the drum speed up and slow down, as they were fitted to one (F-1647). We found no recording of a cabinet together with the dry sound that went into it, so the tone, the depth of the tremolo and the growl are unchecked.
 

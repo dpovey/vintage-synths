@@ -187,6 +187,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
+| done | Phase-Mu75 | both sound paths of the [Bi-Phase](phase-mu75.md), twenty op-amps, worked out by hand from the same list of parts, as its ideal chips cut them into pieces of one sum each; the solver gives the same and is the test. The solver makes a table of what lights its LEDs; its sweep generators are formulas | M | |
 | done | Comp-Ad72 | the transistor that turns the sound down in the [F760X](comp-ad72.md); what only bends round it is solved once, when the plug-in starts, and played as curves | S | |
 | done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
 | done | Phase-Mx76 | the oscillator of the [Phase 100](phase-mx76.md) with the transistors that light its LEDs. Its sound path is formulas, one for each stage, held to the solver and to ngspice | S | |

@@ -1,0 +1,25 @@
+# What lights Phase-Mu75's sensors, after Musitronics' Mu-Tron Bi-Phase: phasor A's driver, from the second of ARP's drawings. Phasor B's is the same; the scan cuts off R116 and its trimmer R132, which are taken to be as R100 and R129, and R117, as R101 here, reads 220 at the cut
+input sweep SWEEP
+output cathode CATHODE
+R97 resistor 47k sweep wants
+R102 resistor 47k centre wants
+R103 resistor 3.9k wants ground
+R110 resistor 2.2k +15 centre-top
+# R130 is phasor A's trimmer for the middle of the sweep, and R131 phasor B's. They stand where DEPTH at 10 just puts the LED out
+R130 pot 10k centre-top centre centre-low at 0.2
+R131 pot 10k centre-top centre-b centre-low at 0.2
+R111 resistor 2.2k centre-low ground
+# phasor B's driver, which hangs on the same two trimmers
+R112 resistor 47k centre-b wants-b
+R113 resistor 3.9k wants-b ground printed 3.6k
+Z7A op-amp 3M wants minus drives
+R98 resistor 220k minus cathode
+R99 resistor 10k minus knee
+CR9 diode small knee ground
+R100 resistor 68k minus ground
+Q1 npn small drives +15 anode
+CR16 diode small cathode anode
+PM3 diode LED:red anode cathode
+R101 resistor 220 bright ground
+# a trimmer for how bright it gets, in the middle
+R129 pot 1k cathode bright at 0.5

@@ -33,7 +33,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `inverter` | type | input, output |
 | `nand`, `xor` | type | two inputs, output |
 | `switch` | ohms when it is on | two sides, control |
-| `light-sensor` | type; its numbers are in [`led_cell.rs`](../crates/synth-dsp/src/led_cell.rs), and its LED is a `diode` of its own | two |
+| `light-sensor` | type; its numbers are in [`lamp.rs`](../crates/synth-dsp/src/lamp.rs) or [`led_cell.rs`](../crates/synth-dsp/src/led_cell.rs), and its LED is a `diode` of its own | two |
 | `contact` | the switch and its position, as `RIM=claves` | two sides |
 | `delay-line` | type | input, two clocks, output; or two outputs |
 | `compander` | the chip's name | half of one: its averaging capacitor, the rectifier's input, the gain cell's, the amplifier's − input, the resistor to that, its output, and the trim for distortion |
