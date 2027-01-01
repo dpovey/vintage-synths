@@ -4,7 +4,7 @@
 """The Musitronics Mu-Tron III's circuit in ngspice, and the one in `crates/synth-dsp/src/fx/touch_circuit.rs` against it. notes/filter-mu72.md has the sources.
 Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/touch_circuit.py NAME...   curves, doubts, loud, moves, spreads, howl; `tested` for the rows in touch_tests.rs; `wiring` for whether the solver's circuit has the same parts
+  uv run scripts/touch_circuit.py NAME...   curves, doubts, loud, moves, spreads, howl, loud_howl; `tested` for the rows in touch_tests.rs; `wiring` for whether the solver's circuit has the same parts
 """
 import sys
 import numpy as np
@@ -146,6 +146,13 @@ def howl():
         d = run(sound("PULSE(0 1m 0 1u 1u 40u 1)", gain=1e6, peak=150e3, cell=cell, amp=chip(mhz)), "tran 0.5u 0.008 0 0.5u", "v(a4)")
         return f"peak {hz:.0f} Hz, {mhz} MHz: " + ", ".join(f"{abs(d[(d[:, 0] >= u) & (d[:, 0] < u + 5e-4), 1]).max():.1e} V" for u in (5e-4, 3e-3, 7.4e-3)) + " after 0.5, 3 and 7.4 ms"
     print("\n".join(together(one, [(f, 3) for f in (18.7e3, 27e3, 32.5e3, 36e3, 40e3, 44e3, 50e3, 63e3)] + [(63e3, 300)])))
+def loud_howl():
+    """The same after something loud, with GAIN full: then it begins lower, and how low hangs on how fast the chip's output can move. What is left after 12 ms."""
+    SOURCES = {"a click of 1 V": "PULSE(0 1 10u 0.1u 0.1u 21u 1)", "2 ms of 5 V pulses": "PULSE(0 5 10u 1u 1u 100u 250u 8)"}
+    def one(hz, slew, pot, name):
+        d = run(sound(SOURCES[name], peak=pot, cell=1 / (hz * 2e3 * np.pi * 1.8e-9 - 1 / 220e3), amp=chip(3, slew)), "tran 0.4u 0.014 0 0.4u", "v(a3)")
+        y = d[d[:, 0] > .012, 1]; return f"{slew} V/us, PEAK {pot / 1e3:.0f} k, peak {hz} kHz, {name}: " + (f"howls at {np.sum(np.diff(np.sign(y)) > 0) / 2:.1f} kHz" if abs(y).max() > 1 else "dies away")
+    print("\n".join(together(one, [(hz, slew, 150e3, name) for slew, all in ((.8, (16, 18, 20)), (1, (21, 22, 23, 25)), (1.7, (30, 32, 34))) for hz in all for name in SOURCES] + [(hz, 1, pot, name) for pot in (5e3, 15e3, 40e3) for hz in (26, 30, 36) for name in SOURCES])))
 def tone(out, volts, hz, turns=12, wait=.15, count=5, **k):
     step = 1 / hz / 400
     d = run(sound(f"SIN(0 {volts} {hz})", **k), f"tran {step} {wait + turns / hz} {wait} {step}", f"v({OUTS[out]})")

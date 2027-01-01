@@ -38,6 +38,8 @@ The sound goes through the original's circuit, calculated part by part, and so d
 
 - **How fast the two light sensors react is an assumption.** No measurement of a pedal's was found. Ours have the resistance that their data sheet gives, and speeds in the middle of what their maker's papers leave open.
 - **How far the filter goes isn't certain either:** the maker's drawing leaves the lamp's resistor open. SWEEP starts at the value found in one unit.
+- **Very high up it can't howl.** With RANGE at HIGH and SWEEP past about 0.6 the filter opens above 14 kHz. There the original's chips are too slow, and a loud sound could set it howling by itself at full volume. Ours get faster there, which makes a narrow peak 1.5 to 5 dB lower.
+- **With the filter open above 12 kHz, HP and BP are softer than the original's** in a project at 44.1 or 48 kHz: by 1 dB at first, and by up to 6 in HP and 4.5 in BP with the peak at 25 kHz. At 96 kHz it is under 2 dB but near the peak.
 - Ours is stereo. Both sides go through filters of their own that move together.
 - **The foot switch** differs in two ways:
   - Off, the original still sends the sound through GAIN, so GAIN changes how loud it is, and far up distorts it. Ours lets the sound through unchanged. You hear this the whole time it is off.
