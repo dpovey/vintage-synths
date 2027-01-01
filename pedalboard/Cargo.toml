@@ -25,6 +25,12 @@ chorusr82 = { path = "../plugins/chorusr82" }
 ensemblea74 = { path = "../plugins/ensemblea74" }
 phasecm74 = { path = "../plugins/phasecm74" }
 pitchev75 = { path = "../plugins/pitchev75" }
+filtermu72 = { path = "../plugins/filtermu72" }
+phaseeh74 = { path = "../plugins/phaseeh74" }
+chorusbo85 = { path = "../plugins/chorusbo85" }
+chorusr79 = { path = "../plugins/chorusr79" }
+echor77 = { path = "../plugins/echor77" }
+plateet57 = { path = "../plugins/plateet57" }
 tape70 = { path = "../plugins/tape70" }
 crossbeam-queue = "0.3"
 atomic_refcell = "0.1"

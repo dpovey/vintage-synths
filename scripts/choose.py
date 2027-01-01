@@ -17,11 +17,11 @@ HERE = Path.cwd()
 CHECK = "scripts/check.sh"
 OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
-ANY, OTHER = ("formats", "order", "panels"), ("app", "pedalboard", "units", "site", "fxmatch", "learn", "guide", "reads", "tools")
+ANY, OTHER = ("formats", "order", "panels"), ("app", "pedalboard", "units", "site", "fxmatch", "parts", "learn", "guide", "reads", "tools")
 # and the jobs that open a program of ours, by its crate
 PROGRAMS = {"synth-app": "app", "synth-pedalboard": "pedalboard"}
 
-# Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same.
+# Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same. Who reads the lists in circuits/ stands in the programs: see readers().
 READS = [
     (r"patches/(\w+)/.*", r"\1", "crate"),
     (r"demo/small/(\w+)\.png", "synth-app", "crate"),   # only a synth's: see readers()
@@ -35,7 +35,7 @@ READS = [
     (r"plugins/(drumob80|druml82)/(sounds/.*|src/sounds\.rs)", "synth-kit", "tests"),
 ]
 # What no crate reads and no job runs, but for the documents and the website, which are always checked. (Scripts that no job runs belong here too: see place().)
-QUIET = r"(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
+QUIET = r"circuits/.*|(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
 
 
 def sh(*words):
@@ -58,6 +58,13 @@ class Crates:
                 for k in d["dep_kinds"]:
                     (self.tested_with if k["kind"] == "dev" else self.used_by)[self.name[d["pkg"]]].add(self.name[node["id"]])
 
+        # a circuit's list may sound in several plug-ins, and types.txt in all
+        self.lists = defaultdict(set)
+        found = subprocess.run(["git", "grep", "-I", "--untracked", "-E", r"/circuits/.*\.txt\"", "--", "*.rs"], capture_output=True, text=True).stdout
+        for line in found.splitlines():
+            for text in re.findall(r"/(circuits/[\w./-]+\.txt)\"", line):
+                self.lists[text].add(self.of(line.partition(":")[0]))
+
     def of(self, file):
         """The crate in whose folder a file is."""
         for up in Path(file).parents:
@@ -76,6 +83,8 @@ class Crates:
 
     def readers(self, file):
         """The crates that READS gives a file: (which, "crate" or "tests")."""
+        for crate in self.lists[file]:
+            yield crate, "crate"
         for pattern, crate, how in READS:
             if m := re.fullmatch(pattern, file):
                 if file.startswith("demo/small/") and crate not in self.used_by[m[1]]:
@@ -108,7 +117,7 @@ def scripts_in(text):
         text = re.sub(r"(?m)^\s*#.*|\s#\s.*", "", todo.pop())
         named = set(re.findall(r"scripts/[\w./-]*\w", text))
         for line in re.findall(r"(?m)^\s*(?:from (\w+) import|import ([\w, ]+))", text):
-            named |= {f"scripts/{m.strip()}.py" for m in (line[0] or line[1]).split(",")}
+            named |= {f"scripts/{m.split(' as ')[0].strip()}.py" for m in (line[0] or line[1]).split(",")}
         for f in named - seen:
             if Path(f).is_file() and f not in OWN:
                 seen.add(f)
@@ -174,6 +183,11 @@ class Choice:
         crates, tests = {}, {}   # each with the first file that says so
         for f in files:
             self.place(f, base, crates, tests)
+            # it reads all of these, and takes no time
+            if re.match(r"circuits/|learn/|(plugins/\w+|crates/synth-dsp)/src/.*\.rs$", f):
+                self.run.add("parts")
+            if re.match(r"circuits/\w+/", f):   # the article's drawing is held to it
+                self.run.add("learn")
         reached = self.crates.reached(crates)
         for c, f in crates.items():
             if len(more := self.crates.reached([c]) & self.crates.members) > 1:

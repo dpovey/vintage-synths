@@ -1,0 +1,272 @@
+//! The circuit as data, and what may be changed in it, both also as text.
+use super::{Channel, Chip, Diode, Fault, Transistor, Why};
+use std::fmt::{self, Write};
+
+/// The net that everything is measured against.
+pub const GROUND: &str = "ground";
+/// So many parts can be added at most. Working out a circuit takes longer than in proportion to them: a project that is full of them has to open within a second.
+pub(super) const MOST: usize = 40;
+/// So many lines can change a circuit at most: enough for each of its parts, and each that is added, to be changed in every way.
+pub(super) const LINES: usize = 300;
+/// What a text begins with, and the version of its form that is written here.
+const FORM: &str = "breadboard";
+const VERSION: u32 = 1;
+
+/// What a part is, with its value or type.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind {
+    Resistor(f64),
+    Capacitor(f64),
+    /// Without its wire's ohms.
+    Coil(f64),
+    Wire,
+    /// A pot that is wired as a resistor: all its ohms. How much of it is left, a knob says (`Player::turn`).
+    Pot(f64),
+    /// Holds its first end at so many volts above its second, which must be ground.
+    Supply(f64),
+    /// Anode, cathode.
+    Diode(&'static Diode),
+    /// Base, collector, emitter.
+    Npn(&'static Transistor),
+    Pnp(&'static Transistor),
+    /// Gate, drain, source.
+    NChannel(&'static Channel),
+    /// + input, − input, output, supply; the other supply is ground.
+    Chip(&'static Chip),
+}
+impl Kind {
+    pub fn word(&self) -> &'static str {
+        match self {
+            Self::Resistor(_) => "resistor", Self::Capacitor(_) => "capacitor", Self::Coil(_) => "coil", Self::Wire => "wire", Self::Pot(_) => "pot", Self::Supply(_) => "supply",
+            Self::Diode(_) => "diode", Self::Npn(_) => "npn", Self::Pnp(_) => "pnp", Self::NChannel(_) => "n-channel", Self::Chip(_) => "chip",
+        }
+    }
+    /// How many ends it has.
+    pub fn ends(&self) -> usize {
+        match self { Self::Npn(_) | Self::Pnp(_) | Self::NChannel(_) => 3, Self::Chip(_) => 4, _ => 2 }
+    }
+    /// Its value or type as text: `47n`, `1N914`. Nothing for a wire.
+    pub fn value(&self) -> String {
+        match self {
+            Self::Resistor(x) | Self::Capacitor(x) | Self::Coil(x) | Self::Pot(x) | Self::Supply(x) => number(*x),
+            Self::Wire => String::new(),
+            Self::Diode(t) => t.name.into(), Self::Npn(t) | Self::Pnp(t) => t.name.into(), Self::NChannel(t) => t.name.into(), Self::Chip(t) => t.name.into(),
+        }
+    }
+    /// The same kind of part with another value or type.
+    pub fn with(&self, value: &str) -> Option<Self> {
+        Self::read(self.word(), value)
+    }
+    pub fn read(word: &str, value: &str) -> Option<Self> {
+        Some(match word {
+            "resistor" => Self::Resistor(read_number(value)?), "capacitor" => Self::Capacitor(read_number(value)?), "coil" => Self::Coil(read_number(value)?),
+            "pot" => Self::Pot(read_number(value)?), "supply" => Self::Supply(read_number(value)?), "wire" => Self::Wire,
+            "diode" => Self::Diode(Diode::called(value)?), "npn" => Self::Npn(Transistor::called(value)?), "pnp" => Self::Pnp(Transistor::called(value)?),
+            "n-channel" => Self::NChannel(Channel::called(value)?), "chip" => Self::Chip(Chip::called(value)?),
+            _ => return None,
+        })
+    }
+    /// Values that a part can have. What is no number isn't one.
+    pub(super) fn is_sound(&self) -> bool {
+        let within = |x: f64, low: f64, high: f64| x >= low && x <= high;
+        match *self {
+            Self::Resistor(x) | Self::Pot(x) => within(x, 0.1, 1e10), Self::Capacitor(x) => within(x, 1e-13, 1.0), Self::Coil(x) => within(x, 1e-6, 1e3), Self::Supply(x) => within(x, 0.0, 50.0),
+            _ => true,
+        }
+    }
+}
+
+const UNITS: [(char, &str); 7] = [('G', "e9"), ('M', "e6"), ('k', "e3"), ('m', "e-3"), ('u', "e-6"), ('n', "e-9"), ('p', "e-12")];
+/// As people write it, with as many digits as it takes to read the same number again.
+fn number(x: f64) -> String {
+    let unit = UNITS.iter().chain([&(' ', "e0")]).map(|(c, e)| (c, format!("1{e}").parse::<f64>().unwrap())).filter(|(_, u)| x.abs() >= 0.9999999 * u).max_by(|a, b| a.1.total_cmp(&b.1));
+    if let Some((c, u)) = unit {
+        for digits in 0..10 {
+            let y = format!("{:.digits$}{c}", x / u);
+            if read_number(&y) == Some(x) { return y.trim().into() }
+        }
+    }
+    format!("{x:e}")
+}
+/// Also as it stands on parts and in drawings: `4k7`, `4R7`, `100K`, `4.7µF`, with either of the two characters that look like that.
+fn read_number(text: &str) -> Option<f64> {
+    let text: String = text.trim().trim_end_matches(['F', 'H', 'V', 'Ω', '\u{2126}']).chars().map(|c| match c { 'K' => 'k', '\u{b5}' | '\u{3bc}' => 'u', c => c }).collect();
+    let unit = text.char_indices().find_map(|(i, c)| UNITS.iter().chain([&('R', "e0")]).find(|u| u.0 == c).map(|u| (&text[..i], &text[i + 1..], u.1)));
+    let digits = |x: &str| x.bytes().all(|b| b.is_ascii_digit());
+    match unit {
+        None => text.parse().ok(),
+        Some((whole, "", e)) => format!("{whole}{e}").parse().ok(),
+        Some((whole, rest, e)) if digits(whole) && digits(rest) => format!("{whole}.{rest}{e}").parse().ok(),
+        _ => None,
+    }.filter(|x: &f64| x.is_finite())
+}
+
+/// `ends`: the nets that it lies between, in the order that its `Kind` says.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Part {
+    pub name: String,
+    pub kind: Kind,
+    pub ends: Vec<String>,
+}
+pub fn part(name: &str, kind: Kind, ends: &str) -> Part {
+    Part { name: name.into(), kind, ends: ends.split_whitespace().map(Into::into).collect() }
+}
+
+/// A circuit. The sound comes in at the net `input`, which is held at so many volts, and `output` is listened to.
+///
+/// The names of a stock circuit's parts and nets are in saved projects, so they stay. One that has to go gets its place in `old`. No part of it begins with X, which is for those
+/// that are added.
+#[derive(Clone, PartialEq, Debug)]
+pub struct List {
+    pub parts: Vec<Part>,
+    pub input: String,
+    pub output: String,
+    /// What a part or a net was once called, and its name now.
+    pub old: &'static [(&'static str, &'static str)],
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub enum Change {
+    /// Another value or type.
+    Be(Kind),
+    /// Its place is empty.
+    Out,
+    /// A wire across it. For parts with two ends.
+    Bridged,
+    /// One of its ends, counted from 0, goes to another net, or to a new one that nothing else is at.
+    Move(usize, String),
+    /// A new part, whose name begins with X, between these nets.
+    Add(Kind, Vec<String>),
+}
+
+/// One for each line: `D1 = 1N34A`, `C3 out`, `C4 bridged`, `R3.2 > ground`, `X1 + capacitor 47n clipped ground`. The first line has the version; without changes there is nothing.
+pub fn write_changes(changes: &[(String, Change)]) -> String {
+    let first = if changes.is_empty() { String::new() } else { format!("{FORM} {VERSION}\n") };
+    changes.iter().fold(first, |mut t, (name, change)| {
+        match change {
+            Change::Be(kind) => writeln!(t, "{name} = {}", kind.value()),
+            Change::Out => writeln!(t, "{name} out"),
+            Change::Bridged => writeln!(t, "{name} bridged"),
+            Change::Move(end, net) => writeln!(t, "{name}.{} > {net}", end + 1),
+            Change::Add(kind, ends) => writeln!(t, "{name} + {} {} {}", kind.word(), if *kind == Kind::Wire { "-".into() } else { kind.value() }, ends.join(" ")),
+        }.unwrap();
+        t
+    })
+}
+fn lines(text: &str) -> impl Iterator<Item = &str> {
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && l.split_whitespace().next() != Some(FORM))
+}
+/// `X1 + capacitor 47n clipped ground`
+fn read_part(words: &[&str]) -> Option<Part> {
+    let [name, "+", word, value, ends @ ..] = words else { return None };
+    Kind::read(word, value).map(|kind| Part { name: name.to_string(), kind, ends: ends.iter().map(|e| e.to_string()).collect() })
+}
+/// The changes, and the lines that say nothing to this version, or that this circuit can't have after those before them: one of them doesn't take the others with it. The first line is among
+/// the lost if a later version wrote it: what can be read of such a text is read.
+pub fn read_changes(text: &str, stock: &List) -> (Vec<(String, Change)>, Vec<String>) {
+    let (mut changes, mut lost): (Vec<(String, Change)>, Vec<String>) = (vec![], vec![]);
+    let text = text.trim_start_matches('\u{feff}');
+    let mut lose = |line: &str| match lost.len() {
+        // nobody reads more, and a text may be anything
+        0..LINES => lost.push(line.chars().take(100).collect()),
+        LINES => lost.push("…".into()),
+        _ => {}
+    };
+    if let Some(first) = text.lines().map(str::trim).find(|l| l.split_whitespace().next() == Some(FORM) && *l != format!("{FORM} {VERSION}")) { lose(first) }
+    let now = |name: &str| stock.old.iter().find(|o| o.0 == name).map_or(name, |o| o.1).to_string();
+    let mut all = stock.placed();
+    for line in lines(text) {
+        let words: Vec<&str> = line.split_whitespace().take(10).collect();
+        let kind_of = |name: &str| all.iter().find(|p| p.part.name == name).map(|p| p.part.kind);
+        let read = match words[..] {
+            [name, "=", value] => kind_of(&now(name)).and_then(|k| k.with(value)).map(|k| (now(name), Change::Be(k))),
+            [name, "out"] => Some((now(name), Change::Out)),
+            [name, "bridged"] => Some((now(name), Change::Bridged)),
+            [end, ">", net] => end.rsplit_once('.').and_then(|(name, n)| Some((now(name), Change::Move(n.parse::<usize>().ok()?.checked_sub(1)?, now(net))))),
+            _ => read_part(&words).map(|p| (p.name, Change::Add(p.kind, p.ends.iter().map(|e| now(e)).collect()))),
+        };
+        match read {
+            Some((name, change)) if changes.len() < LINES && stock.change(&mut all, &name, &change).is_ok() => changes.push((name, change)),
+            _ => lose(line),
+        }
+    }
+    (changes, lost)
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum Place { In, Out, Bridged }
+/// A part as it is after the changes.
+#[derive(Clone, Debug)]
+pub(super) struct Placed {
+    pub part: Part,
+    pub place: Place,
+}
+
+pub(super) fn is_name(x: &str) -> bool {
+    !x.is_empty() && x.len() <= 32 && !x.contains(|c: char| c.is_whitespace() || c == '.' || c.is_control())
+}
+
+impl List {
+    /// A whole circuit as text: a line for each part, as one is added. None if there is a line that can't be read.
+    pub fn read(text: &str, input: &str, output: &str) -> Option<Self> {
+        let parts = lines(text).map(|l| read_part(&l.split_whitespace().collect::<Vec<_>>())).collect::<Option<_>>()?;
+        Some(Self { parts, input: input.into(), output: output.into(), old: &[] })
+    }
+    /// Every net's name, once.
+    pub fn nets(&self) -> Vec<&str> {
+        self.parts.iter().flat_map(|p| &p.ends).fold(vec![], |mut nets, n| { if !nets.contains(&n.as_str()) { nets.push(n) } nets })
+    }
+    fn placed(&self) -> Vec<Placed> {
+        self.parts.iter().map(|p| Placed { part: p.clone(), place: Place::In }).collect()
+    }
+    /// One change in what earlier ones have left. What can't be leaves everything as it is.
+    fn change(&self, all: &mut Vec<Placed>, name: &str, change: &Change) -> Result<(), Fault> {
+        let fault = |why| Fault { part: name.into(), why };
+        let found = all.iter().position(|p| p.part.name == name);
+        if let Change::Add(kind, ends) = change {
+            if found.is_some() || !is_name(name) || !name.starts_with('X') { return Err(fault(Why::Name)) }
+            if all.len() - self.parts.len() == MOST { return Err(fault(Why::TooMany)) }
+            let new = Placed { part: Part { name: name.into(), kind: *kind, ends: ends.clone() }, place: Place::In };
+            new.is_sound().map_err(fault)?;
+            all.push(new);
+            return Ok(());
+        }
+        let p = &mut all[found.ok_or(fault(Why::NoPart))?];
+        let mut new = p.clone();
+        match change {
+            // a pot belongs to a knob, and a saved text has only the value
+            Change::Be(kind) if kind.word() != p.part.kind.word() => return Err(fault(Why::Kind)),
+            Change::Be(kind) => new.part.kind = *kind,
+            Change::Out => new.place = Place::Out,
+            Change::Bridged => new.place = Place::Bridged,
+            Change::Move(end, net) => *new.part.ends.get_mut(*end).ok_or(fault(Why::Ends))? = net.clone(),
+            Change::Add(..) => unreachable!(),
+        }
+        new.is_sound().map_err(fault)?;
+        *p = new;
+        Ok(())
+    }
+    pub(super) fn changed(&self, changes: &[(String, Change)]) -> Result<Vec<Placed>, Fault> {
+        let mut all = self.placed();
+        if let Some((name, _)) = changes.get(LINES) { return Err(Fault { part: name.clone(), why: Why::TooMany }) }
+        for (name, change) in changes { self.change(&mut all, name, change)? }
+        for p in &all { p.is_sound().map_err(|why| Fault { part: p.part.name.clone(), why })? }
+        Ok(all)
+    }
+}
+impl Placed {
+    fn is_sound(&self) -> Result<(), Why> {
+        let ends = &self.part.ends;
+        if ends.len() != self.part.kind.ends() || !ends.iter().all(|e| is_name(e)) { return Err(Why::Ends) }
+        if !self.part.kind.is_sound() { return Err(Why::Value) }
+        if self.place == Place::Bridged && ends.len() != 2 { return Err(Why::Bridge) }
+        if matches!(self.part.kind, Kind::Supply(_)) && (ends[1] != GROUND || self.place != Place::In) { return Err(Why::Supply) }
+        Ok(())
+    }
+}
+
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{} {}", self.word(), self.value())
+    }
+}

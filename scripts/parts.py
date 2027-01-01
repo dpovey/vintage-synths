@@ -71,7 +71,7 @@ def parts():
     articles = sorted(f.parent.name for f in Path("learn").glob("*/article.html"))
     mac_tests = {c for c, f in all_crates.items() if needs_a_mac(f)} | set(MAC_TESTS)
     empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
-    out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "tools"])}
+    out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "parts", "tools"])}
     for i, some in enumerate(spread(set(all_crates) - mac_tests, LINUX, lambda c: COST.get(c, 5))):
         out[f"tests-{i + 1}"] = empty | dict(on=ARM, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
     out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests if solves(all_crates[c])), chosen=["units"])

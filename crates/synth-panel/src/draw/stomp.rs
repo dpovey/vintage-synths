@@ -7,18 +7,29 @@ const KNOB: f32 = 30.0;
 const FOLD: f32 = 12.0;
 /// The slot that a small switch slides in.
 const SLOT: Vec2 = vec2(38.0, 14.0);
+/// Push buttons in a row, of which one stays down: a button, and from one to the next.
+const CAP: Vec2 = vec2(46.0, 30.0);
+const APART: f32 = 72.0;
 
 pub fn reach(k: Kind) -> Vec2 {
     match k {
         Kind::Button => Vec2::splat(2.0 * SWITCH + 6.0),
         Kind::Switch(_) => SLOT + vec2(12.0, 10.0),
+        Kind::Choice(names) => vec2(APART * names.len() as f32, CAP.y + 40.0),
         _ => Vec2::splat(2.0 * KNOB + 8.0),
     }
 }
 
-/// The side of a small switch that was pushed.
+/// The side of a small switch that was pushed, or which of the buttons in a row.
 pub(crate) fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
-    matches!(c.kind, Kind::Switch(_)).then_some(if at.x < c.rect.center().x { 0.0 } else { 1.0 })
+    match c.kind {
+        Kind::Switch(_) => Some(if at.x < c.rect.center().x { 0.0 } else { 1.0 }),
+        Kind::Choice(names) => {
+            let last = (names.len() - 1).max(1) as f32;
+            Some(((at.x - c.rect.min.x) / APART).floor().clamp(0.0, last) / last)
+        }
+        _ => None,
+    }
 }
 
 fn case(p: &Pen, r: Rect, paint: Color32) {
@@ -68,6 +79,23 @@ fn slide(p: &Pen, m: Pos2, names: &[&str], right: bool, hot: bool) {
     for (name, x, align, on) in [(names[0], -side, Align2::RIGHT_CENTER, !right), (names[1], side, Align2::LEFT_CENTER, right)] { p.thin(m + vec2(x, 0.0), align, name, 12.0, on) }
 }
 
+/// Push buttons in a row, with a name over each and a lamp under the one that is down.
+fn buttons(p: &Pen, c: &Placed, names: &[(&str, u8)], down: u8, hot: bool) {
+    for (i, (name, step)) in names.iter().enumerate() {
+        let (m, on) = (c.rect.center() + vec2(APART * (i as f32 - 0.5 * (names.len() as f32 - 1.0)), 2.0), *step == down);
+        let g = |x: u8| Color32::from_gray(x + if hot { 14 } else { 0 });
+        let hole = Rect::from_center_size(m, CAP + Vec2::splat(6.0));
+        p.fill(hole, 4.0, Color32::from_gray(0x10));
+        let cap = Rect::from_center_size(m + vec2(0.0, if on { 1.5 } else { -1.5 }), CAP);
+        if !on { p.shadow(cap, 3.0, 3.0, 5.0, 200) }
+        p.grad(cap, &if on { [(0.0, g(0x2c)), (1.0, g(0x3e))] } else { [(0.0, g(0x66)), (1.0, g(0x38))] });
+        p.line(cap.left_top(), cap.right_top(), 1.0, if on { shade(120) } else { shine(70) });
+        p.bold(m - vec2(0.0, 0.5 * CAP.y + 15.0), Align2::CENTER_CENTER, name, 16.0, p.ink());
+        let lamp = m + vec2(0.0, 0.5 * CAP.y + 13.0);
+        p.disc(lamp, 3.6, if on { Color32::from_rgb(0xff, 0x7a, 0x5a) } else { Color32::from_rgb(0x5a, 0x18, 0x14) }, if on { Color32::from_rgb(0xf0, 0x20, 0x14) } else { Color32::from_rgb(0x34, 0x0c, 0x0a) });
+    }
+}
+
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
     let (w, h) = (l.size.x, l.size.y);
     p.grad(Rect::from_min_max(pos2(0.0, 0.0), pos2(w, h)), &[(0.0, def.style.top), (1.0, def.style.bottom)]);
@@ -95,6 +123,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
                 p.thin(m + vec2(0.0, SWITCH + 14.0), Align2::CENTER_CENTER, c.label, 12.0, true);
             }
             Kind::Switch(names) => slide(p, m, names, q.value() > 0.5, hot),
+            Kind::Choice(names) => buttons(p, c, names, (q.value() * q.steps().unwrap_or(1) as f32).round() as u8, hot),
             _ => {
                 let marks = if let Kind::Rotary(names) = c.kind { names.len() - 1 } else { 10 };
                 knob(p, m, q.value(), marks, hot, p.ink());

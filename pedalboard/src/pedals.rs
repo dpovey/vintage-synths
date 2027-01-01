@@ -1,5 +1,9 @@
 //! The effects that can go on the board, in the order of the drawer.
-//! To add one: a line here with how large it is beside the foot pedals, and its crate in `pedalboard/Cargo.toml`. One that can't be a pedal goes in `LEFT_OUT`, with the reason.
+//! To add one: a line here with its size, and its crate in `pedalboard/Cargo.toml`. One that can't be a pedal goes in `LEFT_OUT`, with the reason.
+//!
+//! The size: 1.0 for a foot pedal (`STOMP`), which is about 450 high. For anything else the largest at which its whole panel, `Panel::body`, is at most about
+//! 660 wide and 500 high on the board, and no larger than 0.94, so that its knobs are no bigger than a pedal's. Look at it beside a pedal:
+//! `target/release/synth-pedalboard --made-up --picture FILE.png`. An echo or a reverb without an `on` of its own also gets `and rings`.
 
 use synth_plugin::outboard::Fitted;
 
@@ -40,18 +44,24 @@ pedals! {
     fuzzda66 = 1.0,
     wahdu82 = 0.94,
     filterma74 = 0.82,
+    filtermu72 = 0.72,
     compte62 = 0.66,
     driveib79 = 1.0,
     drivepc79 = 1.0,
     fuzzeh70 = 1.0,
     phasemx74 = 1.0,
     phasemx75 = 1.0,
+    phaseeh74 = 1.0,
     flangeeh78 = 1.0,
     phasese68 = 0.78,
+    chorusbo85 = 1.0,
+    chorusr79 = 0.9,
     chorusr82 = 0.9,
     ensemblea74 = 0.9,
     phasecm74 = 0.76,
     pitchev75 = 0.68,
+    echor77 = 0.66 and rings,
+    plateet57 = 0.76 and rings,
     tape70 = 0.66,
 }
 

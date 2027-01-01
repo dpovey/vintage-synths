@@ -21,7 +21,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
 
 pub fn reach(k: Kind) -> Vec2 {
     match k {
-        Kind::Set(names) => vec2(PITCH * names.len() as f32, BUTTON + 6.0),
+        Kind::Set(names) | Kind::Latch(names) => vec2(PITCH * names.len() as f32, BUTTON + 6.0),
         _ => Vec2::splat(56.0),
     }
 }
@@ -29,9 +29,19 @@ fn button_x(c: &Placed, i: usize, n: usize) -> f32 {
     c.x + PITCH * (i as f32 - (n as f32 - 1.0) / 2.0)
 }
 pub(crate) fn pointed(c: &Placed, now: f32, at: Pos2) -> Option<f32> {
-    let Kind::Set(names) = c.kind else { return None };
-    let i = ((at.x - c.rect.min.x) / PITCH).clamp(0.0, names.len() as f32 - 1.0) as usize;
-    Some(banded::pushed(now, i, names.len()))
+    match c.kind {
+        Kind::Set(names) => Some(banded::pushed(now, button_at(c, at, names.len()), names.len())),
+        Kind::Latch(names) => Some(banded::pushed(0.0, button_at(c, at, names.len()), names.len())),
+        _ => None,
+    }
+}
+fn button_at(c: &Placed, at: Pos2, n: usize) -> usize {
+    ((at.x - c.rect.min.x) / PITCH).clamp(0.0, n as f32 - 1.0) as usize
+}
+/// What a press with Shift makes of a `Kind::Latch`: this button as well, or no longer.
+pub(crate) fn beside(c: &Placed, now: f32, at: Pos2) -> Option<f32> {
+    let Kind::Latch(names) = c.kind else { return None };
+    Some(banded::pushed(now, button_at(c, at, names.len()), names.len()))
 }
 
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
@@ -60,7 +70,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
         let _own = p.own(c);
         let (q, hot) = (&ps[c.index], v.hover == Some(Hit::Control(c.index)));
         let y = c.rect.center().y;
-        if let Kind::Set(names) = c.kind {
+        if let Kind::Set(names) | Kind::Latch(names) = c.kind {
             for (i, name) in names.iter().enumerate() {
                 let m = pos2(button_x(c, i, names.len()), y);
                 let on = banded::lit(q.value(), i, names.len());
@@ -77,4 +87,16 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
     p.bold(pos2(w - END - 14.0, 25.0), Align2::RIGHT_CENTER, &def.tagline.to_uppercase(), 9.0, ink);
     banded::end(p, Rect::from_min_max(pos2(0.0, 0.0), pos2(END, h)), false);
     banded::end(p, Rect::from_min_max(pos2(w - END, 0.0), pos2(w, h)), true);
+}
+
+#[cfg(test)]
+#[test]
+fn a_latched_button_lets_the_others_out() {
+    let n = 5;
+    let c = Placed { index: 0, label: "", kind: Kind::Latch(&["OFF", "1", "2", "3", "4"]), x: 200.0, rect: Rect::from_center_size(pos2(200.0, 50.0), vec2(PITCH * 5.0, 40.0)), accent: Color32::WHITE, grouped: false, skin: Skin::Plain };
+    let at = |i: usize| pos2(button_x(&c, i, n), 50.0);
+    let bits = |x: Option<f32>| (x.unwrap() * 15.0).round() as u32;
+    let two = 2.0 / 15.0;
+    assert_eq!([0, 1, 2, 3, 4].map(|i| bits(pointed(&c, two, at(i)))), [0, 1, 2, 4, 8]);
+    assert_eq!([0, 1, 2, 3, 4].map(|i| bits(beside(&c, two, at(i)))), [0, 3, 0, 6, 10]);
 }

@@ -84,6 +84,8 @@ pub enum Kind {
     Pad(Color32),
     /// Buttons for one parameter that counts in bits: the first clears it, each other one switches its own bit.
     Set(&'static [&'static str]),
+    /// The same, but a press lets the other buttons out. With Shift or Command held they stay in, as when one holds several down at once. Only the outboard look has it.
+    Latch(&'static [&'static str]),
     /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
     /// A box with the value in it: drag it, or click it if it has only a few. For the drawers of `digital`, `plated`, `keyed` and `sparse`.
@@ -175,15 +177,19 @@ enum Look {
     Outboard,
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
+    Sheet,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
     Stomp,
     Framed,
+    Sloped,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
     Units,
+    /// An effect on its own: a tape echo in black leathercloth, with a meter and a window on the tape.
+    Looped,
     /// An effect on its own: a satin metal plate three rack spaces high, with a VU meter between two large black knobs.
     Faceplate,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
@@ -360,6 +366,11 @@ pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 pub const BENCH: Style = Style {
     top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
 };
+/// Grey enamel with black print, for the plate reverb's own plug-in, of 640 by 340. Its window at the left shows the plate from the edge, and the damper as near as its
+/// one `Dial` says; the section's accent is that one's colour. Also `Knob`, and a `Switch` that is a row of keys.
+pub const SHEET: Style = Style {
+    top: Color32::from_rgb(0xa9, 0xb1, 0xac), bottom: Color32::from_rgb(0x8c, 0x95, 0x90), ink: Color32::from_rgb(0x14, 0x18, 0x17), look: Look::Sheet,
+};
 /// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
 pub const TREADLE: Style = Style {
@@ -377,6 +388,10 @@ pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
 /// beside its `Button`, the foot switch. In the white column at its right, 113 from the box's right edge, are `Knob`s and a `Slide` with two positions. The second section is a row below the box,
 /// with its title, for small knobs of kind `Tuning` or `Rotary`.
 pub const FRAMED: Style = Style { look: Look::Framed, ..WEDGE };
+/// An upright pedal of brushed aluminium on the same floor, for a panel of any size: the first section is the box, whose accent is the left half of its plate. There, 118
+/// from the box's left edge, are a `Rotary` and `Knob`s one below the other with their labels beside them; in the black half are `Slide`s with two positions, drawn as rockers; and
+/// the `Button` is the foot switch on the lower step. The second section is a row below the box, with its title, for small knobs of kind `Tuning`.
+pub const SLOPED: Style = Style { look: Look::Sloped, ..WEDGE };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
 pub const REELS: Style = Style {
@@ -386,6 +401,12 @@ pub const REELS: Style = Style {
 /// pitch as a ratio. It knows its LINK by its label. Controls of the second unit are 180 below those of the first; `Set` is for delays, `Choice` for pitches.
 pub const UNITS: Style = Style {
     top: Color32::from_rgb(0x24, 0x24, 0x26), bottom: Color32::from_rgb(0x19, 0x19, 0x1a), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Units,
+};
+/// A box in black leathercloth with a brushed plate, a meter and a window on a tape and its six heads, for the tape echo's own plug-in, of 1000 by 442. The readings are the
+/// volume as a share of 0 VU, whether the peak lamp is lit, the seconds to the third head, and which heads are at work, in bits, in the tape's order. `Knob`, `Rotary`, `Button`
+/// and `Choice`; it knows SYNC and REPEAT TIME by their labels. A section with a title is an outline on the plate.
+pub const LOOPED: Style = Style {
+    top: Color32::from_rgb(0x44, 0x4a, 0x4c), bottom: Color32::from_rgb(0x33, 0x38, 0x3a), ink: Color32::from_rgb(0xee, 0xee, 0xe6), look: Look::Looped,
 };
 /// A satin metal plate with a VU meter, for the leveling amplifier's own plug-in, of 940 by 250. The first reading is where the needle is: 1 at 0 VU. The meter lights
 /// up with the one `Button`. `Silver` is a large knob, `Tuning` a trimmer, `Rotary` has three positions, and `Switch` is a toggle of two.
@@ -806,7 +827,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -816,7 +837,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -865,7 +886,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
     }
 }
 
@@ -1643,6 +1664,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if let Some(Kind::Ring(by)) = kind(i).map(|c| c.kind) {
                     (v.force, v.pressed) = (None, Some(Instant::now()));
                     value = ring(s, sh, p, &ps[by], at, v);
+                } else if let Some(v) = kind(i).filter(|_| fine).and_then(|c| draw::outboard::beside(c, p.value(), at)) {
+                    value = v;
+                    p.set(s, value);
                 } else if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
                     if let (Look::Plated(w), Some(Kind::Column(_))) = (ed.panel.style.look, kind(i).map(|c| c.kind)) { writer::cell(s, w, ps, i, value, v) }
                     value = v;
