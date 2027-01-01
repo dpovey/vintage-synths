@@ -1,0 +1,18 @@
+# Fuzz-Da66 with germanium transistors, after the Dallas Arbiter Fuzz Face. Parts are numbered as ElectroSmash's analysis numbers them. notes/fuzz-da66.md says where each value is from.
+# `germanium` has a pair as one would pick it, `unsorted` twice a transistor that was measured. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
+versions germanium unsorted
+input input IN
+output output OUT
+
+C1 capacitor 2.2u input base1
+Q1 pnp AC128:Q1/AC128:measured base1 collector1 ground
+R1 resistor 33k -9 collector1
+Q2 pnp AC128:Q2/AC128:measured collector1 collector2 emitter2
+R3 resistor 8.2k collector2 tap
+R2 resistor 470 tap -9
+R4 resistor 100k emitter2 base1
+FUZZ pot 1kB emitter2 fuzz-wiper ground
+# 22 uF in General Guitar Gadgets' redraw
+C2 capacitor 20u fuzz-wiper ground
+C3 capacitor 10n tap volume-top
+VOLUME pot 500kA volume-top output ground

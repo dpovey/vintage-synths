@@ -76,7 +76,6 @@ drawing stringa74/trigger
 typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
-typed crates/synth-dsp/src/fx/face_circuit.rs 23
 typed crates/synth-dsp/src/fx/flange_circuit.rs 32
 typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 39
 typed crates/synth-dsp/src/fx/guitar.rs 10
