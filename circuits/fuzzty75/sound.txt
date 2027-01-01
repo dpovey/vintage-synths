@@ -2,30 +2,31 @@
 # battery's plus. notes/fuzz-ty75.md says what decided where the two differ. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
 input input IN
 output output OUT
+supply supply -9
 
 C1 capacitor 0.1u input base1
 C2 capacitor 150p base1 ground
 R2 resistor 680k base1 ground
 R3 resistor 820k base1 bias
-R4 resistor 180k bias -9
+R4 resistor 180k bias supply
 C8 capacitor 33u bias ground
 # The other way round than one expects, and on purpose: on the maker's drawing the emitter is at R5, and the four volts that he wrote there fit that. Redraws have it at R7 (F-1626)
-Q1 npn MPSA18:octavia base1 foot1 follower-base
+Q1 npn MPSA18:octavia base1 collector1 follower-base
 R5 resistor 220k follower-base ground
 R6 resistor 220 follower-base tamed
 C3 capacitor 1n tamed ground
-R7 resistor 1k foot1 feedback
-C4 capacitor 100u feedback boost
+R7 resistor 1k collector1 feedback
+C4 capacitor 100u feedback boost-top
 # linear in the redraw
-BOOST pot 1kC boost ground falls
+BOOST pot 1kC boost-top ground falls
 R9 resistor 47k feedback collector3
 # 2N6519, another type, in the redraw
-Q2 pnp MPS6519 follower-base -9 base3
+Q2 pnp MPS6519 follower-base supply base3
 R10 resistor 22k base3 ground
 Q3 pnp MPS6519 base3 collector3 emitter3
 R11 resistor 470 emitter3 ground
 C5 capacitor 220u emitter3 ground
-R12 resistor 1.2k collector3 -9
+R12 resistor 1.2k collector3 supply
 C6 capacitor 33u collector3 primary
 
 # The maker's drawing has no type for it, only 180 Ω and 1.6 k at its coils

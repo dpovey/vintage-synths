@@ -56,6 +56,7 @@ fn pedal() -> Drawn {
     // its whole track, as a factor after all this is where its wiper stands
     let volume = list.take("VOLUME");
     assert!(volume.ends[1] == list.edge("OUT"), "the sound leaves at its wiper");
+    assert_eq!(volume.taper(), "B", "what `scoop` turns it by");
     b.r(volume.ends[0], volume.ends[2], volume.number());
     let out = b.volts(volume.ends[0]);
     list.place(&mut b, &[]);

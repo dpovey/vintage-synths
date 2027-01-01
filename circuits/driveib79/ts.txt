@@ -3,9 +3,10 @@
 versions ts808 ts9
 input input IN
 output output OUT
+supply supply 9
 
 # half the supply, which the sound swings about
-R33 resistor 10k +9 half-supply
+R33 resistor 10k supply half-supply
 R32 resistor 10k half-supply ground
 C16 capacitor 47u half-supply ground
 
@@ -13,7 +14,7 @@ C16 capacitor 47u half-supply ground
 C1 capacitor 22n input coupled1
 R1 resistor 1k coupled1 base1
 R2 resistor 510k base1 half-supply
-Q1 npn 2SC1815 base1 +9 emitter1 printed KTC3198-BL
+Q1 npn 2SC1815 base1 supply emitter1 printed KTC3198-BL
 R3 resistor 10k emitter1 ground
 
 # the clipper: a chip with two diodes from its output to its input. 1N4148 on the trace, MA150 on Ibanez's diagram; their usual models are all but the same
@@ -24,6 +25,7 @@ R4 resistor 4.7k half-supply chip1-foot
 C3 capacitor 47n chip1-foot chip1-minus
 R6 resistor 51k chip1-minus drive
 DRIVE pot 500kA drive chip1-out
+# the trace couldn't read it, and measured 49. 51 is Ibanez's diagram's
 C4 capacitor 51p chip1-minus chip1-out
 D1 diode 1N914 chip1-out chip1-minus printed 1N4148
 D2 diode 1N914 chip1-minus chip1-out printed 1N4148
@@ -48,7 +50,7 @@ Q2 switch 100 level-wiper switched effect-on printed 2SK2881-D
 R17 resistor 510k switched half-supply
 C8 capacitor 100n switched base2
 R12 resistor 510k base2 half-supply
-Q3 npn 2SC1815 base2 +9 emitter2 printed KTC3198-BL
+Q3 npn 2SC1815 base2 supply emitter2 printed KTC3198-BL
 R13 resistor 10k emitter2 ground
 R14 resistor 100/470 emitter2 coupled-out
 C9 capacitor 10u coupled-out output

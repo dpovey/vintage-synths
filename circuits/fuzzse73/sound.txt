@@ -2,19 +2,20 @@
 # and isn't here. notes/fuzz-se73.md has what isn't known. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
 input input IN
 output output OUT
+supply supply 9
 
 C1 capacitor 47n input base1
 R1 resistor 2.2M collector1 base1
 C2 capacitor 1n collector1 base1
 Q1 npn 2SC536 base1 collector1 ground
-R2 resistor 22k +9 collector1
+R2 resistor 22k supply collector1
 
 C3 capacitor 47n collector1 base2
 R3 resistor 1.2M collector2 base2
 Q2 npn 2SC536 base2 collector2 ground
 R4 resistor 47k feed collector2
-R9 resistor 100k +9 feed
-C8 capacitor 47n +9 feed
+R9 resistor 100k supply feed
+C8 capacitor 47n supply feed
 
 # FUZZ goes from the second transistor's sound to the first's, and all the way up that goes straight to the filter
 C5 capacitor 3.3n collector2 fuzz-bottom

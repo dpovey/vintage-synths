@@ -2,9 +2,10 @@
 # it opens, aren't here, and nor is the transistor that it shuts, whose 100 ohms or so are in series with R11's 22 k. notes/drive-ib79.md.
 input input IN
 output output OUT
+supply supply 9
 
 # half the supply, which the sound swings about
-R18 resistor 33k +9 half-supply
+R18 resistor 33k supply half-supply
 R19 resistor 33k half-supply ground
 C11 capacitor 47u half-supply ground
 
@@ -12,7 +13,8 @@ C11 capacitor 47u half-supply ground
 R1 resistor 10k input coupled1
 C1 capacitor 47n coupled1 base1
 R2 resistor 470k base1 half-supply
-Q5 npn 2SC1815 base1 +9 emitter1
+# Boss's diagram has no type for its transistors and diodes: these are what ts.txt has
+Q5 npn 2SC1815 base1 supply emitter1 printed nothing
 R3 resistor 10k emitter1 ground
 
 # the clipper, with two diodes in a row where the output goes up and one where it goes down
@@ -23,9 +25,9 @@ R6 resistor 4.7k half-supply chip1-foot
 C3 capacitor 47n chip1-foot chip1-minus
 R5 resistor 33k chip1-minus drive
 DRIVE pot 1MB drive chip1-out
-D6 diode 1N914 chip1-out between-diodes
-D5 diode 1N914 between-diodes chip1-minus
-D4 diode 1N914 chip1-minus chip1-out
+D6 diode 1N914 chip1-out between-diodes printed nothing
+D5 diode 1N914 between-diodes chip1-minus printed nothing
+D4 diode 1N914 chip1-minus chip1-out printed nothing
 
 # a low-pass, and TONE round the second chip
 R7 resistor 10k chip1-out chip2-plus
@@ -45,7 +47,7 @@ LEVEL pot 10kB level-top level-wiper half-supply
 R11 resistor 22k level-wiper switched
 C8 capacitor 47n switched base2
 R12 resistor 1M base2 half-supply
-Q6 npn 2SC1815 base2 +9 emitter2
+Q6 npn 2SC1815 base2 supply emitter2 printed nothing
 R15 resistor 10k emitter2 ground
 R16 resistor 1k emitter2 coupled-out
 C10 capacitor 1u coupled-out output

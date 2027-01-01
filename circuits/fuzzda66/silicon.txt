@@ -1,13 +1,14 @@
 # Fuzz-Da66 with silicon transistors, after the later Dallas Arbiter Fuzz Face as Fuzz Central draws it: the germanium one turned over, with another R2. Parts are numbered as in germanium.txt.
 input input IN
 output output OUT
+supply supply 9
 
 C1 capacitor 2.2u input base1
 Q1 npn BC108C:Q1 base1 collector1 ground
-R1 resistor 33k +9 collector1
+R1 resistor 33k supply collector1
 Q2 npn BC108C:Q2 collector1 collector2 emitter2
 R3 resistor 8.2k collector2 tap
-R2 resistor 330 tap +9
+R2 resistor 330 tap supply
 R4 resistor 100k emitter2 base1
 FUZZ pot 1kB emitter2 fuzz-wiper ground
 C2 capacitor 20u fuzz-wiper ground

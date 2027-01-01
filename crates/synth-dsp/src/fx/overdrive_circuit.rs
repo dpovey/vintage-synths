@@ -4,7 +4,7 @@
 //!
 //! A chip's output doesn't feel what hangs on it, and its input takes next to nothing, so this is four circuits in a row, each with few parts that bend. They share half the supply,
 //! which gives a little with what flows into it: `Half`. `whole` is the same in one piece, for the tests.
-use crate::{board::{Board, VT}, circuit::GROUND, parts::Parts};
+use crate::{board::{Board, VT}, circuit::GROUND, parts::{Part, Parts}};
 #[cfg(test)]
 use crate::circuit::Circuit;
 use crate::solver::{In, Which};
@@ -112,6 +112,10 @@ impl Values {
         let farads = |name: &str| if name.is_empty() { NO_FARADS } else { list.part(name).number() };
         let half: Vec<f64> = n.half.split(' ').map(|name| list.part(name).number()).collect();
         let (supply, &[above, below, c]) = (list.supplies()[0].1, &half[..]) else { unreachable!("three parts") };
+        // the sums beside the circuits know where these are
+        let places = [(n.feeds[0], ["base1", HALF]), (n.feeds[1], ["chip1-plus", HALF]), (n.feeds[2], [HALF, "chip1-foot"]), (n.least, ["chip1-minus", "drive"]), (n.last, ["base2", HALF])];
+        for (name, ends) in places { assert!(lies(list.part(name), ends), "{name} isn't between {} and {}", ends[0], ends[1]) }
+        for (name, ends) in n.half.split(' ').zip([[list.supplies()[0].0, HALF], [HALF, "gnd"], [HALF, "gnd"]]) { assert!(lies(list.part(name), ends), "{name} doesn't make half the supply") }
         let (diode, up) = (list.part(n.up[0]), n.up.len() as f64);
         Self {
             supply, half: supply * below / (above + below), divider: 1.0 / above + 1.0 / below, farads: c,
@@ -127,19 +131,34 @@ fn pieces(version: usize) -> [Parts; 4] {
     let n = VERSIONS[version].0;
     parts(version).cut(n.pieces, &[(n.half, "it is solved beside them: `Half`")])
 }
+/// Whether a part lies between these two, either way round. The nets are typed here, as a version without the part has something there too, so the list's have to be the same.
+fn lies(p: &Part, [x, y]: [&str; 2]) -> bool {
+    p.ends == [x, y] || p.ends == [y, x]
+}
 /// A capacitor of the list between these two, or next to nothing.
-fn capacitor(b: &mut Board, list: &Parts, name: &str, [x, y]: [&'static str; 2]) {
-    if name.is_empty() { b.stray(x, y, NO_FARADS); } else { b.c(x, y, list.take(name).number()); }
+fn capacitor(b: &mut Board, list: &Parts, name: &str, ends: [&'static str; 2]) {
+    let [x, y] = ends;
+    if name.is_empty() { b.stray(x, y, NO_FARADS); return }
+    let p = list.take(name);
+    assert!(lies(p, ends), "{name} isn't between {x} and {y}");
+    b.c(x, y, p.number());
 }
 /// The same of a resistor.
-fn resistor(b: &mut Board, list: &Parts, name: &str, [x, y]: [&'static str; 2]) {
-    if name.is_empty() { b.leak(x, y, NO_OHMS) } else { b.r(x, y, list.take(name).number()) }
+fn resistor(b: &mut Board, list: &Parts, name: &str, ends: [&'static str; 2]) {
+    let [x, y] = ends;
+    if name.is_empty() { return b.leak(x, y, NO_OHMS) }
+    let p = list.take(name);
+    assert!(lies(p, ends), "{name} isn't between {x} and {y}");
+    b.r(x, y, p.number());
 }
 
 /// From the jack to the first chip's input.
 fn input_stage(b: &mut Board, n: &Names, list: Parts) {
-    capacitor(b, &list, n.input[0], ["input", "coupled1"]);
-    resistor(b, &list, n.input[1], ["coupled1", "base1"]);
+    // the SD-1 has them the other way about, which is the same for the sound, as nothing else hangs between them: so both are solved as the TS has them
+    let (row, [c, r]) = ([["input", "coupled1"], ["coupled1", "base1"]], n.input.map(|name| list.take(name)));
+    assert!(lies(c, row[0]) && lies(r, row[1]) || lies(r, row[0]) && lies(c, row[1]), "{} and {} aren't in a row from the jack to the first base", c.name, r.name);
+    b.c(row[0][0], row[0][1], c.number());
+    b.r(row[1][0], row[1][1], r.number());
     list.real_follower(b, n.followers[0]);
     list.place(b, &[]);
 }
@@ -150,13 +169,27 @@ fn clipper(b: &mut Board, n: &Names, v: &Values, list: Parts) -> Which {
     let [minus, plus, out, inside] = ["chip1-minus", "chip1-plus", "chip1-out", "inside"].map(|net| b.at(net));
     // with what the diodes have themselves
     let own = DIODE_FARADS * (1.0 + 1.0 / v.up);
-    if n.beside.is_empty() { b.stray("chip1-minus", "chip1-out", own); } else { b.c("chip1-minus", "chip1-out", list.take(n.beside).number() + own); }
+    let round = ["chip1-minus", "chip1-out"];
+    if n.beside.is_empty() { b.stray(round[0], round[1], own); } else {
+        let c = list.take(n.beside);
+        assert!(lies(c, round), "{} isn't beside the diodes", c.name);
+        b.c(round[0], round[1], c.number() + own);
+    }
     // two in a row are one that takes twice the volts for the same current
-    for name in n.up { assert!(list.take(name).value == list.part(n.up[0]).value, "{name} is another diode") }
+    let mut at = "chip1-out";
+    for name in n.up {
+        let d = list.take(name);
+        assert!(d.value == list.part(n.up[0]).value, "{name} is another diode");
+        assert!(d.kind == "diode" && d.ends[0] == at, "{name} doesn't lead on from {at}");
+        at = d.ends[1];
+    }
+    assert!(at == "chip1-minus", "the diodes lead to {at}");
     b.c.diode(out, minus, list.part(n.up[0]).of_type("is"), v.up * v.diode.1);
     // the chip: the volts between its inputs charge a capacitor, and its output has that capacitor's
     let farads = 10e-12;
-    let siemens = TAU * list.take(n.chips[0]).number() * farads;
+    let chip = list.take(n.chips[0]);
+    assert!(chip.ends == ["chip1-plus", "chip1-minus", "chip1-out"], "{} is wired otherwise", chip.name);
+    let siemens = TAU * chip.number() * farads;
     b.stray("inside", "gnd", farads);
     b.leak("inside", HALF, GAIN / siemens);
     b.c.transistors.push((plus, inside, minus, -siemens));
@@ -182,8 +215,15 @@ fn output_stage(b: &mut Board, n: &Names, list: Parts) -> [Which; 2] {
     let (level, ohms) = list.divider(b, "LEVEL", "B");
     for which in level { b.stands(which, 2.0 / ohms) }
     // on the trace it is behind the transistor that is on, whose 100 ohms are nothing beside it. Here `Half` has it at the wiper
-    resistor(b, &list, n.after, ["level-wiper", HALF]);
-    b.r("level-wiper", "switched", list.take(n.on).number());
+    if n.after.is_empty() { b.leak("level-wiper", HALF, NO_OHMS) } else {
+        let r = list.take(n.after);
+        assert!(lies(r, ["switched", HALF]), "{} isn't behind the transistor", r.name);
+        b.r("level-wiper", HALF, r.number());
+    }
+    // a transistor that is on, whose third end is what switches it, or a resistor
+    let on = list.take(n.on);
+    assert!(lies(&Part { ends: on.ends[..2].to_vec(), ..on.clone() }, ["level-wiper", "switched"]), "{} isn't between LEVEL and the last follower", on.name);
+    b.r("level-wiper", "switched", on.number());
     list.real_follower(b, n.followers[1]);
     list.place(b, &[]);
     level

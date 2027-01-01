@@ -3,13 +3,14 @@
 versions germanium unsorted
 input input IN
 output output OUT
+supply supply -9
 
 C1 capacitor 2.2u input base1
 Q1 pnp AC128:Q1/AC128:measured base1 collector1 ground
-R1 resistor 33k -9 collector1
+R1 resistor 33k supply collector1
 Q2 pnp AC128:Q2/AC128:measured collector1 collector2 emitter2
 R3 resistor 8.2k collector2 tap
-R2 resistor 470 tap -9
+R2 resistor 470 tap supply
 R4 resistor 100k emitter2 base1
 FUZZ pot 1kB emitter2 fuzz-wiper ground
 # 22 uF in General Guitar Gadgets' redraw

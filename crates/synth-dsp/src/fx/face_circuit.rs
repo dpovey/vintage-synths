@@ -74,6 +74,7 @@ fn pedal(which: usize, still: bool) -> Drawn {
         transistor(&mut b, list.take("Q1"));
         // its whole track, as a factor after all this is where its wiper stands
         let (boost, c2) = (list.take("BOOST"), list.take("C2"));
+        assert_eq!(boost.taper(), "A", "what `face` turns it by");
         b.r(boost.ends[0], boost.ends[2], boost.number());
         b.c(boost.ends[0], c2.other(boost.ends[1]), c2.number());
     } else {
@@ -93,6 +94,7 @@ fn pedal(which: usize, still: bool) -> Drawn {
         // as with BOOST
         let volume = list.take("VOLUME");
         assert!(volume.ends[1] == list.edge("OUT"), "the sound leaves at its wiper");
+        assert_eq!(volume.taper(), "A", "what `face` turns it by");
         b.r(volume.ends[0], volume.ends[2], volume.number());
         volume.ends[0]
     };

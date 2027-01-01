@@ -75,10 +75,11 @@ fn pedal() -> Drawn {
     let second = b.moving(low, switched);
     b.stands(second, 1.0 / DIODE_OHMS[0]);
     // the solver needs a way for a steady current that isn't a pot or a switch
-    for n in ["boost", switched] { b.leak(n, "gnd", 1e9) }
+    for n in ["boost-top", switched] { b.leak(n, "gnd", 1e9) }
     // its whole track, as a factor after all this is where its wiper stands
     let volume = list.take("VOLUME");
     assert!(volume.ends[1] == list.edge("OUT"), "the sound leaves at its wiper");
+    assert_eq!(volume.taper(), "A", "what `octave` turns it by");
     b.r(volume.ends[0], volume.ends[2], volume.number());
     let out = b.volts(volume.ends[0]);
     list.place(&mut b, &[]);
