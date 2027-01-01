@@ -42,7 +42,7 @@ impl Effect for FuzzSe73 {
                     .place(235.0, 88.0, c(Ix::fuzz, "FUZZ", Kind::Knob))
                     .place(325.0, 88.0, c(Ix::scoop, "SCOOP", Kind::Knob))
                     .place(415.0, 88.0, c(Ix::guitar, "GUITAR", Kind::Knob))
-                    .place(390.0, 194.0, c(Ix::pickup, "", Kind::Switch(PICKUP)))
+                    .place(370.0, 194.0, c(Ix::pickup, "", Kind::Switch(PICKUP)))
                     .place(280.0, 402.0, c(Ix::on, "ON", Kind::Button)),
             ]],
         }

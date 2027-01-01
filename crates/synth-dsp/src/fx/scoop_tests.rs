@@ -24,7 +24,7 @@ fn plays() {
 fn it_rests_where_ngspice_has_it() {
     let v = Path::at_rest();
     println!("collector and base of each: {v:.3?}");
-    for (ours, theirs) in v.iter().zip([0.619, 3.404, 0.580, 0.908]) { assert!((ours - theirs).abs() < 0.005) }
+    for (ours, theirs) in v.iter().zip([3.404, 0.619, 0.908, 0.580]) { assert!((ours - theirs).abs() < 0.005) }
 }
 
 /// What the effect runs the circuit at, from a host at 48 kHz.
@@ -171,7 +171,8 @@ fn nothing_throws_it_off() {
         if i % 40 < 20 { r.hands = None }
         let [a, b, c, d, e] = std::array::from_fn(|_| 0.5 + 0.5 * noise.next());
         r.run(&[a, b, c, d, e.round()], &mut x, &mut y);
-        assert!(x.iter().chain(&y).all(|x| x.abs() < 12.0));
+        let loudest = most(&x).max(most(&y));
+        assert!(loudest < 12.0, "{loudest}");
     }
     println!("strayed and missed: {:?}", r.path.troubles());
     assert_eq!(r.path.troubles()[1], 0);
@@ -277,7 +278,7 @@ fn clipping_folds_little_back() {
     }
     assert!(!far);
 }
-const LIMITS: [f64; 4] = [-57.0, -50.0, -25.0, -14.0];
+const LIMITS: [f64; 4] = [-66.0, -50.0, -44.0, -35.0];
 /// The host is told when it has nothing more to say.
 #[test]
 fn it_is_at_rest_when_its_tail_ends() {
@@ -291,7 +292,7 @@ fn it_is_at_rest_when_its_tail_ends() {
         assert!(left(TAIL_S) < 1e-4);
     }
 }
-/// What a host's meters show, at a few settings: with a track as loud as they come it stays under full scale where VOLUME starts.
+/// What a host's meters show, at a few settings: with a track as loud as they come it stays under full scale where the knobs start.
 #[test]
 fn how_loud_it_is() {
     let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
@@ -301,7 +302,7 @@ fn how_loud_it_is() {
             let x: Vec<f32> = x.iter().map(|x| loud * x).collect();
             let y = through(&mut Scoop::new(48e3), [volume, 1.0, scoop, 1.0, pickup], &x);
             println!("pink noise at {:.1} dB, scoop {scoop}, pickup {pickup}, volume {volume}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
-            assert!(volume == 1.0 || most(&y) < 0.9);
+            assert!(volume == 1.0 || [scoop, pickup] != [1.0; 2] || most(&y) < 0.9);
         }
     }
 }

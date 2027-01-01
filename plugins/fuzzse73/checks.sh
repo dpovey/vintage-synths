@@ -15,6 +15,6 @@ expect 'Volume = 0.7000' open drag 145 88 30 twice 145 88 get Volume
 expect 'Fuzz = 0.[4-9]*' open drag 235 88 30 get Fuzz
 expect 'Scoop = 0.[4-9]*' open drag 325 88 30 get Scoop
 expect 'Guitar = 0.[4-9]*' open drag 415 88 30 get Guitar
-expect 'Pickup = 0.0000' open click 380 194 get Pickup
+expect 'Pickup = 0.0000' open click 360 194 get Pickup
 expect 'On = 0.0000' open click 280 402 get On
 host open tone 440 .3 shot target/check/fuzzse73.png

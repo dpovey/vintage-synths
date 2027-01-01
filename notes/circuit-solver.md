@@ -51,6 +51,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,843 (28 %) | 16 |
 | Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
 | Fuzz-Da66 | | | 469 (4 %) | 1,057 (13 %) | 16 |
+| Fuzz-Se73, whose shares are from the other rows | | | 445 (4 %) | 981 (8 %) | 20 |
 | Fuzz-Ty75, whose shares are from the other rows | | | 765 (7 %) | 3,004 (30 %) | 20, after 3 s at 475 |
 | Drive-Ib79 | | | 815 (6 %) | 1,482 (15 %) | 16 |
 | Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,319 (23 %) | 47 (0.4 %) |

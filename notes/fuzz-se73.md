@@ -49,7 +49,8 @@ It is solved part by part, all in one piece with the guitar: [`scoop_circuit.rs`
 
 | Question | Choice | Why |
 |---|---|---|
-| The drop in volume | it comes out 16 dB louder than the circuit | copies add an amplifier for that; a track in a mix needs it as much |
+| The drop in volume | it comes out 10 dB louder than the circuit | copies add an amplifier for that; a track in a mix needs it as much |
+| LINE | 6 dB softer than PICKUP would be | no coil takes the treble off, so bright sounds have far higher peaks: loud pink noise can still go over full scale |
 | SCOOP, which puts up to 5 k under the filter's capacitor | added; all the way up is the original | a builders' change that gives the middle back: 16 dB at 1 kHz for small sounds |
 | The early one with germanium transistors and no filter | not built | Wikipedia tells of it; no drawing was found |
 | How fine are the steps? | 4 a sample at 44.1 and 48 kHz, 2 at 88.2 and 96, 1 above | [the table below](#cost-and-folding) |
@@ -59,15 +60,39 @@ It is solved part by part, all in one piece with the guitar: [`scoop_circuit.rs`
 
 ### Cost and folding
 
-COSTTABLE
+Millions of instructions for a second of stereo sound at 48 kHz, the whole plug-in:
 
-FOLDTABLE
+| | PICKUP | LINE |
+|---|---|---|
+| A guitar, lead and chords | 439 to 445 | 502 to 507 |
+| White noise at full scale | 792 | 981 |
+| Silence | 20 | |
+
+By the plug-ins with as many instructions in [the table of costs](circuit-solver.md#what-it-costs), that is some 4 % of one core of an M5 Pro for a guitar and up to 8 % for noise, worked out from the counts and not timed.
+
+Folding is the loudest tone that isn't in the sound, against the louder of the tone and its octave. At LINE, which is the worst:
+
+| Steps a sample at 48 kHz | In | 442 Hz | 1.1 kHz | 3.1 kHz | 5 kHz |
+|---|---|---|---|---|---|
+| 2 | 0.1 V | −65 dB | −44 | −42 | −37 |
+| | 1 V | −51 | −36 | −30 | −25 |
+| **4** | 0.1 V | **−82** | **−61** | **−64** | **−73** |
+| | 1 V | **−70** | **−54** | **−49** | **−39** |
+| 8 | 0.1 V | −97 | −77 | −78 | −77 |
+| | 1 V | −96 | −77 | −66 | −59 |
 
 ## What was checked
 
 By the tests in `crates/synth-dsp/src/fx/scoop_tests.rs`, `scripts/scoop_circuit.py` and the checks in `plugins/fuzzse73/checks.sh`:
 
-CHECKS
+- **ngspice,** from a netlist typed from the redraws. Small sounds are within 0.1 dB from 30 Hz to 8 kHz at seven settings of the knobs. Thirteen tones of 10 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.2 %, and the first six within 0.1 dB.
+- **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for resistors of 1 GΩ that the solver needs, and the same gain within 0.01 dB.
+- **The guitar's jack** with nothing in it gives back what came in, within 0.01 dB from 30 Hz to 12 kHz.
+- **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
+- **Rates** from 44.1 to 192 kHz: the strongest harmonic is as loud within 0.1 dB.
+- **What could throw it off:** noise ten times over full scale with the knobs jumping. Every sample was solved, and it came back to rest.
+- **A microvolt** more or less at the input changes a clipped tone by less than 0.01 mV.
+- **Tail:** 1 s is reported; it is silent within a quarter of that.
 
 ## Recordings
 

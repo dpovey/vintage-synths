@@ -31,8 +31,10 @@ const AWAKE_S: f32 = 0.5;
 /// How fast a knob follows, in hertz.
 const HAND_HZ: f32 = 16.0;
 const DOUBLINGS: usize = 2;
-/// The pedal gives some hundredths of a volt, less than the guitar did. It comes out 16 dB louder than that.
-const UP: f64 = 6.3;
+/// The pedal gives some hundredths of a volt, less than the guitar did. It comes out 10 dB louder than that.
+const UP: f64 = 3.2;
+/// Without the pickup, which takes off the treble, a bright sound comes out with far higher peaks, and so it is taken down by this.
+const LINE_DOWN: f32 = 0.5;
 
 /// The guitar's volume is an audio pot: an eighth at half. The usual ones are at 10 to 15 % there.
 fn audio(turned: f64) -> f64 {
@@ -78,7 +80,7 @@ impl Effect for Scoop {
             let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             let path = &mut self.path;
             let y = self.rate.through(x, |x| path.process(x.map(|x| (x * FULL_V) as f64)).map(|y| (y * UP) as f32));
-            [*l, *r] = y.map(|y| y * hands[0] / FULL_V);
+            [*l, *r] = y.map(|y| y * hands[0] * (LINE_DOWN + (1.0 - LINE_DOWN) * hands[4]) / FULL_V);
         }
         self.hands = Some(hands);
     }
