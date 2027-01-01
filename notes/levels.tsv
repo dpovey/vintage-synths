@@ -5,6 +5,7 @@ digic84		init		-16.7	-7.0	-1.4
 digiy83		init		-15.9	-6.0	-1.7
 drumk79		init		-18.7	-3.0	-2.6
 drumr80		init		-26.4	-9.3	-4.1
+drumr83		init		-31.0	-16.6	-10.5
 druml82		init		-26.0	-12.8	-8.0
 drumob80		init		-26.7	-11.6	-5.6
 duoa78		init		-18.9	-8.6	-8.7
@@ -19,7 +20,7 @@ polys78		init		-18.0	-4.2	-1.3
 polyr82		init		-15.7	-3.5	-3.2
 quadr78		init		-14.5	-4.0	-4.2
 samplef83		init		-17.4	-6.0	1.8
-stringa74		init		-22.8	-6.4	-1.9
+stringa74		init		-22.7	-6.4	-1.9
 tablep82		init		-14.7	-3.7	-0.3
 talke76		init		-23.5	-7.8	-0.5
 talke77		init		-22.6	-7.3	3.6
@@ -161,6 +162,20 @@ drumr80	house	Tin Garden	0.92	-22.2	-1.6	-2.2
 drumr80	songs	Borrowed Machine	1	-19.4	-2.3	-0.4
 drumr80	songs	Budokan Clap	1	-19.1	-2.5	-0.4
 drumr80	songs	Seaside Studio	1	-21.1	-2.6	-0.4
+drumr83	house	Brass Kettle	0.91	-22.6	-1.9	-7.1
+drumr83	house	Coal Chute	0.85	-20.8	-1.6	-8.2
+drumr83	house	Freight Lift	0.89	-23.4	-1.6	-7.2
+drumr83	house	Glasshouse	0.92	-22.7	-1.8	-8.3
+drumr83	house	Lantern Room	1	-24.2	-5.5	-7.5
+drumr83	house	Night Ferry	0.91	-22.5	-1.7	-7.6
+drumr83	house	Paper Round	0.84	-23.2	-1.9	-9.3
+drumr83	house	Parade Rest	0.84	-20.0	-3.0	-9.3
+drumr83	house	Signal Box	0.95	-20.2	-1.8	-5.9
+drumr83	house	Six Eight Kettle	1	-20.5	-2.1	-4.3
+drumr83	house	Slow Tide Gate	0.97	-25.0	-1.6	-6.9
+drumr83	house	Tall Ships	0.95	-23.7	-1.6	-6.7
+drumr83	house	Tin Mine	0.89	-22.4	-1.7	-7.8
+drumr83	house	Two Left Feet	0.95	-20.3	-1.6	-5.9
 druml82	house	Borrowed Bicycle	0.79	-21.2	-3.1	-8.2
 druml82	house	Late Ferry	0.83	-21.0	-5.4	-7.1
 druml82	house	Lavender Static	0.77	-22.0	-1.8	-8.8
@@ -466,17 +481,17 @@ samplef83	songs	Stalled Hatchback	0.65	-17.8	-3.0	-0.3
 samplef83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
 stringa74	house	Bare Dividers	0.85	-16.2	-4.2	2.4
 stringa74	house	Dark Room	0.71	-18.9	-6.6	-2.7
-stringa74	house	Disco Stabs	1	-14.6	-1.8	7.0
+stringa74	house	Disco Stabs	1	-14.5	-1.8	7.0
 stringa74	house	Full Strings	0.7	-16.9	-3.7	1.0
-stringa74	house	High Violins	1	-18.0	-7.3	2.4
-stringa74	house	Horns	1	-17.4	-4.3	4.0
+stringa74	house	High Violins	1	-18.0	-7.2	2.4
+stringa74	house	Horns	1	-17.3	-4.3	4.0
 stringa74	house	Low Strings	1	-16.8	-2.5	3.0
 stringa74	house	Phased Strings	0.68	-17.3	-2.9	-2.1
-stringa74	house	Slow Swell	0.72	-17.2	-2.2	1.0
-stringa74	house	Strings and Brass	0.6	-16.6	-2.9	-0.3
+stringa74	house	Slow Swell	0.72	-17.3	-2.2	1.0
+stringa74	house	Strings and Brass	0.6	-16.6	-2.8	-0.3
 stringa74	house	Trumpets	1	-17.8	-2.1	4.9
 stringa74	house	Viola Section	1	-19.1	-5.8	2.2
-stringa74	songs	Fool's Strings	0.77	-17.8	-2.8	2.5
+stringa74	songs	Fool's Strings	0.77	-17.9	-2.8	2.5
 stringa74	songs	One Day Strings	0.62	-17.6	-4.8	-1.8
 stringa74	songs	Broadway Strings	0.85	-13.8	-4.2	4.2
 stringa74	songs	Slow Diamond	0.69	-17.8	-4.1	0.3

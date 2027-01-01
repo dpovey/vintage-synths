@@ -75,8 +75,8 @@ fn beside(a: f64, b: f64) -> f64 { a * b / (a + b) }
 /// Inputs, what they are at rest, outputs, and the parts that move.
 type Parts<const I: usize, const O: usize, const M: usize> = (Circuit, [(Node, f64); I], [Node; O], [Which; M]);
 
-/// Board B, left: from INPUT's wiper, which is the first input, to where OUTPUT is connected. The second is what the inverter wants at the gate, through the ohms
-/// that the gate sees of it. What moves is the resistor behind the wiper.
+/// Board B, left: from INPUT's wiper, which is the first input, to where OUTPUT is connected. The second is what the inverter wants at the gate, with nothing
+/// connected, through the ohms that the gate sees of it. What moves is the resistor behind the wiper.
 fn sound() -> Parts<3, 1, 1> {
     let mut c = Circuit::default();
     let [input, drive, supply] = std::array::from_fn(|_| c.source());
@@ -86,7 +86,7 @@ fn sound() -> Parts<3, 1, 1> {
     c.capacitor(x, GROUND, 100e-12);
     c.resistor(x, GROUND, 560e3);
     c.soft_p_channel(gate, x, GROUND, CELL.0, CELL.1);
-    c.resistor(drive, gate, 47e3);
+    c.resistor(drive, gate, 47e3 + INVERTER_OHMS);
     c.resistor(gate, GROUND, 100e3);
     c.capacitor(gate, GROUND, 100e-12);
 
@@ -343,16 +343,15 @@ fn inverter() -> Parts<3, 1, 0> {
     c.resistor(last, e2, 3.3e3);
     bc212(&mut c, iw, ic, e2);
     c.resistor(ic, out, beside(22.0, 1e5 * (1.0 - trim::BIAS)));
-    c.resistor(out, GROUND, beside(10e3, 1e5 * trim::BIAS));
-    c.resistor(out, GROUND, GATE_OHMS);
+    c.resistor(out, GROUND, INVERTER_OHMS);
     (c, [(a14, 0.0), (inner, INNER_V), (last, LAST_V)], [out], [])
 }
 /// COMP CURVE beside its resistor.
 const CURVE_OHMS: f64 = 39e3 * 22e3 * trim::CURVE / (39e3 + 22e3 * trim::CURVE);
 /// Ohms to ground for a node that only bending parts lead to: so many that they change nothing.
 const HELD: f64 = 10e6;
-/// What the gate's own two resistors take of the inverter.
-const GATE_OHMS: f64 = 147e3;
+/// What the gate sees of the inverter behind its own two resistors. The distortion's null hangs on it: 9 % more of the sound at the gate make up for 15 dB.
+const INVERTER_OHMS: f64 = 10e3 * 1e5 * trim::BIAS / (10e3 + 1e5 * trim::BIAS);
 
 /// From what the three side chains say to the mix point: a follower and a diode each, of which the highest wins. Nothing in it remembers. Comes out: the mix point,
 /// what the meter shows, and the volts that light the limiter's and the expander's lamps.

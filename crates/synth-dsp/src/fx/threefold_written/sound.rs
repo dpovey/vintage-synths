@@ -4,7 +4,7 @@ use crate::steps::{Written, sums::*};
 pub const WRITTEN: Written<2> = Written {
     mark: 0xf016883518382fbd,
     order: &[(17, 17), (18, 18), (1, 1), (2, 2), (11, 11), (0, 0), (3, 3), (7, 7), (14, 14), (16, 16), (5, 19), (19, 5), (4, 4), (6, 6), (10, 10), (8, 8), (9, 9), (12, 12), (13, 13), (15, 15)],
-    lists: [sample, round, end],
+    lists: [sample, round, end, sample],
 };
 
 fn sample(r: &mut [[f64; 2]]) {

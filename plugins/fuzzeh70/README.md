@@ -14,7 +14,7 @@ Not tried in Logic yet.
 - **TONE:** dark to the left, bright to the right. In the middle, the range around 1 kHz is held back, which is part of the Big Muff's sound.
 - **SUSTAIN:** how much the sound is amplified before it is clipped. Even at 0 an ordinary sound is distorted; turning it up makes notes last longer more than it makes them dirtier.
 - **VERSION:**
-  - **Triangle:** as made in 1972, named after how its knobs stood. The loudest, by about 6 dB.
+  - **Triangle:** as made in 1972, named after how its knobs stood. The loudest, about 6 dB above the Ram's Head.
   - **Ram's Head:** as made in 1976, named after the face printed on it.
   - **Late 1970s:** the black and red one. Close to the Ram's Head, and amplifies a little more.
   - **Green Russian:** as made in Russia in the 1990s. Amplifies least, but comes out about 4 dB louder than the two before it.
@@ -40,6 +40,6 @@ A guitar and a bass [recorded through a real one](https://zenodo.org/records/108
 - Turning TONE quickly makes the original thump. Ours leaves that out, as a host can move a knob much faster than a hand.
 - No original has a VERSION switch. The lamp is ours too.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak. A guitar connected straight to the original also loses 1 to 2 dB in its first stage, which ours leaves out.
-- It takes 12 to 15 % of one core of an M5 Pro while something plays, because clipping needs fine steps, and up to 25 % for loud noise. At rest it takes nothing.
+- It takes about 7 % of one core of an M5 Pro for a guitar, because clipping needs fine steps, and up to 16 % for loud noise. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/fuzz-eh70.md).

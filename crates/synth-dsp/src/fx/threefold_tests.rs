@@ -140,7 +140,7 @@ fn high_tones_are_turned_down_too() {
 }
 /// dB that the cell takes, for the volts that are wanted at its gate: as in the script.
 fn taken(drive: f64) -> f64 {
-    let (soft, gate) = (2.0 * 0.02585, drive * 100.0 / 147.0);
+    let (soft, gate) = (2.0 * 0.02585, drive * 100.0 / (147.0 + 7500.0 / 85.0 / 10.0));
     let over = (2.02 - gate) / soft;
     db(1.0 + 47e3 * 2.0 * 1.25e-3 * soft * over.exp().ln_1p() / (1.0 + (-over).exp()) / (1.0 + 47e3 / 560e3 + 47e3 / 220e3))
 }

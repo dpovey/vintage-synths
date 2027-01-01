@@ -383,7 +383,7 @@ fn a_strike_fills_its_capacitors_as_far_as_it_should() {
     let snare = |sr: f32| {
         let mut w = Wires::new(sr);
         w.hit(0.06, sr);
-        (0..(0.02 * sr) as usize).map(|_| w.net.process([w.line.next() as f64, 0.0, 0.0, 0.0])[2]).fold(0.0, f64::min)
+        (0..(0.02 * sr) as usize).map(|_| { w.net.input(0, 0, w.line.next() as f64); w.net.process(); w.net.output(2)[0] }).fold(0.0, f64::min)
     };
     let slap = |sr: f32| {
         let mut s = Tom::new(false, sr).slap;
@@ -397,4 +397,12 @@ fn a_strike_fills_its_capacitors_as_far_as_it_should() {
         println!("{sr}: {ours:.4?} V for {exact:.4?}");
         for (a, b) in ours.iter().zip(exact) { assert!((a / b - 1.0).abs() < 0.005) }
     }
+}
+
+/// The snare drum's circuit and the congas': the code of one conga is the other's, whose resistors are others.
+#[test]
+fn the_code_is_that_of_the_circuits() {
+    use synth_dsp::bench::code_is_current;
+    code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/wires_code.rs"), "kit.rs", |rate| Wires::new(rate as f32).net);
+    for high in [false, true] { code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/slap_code.rs"), "kit.rs", |rate| Tom::new(high, rate as f32).slap.net) }
 }
