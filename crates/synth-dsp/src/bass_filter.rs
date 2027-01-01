@@ -117,7 +117,7 @@ fn way_back(b: &mut Board, list: List, parts: &Parts, supplied: &[&str]) -> Back
     }
     list.divider(b, "VR4a", "B");
     for name in supplied { list.from_supply(b, name) }
-    let c17 = list.numbered(b, "C17");
+    let c17 = list.numbered(b, "C17", "c17");
     list.place(b, &[]);
     Back { plus: b.at("in"), minus: b.at("back"), c17 }
 }
@@ -296,7 +296,8 @@ impl Loaded {
     /// It allocates. None if the parts make no circuit.
     pub fn new(parts: Parts, sample_rate: f64) -> Option<Self> {
         let loading = loading();
-        let ends = [0, 1].map(|i| loading.part("R124").ends[i]);
+        let r124 = loading.part("R124");
+        let ends = ["bias15", "in15"].map(|n| r124.other(n));
         let (mut b, [saw, out], c17) = whole(&parts, Some((loading, &["R126"])));
         let [plus, minus] = ends.map(|n| b.at(n));
         let gain = List::read(parts.list).part("Q12a").of_type("gain");

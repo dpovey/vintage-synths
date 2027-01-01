@@ -72,9 +72,9 @@ fn waves(sample_rate: f64) -> (Steps<1>, [Which; 2], usize) {
     let c33 = b.source(list.part("Q28").ends[0]);
     // the WAVEFORM switch
     let ways = [b.moving(saw, wave), b.moving(square, wave)];
-    let c17 = list.numbered(&mut b, "C17");
+    let c17 = list.numbered(&mut b, "C17", "c17");
     let r70 = list.take("R70");
-    b.r(r70.ends[0], "gnd", r70.number());
+    b.r(r70.other("bias12"), "gnd", r70.number());
     list.place(&mut b, &[]);
     let out = b.volts(wave);
     (b.rested(oscillator_code::WRITTEN, &[(In::Volts(c33), 0.5 * (TOP + BOTTOM))], &[out], &[(ways[0], ON), (ways[1], OFF)], sample_rate), ways, c17)

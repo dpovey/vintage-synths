@@ -168,12 +168,12 @@ fn it_does_not_ring_by_itself() {
     assert!(ours < 1e-3 && without > 1e-2, "{ours} {without}");
 }
 
-/// The whole drawing at rest, with every transistor: the currents that the filter takes for steady are those of its parts. So one of these parts can't be changed without them.
+/// The whole drawing at rest, with every transistor: the currents that the filter takes for steady are about those of its parts, and as far off as they were found (F-1692). So a part that sets one can't be changed without it.
 #[test]
 fn its_steady_currents_are_those_of_the_parts() {
     let list = List::read(Parts::STOCK.list);
     let mut b = list.board();
-    let amperes = |name: &str| (list.part(name).ends[0], list.part(name).number());
+    let amperes = |name: &str| (list.part(name).other("gnd"), list.part(name).number());
     let loads = [amperes("R108"), amperes("R96"), amperes("R94")];
     let tail = b.at(list.edge("TAIL"));
     b.source(list.edge("WAVE"));
@@ -188,7 +188,7 @@ fn its_steady_currents_are_those_of_the_parts() {
     let found = [0, 1, 2].map(|i| s.output(i)[0] / loads[i].1);
     let ours = [Parts::STOCK.tail, Parts::STOCK.followers[0], Parts::STOCK.followers[1]];
     println!("{found:?} for {ours:?}");
-    for (a, b) in found.iter().zip(ours) { assert!((a / b - 1.0).abs() < 0.05, "{found:?} A, and the filter takes {ours:?}") }
+    for ((a, b), off) in found.iter().zip(ours).zip([1.010, 1.011, 0.954]) { assert!((a / b / off - 1.0).abs() < 0.005, "{found:?} A, and the filter takes {ours:?}") }
 }
 
 /// `WRITE=1` writes it anew.

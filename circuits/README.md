@@ -80,6 +80,8 @@ A number that somebody worked out from the parts and typed, such as a stage's st
 - what works a contact (`by`)
 - an op-amp's supplies and limits (`rails`, `limits`), and how the articles' solver treats a part: `cj`, `store`, `leak`, `breaks`, `dead`, `junction`, `ee`, `signs`, `edges`
 - which parts a plug-in simplifies, and a part's value that it uses in a formula of its own
+- connections that a plug-in's code has itself: where it `take`s a part and puts it somewhere, or solves `both` sides as one
+- which way round a part with two like ends stands. So the code asks for the end it means, by its net: `other` of a part, and the plus side of `numbered`
 - a value in a table that a loop goes through: the check counts the loop's call as one
 
 A change to one of these is made in the plug-in and in the drawing separately.

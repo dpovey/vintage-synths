@@ -89,8 +89,7 @@ impl Control {
         let list = Parts::read(include_str!("../../../../circuits/bassr81/control.txt")).with(volume);
         let mut b = list.board();
         let (key, tail) = (b.source(list.edge("KEY")), b.source(list.edge("TAIL")));
-        let coupling = list.part("C54");
-        let edge = list.numbered(&mut b, "C54");
+        let edge = list.numbered(&mut b, "C54", "c37");
         for name in ["Q41", "Q40"] { list.real_follower(&mut b, name); }
         // the knobs, and the two switches that an accent works
         let (decay, all_decay) = list.track(&mut b, "VR6", "A");
@@ -100,14 +99,14 @@ impl Control {
         assert!(on == also, "two switches of one chip");
         // the trimmer and the resistor after it
         let (trimmer, after) = (list.take("TM3"), list.take("R73"));
-        b.r(trimmer.ends[0], after.ends[1], trimmer.number() * trimmer.at.expect("where TM3 stands") - EARLY + after.number());
+        b.r(trimmer.other("tm3"), after.other("tm3"), trimmer.number() * trimmer.at.expect("where TM3 stands") - EARLY + after.number());
         let gain = b.at(list.part("Q31").ends[1]);
         b.c.diode(gain, GROUND, SATURATION, PIN); // the control pin of IC15
         for hangs in ["vr6", "d28", "e41", "env", "vr7", "push", "ref", "e10", "d24", "e31", "gain"] { b.leak(hangs, "gnd", LEAK) }
         let ohms = Ohms { switch: on, decay: all_decay, env_mod: all_env_mod, accent: all_accent, resonance: all_resonance, cutoff: all_cutoff };
         let moving = Moving { decay, short, env_mod, accented, accent, resonance, cutoff, ohms };
-        let [env, held, gate, push] = [list.edge("ENV"), list.part("C13").ends[0], list.edge("GATE"), list.edge("PUSH")].map(|n| b.volts(n));
-        let across = Out::Volts(b.at(coupling.ends[0]), b.at(coupling.ends[1]));
+        let [env, held, gate, push] = [list.edge("ENV"), list.part("C13").other("gnd"), list.edge("GATE"), list.edge("PUSH")].map(|n| b.volts(n));
+        let across = Out::Volts(b.at("c37"), b.at(list.part("C54").other("c37")));
         let outputs = [Out::Amps(tail), Out::Volts(gain, GROUND), env, held, gate, across, push];
         list.place(&mut b, &[]);
         // transistors short most of its capacitors, and the shortest time here is many samples
