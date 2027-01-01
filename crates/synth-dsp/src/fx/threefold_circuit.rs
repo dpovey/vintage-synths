@@ -38,7 +38,6 @@ pub(super) mod trim {
     pub const BIAS: f64 = 0.75;
     pub const NULL: f64 = 0.73;
     pub const PEAK: f64 = 0.26;
-    pub const BALANCE: f64 = 0.64;
     pub const LIMITER_BALANCE: f64 = 0.83;
     pub const GATE: f64 = 0.0;
     pub const SPAN: f64 = 0.85;
@@ -211,6 +210,7 @@ pub(super) fn splitter() -> Parts<2, 2, 0> {
     bc182(&mut c, b, k, e);
     c.resistor(inner, k, 5.6e3);
     c.resistor(e, GROUND, 5.6e3);
+    // one of them is 12 k and the trimmer BALANCE, 4.7 k at 0.64 of its track
     for from in [k, e] { load(&mut c, from, 15e3) }
     (c, [(input, 0.0), (inner, SPLITTER_V)], [k, e], [])
 }
