@@ -4,7 +4,7 @@
 //! law here, with what `scripts/tb303.py` finds for the whole oscillator in ngspice. The follower and the square's transistor are solved as they play, at a high
 //! rate: that transistor switches in microseconds too.
 
-use super::{Board, oscillator_code};
+use super::{board, oscillator_code};
 use synth_dsp::{note_hz, oversample::Decimate, solver::{In, Which}, steps::Steps};
 
 /// C33's volts at the top, and where the reset begins to lift it.
@@ -58,7 +58,7 @@ pub struct Oscillator {
 
 /// Q28 and Q8. In: C33. Out: the wave that the switch lets through, with the filter's R62 on it.
 fn waves(sample_rate: f64) -> (Steps<1>, [Which; 2], usize) {
-    let mut b = Board::new();
+    let mut b = board();
     let c33 = b.source("c33");
     let (twelve, saw) = (b.at("+12"), b.at("saw"));
     b.c.n_channel(c33, twelve, saw, 1e-3, 1.3); // Q28
@@ -108,6 +108,11 @@ impl Oscillator {
             }
         }
         sum / self.h
+    }
+    pub fn settle(&mut self) {
+        self.steps.reset();
+        self.down.reset();
+        (self.fallen, self.rising) = (0.0, -1.0);
     }
     /// Gives C17 the wave's mean, as `bass_filter::Loaded::rest` does.
     pub fn rest(&mut self, volts: f64) {

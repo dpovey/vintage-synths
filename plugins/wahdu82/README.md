@@ -36,6 +36,6 @@ The sound goes through the original's circuit, calculated part by part, so it di
 - It doesn't hiss, and has none of the scratching of a worn pot.
 - Older ones have no buffer at their input, and weigh on a guitar's pickups. Ours is the later kind.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes 5 to 8 % of one core of an M5 Pro for a chord, and up to 10 % for a loud one while the pedal moves.
+- It takes about 2 % of one core of an M5 Pro for a guitar, and up to 6 % for loud noise.
 
 [Where each value is from, and how well it fits](../../notes/wah-du82.md).

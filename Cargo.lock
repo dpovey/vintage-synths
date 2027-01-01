@@ -768,6 +768,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
+name = "driveib79"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drivepc79"
 version = "0.3.0"
 dependencies = [
@@ -821,6 +832,17 @@ dependencies = [
  "synth-panel",
  "synth-plugin",
  "synth-schematic",
+]
+
+[[package]]
+name = "drumr83"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1028,6 +1050,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "filterma74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1141,6 +1175,17 @@ dependencies = [
  "futures-task",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "fuzzda66"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1771,6 +1816,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2434,6 +2480,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx75"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
@@ -2476,6 +2533,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2677,6 +2735,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "review-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "nih_plug",
+ "serde_json",
 ]
 
 [[package]]
@@ -2977,7 +3044,6 @@ version = "0.3.0"
 dependencies = [
  "atomic_refcell",
  "bassr81",
- "clap-sys",
  "cpal",
  "crossbeam-queue",
  "deske71",
@@ -2987,6 +3053,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "eframe",
  "frankensynth26",
@@ -3010,17 +3077,34 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-host",
  "synth-plugin",
  "tablep82",
  "twiny77",
  "winapi",
- "winit",
  "wireom75",
 ]
 
 [[package]]
 name = "synth-dsp"
 version = "0.3.0"
+
+[[package]]
+name = "synth-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "eframe",
+ "midir",
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "raw-window-handle 0.6.2",
+ "serde_json",
+ "synth-plugin",
+ "winapi",
+ "winit",
+]
 
 [[package]]
 name = "synth-kit"
@@ -3105,6 +3189,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3116,6 +3201,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3127,6 +3213,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3571,6 +3658,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "frankensynth26",
  "gride71",
@@ -3603,6 +3691,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "egui_glow",
  "frankensynth26",

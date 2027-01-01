@@ -123,6 +123,32 @@ fn capacitors_keep_their_charge_when_a_part_is_added() {
     assert!((old.output(0)[0] - 0.3).abs() < 1e-3 && (new.output(0)[0] - 0.3).abs() < 1e-3, "{:?} {:?}", old.output(0), new.output(0));
 }
 
+/// Their volts would belong to other parts.
+#[test]
+fn a_circuit_with_more_parts_starts_them_afresh() {
+    let build = |diodes: usize| {
+        let mut c = Circuit::default();
+        let input = c.source();
+        let mut out = GROUND;
+        for _ in 0..diodes {
+            out = c.node();
+            c.resistor(input, out, 10e3);
+            c.diode(out, GROUND, 2.5e-9, 0.045);
+        }
+        Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap()
+    };
+    // two numbers that fill as many bunches
+    let (mut old, mut new) = (build(LANES + 1), build(LANES + 4));
+    old.input(0, 0, 5.0);
+    old.process();
+    let fresh = new.v.clone();
+    new.take_over(&old);
+    assert_eq!(new.v, fresh);
+    let mut same = build(LANES + 1);
+    same.take_over(&old);
+    assert_eq!(same.v, old.v);
+}
+
 #[test]
 fn a_node_that_goes_nowhere_is_no_circuit() {
     let mut c = Circuit::default();
@@ -266,7 +292,7 @@ fn old_code_is_not_used() {
     let never: fn(&mut [[f64; 1]]) = |_| panic!("the code of another circuit");
     let (ins, outs) = ([In::Volts(input)], [Out::Volts(a, GROUND)]);
     for order in [&[][..], &[(0, 0), (1, 1)], &[(1, 1), (0, 0)], &[(5, 5), (6, 6)]] {
-        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 3] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
+        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 4] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
         assert!(!old.is_written());
         for i in 0..1000 {
             for s in [&mut old, &mut new] { s.input(0, 0, (i as f64 * 0.1).sin()); s.process() }
@@ -449,4 +475,132 @@ fn a_switched_pair_starts_at_rest() {
     assert!((0.5..5.0).contains(&rest[0]));
     for _ in 0..96_000 { steps.process() }
     assert!((steps.output(0)[0] - rest[0]).abs() < 1e-5 && (steps.output(1)[0] - rest[1]).abs() < 1e-5, "{:?}", steps.output(0));
+}
+
+/// A diode that a square wave switches, whose edges fall within samples: with each edge counted for its share the capacitor fills as it does with steps fifty times as fine. It has to be slow against a sample, as when in the sample an edge came isn't told.
+#[test]
+fn an_edge_counts_for_its_share_of_a_sample() {
+    let (hz, high) = (5431.0, 0.37);
+    let make = |sr: f64| {
+        let mut c = Circuit::default();
+        let (input, a, b) = (c.source(), c.node(), c.node());
+        c.resistor(input, a, 1e3);
+        c.diode(a, b, 2.5e-9, 0.045);
+        c.capacitor(b, GROUND, 330e-9);
+        c.resistor(b, GROUND, 47e3);
+        Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(b, GROUND)], sr).unwrap()
+    };
+    // for how much of the time from `t` on, `h` long, the wave is high
+    let share = |t: f64, h: f64| {
+        let sum = |t: f64| { let x = t * hz; x.floor() * high + x.fract().min(high) };
+        ((sum(t + h) - sum(t)) / (h * hz)).clamp(0.0, 1.0)
+    };
+    // 0: as `shared` does it; 1: at the voltage in the middle; 2: whole samples
+    let play = |sr: f64, how: usize| -> Vec<f64> {
+        let mut s = make(sr);
+        let by = (sr / SR).round() as usize;
+        (0..(0.02 * sr) as usize).filter_map(|i| {
+            let on = share(i as f64 / sr, 1.0 / sr);
+            match how {
+                0 => s.shared([0], [([5.0], on), ([0.0], 1.0 - on)]),
+                _ => { s.input(0, 0, if how == 1 { 5.0 * on } else { 5.0 * on.round() }); s.process() }
+            }
+            assert_eq!(s.missed, 0);
+            (i % by == by - 1).then(|| s.output(0)[0])
+        }).collect()
+    };
+    let is = play(50.0 * SR, 0);
+    let mut last = 0.0;
+    let [shared, middle, whole] = [0, 1, 2].map(|how| {
+        let y = play(SR, how);
+        let off = (y.iter().zip(&is).map(|(a, b)| (a - b).powi(2)).sum::<f64>() / is.len() as f64).sqrt();
+        let mean = y.iter().zip(&is).skip(is.len() / 2).map(|(a, b)| a - b).sum::<f64>() / (is.len() / 2) as f64;
+        last = y[y.len() - 1];
+        println!("{how}: off by {:.2} mV, on average by {:+.2}, of {last:.2} V", off * 1e3, mean * 1e3);
+        (off, mean.abs())
+    });
+    assert!(shared.0 < 7e-3 && shared.1 < 2e-3 && shared.0 < 0.7 * middle.0.min(whole.0), "{shared:?}, {middle:?}, {whole:?}");
+    // an edge between samples, or none, is what `process` does
+    let (mut a, mut b) = (make(SR), make(SR));
+    for i in 0..500 {
+        let x = (i / 7 % 2) as f64;
+        a.shared([0], [([5.0], x), ([0.0], 1.0 - x)]);
+        b.input(0, 0, 5.0 * x);
+        b.process();
+        assert_eq!(a.output(0), b.output(0));
+    }
+}
+
+/// Parts by the bunch, as the rounds work them out, against `Curve::at`: every kind but `Curve::Mean`, which has no other way.
+#[test]
+fn a_bunch_of_parts_is_as_each_by_itself() {
+    let bunch = |curve: Curve| {
+        let part = Part { curve, size: 0, slope: 0, rest: 0, solved: 0, knee: f64::INFINITY, index: Some(0) };
+        Bunch::all::<1>(&[part; LANES], &[[0.0]; LANES]).remove(0)
+    };
+    for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585), Curve::Square(3.0), Curve::Square(-2.1), Curve::Limit(4.2)] {
+        let b = bunch(curve);
+        for i in -1500..1500 {
+            let v: Lanes = std::array::from_fn(|l| i as f64 * 4e-3 + l as f64 * 1e-3);
+            let (amps, slope) = match Kind::of(curve) { Kind::Diode => b.diodes(&v), Kind::Pair => b.pairs(&v), _ => b.bent(&v) };
+            for l in 0..LANES {
+                let (a, s) = curve.at(v[l]);
+                assert!((a - amps[l]).abs() <= 1e-12 * (1.0 + a.abs()) && (s - slope[l]).abs() <= 1e-12 * (1.0 / curve.volts() + s.abs()), "{curve:?} at {}: {a} {s}, {} {}", v[l], amps[l], slope[l]);
+            }
+        }
+        // what is no number stays none
+        let (v, size, mut slope, mut rest) = ([[f64::NAN; LANES]], [[1e-9; LANES]], [[0.0; LANES]], [[0.0; LANES]]);
+        lines(std::slice::from_ref(&b), [&v, &size], [&mut slope, &mut rest], |_, b, v, _| match Kind::of(curve) { Kind::Diode => b.diodes(v), Kind::Pair => b.pairs(v), _ => b.bent(v) });
+        assert!(rest[0].iter().all(|x| x.is_nan()), "{curve:?}: {rest:?}");
+    }
+}
+/// A part that is still may be left where it was: the line through it is off by no more than was asked for, wherever it was and goes below that.
+#[test]
+fn a_still_part_conducts_next_to_nothing() {
+    for (curve, size) in [(Curve::Diode(0.02585), 1e-14), (Curve::Diode(0.045), 2.5e-9), (Curve::Square(3.0), 1e-3), (Curve::Limit(4.2), 0.1)] {
+        for amperes in [1e-15, 1e-12] {
+            let still = curve.still(size, amperes);
+            assert!(still.is_finite());
+            for (from, to) in [(0.0, 0.0), (0.0, 10.0), (10.0, 0.0), (0.01, 0.0), (3.0, 1.0)] {
+                let (from, to) = (still - from, still - to);
+                let (a, s) = curve.at(from);
+                // a shut junction's own leak is in both, and no error
+                let off = size * (a + s * (to - from) - curve.at(to).0);
+                assert!(off.abs() <= 1.0001 * amperes, "{curve:?} {from} to {to}: off by {off:e} of {amperes:e}");
+            }
+        }
+    }
+}
+
+/// Which sums a circuit needs hangs on how its parts are joined, not on their values or the sample rate, or its written code wouldn't fit any more: with a part next to not there, as
+/// one that was taken out is left, some numbers come out a hair from 1 and others not.
+#[test]
+fn a_part_that_is_all_but_gone_changes_no_sum() {
+    // a stage that amplifies by two resistors, and two diodes and a pair behind it
+    let make = |out: Option<usize>, sr: f64, order: Option<&[(usize, usize)]>| {
+        let is = |i: usize, value: f64| if out != Some(i) { value } else if value < 1e-3 { 1e-18 } else { 1e12 };
+        let mut c = Circuit::default();
+        let (input, plus, minus, high, b, last) = (c.source(), c.node(), c.node(), c.node(), c.node(), c.node());
+        c.capacitor(input, plus, is(0, 22e-9));
+        c.resistor(plus, GROUND, is(1, 1e6));
+        c.amplifier(plus, minus, high);
+        c.resistor(high, minus, is(2, 100e3));
+        c.capacitor(high, minus, is(3, 100e-12));
+        c.resistor(minus, GROUND, is(4, 1e3));
+        // all but a wire, as one that bridges a part
+        c.resistor(high, b, is(5, 0.1));
+        c.diode(b, GROUND, 2.5e-9, 0.045);
+        c.diode(GROUND, b, 2.5e-9, 0.045);
+        c.pair(b, GROUND, &[(GROUND, b, 1.0)], 1e-6, 0.0517);
+        if let Some(i @ 6..9) = out { let bend = &mut c.bends[i - 6]; (bend.curve, bend.size) = (bend.curve.gone(), 0.0) }
+        c.resistor(b, last, is(9, 1.5e3));
+        c.capacitor(last, GROUND, is(10, 3.3e-9));
+        c.resistor(last, GROUND, is(11, 100e3));
+        Steps::<2>::made(&c, &[In::Volts(input)], &[Out::Volts(last, GROUND)], sr, order).unwrap()
+    };
+    let order = make(None, SR, None).order;
+    let stock = make(None, SR, Some(&order)).mark();
+    for out in (0..12).map(Some).chain([None]) {
+        for sr in [44.1e3, 48e3, 88.2e3, 96e3, 192e3, 384e3] { assert_eq!(make(out, sr, Some(&order)).mark(), stock, "part {out:?} out, at {sr} Hz") }
+    }
 }

@@ -148,6 +148,41 @@ fn clap_and_rim_shot_are_as_their_circuits_calculate() {
     assert_eq!(kit.missed(), 0);
 }
 
+/// Against one recorded unit (notes/recordings.md): 2422 Hz, 0.87 dB less every millisecond, and shut by a transistor after some 30. With R313 as printed they wouldn't fade at all.
+#[test]
+fn the_claves_fade_as_in_a_recorded_unit() {
+    let sr = 192e3;
+    let sound = Sound { level: [Knob::new(1.0); CHANNELS], claves: true, ..Default::default() };
+    for volts in [4.4, 14.4] {
+        let mut kit = Kit::new(sr);
+        kit.hit(Ch::Rim, volts, &sound);
+        let awake = std::array::from_fn(|i| i == Ch::Rim as usize);
+        let y: Vec<f32> = (0..(0.05 * sr) as usize).map(|_| kit.next(&sound, &awake)[Ch::Rim as usize]).collect();
+        let at = |ms: f32| { let i = (ms * 1e-3 * sr) as usize; line(&y[i..i + (2e-3 * sr) as usize], 2422.0, sr as f64) };
+        let fades = db(at(4.0), at(18.0)) / 14.0;
+        println!("{volts} V: {fades:.3} dB/ms");
+        assert!((fades - 0.87).abs() < 0.05, "{fades} dB/ms");
+        assert!(db(at(4.0), at(40.0)) > 50.0);
+    }
+}
+
+/// Against one recorded unit with DECAY at 75 and 100 % (notes/recordings.md): 3.0 and 1.64 dB less every tenth of a second. That is what is left of a loss of 57, so it shows the least fault.
+#[test]
+fn the_bass_drum_rings_on_as_in_a_recorded_unit() {
+    let sr = 96e3f32;
+    for (decay, is) in [(0.75, 3.0), (1.0, 1.64)] {
+        let sound = Sound { level: [Knob::new(1.0); CHANNELS], bass_tone: Knob::reversed(0.5), bass_decay: Knob::new(decay), ..Default::default() };
+        let mut kit = Kit::new(sr);
+        kit.hit(Ch::Bass, 14.4, &sound);
+        let y: Vec<f32> = (0..(1.6 * sr) as usize).map(|_| kit.next(&sound, &std::array::from_fn(|i| i == 0))[0]).collect();
+        // two cycles
+        let at = |ms: f32| { let i = (ms * 1e-3 * sr) as usize; y[i..i + (0.0404 * sr) as usize].iter().map(|x| (*x as f64).powi(2)).sum::<f64>().sqrt() };
+        let falls = db(at(100.0), at(900.0)) / 8.0;
+        println!("DECAY {decay}: {falls:.2} dB in 100 ms for {is}");
+        assert!((falls / is - 1.0).abs() < 0.12, "DECAY {decay}: {falls} dB in 100 ms for {is}");
+    }
+}
+
 /// The clap's tail is filled through a diode in a few samples, and to the same height at every rate; and a stroke starts at once though the maracas
 /// have had the channel since the last.
 #[test]
@@ -182,11 +217,11 @@ fn render() {
     let folder = std::env::var("KIT").expect("KIT is the folder to write to");
     let sr: f32 = std::env::var("RATE").map_or(96000.0, |r| r.parse().unwrap());
     let half = Knob::new(0.5);
-    for (name, c, other) in [("snare", Ch::Snare, false), ("rim", Ch::Rim, false), ("claves", Ch::Rim, true), ("clap", Ch::Clap, false), ("maracas", Ch::Clap, true),
+    for (name, c, other) in [("bass", Ch::Bass, false), ("snare", Ch::Snare, false), ("rim", Ch::Rim, false), ("claves", Ch::Rim, true), ("clap", Ch::Clap, false), ("maracas", Ch::Clap, true),
         ("bell", Ch::Bell, false), ("cymbal", Ch::Cymbal, false), ("open", Ch::OpenHat, false), ("closed", Ch::ClosedHat, false), ("conga", Ch::MidTom, true)] {
         for (how, volts) in [("plain", 4.4), ("accent", 14.4)] {
             let mut kit = Kit::new(sr);
-            let sound = Sound { level: [Knob::new(1.0); CHANNELS], snare_tone: half, snappy: half, cymbal_tone: half, cymbal_decay: half, open_decay: half, claves: other, maracas: other, conga: [other; 3], tuning: [half; 3], ..Default::default() };
+            let sound = Sound { level: [Knob::new(1.0); CHANNELS], bass_tone: Knob::reversed(0.5), bass_decay: half, snare_tone: half, snappy: half, cymbal_tone: half, cymbal_decay: half, open_decay: half, claves: other, maracas: other, conga: [other; 3], tuning: [half; 3], ..Default::default() };
             kit.hit(c, volts, &sound);
             let awake = std::array::from_fn(|i| i == c as usize);
             let start = std::time::Instant::now();

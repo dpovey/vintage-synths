@@ -8,7 +8,7 @@ use crate::grid::{STEPS, flipped};
 /// The rows of a pattern at most: the accents, and eighteen drums.
 pub const ROWS: usize = 19;
 
-/// Which of the two cases, and with it where the buttons are.
+/// Which of the cases, and with it where the buttons are.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Case {
     /// A black one, with a fader and two trimmers for each voice card over columns of three buttons, and a keypad.
@@ -16,6 +16,8 @@ pub enum Case {
     /// A brown one, with a mixer at the right. Its buttons are eight in a row and seven below them, and then the eight that take the upper row's place
     /// while PERC is on.
     Mixer,
+    /// A pale grey one, with a section of knobs for each drum over the pattern's controls. Its buttons are in pairs, two for each drum.
+    Desk,
 }
 /// Where the synth keeps its pattern: parameters by their numbers.
 pub struct Machine {
@@ -30,7 +32,7 @@ pub struct Machine {
     pub last: usize,
     /// The rows' names.
     pub rows: &'static [&'static str],
-    /// The key that plays each row, but for the accents'.
+    /// The key that plays each row, but for the accents'. Rows after these play none.
     pub keys: &'static [u8],
     /// In the case's order.
     pub drums: &'static [Drum],
@@ -186,7 +188,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Machine, ps:
         },
         Part::Row(n) => {
             desk.row = n as usize;
-            if let Some(k) = desk.row.checked_sub(1) { play(m.keys[k], 100) }
+            if let Some(k) = desk.row.checked_sub(1).and_then(|k| m.keys.get(k)) { play(*k, 100) }
         }
     }
 }
@@ -197,7 +199,7 @@ mod tests {
 
     #[test]
     fn buttons_do_not_overlap_and_are_found() {
-        for (case, rows) in [(Case::Cards, 19), (Case::Mixer, 17)] {
+        for (case, rows) in [(Case::Cards, 19), (Case::Mixer, 17), (Case::Desk, 13)] {
             let m = Machine { case, open: 1072, parts: [0; 3], part_names: [""; 3], write: 0, last: 0, rows: &[""; 19][..rows], keys: &[], drums: &[] };
             let all: Vec<(Part, Rect)> = Part::all().filter_map(|p| Some((p, place(p, &m)?))).collect();
             assert_eq!(all.iter().filter(|(p, _)| matches!(p, Part::Row(_))).count(), rows);

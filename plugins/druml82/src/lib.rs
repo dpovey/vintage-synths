@@ -142,6 +142,7 @@ impl Instrument for DrumL82 {
         Ix::bass_level as usize, Ix::snare_level as usize, Ix::hat_level as usize, Ix::claps_level as usize, Ix::hitom_level as usize,
         Ix::midtom_level as usize, Ix::lotom_level as usize, Ix::crash_level as usize, Ix::volume as usize,
     ];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[
         Ix::snare_tune as usize, Ix::hitom_tune as usize, Ix::midtom_tune as usize, Ix::lotom_tune as usize, Ix::hiconga_tune as usize,
         Ix::loconga_tune as usize, Ix::hat_decay as usize, Ix::others_tune as usize,

@@ -30,7 +30,7 @@ Set SPEECH LEVEL so that the first meter moves around 4.
 
 ## Controls
 
-- **Knobs** go from 0 at one o'clock round to 10 at eleven o'clock, as on the original.
+- **Knobs** go from 0 at one o'clock round to 10 at eleven o'clock, as on the original. A PITCH knob has 0 at the foot and 5 at each end.
 - **The patchboard:** a row is a band of the voice, a column a band of the excitation. A pin lets the row open the column. Click a hole to put a pin in, and click the pin to take it
   out. A row or a column takes any number of pins, and the pins in a column add up. On the diagonal the speech is plain.
 - **The 22 knobs** along the foot set how much of the excitation each band gets. With SPEECH PATH at EQUALISER they also shape the voice that SPEECH in the mixer lets through.
@@ -41,9 +41,10 @@ Set SPEECH LEVEL so that the first meter moves around 4.
 - **PITCH EXTRACTOR:** SET ZERO is the sung pitch that leaves FREQUENCY as it is. QUALITY at 10 suits the lowest voices; turn it down for
   a higher voice, until it starts to jump.
 - **SLEW** slurs the voice as you turn it down, and at 0 holds the sound of the moment, as FREEZE does. WHEEL is how far the mod wheel turns SLEW down.
+  A frozen vowel is lost when your music software switches the plug-in off and on or opens the project again.
 - **FREQUENCY SHIFTER:** adds SHIFT to every frequency in the sound, so harmonics stop being harmonics. OUTPUT goes from down to up; UP MIX and DOWN MIX go from the pure sound to the shifted one.
   SQUELCH shuts it between words. SHIFTER POSITION puts it on the speech (A), on the excitation (B), after the bands (C) or after the mixer (D).
-- **SQUELCH** beside it takes what leaks past the bands from 50 to 70 dB down.
+- **SQUELCH** beside it takes what leaks past the bands to 70 dB down, from 50 for the voice and 60 for the excitation.
 - **BANDS** at WITHIN 3 % moves each band off its centre by up to the 3 % that the maker allowed.
 - **KEY SPREAD** at 5 plays normal intervals, at 0 the same note on every key and at 10 twice the interval.
 

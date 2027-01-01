@@ -576,6 +576,9 @@ impl Engine for Poly {
         self.root = None;
         self.voices.iter_mut().for_each(Voice::release);
     }
+    fn reset(&mut self) {
+        *self = Self { pedal: self.pedal, bend: self.bend, wheel: self.wheel, ..Self::new(self.sr) };
+    }
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << v.key)
     }

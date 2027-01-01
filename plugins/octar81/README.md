@@ -11,7 +11,7 @@ A synth with eight voices, and two patches at once if you like, based on the Rol
 - **ASSIGN MODE** shares out the voices. SOLO is one voice on the newest key. UNISON puts all eight on one key, and shares them evenly among more. POLY 1 takes the voices in turn, so a note rings on under the
   next. POLY 2 takes the first voice that is free.
 - **ARPEGGIO** plays the keys you hold, over one to four octaves. Click the lit mode to turn it off. CLOCK at EXT follows the song, in the steps that EXT CLOCK shows: drag it.
-- **Bender:** the sliders over it set how far it bends the oscillators and the filter, up to an octave each. The buttons between them choose which of the two oscillators bend, and whether the filter does.
+- **Bender:** the sliders over it set how far it bends the oscillators and the filter, up to an octave each. The buttons beside them choose which of the two oscillators bend, and whether the filter does.
 - **LFO MOD**, the red button, brings in the LFO by hand, over RISE TIME. The mod wheel does the same by degrees.
 - **HOLD** keeps notes going after you let go. In a split, LOWER and UPPER each hold their own keys; otherwise either button holds them all.
 - **VELOCITY** is ours: VCF lets harder keys open the filter further, VCA makes them louder. Both start off, as the original has neither.
@@ -27,7 +27,7 @@ KEY MODE at SPLIT plays one patch below SPLIT POINT and another from it up; at D
 
 ## The panel
 
-- **CROSS MOD** lets VCO-2 move VCO-1's pitch as fast as it sounds: a little is a rough edge, more is bells and metal. With LOW FREQ, VCO-2 is slow enough to be a second LFO.
+- **CROSS MOD** lets VCO-2 move VCO-1's pitch as fast as it sounds: a little is a rough edge, more is bells and metal. With LOW FREQ, VCO-2 is three octaves lower and still follows the keys: on low ones it is slow enough to be a second LFO.
 - **SYNC** restarts VCO-2 with each cycle of VCO-1. Then VCO-2's pitch changes its tone: move it with ENV-1 and FREQ MOD at 2, and turn SOURCE to VCO-2.
 - **HPF** takes out bass, more of it the higher it is.
 - **VCF:** RESONANCE at 10 rings after each note and dies away. It never whistles by itself: the original is trimmed so. The switch chooses 24 or 12 dB an octave.

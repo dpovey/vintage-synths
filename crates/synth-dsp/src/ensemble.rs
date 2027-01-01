@@ -22,11 +22,11 @@ pub struct Sweeps {
     pub bend: f32,
 }
 impl Sweeps {
-    /// Measured from recordings of a string machine of 1974; the middle is calculated from its circuit.
+    /// Measured from recordings of a string machine of 1974; the middle and the bend are calculated from its circuit.
     pub const CLASSIC: Self = Self {
         slow_hz: 0.7253, fast_hz: 6.28, slow_s: 619e-6, fast_s: 217e-6,
         slow_at: [0.0, 123.0 / 360.0, -114.0 / 360.0], fast_at: [0.0, 144.0 / 360.0, -113.0 / 360.0],
-        middle_s: 1.95e-3, bend: 160.0,
+        middle_s: 1.91e-3, bend: 139.0,
     };
 }
 
@@ -54,8 +54,8 @@ impl Ensemble {
             line: Box::new([0.0; SIZE]),
             at: 0,
             before: LowPass::new(12600.0, 1.3, sample_rate),
-            // the parts' nominal values give the first a Q of 6.6 and so a peak at 11 kHz, which the recordings don't have
-            after: [[LowPass::new(11650.0, 1.6, sample_rate), LowPass::new(5900.0, 1.1, sample_rate)]; 3],
+            // within 0.4 dB of what the drawn filters and their load come to
+            after: [[LowPass::new(11750.0, 2.0, sample_rate), LowPass::new(6250.0, 1.1, sample_rate)]; 3],
             slow: 0.0,
             fast: 0.0,
         }
@@ -80,6 +80,9 @@ impl Ensemble {
         });
         (y[0] + 0.5 * y[1], y[2] + 0.5 * y[1])
     }
+    /// What goes into the lines now: the last input behind the filter in front of them.
+    #[inline]
+    pub fn direct(&self) -> f32 { self.line[self.at] }
     /// Moves the sweeps on over silence, as they never stop in the original.
     pub fn rest(&mut self, samples: usize, s: &Sweeps) {
         self.slow = (self.slow + samples as f32 * s.slow_hz / self.sr).fract();
@@ -89,6 +92,11 @@ impl Ensemble {
         self.line.fill(0.0);
         self.before.reset();
         self.after.iter_mut().flatten().for_each(LowPass::reset);
+    }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.clear();
+        (self.at, self.slow, self.fast) = (0, 0.0, 0.0);
     }
 }
 
@@ -136,7 +144,7 @@ mod tests {
             }
             assert!(peak > 0.1 && peak < 8.0, "{sr}: {peak}");
             // the deepest reach: middle + both sweeps
-            assert!((1.95e-3 + 0.84e-3) * sr < SIZE as f32 - 4.0);
+            assert!((1.91e-3 + 0.84e-3) * sr < SIZE as f32 - 4.0);
         }
     }
 }

@@ -19,7 +19,7 @@ Not tried in Logic yet.
 **Things to know:**
 
 - **It needs something to work on.** Chords, distortion, noise, cymbals and bright synths show the sweep; a single soft note hardly does. On a guitar, put it after a distortion pedal for the strongest effect.
-- **For a chorus,** turn COLOR down, RANGE to about 30 % and RATE to about 90 %.
+- **For a chorus,** turn COLOR down, RANGE to about 30 % and RATE to about 2.7 Hz.
 - **Automate RANGE at FILTER MATRIX** to put the sweep where the song wants it.
 - **There is no level knob,** as on the original. Noise comes out 3.5 dB quieter than it went in with COLOR down, about as loud with it a little past the middle, and 3.5 dB louder with it up.
 
@@ -32,6 +32,6 @@ The sound goes through the original's circuit, calculated from its parts, and th
 - The original was adjusted inside by hand, one by one. Ours is set as its maker's instructions of 1979 say.
 - The lamp is ours.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It uses 2 to 4 % of one core of an M5 Pro while something plays, most where the delay is shortest.
+- It takes about 2 % of one core of an M5 Pro for a guitar, and up to 4 % where the delay is shortest.
 
 [Where each value is from, and how well it fits](../../notes/flange-eh78.md).

@@ -21,10 +21,10 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
   `~/Library/Application Support/vintage-synths`.
 - **Glow on played keys:** a tick box on the first page, for all synths; see [On the panel](#on-the-panel).
 
-There is no song to follow, so the arpeggiators of Mono-R82, Quad-R78 and Octa-R81, and an echo set to a note, keep 120 beats a minute. Once the pattern of
-Bass-R81, Drum-K79, Drum-R80, Drum-Ob80 or Drum-L82 has run, its echo keeps to the TEMPO knob.
-[Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
-testing.
+There is no song to follow, so Table-P82's arpeggio, Sample-F83's patterns and an echo set to a note keep 120 beats a minute. So do the arpeggiators of
+Mono-R82, Quad-R78 and Octa-R81 when their clock is set to the song's instead of their own. Once the pattern of Bass-R81, Drum-K79, Drum-R80, Drum-Ob80,
+Drum-L82 or Drum-R83 has run, its echo keeps to the TEMPO knob. [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app
+lists its options for testing.
 
 ## On the panel
 
@@ -46,10 +46,10 @@ testing.
     the app that turns the synth's volume, from any keyboard (except on channel 16); Desk-E71 and Grid-E71 have none, so there it moves what the manual
     gives the ninth fader. In a host it isn't bound, because a fade in a song would turn the synth down with it: right-click a
     control and move the fader.
-  - **The MK2's transport buttons,** which act when you press them. PLAY and STOP start and stop what a synth runs by itself: the pattern of the four drum machines, Bass-R81 and Sample-F83, Table-P82's arpeggio
-    and Desk-E71's sequencer (forward). If your host uses the two buttons for its own transport, they start the song instead and the synth may not see them;
+  - **The MK2's transport buttons,** which act when you press them. PLAY and STOP start and stop what a synth runs by itself: the pattern of Drum-K79, Drum-L82, Drum-Ob80, Drum-R80, Drum-R83, Bass-R81 and Sample-F83,
+    the arpeggio of Table-P82 and the sequencer of Desk-E71 (forward). If your host uses the two buttons for its own transport, they start the song instead and the synth may not see them;
     a drum machine with START BY at SONG then runs with it. Not on the MK3 or MK4 yet, whose buttons nobody has tried.
-  - **On the four drum machines** its loop button also asks for a fill, and REWIND and FAST FORWARD load the patch before and the next, while the window is open. A
+  - **On the five drum machines** its loop button also asks for a fill, and REWIND and FAST FORWARD load the patch before and the next, while the window is open. A
     new patch stops the pattern: press PLAY again.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
   The manuals say where a synth differs. Wheels and benders on the panel work with the mouse.
@@ -105,7 +105,7 @@ note lasts at the song's tempo.
 - **A song too slow:** the longest echo is 4 seconds. A note that would last longer is halved until it fits, so the echoes stay in time: 1/1 at 40
   beats a minute repeats every 3 seconds, as 1/2 would.
 - **A stopped song** keeps its tempo. If the host gives none, the last one it gave counts, and 120 if it never gave one.
-- **Bass-R81, Drum-K79, Drum-R80, Drum-Ob80 and Drum-L82** go by their TEMPO knob from when the pattern runs by itself until the song plays.
+- **Bass-R81, Drum-K79, Drum-R80, Drum-Ob80, Drum-L82 and Drum-R83** go by their TEMPO knob from when the pattern runs by itself until the song plays.
 
 ## Live control
 
