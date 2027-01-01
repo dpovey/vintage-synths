@@ -1,5 +1,7 @@
 //! From a sample rate that belongs to the sound to the host's, by a windowed sinc.
 
+use crate::oversample::{LANES, filtered};
+
 const TAPS: usize = 24;
 const PHASES: usize = 256;
 
@@ -7,7 +9,8 @@ const PHASES: usize = 256;
 pub struct Resample {
     /// `PHASES` + 1 filters, one after the other.
     h: Box<[[f32; TAPS]]>,
-    z: [f32; TAPS],
+    /// Everything twice, so that the newest and all before it lie in a row, from `at`.
+    z: [f32; 2 * TAPS],
     at: usize,
     /// Input samples per output sample, and how far past the newest input sample the next output lies.
     ratio: f64,
@@ -38,7 +41,7 @@ impl Resample {
             f.iter_mut().zip(taps).for_each(|(f, t)| *f = (t / sum) as f32);
             f
         }).collect();
-        Self { h, z: [0.0; TAPS], at: 0, ratio: from / to, phase: 0.0 }
+        Self { h, z: [0.0; 2 * TAPS], at: 0, ratio: from / to, phase: 0.0 }
     }
 
     /// How many samples to `push` before the next `read`.
@@ -51,20 +54,19 @@ impl Resample {
     }
     #[inline]
     pub fn push(&mut self, x: f32) {
-        self.z[self.at] = x;
-        self.at = (self.at + 1) % TAPS;
+        self.at = (self.at + TAPS - 1) % TAPS;
+        (self.z[self.at], self.z[self.at + TAPS]) = (x, x);
     }
     #[inline]
     pub fn read(&self) -> f32 {
         let p = self.phase * PHASES as f64;
         let (a, b, t) = (&self.h[p as usize], &self.h[p as usize + 1], (p - p.floor()) as f32);
-        // newest first
-        let (new, old) = self.z.split_at(self.at);
-        new.iter().rev().chain(old.iter().rev()).zip(a.iter().zip(b)).map(|(z, (a, b))| z * (a + (b - a) * t)).sum()
+        let taps = a.as_chunks::<LANES>().0.iter().zip(b.as_chunks::<LANES>().0).map(|(a, b)| std::array::from_fn(|l| a[l] + (b[l] - a[l]) * t));
+        filtered(&self.z[self.at..self.at + TAPS], taps)
     }
 
     pub fn reset(&mut self) {
-        self.z = [0.0; TAPS];
+        self.z = [0.0; 2 * TAPS];
     }
 }
 
