@@ -1,61 +1,18 @@
 //! What in the studio compressor remembers nothing, or only what a large capacitor holds: as curves, which its circuits are solved for when the plug-in starts. They
 //! cost a small part of solving those circuits for every sample. The capacitors that lead a sound on end below 1.5 Hz and are left out; what charges by the sound
 //! is kept. `notes/comp-ad72.md` says how near that is.
-use super::circuit::{self, Board, CURVE_OHMS, DIODE, EXPANDER_REST_V, GAIN, IS, OPENS, PEAK_V, Parts, SPLITTER_REST_V, SUPPLY_V};
+use super::super::table::Way;
+use super::circuit::{self, CURVE_OHMS, DIODE, EXPANDER_REST_V, GAIN, IS, OPENS, PEAK_V, Parts, SPLITTER_REST_V, SUPPLY_V};
 
 const VT: f64 = 0.02585;
 
-/// One voltage by another, at places equally far apart, and between them by the cubic through four neighbours.
-pub(super) struct Table { values: Vec<f64>, from: f64, per: f64 }
-/// Where a walk along a circuit's input begins, where the circuit rests, and where it ends; and how many steps that makes.
-type Way = ([f64; 3], usize);
-impl Table {
-    pub(super) fn of([from, _, to]: [f64; 3], steps: usize, f: impl FnMut(f64) -> f64) -> Self {
-        let per = steps as f64 / (to - from);
-        Self { values: (0..=steps).map(|i| from + i as f64 / per).map(f).collect(), from, per }
-    }
-    /// What a circuit gives at its outputs while input `which` goes from its rest up and then down, so fast that the capacitors stand still.
-    pub(super) fn walk<const I: usize, const O: usize>(parts: Parts<I, O, 0>, which: usize, (way, steps): Way) -> [Self; O] {
-        let [from, middle, to] = way;
-        let mut board: Board<1, 0> = Board::new(parts, None, OPENS, 1e8);
-        let mut values = [(); O].map(|_| vec![0.0; steps + 1]);
-        let per = steps as f64 / (to - from);
-        let first = ((middle - from) * per).round() as usize;
-        let mut at = |i: usize, board: &mut Board<1, 0>| {
-            board.steps.input(which, 0, from + i as f64 / per);
-            board.steps.process();
-            debug_assert!(board.steps.missed == 0);
-            for (o, v) in values.iter_mut().enumerate() { v[i] = board.steps.output(o)[0] }
-        };
-        for i in first..=steps { at(i, &mut board) }
-        board.steps.reset();
-        for i in (0..first).rev() { at(i, &mut board) }
-        values.map(|values| Self { values, from, per })
-    }
-    /// Another curve behind this one.
-    fn then(mut self, f: impl Fn(f64) -> f64) -> Self {
-        for v in &mut self.values { *v = f(*v) }
-        self
-    }
-    #[inline]
-    pub(super) fn at(&self, volts: f64) -> f64 {
-        let last = self.values.len() - 1;
-        let x = ((volts - self.from) * self.per).clamp(0.0, last as f64);
-        let i = (x as usize).clamp(1, last - 2);
-        let x = x - i as f64;
-        let [a, b, c, d] = *self.values[i - 1..].first_chunk::<4>().unwrap();
-        b + x * ((c - b) + (x - 1.0) * ((a - 2.0 * b + c) / 2.0 + (x + 1.0) / 6.0 * (d - 3.0 * c + 3.0 * b - a)))
-    }
-}
-/// Where `f`, which rises, goes through 0 between two volts.
-pub(super) fn zero(mut low: f64, mut high: f64, f: impl Fn(f64) -> f64) -> f64 {
-    for _ in 0..60 { let x = 0.5 * (low + high); if f(x) < 0.0 { low = x } else { high = x } }
-    0.5 * (low + high)
-}
+pub(super) use super::super::table::{Table, zero};
+/// `Table::walk` along one of this unit's circuits.
+pub(super) fn walk<const I: usize, const O: usize>((c, inputs, outputs, []): Parts<I, O, 0>, which: usize, way: Way) -> [Table; O] { Table::walk(&c, &inputs, outputs, which, way, OPENS) }
 
 /// The amplifier behind the cell, from what it would give if it didn't bend.
 pub(super) fn amplifier() -> Table {
-    let [mut t] = Table::walk(circuit::amplifier_b(), 0, ([-16.0 / GAIN, 0.0, 16.0 / GAIN], 2048));
+    let [mut t] = walk(circuit::amplifier_b(), 0, ([-16.0 / GAIN, 0.0, 16.0 / GAIN], 2048));
     (t.from, t.per) = (t.from * GAIN, t.per / GAIN);
     t
 }
@@ -70,7 +27,7 @@ impl Line {
     /// Radians a second: 47 uF into 1 k, and 15 uF behind the feedback.
     const BASS: f64 = 14.18;
     pub(super) fn new(sample_rate: f64) -> Self {
-        let [curve] = Table::walk(circuit::line(), 0, ([-Self::REACH_V, 0.0, Self::REACH_V], 512));
+        let [curve] = walk(circuit::line(), 0, ([-Self::REACH_V, 0.0, Self::REACH_V], 512));
         Self { curve, pass: 1.0 - (-Self::BASS / sample_rate).exp(), held: [[0.0; 2]; 2] }
     }
     /// What is left of a sound behind a pot of so many ohms, its wiper there.
@@ -109,9 +66,9 @@ impl Clamps {
     /// What the splitter's base is to THRESHOLD: 330 k and 120 k, and 300 times what its emitter sees.
     pub(super) const INTO: f64 = 82.2e3;
     pub(super) fn new(sample_rate: f64) -> Self {
-        let [amplifier] = Table::walk(circuit::compressor_amplifier(), 0, ([-5.0, 0.0, 5.0], 4096));
+        let [amplifier] = walk(circuit::compressor_amplifier(), 0, ([-5.0, 0.0, 5.0], 4096));
         let mut which = 0;
-        let amplified = Table::walk(circuit::splitter(), 0, ([-4.0, 0.0, 4.0], 2048)).map(|t| { let rest = SPLITTER_REST_V[which]; which += 1; t.then(|v| amplifier.at(v - rest)) });
+        let amplified = walk(circuit::splitter(), 0, ([-4.0, 0.0, 4.0], 2048)).map(|t| { let rest = SPLITTER_REST_V[which]; which += 1; t.then(|v| amplifier.at(v - rest)) });
         let held_up = Table::of([0.0, 0.0, SUPPLY_V], 256, |held| zero(-1.0, 0.0, |r| (r + held) / Self::PULLS + r / Self::OHMS - DIODE.0 * ((-r / DIODE.1).exp() - 1.0)));
         let mut it = Self { rest: [0, 1].map(|k| amplified[k].at(0.0)), amplified, held_up, per: 1.0 / (Self::FARADS * sample_rate), held: [[0.0; 2]; 2] };
         it.clear();
@@ -143,8 +100,8 @@ impl Lifters {
     /// What its input is to THRESHOLD: a test holds it to the circuit.
     pub(super) const INTO: f64 = 161e3;
     pub(super) fn new() -> Self {
-        let [amplifier] = Table::walk(circuit::expander_amplifier(), 0, ([-8.0, 0.0, 8.0], 4096));
-        let [a, b] = Table::walk(circuit::expander(1.0), 0, ([-1.0, 0.0, 1.0], 4096));
+        let [amplifier] = walk(circuit::expander_amplifier(), 0, ([-8.0, 0.0, 8.0], 4096));
+        let [a, b] = walk(circuit::expander(1.0), 0, ([-1.0, 0.0, 1.0], 4096));
         Self([a.then(|v| amplifier.at(v - EXPANDER_REST_V[0])), b.then(|v| amplifier.at(v - EXPANDER_REST_V[1]))])
     }
     #[inline]
@@ -179,7 +136,7 @@ impl Rectifier {
     const TOP_V: f64 = SUPPLY_V - 0.05;
     pub(super) fn new(sample_rate: f64) -> Self {
         let left = (-1.0 / (Self::FARADS * Self::OHMS * sample_rate)).exp();
-        let [follower] = Table::walk(circuit::follower(), 0, ([0.0, 0.0, SUPPLY_V], 512));
+        let [follower] = walk(circuit::follower(), 0, ([0.0, 0.0, SUPPLY_V], 512));
         Self { follower, left, per_amp: Self::OHMS * (1.0 - left), held: [0.0; 2], amps: [Self::LEAST; 2], volts: [0.0; 2], #[cfg(test)] rounds: 0 }
     }
     /// From both halves of each side; `ratio`: siemens.
@@ -245,7 +202,7 @@ impl Peak {
     const SUPPLY_FARADS: f64 = 220e-6;
     const SUPPLY_OHMS: f64 = 33.0;
     pub(super) fn new(sample_rate: f64) -> Self {
-        let both = Table::walk(circuit::limiter(), 0, ([-16.0, 0.0, 16.0], 2048));
+        let both = walk(circuit::limiter(), 0, ([-16.0, 0.0, 16.0], 2048));
         let most = Table::of([-PEAK_V, 0.0, 0.0], 256, |held| zero(-1.0, 1.0, |v| v / Self::COUPLING_OHMS + IS / Self::GAIN * ((v / VT).exp() - 1.0) - (PEAK_V - v + held) / Self::PULLS));
         let rest = [0, 1].map(|k| both[k].at(0.0) - PEAK_V);
         Self { both, most, per: 1.0 / sample_rate, held: [rest; 2], below: [0.0; 2], volts: [0.0; 2], rest }
@@ -295,17 +252,17 @@ impl Meeting {
         const WAY: Way = ([0.0, 0.0, SUPPLY_V], 1024);
         let amps = |node: f64| node.max(0.0) / (CURVE_OHMS + 470.0);
         let before = |node: f64| node + DIODE.1 * (amps(node) / DIODE.0).ln_1p();
-        let [held] = Table::walk(circuit::held(), 0, WAY);
-        let [opposite] = Table::walk(circuit::opposite(), 0, ([0.0, 20.0, SUPPLY_V], 1024));
-        let [node, meter, ..] = Table::walk(circuit::mix(), 0, WAY);
+        let [held] = walk(circuit::held(), 0, WAY);
+        let [opposite] = walk(circuit::opposite(), 0, ([0.0, 20.0, SUPPLY_V], 1024));
+        let [node, meter, ..] = walk(circuit::mix(), 0, WAY);
         let follower = Table::of([0.0, 0.0, SUPPLY_V], 1024, |v| meter.at(v) / METER_SHARE - node.at(v));
         let ways = [0, 1, 2].map(|i| {
-            let [node, ..] = Table::walk(circuit::mix(), i, WAY);
+            let [node, ..] = walk(circuit::mix(), i, WAY);
             match i { 0 => &held, 2 => &opposite, _ => return node.then(before) };
             let source = if i == 0 { &held } else { &opposite };
             Table::of([0.0, 0.0, SUPPLY_V], 1024, |v| before(node.at(source.at(v))))
         });
-        let [inverter] = Table::walk(circuit::inverter(), 0, WAY);
+        let [inverter] = walk(circuit::inverter(), 0, WAY);
         let node = Table::of([0.0, 0.0, SUPPLY_V], 2048, |x| if x <= 0.0 { 0.0 } else { zero(0.0, SUPPLY_V, |v| before(v) - x) });
         let gate = Table::of([0.0, 0.0, SUPPLY_V], 2048, |x| inverter.at(node.at(x)));
         Self { ways, gate, node, held: Table::of([0.0, 0.0, SUPPLY_V], 1024, |v| follower.at(held.at(v))) }

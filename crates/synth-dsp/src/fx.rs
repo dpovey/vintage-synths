@@ -36,6 +36,7 @@ pub mod reverb;
 pub mod scoop;
 pub mod stone;
 pub mod sweeps;
+mod table;
 pub mod threefold;
 pub mod throb;
 pub mod touch;
