@@ -25,7 +25,7 @@ Cost is for stereo at 48 kHz, on one core of an M5 Pro, counted in the processor
 | Method | Cost | Dispersion, density | Damper that moves | Verdict |
 |---|---|---|---|---|
 | A stored response | not measured | as recorded | no, only a crossfade between recordings | can't do what the original does |
-| A feedback network, as in our [room](../crates/synth-dsp/src/fx/reverb.rs) | not measured | none by itself; needs chains of all-passes, set by ear | yes | an imitation |
+| A feedback network, as in our [room](../crates/synth-dsp/src/fx/reverb.rs) | 0.2 % | none by itself; needs chains of all-passes, set by ear | yes | an imitation |
 | The plate on a grid of 251 by 125 points | 68 %, without losses or damper | wrong near the top, where the grid is coarse | yes | dear, and less exact |
 | Every resonance at every sample | 95 % | exact | yes | the reference |
 | **Every resonance, in narrow bands** | **3.0 %, 3.8 while the damper moves** | as the reference | yes | built |
@@ -123,7 +123,7 @@ By `crates/synth-dsp/src/fx/plate_tests.rs`, the tests in `modal.rs` and `plugin
 - **Tail and silence:** the effect slot, which stops after a while of silence, keeps the whole tail, within 7 parts in ten million. A soft note after digital silence comes out as on a new plate, to −229 dB.
 - **The damper moving while it sounds:** no click. What rang at 17 dB a second falls at 46 after the move, and nothing jumps.
 - **Nothing is allocated or freed** while it runs, with knobs jumping. Resonances below −400 dB stand still, so a fading tail costs no more than sound.
-- **Cost at 48 kHz:** 3.0 % of one core with noise, 3.8 with the damper moving; the slowest block of 32 samples took 6 % of its time. At 96 kHz: 4.4, 5.6 and 19 %. At 192 kHz: 8.3, 10.4 and 43 %. Cycles counted at 4.5 GHz, on a busy computer. In the offline host it shows 5 %.
+- **Cost at 48 kHz:** 3.0 % of one core with noise, 3.8 with the damper moving; the slowest block of 32 samples took 6 % of its time. At 96 kHz: 4.4, 5.6 and 19 %. At 192 kHz: 8.3, 10.4 and 43 %. Cycles counted at 4.5 GHz, on a busy computer. The offline host shows 4 to 5 %.
 - **Start:** the tables for a sample rate take 0.2 s to work out at 48 kHz and 0.7 s at 192, once for all plates in a project, when the plug-in starts and not while it plays.
 - **An independent sum** of the lowest resonances, written in Python, decays as the engine does within 0.05 s in every third of an octave from 63 to 250 Hz.
 
