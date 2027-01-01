@@ -7,6 +7,7 @@ use synth_dsp::{
     arp::Transport,
     overload,
     rhythm::{Drummer, Part, Rhythm},
+    made::Made,
     stepped::{Machine, Stepped},
 };
 use synth_plugin::{BLOCK, Engine, READINGS};
@@ -151,7 +152,8 @@ struct Rested {
 }
 impl Machine for Rested {
     fn new(sr: f32) -> Self {
-        let kit = Kit::new(sr);
+        static MADE: Made<Kit> = Made::new();
+        let kit = MADE.at(sr, || Kit::new(sr));
         Self { rest: kit.clone(), kit }
     }
     fn settle(&mut self) { self.kit.settle(&self.rest) }

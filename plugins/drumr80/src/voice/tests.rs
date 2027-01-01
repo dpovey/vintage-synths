@@ -698,3 +698,26 @@ fn figures() {
     }
     of("cymbal, TONE 0", 49, PLAIN_STEP, &|s| s.cymbal_tone = Knob::new(0.0));
 }
+
+/// A copy of a kit that was made before is as a new one, whose circuits came to rest by themselves: at the rates of two, four and eight steps.
+#[test]
+fn copies_of_a_kit_are_fresh() {
+    let sound = patch().sound;
+    synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3, 384e3], Kit::new, |sr| Rested::new(sr).kit, |kit| {
+        for d in Channel::ALL { kit.hit(d, 8.0, &sound) }
+        (0..4000).flat_map(|_| kit.next(&sound, &[true; CHANNELS])).collect()
+    });
+}
+/// Kits are made with the engine, and not as it plays, whatever is switched, nor for a reset.
+#[test]
+fn no_kit_is_made_on_the_audio_thread() {
+    let (mut v, mut p) = (Voice::new(SR), patch());
+    let made = synth_dsp::made::asked();
+    for i in 0..6 {
+        (p.fine, p.run) = (i % 2 == 1, i % 3 == 1);
+        v.note_on(36, 1.0, &p);
+        run(&mut v, &p, 0.05);
+        if i > 2 { v.reset() }
+    }
+    assert_eq!(synth_dsp::made::asked(), made);
+}
