@@ -49,12 +49,12 @@ R4.2 > ground
 X1 + capacitor 47n clipped ground
 ```
 
-1. **Look.** Unknown names, impossible values, another kind of part, more than 60 added ones, and wires that short a supply are refused at once.
+1. **Look.** Unknown names, impossible values, another kind of part, more than 40 added ones, and wires that short a supply are refused at once.
 2. **Rest.** Two resting points are solved, with the knobs where the sound has them now: the new circuit's, and that of the one that sounds. Each capacitor gets the first, plus as many volts as it is away from the second. It is found by the part's name, never by its position.
-3. **Try.** 44 ms that nobody hears: a note, noise far too loud, silence. It gives the cost, the loudness, the steady volts at the output, whether each sample has an answer, and whether the circuit goes on by itself, from 2 Hz up.
+3. **Try.** 48 ms that nobody hears: a note, noise far too loud, silence, noise of half a volt. It gives the cost, the loudness, the steady volts at the output, whether each sample has an answer, and whether the circuit goes on by itself, from 2 Hz up.
 4. **Hand over.** The sound takes the circuit before its next block, without waiting, and neither takes nor frees memory. The new one runs 5 ms unheard, then fades in over 20 ms.
 
-**A capacitor that was out or small** gets no more charge than it had when it is put back. Otherwise a current through next to no farads is taken for tens of volts.
+**A capacitor that was out or tiny** gets at most ten times the charge it had when it is put back. Otherwise a current through next to no farads is taken for tens of volts.
 
 **What leaves a changed circuit goes through a capacitor,** 2 Hz, as into whatever a pedal is plugged into. `C10 bridged` would send the follower's 1.58 V out. The stock circuit has nothing after it, and is the same to the bit as before.
 
@@ -85,13 +85,22 @@ Three measures, because each misses something: how quickly the output bends, for
 | The circuit | What happens |
 |---|---|
 | can't be connected so, shorts a supply, or puts a junction straight across one | refused by looking; the old one goes on, and the part is named |
-| has no answer, or misses more than one sample in a thousand of the trial | refused by the trial. The part at fault is found by leaving out one change after another until it plays |
-| takes more than the limit | refused by the number of sums it needs, before the trial if one round is already too many. A clock would allow on one computer what it refuses on another |
-| fails later, while it plays, or then takes twice the limit | the circuit before comes back within 2 ms, and the editor is told. No player waits for a circuit: a sample gets a fixed number of rounds and then goes on |
+| has no answer, or misses more than one sample in a thousand of the trial | refused by the trial. The part at fault is the first with which the circuit no longer plays, found by halves |
+| takes more than the limit on average, or twice the limit in the trial's last noise | refused by the number of sums it needs, before the trial if one round is already too many. A clock would allow on one computer what it refuses on another |
+| fails later, while it plays, or then takes twice the limit | [a good one](#what-comes-back) comes back within 2 ms, and the editor is told. No player waits for a circuit: a sample gets a fixed number of rounds and then goes on |
 | is silent, or sings by itself | it plays, because that is its true answer. The editor says so, with the pitch, and undo is one click |
 | is much louder | what leaves the circuit stops at 20 V, and VOLUME comes after it. A switch brings every change to the stock circuit's loudness, so that louder isn't taken for better |
 
 Without that limit, refusals are rare. Of 200 with up to four parts added by chance, some between supplies, the trial refused three, and six were refused by looking because a junction would lie straight across a supply.
+
+### What comes back
+
+The player always holds the stock circuit, which has no limit, and beside it one that is good: the last that stood up to a quarter of a second of loud sound, or the one before if none has.
+When the circuit that plays fails, the good one comes back, and if that fails too, the stock circuit. A copy of a circuit never takes the good one's place. A project's circuit has the same limit as one made by hand.
+The board names the change without which loud noise costs least. If the circuit that came back costs nearly as much, its own changes are suspects too.
+
+The trial can't refuse all that may fail later, because it would refuse too much: a chip added to the Rat fits the limit with noise of half a volt, and goes over it by 8 % with noise at full scale in both channels.
+Of 78 circuits by chance that pass the trial, 2 go over with a tone and noise of 0.3 V each, and 43 with 1 V of each (F-1050).
 
 Not covered: a part that gets too hot. Only a junction straight across a supply is refused; with a resistor of 1 Ω before it, it plays. The editor could show watts beside each part, as a later step.
 
@@ -102,6 +111,11 @@ Each line is held against the circuit by itself: one that doesn't fit is told an
 A circuit isn't a parameter, so a host can't automate it, and the host's undo doesn't know it: the editor has its own.
 
 **When a project opens,** `Board::new` takes its changes, and the circuit is built before the first block, without a fade. So an offline render begins with the changed circuit. What can't be played of them is left out, and told.
+
+- **One line at fault takes no other with it.** Among wires and supplies it is the line without which the rest can be connected. Otherwise it is found by halves, as above, and the search goes on behind it.
+- **A text can't hold the host up.** At most 300 lines are read, 40 parts added with 48 bends between them (a diode has one, a chip six), and 12 circuits tried. What wasn't reached by then is left out too, and told.
+  Of thirty texts made to take long, the slowest opened in 0.7 s.
+- **A later version's text** is read as far as it can be, and its first line is among those that are told.
 
 **While it is edited,** the board has a thread of its own, not the panel's. A slider that is dragged sends it only the latest value.
 
@@ -117,7 +131,9 @@ with one red LED the tone is halfway between two silicon diodes and two LEDs (0.
 
 - **A small mark** on the panel when the circuit is changed, or a project would sound unlike its pedal for no visible reason. One click brings the stock circuit back.
 - **Equal loudness is off** at first, as a real pedal has none. Switched on, it is measured at each change against the stock circuit with the knobs as they are then; the editor builds once more when a knob has come to rest.
-- **After a reset by the host** the sound starts where the circuit rested when it was built. If a knob has moved the balance since, that thumps, so the plug-in builds again after a reset. No knob moves the stock circuit's balance.
+- **After a reset by the host** the sound starts where the circuit rests, if the board was told when a knob came to rest (`Board::rest_here`); a circuit that comes back does too.
+  Without that, a knob that has moved the balance makes the reset thump: 3.0 V in a Rat with 100 kΩ from the chip's input to ground and no diodes, 6.0 V in a fuzz with one transistor. Building again after the reset is too late.
+  So the plug-in tells the board whenever a knob has come to rest, not after a reset. A reset or a failure while the knob is still turning can thump. No knob moves the stock circuit's balance.
 - **Values:** standard ones on the slider, any by typing, also as `4k7`, `100K` or `4.7µ`.
 - **One player.** The pedal keeps its own way to run the stock circuit until the editor comes, and then uses `Player` for all. Its last bits may move with that, because `Player` solves the resting point with the knobs where they are.
 

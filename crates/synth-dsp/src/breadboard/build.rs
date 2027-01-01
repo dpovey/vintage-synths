@@ -1,6 +1,6 @@
 //! From a list to a circuit that plays, tried out before anybody hears it. Takes memory and some milliseconds, so never on the audio thread.
 use super::{
-    Change, Kind, List,
+    Change, Kind, List, write_changes,
     list::{GROUND as GROUND_NET, Place, Placed},
     types::{Chip, FARADS},
 };
@@ -27,6 +27,15 @@ const CEILING: f64 = 20.0;
 const HOLDS: f64 = 2.0;
 /// More volts than any junction here has with a current that it survives.
 const BURNS: f64 = 2.5;
+/// Added parts may have so many bends together, where a diode has one, a transistor two and a chip six: building takes a minute with 360 of them, and a step with more than about 48 takes
+/// longer than it may anyway.
+const BENDS: usize = 48;
+/// A circuit may take so many times as long as the trial allows on average while loud and bright sound goes through it, in the trial's noise and when it plays.
+pub(super) const LATER: f64 = 2.0;
+/// So often a project's circuit is tried while what can't be played of it is looked for. Then the rest is left out.
+const TRIES: usize = 12;
+/// So many of the changes are looked at, the latest first, when a circuit that has played fails.
+const SUSPECTS: usize = 6;
 
 /// What is wrong, and with which part.
 #[derive(Clone, PartialEq, Debug)]
@@ -62,6 +71,10 @@ pub enum Why {
     Unsteady,
     /// It takes so many times the sums that a step may take.
     TooDear(f64),
+    /// What is wrong is with another part, and it is this one's doing.
+    Harms(Box<Fault>),
+    /// Nobody knows whether it is wrong: too much beside it is.
+    LeftOut,
 }
 impl std::fmt::Display for Fault {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -81,6 +94,8 @@ impl std::fmt::Display for Fault {
             Why::NoAnswer => write!(f, "with {part} as it is now, the circuit can't be solved"),
             Why::Unsteady => write!(f, "with {part} as it is now, the circuit jumps about faster than it can be followed"),
             Why::TooDear(times) => write!(f, "with {part} as it is now, the circuit takes {times:.1} times as long to work out as it may"),
+            Why::Harms(other) => write!(f, "with {part} as it is now, {other}"),
+            Why::LeftOut => write!(f, "{part} is left out with others: too much here can't be played"),
         }
     }
 }
@@ -93,6 +108,8 @@ pub struct Report {
     /// Sums in a step of the solver, as it played the trial, and rounds.
     pub sums: f64,
     pub rounds: f64,
+    /// The same sums for noise of half a volt, which takes more than any note as loud as that.
+    pub loudest: f64,
     /// Volts at the output, as a root of the mean square, for a note at a guitar's level.
     pub loud: f64,
     /// Steady volts at the output when nothing comes in. `Player` holds them back.
@@ -153,10 +170,11 @@ impl List {
         self.no_shorts(&placed, &names, &volts)?;
 
         let (mut capacitors, mut pots): (Vec<String>, Vec<_>) = (vec![], vec![]);
+        let mut added = 0;
         // what a steady current can take, and what holds a net for the solver
         let mut steady: Vec<(usize, usize)> = (0..outside).map(|i| (0, i)).collect();
         let mut firm = steady.clone();
-        for Placed { part, place } in &placed {
+        for (i, Placed { part, place }) in placed.iter().enumerate() {
             let at: Vec<usize> = part.ends.iter().map(|net| names.iter().position(|n| n == net).unwrap_or_else(|| {
                 names.push(net);
                 nodes.push(c.node());
@@ -206,6 +224,8 @@ impl List {
                 // nothing flows there, and what it sees never keeps the solver waiting
                 for bend in &mut c.bends[bends..] { (bend.curve, bend.size) = (Curve::Pair(1e6), 0.0) }
             }
+            if i >= self.parts.len() { added += c.bends.len() - bends }
+            if added > BENDS { return Err(Fault { part: part.name.clone(), why: Why::TooMany }) }
             capacitors.resize(c.capacitors(), part.name.clone());
             debug_assert!(c.capacitors() - first <= 1);
         }
@@ -281,8 +301,10 @@ pub(crate) struct Built<const N: usize> {
     /// What each capacitor is called, as a number that is quickly compared, and its farads.
     capacitors: Vec<(u64, f64)>,
     rest: Rest,
-    /// The number of the circuit that it was meant to follow, and where that one rests with the knobs as they were for this one.
-    pub left: Option<(u32, Rest)>,
+    /// The numbers of the circuits that it may follow or give way to, and where these rest with the knobs as they were for this one.
+    pub others: Vec<(u32, Rest)>,
+    /// Where it rests with the knobs as the board saw them later, and when that was: `Board::rest_here`.
+    pub here: Option<(u32, Rest)>,
     /// Which part each knob turns, and all its ohms, if it is still there to be turned.
     pots: Vec<Option<(Which, f64)>>,
     /// What its output is multiplied by.
@@ -290,9 +312,12 @@ pub(crate) struct Built<const N: usize> {
     /// The steady part of its output, which isn't heard, and how much of the way there it goes in a step. Nothing is held back from the stock circuit.
     steady: [f64; N],
     follows: f64,
-    /// Which one it is, for the board; and the sums that a step of it may take while it plays.
+    /// Which one it is, for the board, and what tells circuits with other changes from it: 0 is the stock circuit. And the sums that a step of it may take while it plays.
     pub number: u32,
+    pub kin: u64,
     pub most: f64,
+    /// For how long it has stood up to loud sound, in the player's watches.
+    pub stood: usize,
     pub report: Report,
 }
 impl<const N: usize> Built<N> {
@@ -331,23 +356,25 @@ impl<const N: usize> Built<N> {
     }
     /// Goes on from where `old` is: each capacitor is as far from its rest here as it was from the one there, so nothing has to find a new balance before it sounds.
     ///
-    /// What `Steps` keeps of a capacitor is its charge and half a step's current. A larger one gets no more of both than the one before had, which makes fewer volts: next to none if that one was
-    /// out, though a current through next to no farads looks like many volts.
+    /// What `Steps` keeps of a capacitor is its charge and half a step's current. One that is more than ten times as large gets no more than ten times the charge and current that the one before
+    /// had, which makes fewer volts: next to none if that one was out, though a current through next to no farads looks like many volts.
     pub fn carry(&mut self, old: &Self) {
-        // the later one of the two knows where both rest with the same knobs
-        let (rest, was) = match (&self.left, &old.left) {
-            (Some((n, left)), _) if *n == old.number => (&self.rest, left),
-            (_, Some((n, left))) if *n == self.number => (left, &old.rest),
-            _ => (&self.rest, &old.rest),
+        // both with the same knobs, as far as anybody has told: as `Board::rest_here` last worked them out together, or else as the board did for the later one of the two
+        let of = |others: &'_ [(u32, Rest)], number: u32| others.iter().position(|o| o.0 == number);
+        let (rest, was) = match (&self.here, &old.here) {
+            (Some((when, rest)), Some((then, was))) if when == then => (rest, was),
+            _ => if let Some(i) = of(&self.others, old.number) { (&self.rest, &self.others[i].1) } else if let Some(i) = of(&old.others, self.number) { (&old.others[i].1, &old.rest) } else { (&self.rest, &old.rest) }
         };
+        // what is held back goes on from where it was too
+        let steady = std::array::from_fn(|l| if self.follows == 0.0 { 0.0 } else if old.follows > 0.0 { rest.out + old.steady[l] - was.out } else { rest.out });
         for (i, (name, farads)) in self.capacitors.iter().enumerate() {
             let from = old.capacitors.iter().position(|c| c.0 == *name);
             for l in 0..N {
-                let far = from.map_or(0.0, |k| (old.steps.charged(k, l) - was.volts[k]) * (old.capacitors[k].1 / farads).min(1.0));
+                let far = from.map_or(0.0, |k| (old.steps.charged(k, l) - was.volts[k]) * (10.0 * old.capacitors[k].1 / farads).min(1.0));
                 self.steps.charge(i, l, rest.volts[i] + if far.is_finite() { far } else { 0.0 });
             }
         }
-        self.steady = [if self.follows > 0.0 { rest.out } else { 0.0 }; N];
+        self.steady = steady;
     }
     #[cfg(test)]
     pub fn names(&self) -> Vec<u64> {
@@ -356,7 +383,9 @@ impl<const N: usize> Built<N> {
     /// As if nothing had ever come in.
     pub fn clear(&mut self) {
         self.steps.reset();
-        self.steady = [if self.follows > 0.0 { self.rest.out } else { 0.0 }; N];
+        let rest = self.here.as_ref().map_or(&self.rest, |h| &h.1);
+        if self.here.is_some() { for (i, volts) in rest.volts.iter().enumerate() { for l in 0..N { self.steps.charge(i, l, *volts) } } }
+        self.steady = [if self.follows > 0.0 { rest.out } else { 0.0 }; N];
     }
 }
 
@@ -390,27 +419,103 @@ pub(crate) fn rest(w: &Wired, turns: &[f64]) -> Option<Rest> {
 
 /// Builds the circuit of a list and tries it. `turns`: how much of each pot is left. `dearest`: how much it may take, as `Report::sums` counts it for one that goes by lists.
 pub(crate) fn build<const N: usize>(list: &List, changes: &[(String, Change)], turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<Built<N>, Fault> {
-    let tried = attempt(list, changes, turns, rate, written, dearest);
-    let Err(Fault { part, why }) = &tried else { return tried };
-    // which part is it? The last one without which it would play
-    if part.is_empty() {
-        let without = |i: usize| {
-            let name = &changes[i].0;
-            let rest: Vec<_> = changes.iter().filter(|c| c.0 != *name).cloned().collect();
-            attempt::<N>(list, &rest, turns, rate, written, dearest).is_ok()
-        };
-        let guilty = if changes.len() < 2 { changes.len().checked_sub(1) } else { (0..changes.len()).rev().find(|i| without(*i)).or(Some(changes.len() - 1)) };
-        return Err(Fault { part: guilty.map_or(String::new(), |i| changes[i].0.clone()), why: why.clone() });
+    let mut fault = match attempt(list, changes, turns, rate, written, dearest) { Err(fault) => fault, good => return good };
+    if !fault.part.is_empty() { return Err(blamed(list, changes, fault).1) }
+    // which part is it? The first one with which it no longer plays, and there are only as many tries as halves
+    let (mut good, mut bad) = (0, changes.len());
+    while bad > good + 1 {
+        let half = (good + bad) / 2;
+        match attempt::<N>(list, &changes[..half], turns, rate, written, dearest) { Ok(_) => good = half, Err(f) => (bad, fault) = (half, f) }
     }
-    tried
+    if fault.part.is_empty() && let Some(c) = changes.get(good) { fault.part = c.0.clone() }
+    Err(fault)
+}
+/// The changes without one line, or without all that is about a part if it is the line that adds it.
+fn without(changes: &[(String, Change)], i: usize) -> Vec<(String, Change)> {
+    let adds = matches!(changes[i].1, Change::Add(..));
+    changes.iter().enumerate().filter(|(k, c)| *k != i && !(adds && c.0 == changes[i].0)).map(|(_, c)| c.clone()).collect()
+}
+fn doing(part: &str, fault: Fault) -> Fault {
+    if fault.part == part { fault } else { Fault { part: part.into(), why: Why::Harms(Box::new(fault)) } }
+}
+/// Of changes that can't be connected so: the last line without which they can, if there is one, and whose doing the fault is.
+fn blamed(list: &List, changes: &[(String, Change)], fault: Fault) -> (Option<usize>, Fault) {
+    match (0..changes.len()).rev().find(|i| list.wired(&without(changes, *i)).is_ok()) {
+        Some(i) => (Some(i), doing(&changes[i].0, fault)),
+        None => (None, fault),
+    }
+}
+/// As much of a project's changes as can be played, and what is wrong with each of the others. It tries a limited number of times, whatever the changes are.
+pub(crate) fn as_many_as_play<const N: usize>(list: &List, mut changes: Vec<(String, Change)>, turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<(Built<N>, Vec<(String, Change)>, Vec<Fault>), Fault> {
+    let mut faults = vec![];
+    // looking takes little
+    if let Err(fault) = list.wired(&changes) {
+        let (guilty, fault) = blamed(list, &changes, fault);
+        if let Some(i) = guilty {
+            changes = without(&changes, i);
+            faults.push(fault);
+        } else {
+            let mut all: Vec<(String, Change)> = vec![];
+            for c in changes {
+                let part = c.0.clone();
+                all.push(c);
+                if let Err(fault) = list.wired(&all) { all.pop(); faults.push(doing(&part, fault)) }
+            }
+            changes = all;
+        }
+    }
+    // the first so many of them play, and this is the circuit
+    let (mut good, mut best) = (0, None);
+    let mut tries = TRIES;
+    'all: while good < changes.len() {
+        let mut bad = changes.len();
+        let mut why = Why::LeftOut;
+        let mut up_to = bad;
+        loop {
+            if tries == 0 { break 'all }
+            tries -= 1;
+            match attempt::<N>(list, &changes[..up_to], turns, rate, written, dearest) {
+                Ok(it) => (good, best) = (up_to, Some(it)),
+                Err(fault) => (bad, why) = (up_to, if fault.part.is_empty() { fault.why } else { Why::Harms(Box::new(fault)) }),
+            }
+            if good == changes.len() { break 'all }
+            if bad == good + 1 { break }
+            up_to = (good + bad) / 2;
+        }
+        faults.push(Fault { part: changes[good].0.clone(), why });
+        changes = without(&changes, good);
+    }
+    for c in changes.drain(good..) { if !faults.iter().any(|f| f.part == c.0) { faults.push(Fault { part: c.0, why: Why::LeftOut }) } }
+    let it = match best { Some(it) => it, None => attempt(list, &[], turns, rate, written, dearest)? };
+    Ok((it, changes, faults))
+}
+/// Which change made a circuit fail that the trial let through, when `left` is what plays now: the one without which loud noise takes the fewest sums. If `left` takes nearly as many, what it
+/// has changed may be at fault too.
+pub(crate) fn suspect<const N: usize>(list: &List, changes: &[(String, Change)], left: &[(String, Change)], dear: bool, turns: &[f64], rate: f64, written: Option<Written<N>>) -> Option<String> {
+    let sums = |changes: &[(String, Change)]| attempt::<N>(list, changes, turns, rate, written, f64::INFINITY).map_or(f64::INFINITY, |it| it.report.loudest);
+    let any = dear && !left.is_empty() && sums(left) > 0.9 * sums(changes);
+    let new: Vec<usize> = (0..changes.len()).rev().filter(|i| any || !left.contains(&changes[*i])).take(SUSPECTS).collect();
+    if new.len() < 2 { return new.first().map(|i| changes[*i].0.clone()) }
+    new.iter().map(|i| (sums(&without(changes, *i)), *i)).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, i)| changes[i].0.clone())
 }
 /// How loud a list without changes plays the trial.
 pub(crate) fn loudness<const N: usize>(list: &List, turns: &[f64], rate: f64, written: Option<Written<N>>) -> Option<f64> {
     attempt::<N>(list, &[], turns, rate, written, f64::INFINITY).ok().map(|it| it.report.loud)
 }
-fn attempt<const N: usize>(list: &List, changes: &[(String, Change)], turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<Built<N>, Fault> {
-    // a way back there always is
+/// The stock circuit at rest, without a trial: a way back there always is.
+pub(crate) fn stock<const N: usize>(list: &List, turns: &[f64], rate: f64, written: Option<Written<N>>) -> Result<Built<N>, Fault> {
+    assembled(list, &[], turns, rate, written, f64::INFINITY).map(|(it, _)| it)
+}
+pub(super) fn attempt<const N: usize>(list: &List, changes: &[(String, Change)], turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<Built<N>, Fault> {
     let dearest = if changes.is_empty() { f64::INFINITY } else { dearest };
+    let (mut it, w) = assembled(list, changes, turns, rate, written, dearest)?;
+    it.report = trial(&mut it, rate, dearest).map_err(|why| Fault { part: String::new(), why })?;
+    if it.report.sings.is_none() { it.report.sings = slow_song(&w, turns, &it.rest) }
+    it.clear();
+    Ok(it)
+}
+/// Before the trial.
+fn assembled<const N: usize>(list: &List, changes: &[(String, Change)], turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<(Built<N>, Wired), Fault> {
     let w = list.wired(changes)?;
     let fault = |why| Fault { part: String::new(), why };
     let rest = rest(&w, turns).ok_or(fault(Why::NoAnswer))?;
@@ -420,58 +525,67 @@ fn attempt<const N: usize>(list: &List, changes: &[(String, Change)], turns: &[f
     for (i, volts) in rest.volts.iter().enumerate() { for l in 0..N { steps.charge(i, l, *volts) } }
     let mut it = Built {
         capacitors: w.capacitors.iter().zip(&w.circuit.capacitors).map(|(name, c)| (number(name), c.2)).collect(),
-        left: None,
+        others: vec![],
+        here: None,
         pots: w.pots.iter().map(|(_, which, ohms, turns_it)| turns_it.then_some((*which, *ohms))).collect(),
         level: 1.0,
         steady: [0.0; N],
         follows: if changes.is_empty() { 0.0 } else { TAU * HOLDS / rate },
         number: 0,
-        most: f64::INFINITY,
-        report: Report { written: steps.is_written(), sums: 0.0, rounds: 0.0, loud: 0.0, rests: rest.out, sings: None },
+        kin: if changes.is_empty() { 0 } else { number(&write_changes(changes)).max(1) },
+        most: LATER * dearest,
+        stood: 0,
+        report: Report { written: steps.is_written(), sums: 0.0, rounds: 0.0, loudest: 0.0, loud: 0.0, rests: rest.out, sings: None },
         steps,
         rest,
     };
-    let dear = |times| Err(fault(Why::TooDear(times)));
     // every sample needs a round at least, so some are too dear before they are tried
     let least = it.sums(1, 1, 0);
-    if let Some(times) = it.too_dear(least, dearest) { return dear(times) }
+    if let Some(times) = it.too_dear(least, dearest) { return Err(fault(Why::TooDear(times))) }
     for (i, share) in turns.iter().enumerate() { it.turn(i, *share) }
     // the parts find their volts, and that is where it begins
     for _ in 0..16 { it.process([0.0; N]); }
     for (i, volts) in it.rest.volts.iter().enumerate() { for l in 0..N { it.steps.charge(i, l, *volts) } }
     it.steps.begins_here();
-    let (report, sums) = trial(&mut it, rate).map_err(fault)?;
-    it.report = report;
-    if let Some(times) = it.too_dear(sums, dearest) { return dear(times) }
-    if it.report.sings.is_none() { it.report.sings = slow_song(&w, turns, &it.rest) }
-    it.clear();
-    Ok(it)
+    Ok((it, w))
 }
 
-/// Seconds: a note, noise far too loud, and silence.
+/// Seconds: a note, noise far too loud, silence, and noise of half a volt, which takes more than any note as loud as that.
 const NOTE: f64 = 0.02;
 const NOISE: f64 = 0.004;
 const SILENCE: f64 = 0.02;
+const LOUD_NOISE: f64 = 0.004;
 /// The solver finds no answer in time for so many samples of the trial at most.
 const MOST_MISSED: f64 = 1e-3;
 
-fn trial<const N: usize>(it: &mut Built<N>, rate: f64) -> Result<(Report, [f64; 2]), Why> {
-    let [note, noise, silence] = [NOTE, NOISE, SILENCE].map(|s| (s * rate) as usize);
-    let all = note + noise + silence;
+fn trial<const N: usize>(it: &mut Built<N>, rate: f64, dearest: f64) -> Result<Report, Why> {
+    let long = [NOTE, NOISE, SILENCE, LOUD_NOISE].map(|s| (s * rate) as usize);
+    let most_missed = MOST_MISSED * (long.iter().sum::<usize>() * N) as f64;
     let mut hiss = Noise::new(11);
-    let (mut rounds, mut y) = (0usize, Vec::with_capacity(all));
-    let (missed, slow) = (it.steps.missed, it.steps.slow_rounds);
-    for i in 0..all {
-        let t = i as f64 / rate;
-        let x = if i < note { [(110.0, 0.12), (220.0, 0.08), (331.0, 0.05), (664.0, 0.03)].iter().map(|(hz, volts)| volts * (TAU * hz * t).sin()).sum() } else if i < note + noise { 3.0 * hiss.next() as f64 } else { 0.0 };
-        y.push(it.process([x; N])[0]);
-        rounds += it.steps.rounds;
-        if !y[i].is_finite() { return Err(Why::NoAnswer) }
-        if (it.steps.missed - missed) as f64 > MOST_MISSED * (all * N) as f64 { return Err(Why::Unsteady) }
+    let missed = it.steps.missed;
+    // the volts at the output in each part, its steps, rounds and rounds of the slow way
+    let mut parts = [const { (vec![], [0usize; 3]) }; 4];
+    for (part, (y, count)) in parts.iter_mut().enumerate() {
+        let slow = it.steps.slow_rounds;
+        for i in 0..long[part] {
+            let t = i as f64 / rate;
+            let x = match part {
+                0 => [(110.0, 0.12), (220.0, 0.08), (331.0, 0.05), (664.0, 0.03)].iter().map(|(hz, volts)| volts * (TAU * hz * t).sin()).sum(),
+                1 => 3.0 * hiss.next() as f64,
+                2 => 0.0,
+                _ => 0.5 * hiss.next() as f64,
+            };
+            y.push(it.process([x; N])[0]);
+            count[1] += it.steps.rounds;
+            if !y[i].is_finite() { return Err(Why::NoAnswer) }
+            if (it.steps.missed - missed) as f64 > most_missed { return Err(Why::Unsteady) }
+        }
+        (count[0], count[2]) = (long[part], it.steps.slow_rounds - slow);
     }
-    let sums = it.sums(all, rounds, it.steps.slow_rounds - slow);
-    let report = Report { sums: sums[0] + sums[1], rounds: rounds as f64 / all as f64, loud: swing(&y[..note]).1, sings: song(&y[all - silence..], rate), ..it.report };
-    Ok((report, sums))
+    let sums = |from: usize, to: usize| { let [steps, rounds, slow] = [0, 1, 2].map(|k| parts[from..to].iter().map(|p| p.1[k]).sum()); (it.sums(steps, rounds, slow), rounds as f64 / steps as f64) };
+    let ((all, rounds), (loud, _)) = (sums(0, 3), sums(3, 4));
+    if let Some(times) = it.too_dear(all, dearest).or(it.too_dear(loud, LATER * dearest)) { return Err(Why::TooDear(times)) }
+    Ok(Report { sums: all[0] + all[1], loudest: loud[0] + loud[1], rounds, loud: swing(&parts[0].0).1, sings: song(&parts[2].0, rate), ..it.report })
 }
 /// The mean, and how far it goes from there.
 fn swing(y: &[f64]) -> (f64, f64) {

@@ -86,4 +86,17 @@ fn a_circuit_changes_without_the_player_allocating_or_freeing() {
         }
         assert_eq!(COUNT.get(), before, "{changes}");
     }
+    // one that gets too dear gives way to the one before it, that one to the stock circuit, and the rests come and go meanwhile
+    board.dearest(150.0);
+    for changes in ["C8 = 10n", "C8 = 10n\nR8 = 1k", "C8 = 10n\nD1 out"] {
+        board.set(read_changes(changes, board.stock()).0).unwrap();
+        board.rest_here();
+        let (mut noise, before) = (synth_dsp::Noise::new(5), COUNT.get());
+        let mut go_on = |blocks: usize, loud: f64| for _ in 0..blocks { player.begin(); for _ in 0..512 { std::hint::black_box(player.process([loud * noise.next() as f64, loud * noise.next() as f64])); } };
+        go_on(20, 0.0);
+        if changes.contains("D1") { go_on(100, 10.0) }
+        player.clear();
+        assert_eq!(COUNT.get(), before, "{changes}");
+    }
+    assert!(board.fell_back().is_some() && board.changes().is_empty());
 }

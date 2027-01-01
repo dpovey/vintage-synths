@@ -519,7 +519,7 @@ fn what_would_take_too_long_is_refused() {
 /// One that the trial allows, and that loud noise then makes too dear, gives way, though not one sample is without an answer.
 #[test]
 fn one_that_takes_too_long_later_gives_way() {
-    for (dearest, gives_way) in [(110.0, true), (450.0, false)] {
+    for (dearest, gives_way) in [(150.0, true), (450.0, false)] {
         let (mut board, mut player) = board(false);
         board.dearest(dearest);
         let report = board.set(rat_with("C8 = 10n")).unwrap();
@@ -652,4 +652,151 @@ fn a_change_adds_no_thump() {
     }
     println!("at most {:.3} of the note, and {:.3} times as loud", worst[0], worst[1]);
     assert!(worst[0] < 0.25 && worst[1] < 1.1);
+}
+
+/// Silence or noise of so many volts for so many seconds, with what the board hears of it.
+fn hear(board: &mut Board<2>, player: &mut Player<2>, loud: f64, seconds: f64) -> Vec<Fault> {
+    let (mut hiss, mut told) = (Noise::new(8), vec![]);
+    for i in 0..(seconds * RATE) as usize {
+        // a block of 1024 samples
+        if i % 8192 == 0 { player.begin(); told.extend(board.fell_back()) }
+        player.process([loud * hiss.next() as f64, loud * hiss.next() as f64]);
+    }
+    player.begin();
+    told.extend(board.fell_back());
+    told
+}
+/// The trial lets this one through, and noise at full scale in both channels then makes it too dear. However it came to sound, the stock circuit comes back: after one more change in silence, built
+/// twice, or opened as a project. A part of it is named, and not the one that only came later.
+#[test]
+fn what_is_too_dear_never_stays() {
+    let dear = "X1 + npn silicon-high-gain low-foot chip-minus gate, X2 + n-channel 2N3819 clipped clipped ground, C1 = 66n";
+    let then = format!("{dear}, C8 = 10n");
+    for (what, project, sets) in [("one change", "", vec![dear]), ("another one after it", "", vec![dear, &then]), ("built twice", "", vec![dear, dear]), ("a project", dear, vec![]), ("a project and a change", dear, vec![&then])] {
+        let (mut board, mut player, faults) = Board::<2>::new(rat::parts(), rat_with(project), &HALF, RATE, Some(rat::WRITTEN), false).unwrap();
+        assert!(faults.is_empty());
+        for changes in sets { board.set(rat_with(changes)).unwrap(); assert!(hear(&mut board, &mut player, 0.0, 0.1).is_empty()) }
+        let told = hear(&mut board, &mut player, 1.0, 0.3);
+        println!("{what}: {told:?}");
+        assert!(!told.is_empty() && told.iter().all(|f| matches!(f.why, Why::TooDear(_)) && ["X1", "X2"].contains(&f.part.as_str())) && board.changes().is_empty(), "{what}");
+        assert!(hear(&mut board, &mut player, 1.0, 0.1).is_empty());
+        // and it goes on from there
+        board.set(rat_with("C8 = 10n")).unwrap();
+        assert!(hear(&mut board, &mut player, 1.0, 0.1).is_empty() && board.changes().len() == 1);
+    }
+}
+/// One that stood up to loud sound is what comes back, not the later ones that nobody has played loudly, nor a copy of the one that fails; and the stock circuit after it.
+#[test]
+fn the_one_that_proved_itself_comes_back() {
+    let (mut board, mut player) = board(false);
+    board.set(rat_with("C8 = 10n")).unwrap();
+    hear(&mut board, &mut player, 1.0, 0.4);
+    for text in ["C8 = 10n, D1 = red-LED", "C8 = 10n, D1 = red-LED, R8 = 1k", "C8 = 10n, D1 = red-LED, R8 = 1k"] { board.set(rat_with(text)).unwrap(); hear(&mut board, &mut player, 0.0, 0.1); }
+    player.spoil();
+    let told = hear(&mut board, &mut player, 0.0, 0.1);
+    println!("{told:?}");
+    assert!(told.len() == 1 && ["D1", "R8"].contains(&told[0].part.as_str()) && board.changes() == rat_with("C8 = 10n"));
+    player.spoil();
+    assert!(hear(&mut board, &mut player, 0.0, 0.1) == [Fault { part: "C8".into(), why: Why::Unsteady }] && board.changes().is_empty());
+    // the stock circuit stays whatever happens
+    player.spoil();
+    assert!(hear(&mut board, &mut player, 0.0, 0.1).is_empty());
+    let mut alone = made(&[]);
+    let off = most((0..800_000).map(|i| { let x = [string(110.0, 0.2, i); 2]; let y = player.process(x)[0] - alone.process(x)[0]; if i < 700_000 { 0.0 } else { y } }));
+    assert!(off < 1e-6, "{off}");
+}
+
+/// A line that can't be played takes no other with it when a project opens, wherever it stands and whichever part it harms.
+#[test]
+fn a_project_loses_only_the_line_at_fault() {
+    let good = "C8 = 10n, D1 = red-LED, X9 + capacitor 1n output ground";
+    for (bad, part) in [("X1 + wire - clipped supply", "X1"), ("SUPPLY.1 > loose", "SUPPLY"), ("X1 + coil 1 half-supply ground", "X1"), ("BIAS.1 > ground", "BIAS"), ("SUPPLY = 0", "SUPPLY"), ("X1 + pnp germanium input chip-out ground", "X1"), ("J1.1 > supply, X1 + wire - source ground", "X1")] {
+        for text in [format!("{good}, {bad}"), format!("{bad}, {good}")] {
+            let (board, _player, faults) = Board::<2>::new(rat::parts(), rat_with(&text), &HALF, RATE, Some(rat::WRITTEN), false).unwrap();
+            println!("{bad}: {}", faults.iter().map(|f| f.to_string()).collect::<Vec<_>>().join("; "));
+            assert!(faults.len() == 1 && faults[0].part == part && rat_with(good).iter().all(|c| board.changes().contains(c)), "{text}: {faults:?}");
+        }
+    }
+    // and two of them
+    let (board, _player, faults) = Board::<2>::new(rat::parts(), rat_with(&format!("X1 + wire - clipped supply, {good}, SUPPLY.1 > loose")), &HALF, RATE, Some(rat::WRITTEN), false).unwrap();
+    println!("{faults:?}");
+    assert!(faults.len() == 2 && board.changes() == rat_with(good));
+}
+
+/// Whatever a text says, it is read and opened at once. `SUPPLY = 0` is found out only by trying.
+#[test]
+fn any_text_opens_soon() {
+    let many = |n: usize, line: &dyn Fn(usize) -> String| (0..n).map(line).collect::<String>();
+    let after = |i: usize, first: &str| if i == 0 { first.to_string() } else { format!("n{}", i - 1) };
+    let mut slowest = 0.0f64;
+    for (what, text) in [
+        ("good lines", many(16_000, &|i| format!("C8 = {}n\n", 1 + i % 90))), ("lines that say nothing", "rubbish\n".repeat(100_000)), ("one line", "x".repeat(3_000_000)),
+        ("chips", many(60, &|i| format!("X{i} + chip TL071 driven n{i} n{i} supply\n"))), ("transistors", many(60, &|i| format!("X{i} + npn silicon n{i} supply n{}\n", i + 1))),
+        ("diodes", many(60, &|i| format!("X{i} + diode 1N914 output {}\n", after(i, "ground")))), ("coils", many(60, &|i| format!("X{i} + coil 1m {} n{i}\n", after(i, "chip-out")))),
+        ("capacitors", many(60, &|i| format!("X{i} + capacitor 10n {} n{i}\n", after(i, "chip-out")))), ("rings", many(30, &|i| format!("X{i} + coil 1u r{i} ground\nX{i}c + capacitor 1p r{i} chip-out\n"))),
+        ("moves", many(300, &|i| format!("R{}.{} > n{i}\n", [1, 2, 4, 5, 6, 8][i % 6], 1 + i % 2))),
+    ] { for text in [text.clone(), format!("{text}SUPPLY = 0"), format!("SUPPLY = 0\n{text}")] {
+        let start = std::time::Instant::now();
+        let (changes, lost) = read_changes(&text, &rat::parts());
+        assert!(changes.len() <= list::LINES && lost.len() <= list::LINES + 1);
+        let all = changes.len();
+        let (board, _player, faults) = Board::<2>::new(rat::parts(), changes, &HALF, RATE, Some(rat::WRITTEN), false).unwrap();
+        let took = start.elapsed().as_secs_f64();
+        println!("{what}: {all} read, {} play, {} told, {took:.2} s", board.changes().len(), faults.len());
+        assert!(all == board.changes().len() || !faults.is_empty());
+        slowest = slowest.max(took);
+    } }
+    println!("at most {slowest:.2} s");
+    // on a busy Mac; a second by itself
+    assert!(slowest < 4.0);
+}
+
+/// A text from a later version says so, and what can be read of it is read.
+#[test]
+fn another_version_is_told() {
+    for (text, lost) in [("breadboard 1\nC8 out", vec![]), ("\u{feff}breadboard 1\nC8 out", vec![]), ("C8 out", vec![]), ("breadboard 2\nC8 out\nC9 melted", vec!["breadboard 2", "C9 melted"]), ("breadboard\nC8 out", vec!["breadboard"])] {
+        assert_eq!(read_changes(text, &rat::parts()), (rat_with("C8 out"), lost.into_iter().map(String::from).collect()), "{text}");
+    }
+}
+
+/// When a knob that moves the balance has come to rest, the board works out where the circuits rest now. Then a reset by the host leaves silence, and so does a circuit that comes back.
+#[test]
+fn it_begins_where_it_rests_now() {
+    const RATE: f64 = 48e3;
+    for (from, to) in [(0.05, 1.0), (1.0, 0.05)] { for told in [false, true] { for fails in [false, true] {
+        let (mut board, mut player, _) = Board::<1>::new(bias(), read_changes("R1 = 100k", &bias()).0, &[from], RATE, None, false).unwrap();
+        let quiet = |player: &mut Player<1>, seconds: f64| most((0..(seconds * RATE) as usize).map(|i| { if i % 64 == 0 { player.begin() } player.process([0.0])[0] }));
+        quiet(&mut player, 0.1);
+        for i in 0..4800 { player.turn(0, from + (to - from) * (i + 1) as f64 / 4800.0); player.process([0.0]); }
+        quiet(&mut player, 25.0);
+        if told { board.rest_here() }
+        quiet(&mut player, 0.1);
+        if fails { player.spoil() } else { player.clear() }
+        let loud = quiet(&mut player, 1.0);
+        println!("from {from} to {to}, {}: {loud:.1e} V {}", if fails { "the stock circuit comes back" } else { "reset" }, if told { "when it was told" } else { "when it wasn't" });
+        assert!(if told { loud < 1e-3 } else { loud > 0.1 });
+        assert_eq!(board.fell_back().is_some(), fails);
+    } } }
+}
+
+/// What is held back from the output goes on from where it was when something else is changed, and a larger capacitor keeps its volts.
+#[test]
+fn what_is_held_back_goes_on() {
+    for (before, after) in [("C10 bridged, D1 out", "C10 bridged, D1 out, C8 = 10n"), ("D1 out", "D1 out, C7 = 47u"), ("D1 out, C7 = 47u", "D1 out")] {
+        let new = |text: &str| Board::<1>::new(rat::parts(), rat_with(text), &[1.0, 0.15], RATE, None, false).unwrap();
+        let ((mut board, mut player, _), (_a, mut old, _), (_b, mut alone, _)) = (new(before), new(before), new(after));
+        let (mut low, mut z) = (0.0f64, [0.0f64; 2]);
+        for i in 0..288_000 {
+            if i == 192_000 { board.set(rat_with(after)).unwrap(); player.begin() }
+            let [y, p, q] = [&mut player, &mut old, &mut alone].map(|c| c.process([string(110.0, 0.5, i)])[0]);
+            if i < 192_000 { continue }
+            let far = ((i + 1 - 192_000usize).saturating_sub(1920) as f64 / 7680.0).min(1.0);
+            let share = 0.5 - 0.5 * (std::f64::consts::PI * far).cos();
+            z[0] += TAU * 60.0 / RATE * (y - share * q - (1.0 - share) * p - z[0]);
+            z[1] += TAU * 60.0 / RATE * (z[0] - z[1]);
+            low = low.max(z[1].abs());
+        }
+        println!("{before} to {after}: {low:.3} V added below 60 Hz");
+        assert!(low < 0.06);
+    }
 }

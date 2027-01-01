@@ -4,8 +4,10 @@ use std::fmt::{self, Write};
 
 /// The net that everything is measured against.
 pub const GROUND: &str = "ground";
-/// So many parts can be added at most. Working out a circuit takes longer than in proportion: a hundred more take a tenth of a second, 150 take four.
-pub(super) const MOST: usize = 60;
+/// So many parts can be added at most. Working out a circuit takes longer than in proportion to them: a project that is full of them has to open within a second.
+pub(super) const MOST: usize = 40;
+/// So many lines can change a circuit at most: enough for each of its parts, and each that is added, to be changed in every way.
+pub(super) const LINES: usize = 300;
 /// What a text begins with, and the version of its form that is written here.
 const FORM: &str = "breadboard";
 const VERSION: u32 = 1;
@@ -159,14 +161,23 @@ fn read_part(words: &[&str]) -> Option<Part> {
     let [name, "+", word, value, ends @ ..] = words else { return None };
     Kind::read(word, value).map(|kind| Part { name: name.to_string(), kind, ends: ends.iter().map(|e| e.to_string()).collect() })
 }
-/// The changes, and the lines that say nothing to this version, or that this circuit can't have after those before them: one of them doesn't take the others with it.
+/// The changes, and the lines that say nothing to this version, or that this circuit can't have after those before them: one of them doesn't take the others with it. The first line is among
+/// the lost if a later version wrote it: what can be read of such a text is read.
 pub fn read_changes(text: &str, stock: &List) -> (Vec<(String, Change)>, Vec<String>) {
     let (mut changes, mut lost): (Vec<(String, Change)>, Vec<String>) = (vec![], vec![]);
+    let text = text.trim_start_matches('\u{feff}');
+    let mut lose = |line: &str| match lost.len() {
+        // nobody reads more, and a text may be anything
+        0..LINES => lost.push(line.chars().take(100).collect()),
+        LINES => lost.push("…".into()),
+        _ => {}
+    };
+    if let Some(first) = text.lines().map(str::trim).find(|l| l.split_whitespace().next() == Some(FORM) && *l != format!("{FORM} {VERSION}")) { lose(first) }
     let now = |name: &str| stock.old.iter().find(|o| o.0 == name).map_or(name, |o| o.1).to_string();
+    let mut all = stock.placed();
     for line in lines(text) {
-        let words: Vec<&str> = line.split_whitespace().collect();
-        let kind_of = |name: &str| stock.parts.iter().find(|p| p.name == name).map(|p| p.kind)
-            .or_else(|| changes.iter().find_map(|(n, c)| match c { Change::Add(kind, _) if n == name => Some(*kind), _ => None }));
+        let words: Vec<&str> = line.split_whitespace().take(10).collect();
+        let kind_of = |name: &str| all.iter().find(|p| p.part.name == name).map(|p| p.part.kind);
         let read = match words[..] {
             [name, "=", value] => kind_of(&now(name)).and_then(|k| k.with(value)).map(|k| (now(name), Change::Be(k))),
             [name, "out"] => Some((now(name), Change::Out)),
@@ -174,8 +185,10 @@ pub fn read_changes(text: &str, stock: &List) -> (Vec<(String, Change)>, Vec<Str
             [end, ">", net] => end.rsplit_once('.').and_then(|(name, n)| Some((now(name), Change::Move(n.parse::<usize>().ok()?.checked_sub(1)?, now(net))))),
             _ => read_part(&words).map(|p| (p.name, Change::Add(p.kind, p.ends.iter().map(|e| now(e)).collect()))),
         };
-        changes.extend(read.clone());
-        if read.is_none() { lost.push(line.into()) } else if stock.changed(&changes).is_err() { changes.pop(); lost.push(line.into()) }
+        match read {
+            Some((name, change)) if changes.len() < LINES && stock.change(&mut all, &name, &change).is_ok() => changes.push((name, change)),
+            _ => lose(line),
+        }
     }
     (changes, lost)
 }
@@ -203,37 +216,52 @@ impl List {
     pub fn nets(&self) -> Vec<&str> {
         self.parts.iter().flat_map(|p| &p.ends).fold(vec![], |mut nets, n| { if !nets.contains(&n.as_str()) { nets.push(n) } nets })
     }
+    fn placed(&self) -> Vec<Placed> {
+        self.parts.iter().map(|p| Placed { part: p.clone(), place: Place::In }).collect()
+    }
+    /// One change in what earlier ones have left. What can't be leaves everything as it is.
+    fn change(&self, all: &mut Vec<Placed>, name: &str, change: &Change) -> Result<(), Fault> {
+        let fault = |why| Fault { part: name.into(), why };
+        let found = all.iter().position(|p| p.part.name == name);
+        if let Change::Add(kind, ends) = change {
+            if found.is_some() || !is_name(name) || !name.starts_with('X') { return Err(fault(Why::Name)) }
+            if all.len() - self.parts.len() == MOST { return Err(fault(Why::TooMany)) }
+            let new = Placed { part: Part { name: name.into(), kind: *kind, ends: ends.clone() }, place: Place::In };
+            new.is_sound().map_err(fault)?;
+            all.push(new);
+            return Ok(());
+        }
+        let p = &mut all[found.ok_or(fault(Why::NoPart))?];
+        let mut new = p.clone();
+        match change {
+            // a pot belongs to a knob, and a saved text has only the value
+            Change::Be(kind) if kind.word() != p.part.kind.word() => return Err(fault(Why::Kind)),
+            Change::Be(kind) => new.part.kind = *kind,
+            Change::Out => new.place = Place::Out,
+            Change::Bridged => new.place = Place::Bridged,
+            Change::Move(end, net) => *new.part.ends.get_mut(*end).ok_or(fault(Why::Ends))? = net.clone(),
+            Change::Add(..) => unreachable!(),
+        }
+        new.is_sound().map_err(fault)?;
+        *p = new;
+        Ok(())
+    }
     pub(super) fn changed(&self, changes: &[(String, Change)]) -> Result<Vec<Placed>, Fault> {
-        let mut all: Vec<Placed> = self.parts.iter().map(|p| Placed { part: p.clone(), place: Place::In }).collect();
-        for (name, change) in changes {
-            let fault = |why| Fault { part: name.clone(), why };
-            let found = all.iter().position(|p| p.part.name == *name);
-            if let Change::Add(kind, ends) = change {
-                if found.is_some() || !is_name(name) || !name.starts_with('X') { return Err(fault(Why::Name)) }
-                if all.len() - self.parts.len() == MOST { return Err(fault(Why::TooMany)) }
-                all.push(Placed { part: Part { name: name.clone(), kind: *kind, ends: ends.clone() }, place: Place::In });
-                continue;
-            }
-            let p = &mut all[found.ok_or(fault(Why::NoPart))?];
-            match change {
-                // a pot belongs to a knob, and a saved text has only the value
-                Change::Be(kind) if kind.word() != p.part.kind.word() => return Err(fault(Why::Kind)),
-                Change::Be(kind) => p.part.kind = *kind,
-                Change::Out => p.place = Place::Out,
-                Change::Bridged => p.place = Place::Bridged,
-                Change::Move(end, net) => *p.part.ends.get_mut(*end).ok_or(fault(Why::Ends))? = net.clone(),
-                Change::Add(..) => unreachable!(),
-            }
-        }
-        for p in &all {
-            let fault = |why| Err(Fault { part: p.part.name.clone(), why });
-            let ends = &p.part.ends;
-            if ends.len() != p.part.kind.ends() || !ends.iter().all(|e| is_name(e)) { return fault(Why::Ends) }
-            if !p.part.kind.is_sound() { return fault(Why::Value) }
-            if p.place == Place::Bridged && ends.len() != 2 { return fault(Why::Bridge) }
-            if matches!(p.part.kind, Kind::Supply(_)) && (ends[1] != GROUND || p.place != Place::In) { return fault(Why::Supply) }
-        }
+        let mut all = self.placed();
+        if let Some((name, _)) = changes.get(LINES) { return Err(Fault { part: name.clone(), why: Why::TooMany }) }
+        for (name, change) in changes { self.change(&mut all, name, change)? }
+        for p in &all { p.is_sound().map_err(|why| Fault { part: p.part.name.clone(), why })? }
         Ok(all)
+    }
+}
+impl Placed {
+    fn is_sound(&self) -> Result<(), Why> {
+        let ends = &self.part.ends;
+        if ends.len() != self.part.kind.ends() || !ends.iter().all(|e| is_name(e)) { return Err(Why::Ends) }
+        if !self.part.kind.is_sound() { return Err(Why::Value) }
+        if self.place == Place::Bridged && ends.len() != 2 { return Err(Why::Bridge) }
+        if matches!(self.part.kind, Kind::Supply(_)) && (ends[1] != GROUND || self.place != Place::In) { return Err(Why::Supply) }
+        Ok(())
     }
 }
 
