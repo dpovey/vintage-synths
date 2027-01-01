@@ -72,7 +72,7 @@ Each clock is an oscillator too fast to be solved beside the sound, so ngspice p
 |---|---|
 | the transistor's base is 30 mV higher or lower than its data sheet's typical 0.62 V | about 10 % |
 | the wiring adds 10 pF to the oscillator's 100 | 8 % more |
-| the op-amp is 1.5 times as fast | 6 % less, and 13 to 20 % at the slow end |
+| the op-amp is 1.5 times as fast | about 1 %, but 12 to 16 % less at the slow end, from 4 V up |
 
 The person on the forum came to 0.305 Hz, 5.0 ms and a plain triangle for a real one, near our 0.27 Hz and 5.1 ms.
 
