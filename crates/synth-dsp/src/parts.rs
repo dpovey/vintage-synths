@@ -286,6 +286,22 @@ impl Parts {
         let (p, [plus, minus, out]) = self.taken(b, name, &["op-amp"]);
         b.c.slow_amplifier(plus, minus, out, p.number())
     }
+    /// An op-amp by its data sheet: its speed, how quickly its output goes at most, the same up as down, how near its supply's ends it stops, and the ohms of its output. Its supply is one of the list's.
+    pub fn chip(&self, b: &mut Board, name: &str) {
+        const INSIDE: f64 = 30e-12;
+        // a `Curve::Limit` gives way over the last fiftieth of its volts, which lets an oscillator turn round early. With a hundred times the current it is a tenth of that, just above the fiftieth
+        const SHARPER: f64 = 100.0;
+        let ends = |volts: f64| volts / (1.0 - 0.95 / 50.0);
+        let (p, [plus, minus, out, supply]) = self.taken(b, name, &["chip"]);
+        let volts = self.supplies.iter().find(|s| s.0 == p.ends[3]).unwrap_or_else(|| panic!("{name} has no supply")).1;
+        let (inside, driven, slew) = (b.c.node(), b.c.node(), p.of_type("rising"));
+        assert_eq!(slew, p.of_type("falling"), "{name} goes up as quickly as down");
+        b.c.capacitor(inside, crate::circuit::GROUND, INSIDE);
+        b.c.pair(plus, minus, &[(crate::circuit::GROUND, inside, 1.0)], slew * INSIDE, slew / (std::f64::consts::TAU * p.of_type("hertz")));
+        b.c.limited_between(inside, volts - ends(volts - p.of_type("bottom")), ends(volts - p.of_type("top")), (supply, volts), SHARPER * slew * INSIDE);
+        b.c.amplifier(inside, driven, driven);
+        b.c.resistor(driven, out, p.of_type("output"));
+    }
     /// A transistor whose emitter is where its base is, and which takes no current.
     pub fn ideal_follower(&self, b: &mut Board, name: &str) {
         let p = self.take(name);
@@ -412,6 +428,23 @@ mod tests {
         assert!(fails(|| all(|l, b| { l.ideal(b, "U1"); l.track(b, "VR1", "A"); }, &[("R1", "")])), "the reason");
         assert!(fails(|| all(|l, b| { l.ideal(b, "U1"); l.track(b, "VR1", "A"); }, &[("R2", "gone")])), "the name");
     }
+    /// As a follower it stops short of its supply's ends, and its output gives way by its ohms.
+    #[test]
+    fn a_chip_stops_where_its_data_sheet_says() {
+        for (given, comes) in [(4.0, 4.0), (8.5, 7.0 * 1e3 / 1.1e3), (0.5, 2.0 * 1e3 / 1.1e3)] {
+            let l = Parts::read("supply +9 9\ninput in IN\nU1 chip TL022 in out out +9\nR1 resistor 1k out ground");
+            let mut b = l.board();
+            b.source("in");
+            l.chip(&mut b, "U1");
+            let (supply, input, out) = (crate::solver::In::Volts(b.at("+9")), crate::solver::In::Volts(b.at("in")), b.volts("out"));
+            l.place(&mut b, &[]);
+            let mut s = crate::steps::Steps::<1>::new(&b.c, &[supply, input], &[out], 48e3).unwrap();
+            s.input(0, 0, 9.0);
+            s.input(1, 0, given);
+            for _ in 0..4800 { s.process() }
+            assert!((s.output(0)[0] - comes).abs() < 0.01, "{given} V: {}", s.output(0)[0]);
+        }
+    }
     #[test]
     fn a_contact_is_the_callers_to_move() {
         let l = Parts::read("supply +9 9\nR1 resistor 1k +9 a\nR2 resistor 1k a ground\nSW1 contact S=2 a b\nR3 resistor 500 b ground");
@@ -419,8 +452,7 @@ mod tests {
         let which = l.contact(&mut b, "SW1");
         l.place(&mut b, &[]);
         b.stands(which, 1e3);
-        let l = Parts::read("R1 resistor 1k a ground");
-        assert!(fails(|| { l.contact(&mut l.board(), "R1"); }), "a resistor is no contact");
+        assert!(fails(|| { let l = Parts::read("R1 resistor 1k a ground"); l.contact(&mut l.board(), "R1"); }), "a resistor is no contact");
     }
     #[test]
     fn a_sound_by_formulas_has_every_part() {
