@@ -565,6 +565,27 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
     if let Some(words) = v.tip.shown().and_then(|(h, _)| crate::tip::words(h, def.style.look, l, ps, cables)) { tip::label(&p, l, &tip::Painted::new(ctx), v, words) }
 }
 
+/// The button that opens the circuit, and beside it, when the circuit isn't the original, a mark that brings that back.
+pub(super) fn circuit(ctx: &egui::Context, s: f32, def: &Panel, [open, mark]: [Rect; 2], changed: bool, hover: Option<Hit>) {
+    let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
+    let hot = hover == Some(Hit::Circuit);
+    p.fill(open, 4.0, shade(if hot { 60 } else { 110 }));
+    p.edge(open, 4.0, 1.0, shine(if hot { 120 } else { 60 }));
+    // a resistor between two wires
+    let m = open.center() - vec2(0.0, 8.0);
+    let zigzag: Vec<Pos2> = [(-26.0, 0.0), (-14.0, 0.0), (-11.0, -5.0), (-6.0, 5.0), (-1.0, -5.0), (4.0, 5.0), (9.0, -5.0), (12.0, 0.0), (26.0, 0.0)].map(|(x, y)| m + vec2(x, y)).into();
+    for w in zigzag.windows(2) { p.line(w[0], w[1], 1.4, p.ink()) }
+    p.thin(open.center() + vec2(0.0, 9.0), Align2::CENTER_CENTER, "CIRCUIT", 11.0, true);
+    if !changed { return }
+    let hot = hover == Some(Hit::Stock);
+    p.fill(mark, 4.0, if hot { Color32::from_rgb(0x4a, 0x3a, 0x1c) } else { Color32::from_rgb(0x2c, 0x23, 0x12) });
+    p.edge(mark, 4.0, 1.2, AMBER);
+    for (y, t, size, c) in [(-8.0, "MODIFIED", 11.0, AMBER), (9.0, "BACK TO STOCK", 9.5, if hot { Color32::WHITE } else { p.ink() })] {
+        let wide = p.thin_in(mark.center() + vec2(0.0, y), Align2::CENTER_CENTER, t, size, true, c);
+        debug_assert!(wide < mark.width() - 8.0, "{t} is {wide} wide");
+    }
+}
+
 /// What the display says: the preset, or what learning waits for.
 fn shown(ps: &[P1], sh: &Shared, preset: &str) -> String {
     if let Some(i) = sh.learning() {

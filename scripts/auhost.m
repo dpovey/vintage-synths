@@ -229,6 +229,9 @@ static void opened(void) {
   win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless];
 }
 static void open_editor(void) { opened(); look(4); printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height); }
+// the window follows the editor, whose corner was dragged or which asked for more room
+static void fit(void) { if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; } }
+static NSView *under(double x, double y) { fit(); return [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; }
 static void photograph(NSString *path) {
   static CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t); if (!cap) cap = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
@@ -247,7 +250,7 @@ static void film(NSString *dir, double s) {
   }
 }
 static void shot(NSString *path) {
-  if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; }   // the corner was dragged
+  fit();
   // paints a few more frames while audio runs, so held notes show
   float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); look(2); }
   photograph(path);
@@ -272,7 +275,7 @@ static NSView *held; static double heldX, heldY;
 // what the editor has changed reaches the synth, and what that changes the editor
 static void settle(void) { float l[BLOCK], r[BLOCK]; look(3); block(au, l, r); look(2); }
 static void hold(double x, double y, double dx, double dy) {
-  float l[BLOCK], r[BLOCK]; held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
+  float l[BLOCK], r[BLOCK]; held = under(x, y);
   [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
   [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; look(3); block(au, l, r);
   heldX = x + dx; heldY = y + dy;
@@ -283,7 +286,7 @@ static void hold(double x, double y, double dx, double dy) {
 static void twice(double x, double y) {
   __block double took;
   until("two quick presses", ^{
-    held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
+    held = under(x, y); [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
     double from = NSProcessInfo.processInfo.systemUptime;
     for (int i = 0; i < 2; i++) {
       [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; look(1); took = NSProcessInfo.processInfo.systemUptime - from;
@@ -292,7 +295,7 @@ static void twice(double x, double y) {
   held = nil; settle();
 }
 static void rest(double x, double y) {
-  NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; [t mouseMoved:event(NSEventTypeMouseMoved, x, y)];
+  NSView *t = under(x, y); [t mouseMoved:event(NSEventTypeMouseMoved, x, y)];
   double from = NSProcessInfo.processInfo.systemUptime; until("the mouse to have rested", ^{ return (BOOL)(NSProcessInfo.processInfo.systemUptime - from > .6); });
 }
 static void away(void) { [[win.contentView hitTest:NSMakePoint(10, 10)] mouseExited:event(NSEventTypeMouseMoved, -1, -1)]; settle(); }
@@ -359,7 +362,7 @@ static void onto(NSString *file) {
   if (took) until("the file to be read", ^{ return (BOOL)(filesRead > before); }); settle();
 }
 static void rclick(double x, double y) {
-  NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
+  NSView *t = under(x, y);
   [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
   [t rightMouseDown:event(NSEventTypeRightMouseDown, x, y)]; look(3); [t rightMouseUp:event(NSEventTypeRightMouseUp, x, y)]; settle();
 }

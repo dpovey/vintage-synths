@@ -61,8 +61,6 @@ typed crates/synth-dsp/src/fx/hold_circuit.rs 22
 typed crates/synth-dsp/src/fx/leveler_circuit.rs 49
 typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
 typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
-# its parts are data already, in a form of its own: circuits/drivepc79 is to have them
-typed crates/synth-dsp/src/fx/rat_circuit.rs 0
 typed crates/synth-dsp/src/fx/stone_circuit.rs 29
 typed crates/synth-dsp/src/fx/threefold_circuit.rs 135
 typed crates/synth-dsp/src/fx/throb_circuit.rs 35

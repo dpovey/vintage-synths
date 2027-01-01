@@ -8,11 +8,15 @@
 
 mod blocks;
 mod page;
+mod symbols;
 #[cfg(test)]
 mod tests;
 
+pub use blocks::listed::Item;
 pub use page::{model, page};
+pub use symbols::{Added, Lead, Stroke, ground};
 use synth_dsp::{
+    breadboard::List,
     circuit::{Circuit, GROUND, Node},
     schematic::{About, Block},
 };
@@ -36,6 +40,13 @@ pub enum Symbol {
     /// Collector, emitter, base.
     Transistor,
     Pulse, Noise, Output,
+    /// Only in a drawing of a list, whose pins are in the order of the part's ends, whatever is said above.
+    Input,
+    Wire, Coil,
+    /// A field-effect transistor: gate, drain, source.
+    Channel,
+    /// A supply, wherever something hangs on it.
+    Rail,
 }
 
 #[derive(Clone, Debug)]
@@ -47,6 +58,8 @@ pub struct Drawn {
     /// Ohms or farads.
     pub value: Option<f64>,
     pub label: Text,
+    /// In a drawing of a list: where its value or type goes, with room for the longest. Whoever draws it writes it.
+    pub amount: Option<Text>,
     pub about: About,
     /// `Circuit` has it too. The others are calculated as part of a `Device`.
     pub linear: bool,
@@ -108,6 +121,10 @@ impl Text {
     }
 }
 impl Drawn {
+    /// What is written at it.
+    fn words(&self) -> impl Iterator<Item = &Text> {
+        std::iter::once(&self.label).chain(&self.amount).filter(|t| !t.text.is_empty())
+    }
     /// The space its symbol takes, without the leads.
     pub fn rect(&self) -> Rect {
         let (x, y) = self.at;
@@ -117,7 +134,9 @@ impl Drawn {
             Symbol::Follower => r(0, -24, 50, 24),
             Symbol::Transistor => r(-10, -20, 8, 20),
             Symbol::Pulse | Symbol::Noise => r(-20, -20, 20, 20),
-            Symbol::Output => r(-12, -12, 12, 12),
+            Symbol::Output | Symbol::Input => r(-12, -12, 12, 12),
+            Symbol::Rail => r(-10, -4, 10, 2),
+            Symbol::Channel => r(-12, -20, 8, 20),
             Symbol::Pot => r(-9, -20, 20, 20),
             _ if self.upright => r(-12, -20, 12, 20),
             Symbol::Rheostat => r(-20, -15, 20, 15),
@@ -147,6 +166,11 @@ pub struct Sheet {
 impl Sheet {
     pub fn new(block: &Block) -> Self {
         blocks::Draw::default().whole(block)
+    }
+
+    /// A circuit that is a list, as `items` say. An item that the list has otherwise is an error.
+    pub fn listed(list: &List, items: &[Item]) -> Result<Self, String> {
+        blocks::listed::listed(list, items)
     }
 
     /// The section whose parts alone drive this net; if none do, whose parts alone are on it.
@@ -235,7 +259,7 @@ impl Sheet {
         let mut things: Vec<(String, Rect, i32)> = vec![];
         for p in &self.parts {
             things.push((format!("symbol of {}", p.about.name), p.rect(), 0));
-            if !p.label.text.is_empty() { things.push((format!("\"{}\"", p.label.text), p.label.rect(), 3)) }
+            things.extend(p.words().map(|t| (format!("\"{}\" of {}", t.text, p.about.name), t.rect(), 3)));
         }
         things.extend(self.titles.iter().map(|t| (format!("\"{}\"", t.text), t.rect(), 3)));
         things.extend(self.grounds.iter().map(|g| (format!("ground at {g:?}"), blocks::ground(*g), 0)));

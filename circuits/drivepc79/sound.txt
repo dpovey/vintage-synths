@@ -1,0 +1,44 @@
+# Drive-Pc79's sound path, after the ProCo Rat: notes/drive-pc79.md says where each value is from, and scripts/rat_circuit.py draws and measures the same circuit in ngspice.
+# A player can change this circuit, so the names of its parts and nets are in saved projects: crates/synth-dsp/src/breadboard/list.rs.
+
+input input IN
+output output OUT
+supply supply 9
+# two resistors make it from the battery, and a large capacitor holds it
+supply half-supply 4.5
+
+# what goes in, and a little less of its highest treble
+R17 resistor 1M input ground
+C1 capacitor 22n input coupled
+R1 resistor 1M coupled half-supply
+R2 resistor 1k coupled chip-plus
+C2 capacitor 1n chip-plus ground
+
+# the chip amplifies by the pot over two resistors, each of which lets go in the bass: 60 Hz and 1.5 kHz
+U1 chip LM308 chip-plus chip-minus chip-out supply
+DISTORTION pot 100kA chip-out chip-minus
+C3 capacitor 100p chip-out chip-minus
+R4 resistor 560 chip-minus low-foot
+C5 capacitor 4.7u low-foot ground
+R5 resistor 47 chip-minus high-foot
+C6 capacitor 2.2u high-foot ground
+
+# the clipper
+R6 resistor 1k chip-out driven
+C7 capacitor 4.7u driven clipped
+D1 diode 1N914 clipped ground
+D2 diode 1N914 ground clipped
+
+# the filter, whose pot turns the treble down
+FILTER pot 100kA clipped filter-pot
+R8 resistor 1.5k filter-pot filtered
+C8 capacitor 3.3n filtered ground
+
+# the follower
+C9 capacitor 22n filtered gate
+R9 resistor 1M gate ground
+J1 n-channel 2N5458 gate supply source
+R10 resistor 10k source ground
+C10 capacitor 1u source output
+# the track of VOLUME, which is a factor after all this
+R11 resistor 100k output ground

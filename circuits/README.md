@@ -24,6 +24,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `npn`, `pnp` | type | base, collector, emitter |
 | `n-channel`, `p-channel` | type | gate, drain, source |
 | `op-amp` | hertz at which it amplifies once | + input, − input, output |
+| `chip` | type: an op-amp with its limits | + input, − input, output, supply; its other supply is ground |
 | `ota` | the chip's name | + input, − input, control, output |
 | `buffer` | the chip's name | input, output |
 | `comparator` | the chip's name | + input, − input, output, which only pulls down |

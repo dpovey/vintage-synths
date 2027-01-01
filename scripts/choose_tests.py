@@ -36,9 +36,9 @@ class Chosen(unittest.TestCase):
         self.assertLessEqual({j for j, plays in JOBS.plays.items() if plays} | set(choose.ANY) | {"app"}, c.run)
 
     def test_a_crate_that_only_tests_use_changes_no_plug_in(self):
-        c = after("crates/synth-schematic/src/page.rs")
+        c = after("crates/review-host/src/lib.rs")
         self.assertEqual(c.compiled, set())
-        self.assertIn("drumr80", c.tested)
+        self.assertIn("talke77", c.tested)
 
     def test_what_a_crate_reads_from_outside(self):
         self.assertIn("polys78", after("patches/polys78/house/x.json").compiled)
@@ -51,7 +51,9 @@ class Chosen(unittest.TestCase):
         self.assertNotIn("drumob80", kick.compiled)
 
     def test_a_script_brings_the_job_that_runs_it(self):
-        for f in ("fxmatch", "fxmatch_sound", "fxmatch_hit", "spice"): self.assertEqual(after(f"scripts/{f}.py").run, {"fxmatch"}, f)   # some are imported by another name
+        drum = after("scripts/drumr83_circuits.py")   # Drum-R83's checks run it, and it imports spice.py
+        self.assertEqual(drum.compiled, {"drumr83"})
+        for f in ("fxmatch", "fxmatch_sound", "fxmatch_hit", "spice"): self.assertEqual(after(f"scripts/{f}.py").run - drum.run, {"fxmatch"}, f)   # some are imported by another name
         self.assertEqual(after("learn/engine/solver.js").run, {"learn", "guide", "parts"})
         self.assertTrue(after("scripts/auhost.m").why_all)
 

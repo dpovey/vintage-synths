@@ -17,7 +17,7 @@ We couldn't open an [AES paper](https://www.aes.org/e-lib/browse.cfm?elib=21727)
 
 ## The circuit
 
-The whole sound path is solved part by part: [`rat_circuit.rs`](../crates/synth-dsp/src/fx/rat_circuit.rs), by [the circuit solver](circuit-solver.md), at eight times a host's 48 kHz.
+The whole sound path is solved from [its list of parts](../circuits/drivepc79/sound.txt) by [the circuit solver](circuit-solver.md), at eight times a host's 48 kHz.
 
 | Part | Values | Ours |
 |---|---|---|

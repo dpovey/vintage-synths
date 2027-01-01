@@ -51,6 +51,15 @@ There is no search for where wires go: each kind of block has a shape, and only 
   code there as well as in Rust.
 - Synths whose filters are formulas instead of parts, such as Mono-R82, have no parts to draw.
 
+## A circuit that is a list
+
+A circuit that the player may change is [a list of named parts between named nets](live-circuits.md#the-circuit-is-a-list), not blocks, because transistors and a chip's two ways back don't fit into blocks.
+Its drawing says only which part comes next and which way it goes: `Item::On` the line, `Down` to ground, `Up` to a supply, a `Chip` with what lies across it, a `Follower`, and `Turn` for the next line. [Drive-Pc79's](../plugins/drivepc79/src/circuit.rs) takes ten lines.
+Values, ends and nets come from the list, so `Sheet::listed` fails where a part isn't at the net that the line has reached, `Sheet::missing` names those that aren't drawn, and `Sheet::faults` looks at the lines as above.
+
+- `Drawn::strokes` has the symbols as lines, for a window that draws them itself.
+- `Sheet::added` finds a free place for parts that the player adds, and the leads to it. The drawing itself never moves.
+
 ## A circuit with a loop
 
 The blocks can't draw a way back round four stages, so Octa-R81's filter is a list of parts instead: `PARTS` in [`jet_filter.rs`](../crates/synth-dsp/src/jet_filter.rs), each with its number, value and two ends.

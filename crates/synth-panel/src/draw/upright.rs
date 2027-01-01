@@ -84,9 +84,13 @@ pub fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
 impl Pen {
     /// Panel print in thin geometric capitals, twice a pixel apart so it is as heavy as silk screen.
     pub(super) fn thin(&self, at: Pos2, a: Align2, t: &str, size: f32, medium: bool) {
+        self.thin_in(at, a, t, size, medium, self.ink());
+    }
+    /// The same in another colour. Gives its width.
+    pub(super) fn thin_in(&self, at: Pos2, a: Align2, t: &str, size: f32, medium: bool, c: Color32) -> f32 {
         let font = FontId::new(size * self.s, egui::FontFamily::Name(FONTS[medium as usize].0.into()));
         let half = vec2(0.5 / self.p.ctx().pixels_per_point(), 0.0);
-        for d in [-half, half] { self.p.text(self.at(at) + d, a, t, font.clone(), self.ink()); }
+        [-half, half].map(|d| self.p.text(self.at(at) + d, a, t, font.clone(), c).width())[0] / self.s
     }
     /// Lines of print whose last one is centred at `foot`.
     pub(super) fn heading(&self, foot: Pos2, t: &str, size: f32) {
