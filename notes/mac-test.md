@@ -36,7 +36,7 @@ and patches you made are in your projects.
 Not heard by you yet, as far as we know:
 
 - [ ] Octa-R81, Drum-R83, Digi-C84, Organ-H55, Organ-Vo66, Mono-Ob74 and Drum-R78, the new synths
-- [ ] The 22 new effects: most for a guitar; Comp-Te62, Comp-Ad72 and Plate-Et57 for a voice, and Chorus-R79 and Echo-R77 for a synth
+- [ ] The 24 new effects: most for a guitar; Comp-Te62, Comp-Ad72 and Plate-Et57 for a voice, and Chorus-R79 and Echo-R77 for a synth
 - [ ] Grid-E71, Mono-K78, String-A74, Bass-R81 and Drum-R80, which changed most since 0.3.0
 - [ ] Desk-E71, Pitch-Ev75, Talk-E76, Wire-Om75, Sample-F83 and Hybrid-R87's own 27 patches
 

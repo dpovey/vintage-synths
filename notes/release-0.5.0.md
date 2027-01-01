@@ -5,11 +5,11 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 29 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 31 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
 
 An independent project, not made or endorsed by the makers of the originals.
 
-New since 0.3.0 are seven synths, 22 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+New since 0.3.0 are seven synths, 24 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
 
 ### Before you install it over an older version
 
@@ -39,12 +39,14 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Phase-Mx74](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemx74/README.md) | MXR Phase 90 | a phaser with one knob; its older and its later version on a switch | 2 % |
 | [Phase-Mx75](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemx75/README.md) | MXR Phase 45 | a milder phaser with one knob | 1.5 % |
 | [Phase-Mx76](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemx76/README.md) | MXR Phase 100 | a phaser with five notches, a wide or a narrow sweep, and feedback | 4 %, with feedback 7 to 9 % |
+| [Phase-Mu75](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemu75/README.md) | Musitronics Mu-Tron Bi-Phase | two phasers in a row or side by side, with two sweep generators and a pedal | 3.5 % |
 | [Phase-Eh74](https://github.com/dpovey/vintage-synths/blob/main/plugins/phaseeh74/README.md) | Electro-Harmonix Small Stone | a phaser with one knob, and a switch for more peaks and a longer, slower sweep | 6 to 7 % |
 | [Flange-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/flangeeh78/README.md) | Electro-Harmonix Deluxe Electric Mistress | a flanger | 2 % |
 | [Chorus-R79](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusr79/README.md) | Roland Dimension D | a studio chorus with four buttons, which widens a sound and hardly moves it | 4 to 5 % |
 | [Chorus-Bo85](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusbo85/README.md) | Boss DC-2 Dimension C | a stereo chorus with four buttons | 3 to 4 % |
 | [Echo-R77](https://github.com/dpovey/vintage-synths/blob/main/plugins/echor77/README.md) | Roland RE-301 | a tape echo with three heads, sound on sound, a chorus and a spring, in milliseconds or by the song's tempo | 5 to 8 % |
 | [Echo-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/echoeh78/README.md) | Electro-Harmonix Deluxe Memory Man | a dark echo of 40 to 520 ms with a chorus and a vibrato | 3 to 4 % |
+| [Echo-Bo81](https://github.com/dpovey/vintage-synths/blob/main/plugins/echobo81/README.md) | Boss DM-2 | a short, dark echo of 18 to 299 ms; turned up past the middle it can run away by itself, and is then louder than what goes in | 4 to 5 % |
 | [Plate-Et57](https://github.com/dpovey/vintage-synths/blob/main/plugins/plateet57/README.md) | EMT 140 | a plate reverb that plays all 26,500 resonances of the steel sheet | 3 to 4 % |
 | [Wah-Du82](https://github.com/dpovey/vintage-synths/blob/main/plugins/wahdu82/README.md) | Dunlop Cry Baby | a wah: drag its treadle, automate it, or use a foot pedal over MIDI | 2 % |
 | [Filter-Ma74](https://github.com/dpovey/vintage-synths/blob/main/plugins/filterma74/README.md) | Maestro FSH-1 | a filter that opens with each note, or jumps at each beat of a clock | 2 % |
@@ -169,7 +171,7 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 29 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 31 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
 
 It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet, and Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files there.
 

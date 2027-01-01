@@ -1,0 +1,108 @@
+# Echo-Bo81's sound path, after the Boss DM-2 from serial number 182000 on, by the second edition of its service notes (25 August 1982). notes/echo-bo81.md says where each value is from.
+# The supply's filter, the foot switch's flip-flop and the lamp aren't here: no sound goes through them.
+input jack IN
+output socket OUT
+supply supply 9
+
+# half the supply, which the sound swings about
+R10 resistor 10k supply middle
+R33 resistor 10k middle ground
+C26 capacitor 47u middle ground
+
+# what goes in, and its treble lifted before the noisy chip
+R1 resistor 10k jack coupled
+C1 capacitor 47n coupled base1
+R4 resistor 470k base1 middle
+Q1 npn 2SC732TM base1 supply emitter1
+R5 resistor 10k emitter1 ground
+C2 capacitor 1u emitter1 follower
+R7 resistor 47k follower lift-minus
+C3 capacitor 6.8n follower lift
+R6 resistor 10k lift lift-minus
+R9 resistor 10k middle lift-plus
+IC1a op-amp 3M lift-plus lift-minus lifted
+R8 resistor 47k lift-minus lifted
+C4 capacitor 100p lift-minus lifted
+
+# the compressor; what comes back from INTENSITY joins at its amplifier's input
+C6 capacitor 10u lifted press-in
+IC2a compander NE570 press-average press-sense press-sense press-minus press-in pressed press-trim
+C10 capacitor 220n press-average ground
+C9 capacitor 10u pressed press-sense
+R12 resistor 10k press-minus press-rest
+R11 resistor 10k press-rest pressed
+C7 capacitor 10u press-rest ground
+C5 capacitor 100p press-trim ground
+
+# what lies above the chip's clock has to go
+R14 resistor 10k pressed before1
+C11 capacitor 6.8n before1 ground
+R15 resistor 10k before1 before2
+C13 capacitor 82n before2 emitter2
+R16 resistor 10k before2 base2
+C14 capacitor 330p base2 ground
+Q2 npn 2SC732TM base2 supply emitter2
+R17 resistor 10k emitter2 ground
+C15 capacitor 1u emitter2 chip-in
+R18 resistor 100k chip-in bias
+C16 capacitor 1u bias ground
+# BIAS: set for the least distortion
+VR1 pot 22kB supply bias ground at 0.5
+
+IC3 delay-line MN3205 chip-in clock1 clock2 chip-out1 chip-out2
+# CANCEL: set where the clock of one output takes away the other's
+VR2 pot 10kB chip-out1 late chip-out2 at 0.5
+R19 resistor 100k chip-out1 ground
+R20 resistor 100k chip-out2 ground
+
+# the steps of the clock go
+R21 resistor 10k late after1
+C17 capacitor 2.2n after1 ground
+R22 resistor 10k after1 after2
+C19 capacitor 33n after2 emitter3
+R23 resistor 10k after2 base3
+C18 capacitor 1n base3 ground
+Q3 npn 2SC732TM base3 supply emitter3
+R25 resistor 10k emitter3 ground
+R24 resistor 10k emitter3 after3
+C20 capacitor 39n after3 emitter4
+R26 resistor 10k after3 base4
+C21 capacitor 330p base4 ground
+Q4 npn 2SC732TM base4 supply emitter4
+R28 resistor 10k emitter4 ground
+
+# the expander
+C22 capacitor 10u emitter4 spread-in
+IC2b compander NE570 spread-average spread-in spread-in spread-minus spread spread spread-trim
+C12 capacitor 220n spread-average ground
+C25 capacitor 100p spread-trim ground
+
+# the foot switch's transistor, and what opens and shuts it softly: R42 and R45 are the two ways of Q6's collector, where the flip-flop goes up and down
+C23 capacitor 1u spread switch-in
+R31 resistor 1M switch-in middle
+Q5 n-channel 2SK30A-Y gate switch-in switch-out
+R30 resistor 1M switch-out middle
+D2 diode 1S2473 gate soft
+C24 capacitor 47n soft ground
+R29 resistor 1M flip soft
+R42 resistor 56k supply flip
+R45 resistor 100k flip other-base
+C27 capacitor 1u switch-out pots
+
+INTENSITY pot 50kB pots back ground
+C8 capacitor 100n back back-in
+R13 resistor 22k back-in press-minus
+ECHO pot 50kB pots echo ground
+C31 capacitor 1u echo echo-in
+R37 resistor 47k echo-in mix-minus
+
+# both together, and the treble back down
+R32 resistor 47k lifted mix-minus
+IC1b op-amp 3M middle mix-minus mixed
+R35 resistor 47k mix-minus mixed
+C28 capacitor 100p mix-minus mixed
+R36 resistor 10k mix-minus mix-treble
+C29 capacitor 6.8n mix-treble mixed
+R34 resistor 470 mixed out
+C30 capacitor 1u out socket
+R3 resistor 100k socket ground

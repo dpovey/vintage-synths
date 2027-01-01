@@ -915,6 +915,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "echobo81"
+version = "0.5.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "echoeh78"
 version = "0.5.0"
 dependencies = [
@@ -2627,6 +2639,18 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
+]
+
+[[package]]
+name = "phasemu75"
+version = "0.5.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
