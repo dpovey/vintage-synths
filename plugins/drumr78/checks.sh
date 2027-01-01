@@ -28,4 +28,4 @@ host open click 70 595 run .1 | grep -q 'peak 0.[0-9]*[1-9]' && echo "ok   panel
 host set Run=1 set 'Tempo=0.6' set Rhythm=14 set 'And Rhythm=14' set 'Metallic Beat=1' set Tambourine=1 set Guiro=1 run 1
 host open ctl '{"cmd":"patch","name":"mirror ball repairs"}' midi 90 18 64 run 1.05 shot target/check/drumr78.png
 host open ctl '{"cmd":"patch","name":"rain on the porch"}' click 630 33 run .1 midi 90 18 64 run 1.2 shot target/check/drumr78-program.png
-use Drum-R78 Dr78; has_effects 751 33 1110 300
+use Drum-R78 Dr78; has_effects 751 33 1110 205

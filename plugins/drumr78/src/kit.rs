@@ -150,6 +150,7 @@ impl Kit {
         self.swell.set(full);
         self.hush();
     }
+    #[cfg(test)]
     pub fn awake(&self) -> bool { self.amp_awake }
     /// One sample at the jacks, LOW and HIGH.
     #[inline]
