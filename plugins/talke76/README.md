@@ -41,6 +41,7 @@ Set SPEECH LEVEL so that the first meter moves around 4.
 - **PITCH EXTRACTOR:** SET ZERO is the sung pitch that leaves FREQUENCY as it is. QUALITY at 10 suits the lowest voices; turn it down for
   a higher voice, until it starts to jump.
 - **SLEW** slurs the voice as you turn it down, and at 0 holds the sound of the moment, as FREEZE does. WHEEL is how far the mod wheel turns SLEW down.
+  A frozen vowel is lost when your music software switches the plug-in off and on or opens the project again.
 - **FREQUENCY SHIFTER:** adds SHIFT to every frequency in the sound, so harmonics stop being harmonics. OUTPUT goes from down to up; UP MIX and DOWN MIX go from the pure sound to the shifted one.
   SQUELCH shuts it between words. SHIFTER POSITION puts it on the speech (A), on the excitation (B), after the bands (C) or after the mixer (D).
 - **SQUELCH** beside it takes what leaks past the bands to 70 dB down, from 50 for the voice and 60 for the excitation.
