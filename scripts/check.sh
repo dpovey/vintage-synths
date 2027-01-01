@@ -283,8 +283,8 @@ learn() {
 }
 about() {
   local script=learn/checks/${2%%.*}.mjs on=($1) out n=$a_few; [[ $2 != *.* ]] || on+=${2#*.}; [[ $2 != claims ]] || script=learn/$1/claims.mjs on=()   # with a name it works out only that number
-  # ngspice is the longest by far: with one article it has half the cores, and alone all of them
-  [[ $2 != *ngspice* ]] || (( $#articles > 1 || cores < 4 )) || n=$(( $#kinds > 1 ? cores / 2 : cores ))
+  # the long ones: with one article each has half the cores, and alone all of them
+  [[ $2 != *(ngspice|figures)* ]] || (( $#articles > 1 || cores < 4 )) || n=$(( $#kinds > 1 ? cores / 2 : cores ))
   out=$(turn $n env SYNTH_CORES=$n node $script $on 2>&1) && echo "ok   $1: $2" || { echo "$out"; echo "FAIL $1: $2"; return 1; }
   scripts/articles.py keep $1 $2
 }
