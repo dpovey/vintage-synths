@@ -99,11 +99,11 @@ The patches that come with these synths are set again where they needed it. Your
 - **[Tape-70](https://github.com/dpovey/vintage-synths/blob/main/plugins/tape70/README.md) at SONG keeps its phrase when the tempo changes inside the recorded bars.** With some block sizes, what was recorded before the change was lost.
 - **Novation Launchkey MK2:** PLAY and STOP run Desk-E71's sequencer, as its manual already said. STOP no longer freezes [Talk-E76](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke76/README.md), [Talk-E77](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md) or their Inserts.
 - **One bad sample from another plug-in no longer silences an effect.** Before, some effects stayed silent until they were reset.
-- **The Mac installer is much smaller, and there are two:** one for Apple silicon and one for Intel, each about 20 MB in place of 399.
+- **The Mac installer is much smaller, and there are two:** one of 22 MB for Apple silicon and one of 27 MB for Intel, in place of one of 399.
 
 ### New on the website
 
-- **[How to make music with circuits](https://dpovey.github.io/vintage-synths/learn/sound/),** a hands-on guide for people who know no electronics. Its first ten lessons go from what a note is to the transistor as a switch and as an amplifier, with circuits you can turn, hear and see on an oscilloscope.
+- **[How to make music with circuits](https://dpovey.github.io/vintage-synths/learn/sound/),** a hands-on guide for people who know no electronics. Its first thirteen lessons go from what a note is to an oscillator that stays in tune, with circuits you can turn, hear and see on an oscilloscope.
 - **How five originals work:** the TB-303, TR-808, KR-55, MS-20 and Solina. Touch a part of the circuit, change it and hear what happens; their history, well-known songs and sources are there too. Each is linked from the page of our synth after it, such as [Bass-R81's](https://dpovey.github.io/vintage-synths/bassr81/how-it-works/).
 
 ## What you need
