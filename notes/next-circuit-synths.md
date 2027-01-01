@@ -14,7 +14,7 @@ No recording has been listened to or compared.
 | built | Roland CR-78 (1978): [Drum-R78](drum-r78.md) | coil and transistor percussion unlike our other drum machines | [service notes](https://archive.org/details/Roland_CR-78_service_notes_alt), seen, values read | [10 single hits](https://freesound.org/people/wikter/packs/40417/), CC0 | S-M | the coils' losses aren't given |
 | 2 | Vox Continental V301H (1960s) | no organ of any kind is built | [three schematic sheets](https://combo-organ.com/Schematics/VoxContinentalV301H.zip), seen, values read | none found | S-M | nothing to compare with |
 | 3 | Oberheim SEM 1A (1974) | a short, complete voice with a filter we only have as a formula | [schematics](https://archive.org/details/Oberheim_SEM_1A_Schematics), seen, values read | practically none | S | sounds close to what that formula already gives |
-| 4 | Korg Mini Pops 7 | a complete all-transistor rhythm box on one sheet | [MP-7 circuit diagram](https://electro-music.com/forum/topic-35600.html), seen, values read | none of this model | S-M | nothing to check the coils against |
+| built | Korg Mini Pops 7 (1966): [Drum-K66](drum-k66.md) | a complete all-transistor rhythm box on one sheet | [MP-7 circuit diagram](https://electro-music.com/forum/topic-35600.html), seen, values read | KB6's set of one unit, no licence: for measuring only | S-M | how long its coils ring is fitted to that recording |
 | 5 | ARP 2600 (1971) | the best-known semi-modular not yet here | [service notes](https://archive.org/details/synthmanual-arp-2600-2606-service-notes) and [module circuits](https://till.com/arptech/modmain.htm), seen, values read | [a few clips](https://freesound.org/people/cms4f/packs/7629/), CC0 | L | several revisions with different circuits |
 | 6 | Roland TR-606 (1981) | cheap, with sharp 600 dpi drawings | [service notes](https://archive.org/details/roland-tr-606-service-notes-jan.-6-1982-600-dpi), seen, values read | [one unit, sampled](https://aminet.net/package/mods/smpl/tr-606), no licence stated | S | sounds close to Drum-R80 |
 
@@ -105,7 +105,7 @@ No recording has been listened to or compared.
 - **Chips:** none. Transistors (2SA564, 2SC644, 2SC828), diodes and coils (100 mH to 4 H). The same sheet holds the rhythm patterns as a diode matrix; we write our own.
 - **Sources:** a 2218 × 3128 scan of Korg's over-all diagram, posted in a forum. It marks the frequencies above and sketches the waveforms. Korg's service manual for
   the [Mini Pops 120](https://archive.org/details/Korg_SR-120_Service_Manual) (sold as Univox SR-120) is also seen, but harder to read.
-- **Recordings:** none of this model. A [CC0 set](https://freesound.org/people/schafferdavid/packs/16510/) is of a Mini Pops 45. A Freesound pack named "Mini Pops 7" is
+- **Recordings:** [KB6's set "Korg MP-7"](http://samples.kb6.de/downloads_en.php) of one unit, without a licence, so for measuring only. A [CC0 set](https://freesound.org/people/schafferdavid/packs/16510/) is of a Mini Pops 45. A Freesound pack named "Mini Pops 7" is
   synthesised, not recorded.
 - **Used by:** Jean-Michel Jarre (*Oxygène*), Aphex Twin, Echo and the Bunnymen used Mini Pops machines ([Wikipedia](https://en.wikipedia.org/wiki/Korg_Mini_Pops)).
 - **Reuse:** Drum-K79's frame, `Circuit::inductor`.

@@ -1,0 +1,16 @@
+# The noise: a junction that hisses, and its amplifier. QNO1 has nothing at its collector
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+output hiss WHITE-NOISE-OUT
+
+RNO1 resistor 820k +19 junction
+QNO1 npn 2SC644 ground open junction
+CNO1 capacitor 47n junction amp-base
+RNO2 resistor 1.5M amp amp-base
+QNO2 npn 2SC828 amp-base amp amp-foot
+RNO3 resistor 470 amp-foot ground
+VRNO pot 10kB amp wiper fed at 0.5
+RNO4 resistor 4.7k +19 fed
+CNO2 capacitor 100u fed ground
+RNO5 resistor 1k wiper follower-base
+QNO3 npn 2SC828 follower-base +19 hiss
+RNO6 resistor 10k hiss ground

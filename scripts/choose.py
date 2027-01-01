@@ -26,6 +26,7 @@ READS = [
     (r"docs/vst-compatible\.png|THIRD-PARTY\.txt", "synth-app", "crate"),
     (r"README\.md", "synth-app", "tests"),
     (r"docs/using\.md", "synth-plugin", "tests"),
+    (r"web/engine/src/which\.rs", "synth-app", "tests"),   # whether the browser's engine knows every synth
     (r"scripts/measured/.*", "synth-dsp", "tests"),
     (r"scripts/release/parameters(-changed)?\.txt", "synth-plugin", "crate"),   # for the tests of every plug-in
     (r"demo/talke77-voice\.wav", "talke76", "crate"), (r"demo/talke77-voice\.wav", "talke77", "crate"),   # their jobs play it too

@@ -24,7 +24,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | F | Fairlight | Sample-F83 |
 | H | Hammond | Organ-H55 |
 | Ib | Ibanez | Drive-Ib79 |
-| K | Korg | Mono-K78, Drum-K79 |
+| K | Korg | Drum-K66, Mono-K78, Drum-K79 |
 | L | Linn | Drum-L82 |
 | Le | Leslie (Electro Music) | Rotor-Le63 |
 | M | Moog | Mono-M70 |
