@@ -1,0 +1,77 @@
+# The TR-808's rim shot and claves, one circuit with a switch: page 9 of Roland's service notes. How to read this: circuits/README.md
+input pulse T
+output socket RS-OUT
+
+# the low tone: the pulse's rising edge strikes an op-amp with a bridged T in its feedback
+R300 resistor 22k pulse ground
+C111 capacitor 10n pulse c111
+R307 resistor 100k c111 ground
+D62 diode small c111 d62
+R301 resistor 47k d62 plusa
+R302 resistor 10k plusa ground
+IC21a op-amp 3M plusa minusa low
+R316 resistor 1M minusa low
+C116 capacitor 4.7n minusa mida
+C115 capacitor 4.7n mida low
+R315 resistor 5.6k mida ground
+# the high tone. C117 to C119 are 3 % more than is printed, within a 5 % part's tolerance: with them the claves have 2421 Hz, as two of three recorded units, for 2499 (F-889)
+C114 capacitor 1n pulse c114
+R306 resistor 22k c114 ground
+D64 diode small c114 d64
+R310 resistor 33k d64 plusb
+R311 resistor 10k plusb ground
+IC20a op-amp 3M plusb minusb ring
+R308 resistor 820k minusb ring
+C119 capacitor 2.27n minusb midb printed 2.2n
+C117 capacitor 2.27n midb ring printed 2.2n
+C118 capacitor 2.27n midb c118 printed 2.2n
+RS1 contact RIM=rim c118 ring
+R312 resistor 1k midb ground
+# turned upside down, and in the claves sent back into the T. With the printed 390k that tone grows instead of fading. A recorded unit fades by 0.87 dB a millisecond, which takes 500k (F-893)
+R314 resistor 33k ring minusi
+R309 resistor 33k minusi high
+IC20b op-amp 3M ground minusi high
+CL1 contact RIM=claves midb cl1
+R313 resistor 500k cl1 high printed 390k
+# both tones, mixed for the rim shot
+R318 resistor 220k low mix
+R320 resistor 22k high mix
+R317 resistor 10k mix ground
+# its envelope, which they chop
+D61 diode small pulse d61
+R107 resistor 1k d61 envelope
+C24 capacitor 470n envelope ground
+R108 resistor 10k envelope d63
+D63 diode small d63 chopped
+C120 capacitor 10u mix b62
+R321 resistor 2.2M +15 b62
+Q62 npn small b62 chopped ground
+# a high-pass
+C121 capacitor 4.7n chopped c121
+C122 capacitor 4.7n c121 b63
+R322 resistor 10k c121 e63
+R325 resistor 330k b63 ground
+Q63 npn small b63 +15 e63
+R323 resistor 22k e63 -15
+# R324 is drawn without a value: this is what R319 beside it has, and with it the levels are near the notes' table (F-748)
+R324 resistor 220k e63 rs2 printed nothing
+RS2 contact RIM=rim rs2 share
+R319 resistor 220k high cl2
+CL2 contact RIM=claves cl2 share
+C125 capacitor 10n share c125
+R326 resistor 10k c125 minus
+# the amplifier with LEVEL, which Q74 shorts but for some milliseconds after a pulse
+IC19a op-amp 3M plus minus out
+R330 resistor 470k minus out
+C153 capacitor 22p minus out
+VR16 pot 100kA vr16 out
+C126 capacitor 33u minus vr16
+R331 resistor 47k plus ground
+R295 resistor 1k out socket
+Q74 n-channel 2SK30A-Y gate vr16 out
+R327 resistor 470k gate out
+Q61 npn small b61 gate -15
+R305 resistor 1M gate ground
+C113 capacitor 47n gate ground
+R304 resistor 47k b61 -15
+C112 capacitor 22n pulse b61

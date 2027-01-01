@@ -1,5 +1,5 @@
 {
- "made_from": "f07521a714cdf5f6",
+ "made_from": "2f83bf11c94b5376",
  "trigger": {
   "plain": 4.2687,
   "least": 4.2172,
@@ -41,10 +41,10 @@
   "high": 333.84,
   "oldLow": 249.05,
   "oldHigh": 499.15,
-  "plain": 3.2551,
-  "accent": 12.671,
-  "decay": 62.5,
-  "accentDecay": 77.5
+  "plain": 3.2839,
+  "accent": 12.833,
+  "decay": 70,
+  "accentDecay": 92.5
  },
  "tom": {
   "low": 80.031,
@@ -67,32 +67,32 @@
  },
  "rim": {
   "low": 446.79,
-  "high": 1773.4,
-  "plain": 2.2829,
-  "accent": 9.2225,
+  "high": 1721.8,
+  "plain": 2.2136,
+  "accent": 9.2363,
   "decay": 12,
   "accentDecay": 15
  },
  "claves": {
-  "hz": 2498.2,
-  "plain": 3.2621,
-  "accent": 9.6079,
-  "decay": 26,
-  "accentDecay": 26
+  "hz": 2422.2,
+  "plain": 3.1719,
+  "accent": 9.6013,
+  "decay": 27,
+  "accentDecay": 27
  },
  "r313": {
-  "plain": 6.9756,
-  "accent": 9.6428,
-  "grows": 0.24491,
-  "fades": 0.84339
+  "plain": 6.5533,
+  "accent": 9.6344,
+  "grows": 0.24034,
+  "fades": 0.81915
  },
  "r324": {
-  "k100": 4.8469,
-  "k100Accent": 18.596,
-  "k150": 3.3053,
-  "k150Accent": 13.376,
-  "k330": 1.5347,
-  "k330Accent": 6.1926
+  "k100": 4.6887,
+  "k100Accent": 18.64,
+  "k150": 3.2021,
+  "k150Accent": 13.408,
+  "k330": 1.489,
+  "k330Accent": 6.1981
  },
  "clap": {
   "plain": 5.9997,

@@ -92,6 +92,71 @@ fn cymbal_and_hats_are_as_they_are_at_a_far_higher_rate() {
     }
 }
 
+/// What a formula has as a rounded number, worked out again from the lists: none is further off than it says here, as a share.
+#[test]
+fn the_rounded_numbers_are_those_of_the_parts() {
+    let beside = |r: &[f64]| 1.0 / r.iter().map(|r| 1.0 / r).sum::<f64>();
+    let mut all: Vec<(&str, f64, f64, f64)> = vec![];
+    let mut held = |name, typed: f32, parts: f64, off: f64| all.push((name, typed as f64, parts, off));
+
+    for which in [LOW, MID, HIGH] {
+        let list = tom_parts(which);
+        let r = |n: &str| list.part(n).number();
+        let fed = beside(&[r("R216"), r("R217")]) + r("R220");
+        held("ROOM_FED", ROOM_FED, r("R218"), 1e-6);
+        held("ROOM_LOAD", ROOM_LOAD, r("R221"), 1e-6);
+        held("ROOM_BASE", ROOM_BASE, fed, 0.01);
+        held("ROOM_SHARE", ROOM_SHARE, r("R217") / (r("R216") + r("R217")), 0.01);
+        held("ROOM_HIGH", ROOM_HIGH, r("R221") + beside(&[r("R222"), r("R223")]), 0.01);
+        held("ROOM_LOW", ROOM_LOW, beside(&[r("R222") + beside(&[r("R221"), r("R223")]), r("R232")]), 0.03);
+        held("ROOM_KEPT, by R223", ROOM_KEPT, r("R223") / (r("R221") + r("R223")), 0.01);
+        held("ROOM_KEPT, by R232", ROOM_KEPT, r("R232") / (r("R222") + r("R232")), 0.01);
+        held("AFTER_S", Hiss::AFTER_S, r("C71") * fed, 0.02);
+        // what `Level` counts in
+        held("R232", 100e3, r("R232"), 1e-6);
+        held("R233", 100e3, r("R233"), 1e-6);
+    }
+
+    let rim = rim_parts();
+    let r = |n: &str| rim.part(n).number();
+    held("MIX_OHMS", MIX_OHMS as f32, beside(&[r("R317"), r("R318"), r("R320")]), 0.03);
+    held("EDGE_OHMS, C111", EDGE_OHMS[0], beside(&[r("R307"), r("R301") + r("R302")]), 0.01);
+    held("EDGE_OHMS, C114", EDGE_OHMS[1], beside(&[r("R306"), r("R310") + r("R311")]), 0.01);
+    held("GATE_S", GATE_S, r("C113") * beside(&[r("R305"), r("R327")]), 0.01);
+
+    let clap = clap_parts();
+    let r = |n: &str| clap.part(n).number();
+    // its envelope's end is at -15 V, and the comparator's -5 are a third of them
+    held("WINDOW", Saw::WINDOW, r("R350") * r("C140") * 3f64.ln(), 0.01);
+    held("TOP", Saw::TOP, -15.0 * r("R354") / (r("R354") + r("R355")), 0.02);
+    // the trimmer where it gives the notes' 6 V
+    held("TRIMMER, volts", TRIMMER.0 as f32, -15.0 * 0.65, 1e-6);
+    held("TRIMMER, ohms", TRIMMER.1 as f32, 0.35 * 0.65 * r("TM3"), 0.04);
+
+    let maracas = maracas_parts();
+    let r = |n: &str| maracas.part(n).number();
+    held("HOLDS_S", HOLDS_S, r("C135") * beside(&[r("R345"), r("R344")]), 0.01);
+    held("SWELLS_S", SWELLS_S, r("C134") * r("R341"), 0.01);
+    held("STOPS_S", STOPS_S, r("C134") * r("R343"), 0.01);
+
+    let metal = metal_parts();
+    let r = |n: &str| metal.part(n).number();
+    for ([ic, c, by, trimmer], hz) in [
+        ["IC1f", "C1", "R40", ""], ["IC1d", "C3", "R42", ""], ["IC1e", "C2", "R41", ""], ["IC1c", "C4", "R43", ""], ["IC1b", "C5", "R45", "TM2"], ["IC1a", "C6", "R44", "TM1"],
+    ].into_iter().zip(PITCHES) {
+        let [high, up, down] = ["high", "up", "down"].map(|n| metal.part(ic).of_type(n));
+        let (rise, fall) = (((high - down) / (high - up)).ln(), (up / down).ln());
+        let ohms = r(by) + if trimmer.is_empty() { 0.0 } else { r(trimmer) * metal.part(trimmer).at.unwrap() };
+        held("PITCHES", hz, 1.0 / (r(c) * ohms * (rise + fall)), 0.001);
+        held("DUTY", DUTY, rise / (rise + fall), 0.001);
+        let into = ["R50", "R48", "R46", "R39", "R37", "R35"].map(r);
+        held("SUM", SUM, high / into[0] * beside(&[beside(&into), r("R53")]), 0.001);
+        assert!(into.iter().all(|r| *r == into[0]));
+    }
+    for (name, typed, parts, _) in &all { println!("{name}: {typed} for {parts:.6}, {:+.2} %", 100.0 * (typed / parts - 1.0)) }
+    for (name, typed, parts, off) in all { assert!((typed / parts - 1.0).abs() < off, "{name}: {typed} for {parts}") }
+}
+
 /// The toms' diodes and TUNING are solved with the rest of the circuit: against themselves at eight times the rate, also while the knob turns.
 #[test]
 fn a_tom_is_as_it_is_at_a_far_higher_rate() {

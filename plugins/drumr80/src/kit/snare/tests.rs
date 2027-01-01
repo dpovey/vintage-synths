@@ -2,8 +2,16 @@
 
 use super::*;
 use crate::kit::Hiss;
+use synth_dsp::circuit::{Circuit, Node};
 use synth_schematic::{Sheet, page};
 
+/// The input of the output amplifier, which stays at 0 V, and a node that has what flows in there, in volts for 100k and upside down.
+fn summed(c: &mut Circuit) -> (Node, Node) {
+    let (sum, volts) = (c.node(), c.node());
+    c.resistor(sum, volts, 100e3);
+    c.amplifier(GROUND, sum, volts);
+    (sum, volts)
+}
 fn sheet() -> Sheet { Sheet::new(&SnareCircuit.block()) }
 
 #[test]
@@ -81,6 +89,7 @@ fn the_page_calculates_what_the_plug_in_does() {
 fn the_wires_are_as_they_are_at_a_far_higher_rate() {
     let mut seed = synth_dsp::Noise::new(5);
     let tones: Vec<(f64, f64)> = (0..200).map(|i| (60.0 * 1.0285f64.powi(i), seed.next() as f64 * std::f64::consts::PI)).collect();
+    let ohms = through(&parts());
     let run = |sr: f64| -> Vec<f64> {
         let (mut m, mut held) = (wired(sr as f32), 0.0);
         let rest = (0.1 * sr) as usize;
@@ -88,7 +97,7 @@ fn the_wires_are_as_they_are_at_a_far_higher_rate() {
             let noise = 0.013 * tones.iter().map(|(hz, p)| (std::f64::consts::TAU * hz * i as f64 / sr + p).sin()).sum::<f64>();
             let pulse = if (rest..rest + (0.001 * sr) as usize).contains(&i) { 2.4 } else { 0.0 };
             let y;
-            [held, y] = m.process([noise, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, CHARGE) as f64]);
+            [held, y] = m.process([noise, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, ohms) as f64]);
             y
         }).skip(rest).collect();
         assert_eq!(m.missed, 0);
@@ -109,13 +118,14 @@ fn the_wires_are_as_they_are_at_a_far_higher_rate() {
 #[test]
 fn a_microvolt_is_not_heard() {
     let sr = 96e3;
+    let ohms = through(&parts());
     let run = |seed: u32, more: f64| -> Vec<f64> {
         let (mut m, mut held, mut noise) = (wired(sr as f32), 0.0, synth_dsp::Noise::new(seed));
         (0..14400).map(|i| {
             let x = 0.22 * noise.next() as f64 + if i > 4800 && i % 960 == 0 { more } else { 0.0 };
             let pulse = if (4800..4896).contains(&i) { 14.4 } else { 0.0 };
             let y;
-            [held, y] = m.process([x, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, CHARGE) as f64]);
+            [held, y] = m.process([x, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, ohms) as f64]);
             y
         }).skip(4800).collect()
     };
