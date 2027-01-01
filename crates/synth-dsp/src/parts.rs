@@ -116,6 +116,8 @@ impl Parts {
             }
             let drawn = words.iter().position(|w| *w == "printed").unwrap_or(words.len());
             assert!(words.len() == drawn || words.len() == drawn + 2, "{}: after `printed` comes one value", words[0]);
+            let printed = words.get(drawn + 1).map_or(1, |p| p.split('/').count());
+            assert!(printed == 1 || printed == versions.len(), "{} is printed with {printed} values for {} versions", words[0], versions.len());
             let set = words[..drawn].iter().skip(3).position(|w| *w == "at").map(|i| i + 3);
             let at = set.map(|i| {
                 assert!(i + 2 == drawn, "{}: after `at` comes where its trimmer stands", words[0]);
@@ -182,10 +184,6 @@ impl Parts {
         pieces
     }
 
-    /// All of them, in the list's order.
-    pub fn all(&self) -> &[Part] {
-        &self.all
-    }
     /// The nets that are held at so many volts, the highest first.
     pub fn supplies(&self) -> &[(&'static str, f64)] {
         &self.supplies
@@ -382,7 +380,7 @@ mod tests {
     }
     #[test]
     fn mistakes_stop_it() {
-        for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
+        for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b printed 1k/2k", "versions p q\nR1 resistor 1k a b printed 1k/2k/3k", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
             assert!(fails(|| { Parts::read(text); }), "{text}");
         }
     }

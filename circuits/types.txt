@@ -7,6 +7,7 @@
 # transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms
 # A transistor may have more. cb, be: farads from collector to base and from base to emitter. forward, backward: the slopes of its two junctions, as a diode's. leak: amperes from
 # collector to emitter with its base open. Only a plug-in that asks for them has them in its sound
+# `reverse=4` has no source for 2SC536, MPSA13, MPSA18:wah, BC108C, MPS6519 and 2SC1815: it is what `small` has, and counts only where a transistor saturates
 
 # a small silicon transistor and switching diode, where the original's own type makes no difference that we know of
 npn small is=1e-14 gain=210 reverse=4
