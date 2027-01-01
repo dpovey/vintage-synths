@@ -77,7 +77,9 @@ export const HITS = { hz: 1, wave: Array.from({ length: 4000 }, (_, i) => { cons
 export const kept = R1 => netlist([c.keep], { in: HITS }, { values: { R1 } });
 export const level = R1 => traces(kept(R1), ['in', 'out'], 1, 1, 1 / 8, undefined, 2);
 /** The MS-20's saw, `amp` volts each way, through its two diodes. `one`, `two`: a diode turned round. */
-export const FALLING = amp => ({ hz: A, wave: round(A, sawing).map(x => +(x * amp).toFixed(5)) });
+/** A saw whose highest harmonics fade out, so that it doesn't ring at its jumps. */
+const smooth = hz => round(hz, k => { const x = Math.PI * k * hz / 16500; return sawing(k) * Math.sin(x) / x; });
+export const FALLING = amp => ({ hz: A, wave: smooth(A).map(x => +(x * amp).toFixed(5)) });
 export const folded = (one, two, kind, amp) => netlist([made(FOLDS[+one][+two], kind)], { in: FALLING(amp) });
 export function folding(one, two, kind, amp) {
   const t = traces(folded(one, two, kind, amp), ['in', 'out'], A, .0125, 4), y = t.ys[1].slice(0, t.n), h = Array.from({ length: 9 }, (_, k) => harmonic(y, t.n, k + 1)), hi = Math.max(...y), lo = Math.min(...y), tip = Math.abs(hi) < Math.abs(lo) ? hi : lo;
@@ -96,9 +98,9 @@ export function saw(kind, R2, { h = 1e-6, rounds = 2, parts = netlist([SAWS[kind
 /** One round as a source that can be heard: its harmonics up to 16 kHz, no louder than it is. */
 export const heard = ({ y: all, hz }, n = 1024) => { const N = Math.min(2000, all.length), y = Array.from({ length: N }, (_, i) => { const x = i * all.length / N, k = Math.floor(x); return all[k] + ((all[k + 1] ?? all[0]) - all[k]) * (x - k); }), m = Math.min(300, Math.floor(16000 / hz)), a = []; for (let k = 1; k <= m; k++) { let p = 0, q = 0; const w = 2 * Math.PI * k / N, cw = Math.cos(w), sw = Math.sin(w); let x = 1, z = 0; for (let i = 0; i < N; i++) { p += y[i] * x; q += y[i] * z; const t = x * cw - z * sw; z = x * sw + z * cw; x = t; } a.push([2 * p / N, 2 * q / N]); } return { hz, wave: Array.from({ length: n }, (_, i) => { let v = 0; for (let k = 0; k < m; k++) { const w = 2 * Math.PI * (k + 1) * i / n; v += a[k][0] * Math.cos(w) + a[k][1] * Math.sin(w); } return +v.toFixed(4); }) }; };
 export const PULSED = 110;
-const RAMP = { hz: PULSED, wave: round(PULSED, sawing).map(x => +(2.5 + 2.5 * x).toFixed(4)) };   // the saw between about 0 and 5 V
+const RAMP = { hz: PULSED, wave: smooth(PULSED).map(x => +(2.5 + 2.5 * x).toFixed(4)) };   // the saw between about 0 and 5 V
 export const pulsed = at => netlist([c.pulse], { in: RAMP }, { at: { mark: at } });
-export function width(at) { const t = traces(pulsed(at), ['in', 'out'], PULSED, .025, 6), y = t.ys[1].slice(0, t.n); return { t, h: Array.from({ length: 40 }, (_, k) => harmonic(y, t.n, k + 1)), high: y.filter(v => v > 0).length / t.n }; }
+export function width(at) { const t = traces(pulsed(at), ['in', 'out'], PULSED, .025, 6), y = t.ys[1].slice(0, t.n); return { t, h: Array.from({ length: 40 }, (_, k) => harmonic(y, t.n, k + 1)), high: t.ys[0].slice(0, t.n).filter(v => v < 5 * at).length / t.n }; }
 export const CLIMB = { base: 220, octaves: 1 / 5 };
 export const pushed = (push, R1) => netlist([c.integrator], { '-5': -5 }, { values: { R1 }, set: { push } });
 
@@ -106,7 +108,9 @@ export const pushed = (push, R1) => netlist([c.integrator], { '-5': -5 }, { valu
 const HOT = 299.95, K = 273.15, GAP = 1.11, IS = 1e-14, BETA = 210;   // ngspice's own rule for how a junction warms, and its usual numbers
 export const thermal = C => .02585 * (C + K) / HOT;
 const leak = C => { const x = (C + K) / HOT; return IS * x ** 3 * Math.exp((x - 1) * GAP / thermal(C)); };
-export const REST = 4e-6, MIDDLE = 55 * 2 ** 2.5, HOLD = -.02585 * Math.log(REST / IS);   // amperes at 0 V, what it plays then, and the voltage that keeps the lone transistor there
+export const REST = 4e-6;   // amperes at 0 V
+export const HOLD = -.02585 * Math.log(REST / IS);   // the voltage that keeps the lone transistor there
+const MIDDLE = 55 * 2 ** 2.5;   // hertz at 0 V
 export const CONVERT = { lone: c.lone, pair: c.pair, cured: c.cured };
 export const warming = (kind, C) => kind === 'cured' ? 100 * (C + K) / HOT : 100;   // R2, which may warm along
 /** Amperes through Q1 for volts from the keys, at some temperature. */
@@ -126,7 +130,7 @@ const C33 = tb.oscillator.nets[tb.oscillator.parts.findIndex(p => p.id === 'C33'
 export const TRIMS = { TM5: .735, TM4: .476 };
 export const amps303 = (cv, trims) => { const parts = netlist([own], { CV: cv, [C33]: 8 }, { trims }), at = s => s.volts(parts.find(p => p.id === 'Q26b').n[2]), s = new Solver(parts, 1e-3).settle(0, 10), b = s.volts(parts.find(p => p.id === 'Q26b').n[1]), x = b - at(s); return IS * Math.exp(x / .02585) * (1 - (b - 8) / 100); };
 const PER_AMP = 18.18e6;   // hertz for an ampere, from the whole oscillator: see learn/checks/guide.mjs
-export const TUNED = [1, 2, 3, 4, 5], C1_HZ = 440 * 2 ** (-45 / 12);   // what the five C's get, and the lowest one's pitch
+const TUNED = [1, 2, 3, 4, 5], C1_HZ = 440 * 2 ** (-45 / 12);   // what the five C's get, and the lowest one's pitch
 export const sung303 = trims => TUNED.map(cv => PER_AMP * amps303(cv, trims));
 export const off303 = trims => sung303(trims).map((hz, i) => 1200 * Math.log2(hz / (C1_HZ * 2 ** i)));
 export const CLOSE = 10;   // cents, for the challenge

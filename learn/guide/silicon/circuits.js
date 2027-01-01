@@ -12,7 +12,10 @@ const fold = (one, two) => sheet({
   parts: [d('D2', 8, 5, 'h', { back: one }), r('R8', 13, 5, 100e3, 'h'), d('D3', 8, 9, 'h', { back: !two }), r('R5', 13, 11, 100e3), { id: 'IC2b', name: 'IC2', t: 'A', x: 20, y: 6, rails: true }, r('R9', 20, 1, 100e3, 'h')],
   wires: ['2,5 6,5', '4,5 4,9 6,9', '10,5 11,5', '15,5 17,5', '16,5 16,1 18,1', '22,1 25,1 25,6', '23,6 28,6', '10,9 13,9', '13,9 15,9 15,7 17,7'], supplies: [at('gnd', 13, 13)], tags: [tag('in', 2, 5, 'l', 'saw'), tag('out', 28, 6, 'r')],
 });
-export const fold2 = fold(false, false), fold2turned = fold(true, false), fold3turned = fold(false, true), foldOver = fold(true, true);
+export const fold2 = fold(false, false);
+export const fold2turned = fold(true, false);
+export const fold3turned = fold(false, true);
+export const foldOver = fold(true, true);
 const lamp = (x, y) => r('L1', x, y, 100, 'v', { name: 'lamp' });
 
 /* ---- lesson 10 ---- */
@@ -53,11 +56,14 @@ const sawing = (by, on) => sheet({
   wires: ['17,6 17,7', '17,7 22,7', ...by === 'transistor' ? ['10,7 10,11', '10,9 14,9'] : ['17,7 17,9'], '22,3 22,1 24,1', '27,3 27,5', '25,5 27,5', '27,5 31,5', '31,4 31,6', ...on === 'load' ? ['20,7 20,9 22,9 22,11'] : on === 'follower' ? ['20,7 20,11 21,11'] : []],
   supplies: [at('+9', 17, 2), at('gnd', 17, by === 'transistor' ? 15 : 13), ...by === 'transistor' ? [at('+9', 10, 3), at('gnd', 10, 15)] : [], at('+9', 27, -1), at('+9', 31, 0), at('gnd', 31, 10), ...on === 'load' ? [at('gnd', 22, 15)] : on === 'follower' ? [at('+9', 24, 9), at('gnd', 24, 17)] : []], tags: [tag('c', 19, 7, 'u', 'saw')],
 });
-export const bent = sawing('resistor'), straight = sawing('transistor'), hung = sawing('transistor', 'load'), read = sawing('transistor', 'follower');
+export const bent = sawing('resistor');
+export const straight = sawing('transistor');
+export const hung = sawing('transistor', 'load');
+export const read = sawing('transistor', 'follower');
 export const pulse = sheet({ parts: [{ id: 'U1', name: 'op-amp', t: 'A', x: 14, y: 6, rails: true, gbw: 3e6 }, { id: 'P1', t: 'P', x: 6, y: 11, v: 10e3, at: 0.5, knob: 'mark', label: 'width' }], wires: ['4,5 11,5', '8,11 9,11 9,7 11,7', '17,6 23,6'], supplies: [at('+5', 6, 9), at('gnd', 6, 13)], tags: [tag('in', 4, 5, 'l', 'saw'), tag('out', 23, 6, 'r')] });
-const way = (id, y, when, label) => ({ id, name: '', t: 'W', x: 4, y, sw: 'push', when: [when], label });
+const way = (id, y, when) => ({ id, name: '', t: 'W', x: 4, y, sw: 'push', when: [when] });
 export const integrator = sheet({
-  parts: [way('W1', 4, 'up', '+5 V'), way('W2', 10, 'down', '−5 V'), r('R1', 9, 7, 1e6, 'h'), c('C1', 17, 3, 1e-6, 'h'), { id: 'U1', name: 'op-amp', t: 'A', x: 17, y: 8, rails: true, gbw: 3e6 }],
+  parts: [way('W1', 4, 'up'), way('W2', 10, 'down'), r('R1', 9, 7, 1e6, 'h'), c('C1', 17, 3, 1e-6, 'h'), { id: 'U1', name: 'op-amp', t: 'A', x: 17, y: 8, rails: true, gbw: 3e6 }],
   wires: ['4,6 4,8', '4,7 7,7', '11,7 14,7', '12,7 12,3 15,3', '19,3 22,3 22,8', '20,8 25,8', '14,9 14,11'], supplies: [at('+5', 4, 2), at('-5', 4, 12), at('gnd', 14, 11)], tags: [tag('out', 25, 8, 'r')],
 });
 
@@ -66,8 +72,10 @@ export const integrator = sheet({
 const convert = (pair, warms) => sheet({
   parts: [r('R1', 6, 8, 5481, 'h'), r('R2', 9, 11, 100, 'v', warms ? { label: 'warms along' } : {}), q('Q1', 12, 8), ...pair ? [q('Q2', 18, 8, { mx: true }), r('R3', 17, 0, 2.25e6), { id: 'U1', name: 'op-amp', t: 'A', x: 24, y: 4, gbw: 3e6 }, r('R4', 22, 13, 10e3, 'h')] : []],
   wires: ['2,8 4,8', '8,8 10,8', '9,8 9,9', '13,6 13,4', ...pair ? ['13,10 13,11 17,11 17,10', '20,8 21,8 21,9', '17,6 17,2', '17,3 21,3', '27,4 29,4 29,13 24,13', '20,13 15,13 15,11'] : ['13,10 13,13']],
-  supplies: [at('gnd', 9, 13), ...pair ? [at('gnd', 21, 9), at('gnd', 21, 5), at('+9', 17, -2)] : [at('hold', 13, 13)]], tags: [tag('keys', 2, 8, 'l'), tag('to', 13, 4, 'u', 'to C1')],
+  supplies: [at('gnd', 9, 13), ...pair ? [at('gnd', 21, 9), at('gnd', 21, 5), at('+9', 17, -2)] : [at('-0.51', 13, 13)]], tags: [tag('keys', 2, 8, 'l'), tag('to', 13, 4, 'u', 'to C1')],
 });
 /** Hertz for each volt: a resistor does it, if the other end is held at 0 V. */
 export const linear = sheet({ parts: [r('R1', 8, 8, 1e6, 'h')], wires: ['3,8 6,8', '10,8 13,8'], tags: [tag('keys', 3, 8, 'l'), tag('to', 13, 8, 'r', 'to C1')] });
-export const lone = convert(false), pair = convert(true), cured = convert(true, true);
+export const lone = convert(false);
+export const pair = convert(true);
+export const cured = convert(true, true);
