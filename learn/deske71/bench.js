@@ -28,10 +28,11 @@ export function tone(y, hz, h, cycles = Math.floor(y.length * h * hz)) {
 const back = (id, [from, to], volts, nn) => ({ id, t: 'D', is: 1e-3 / Math.exp(volts / (nn * VT)), nn, n: [to, from] });
 const zeners = parts => parts.flatMap(p => p.breaks ? [{ id: `${p.id}~f`, t: 'D', is: 1e-14, nn: 1, n: [p.n[1], p.n[2]] }, back(`${p.id}~z`, [p.n[1], p.n[2]], p.breaks, 8.5)] : p.zener ? [p, back(`${p.id}~z`, p.n, p.zener, 6.5)] : [p]);
 export const build = (sheets, sources, o = {}) => zeners(netlist(sheets.map(k => typeof k === 'string' ? c[k] : k), { '-12': -12, ...sources }, o));
-/** Voltages that come through a pin: { column: volts }. */
+/** Voltages that come through a pin of 10 kΩ: { column: volts }. Such a column has no source of its own: `free` takes it out. */
+const free = (sources, pins = {}) => Object.fromEntries(Object.entries(sources).filter(([k]) => !(k in pins)));
 const pinned = (pins = {}) => Object.entries(pins).flatMap(([col, v]) => [{ id: `pin ${col}`, t: 'R', n: [`pin ${col}`, col], v: 10e3 }, { id: `V${col}`, t: 'V', n: [`pin ${col}`], v }]);
 function through(sheets, sources, seconds, probes, { h = 1 / 96000, every = 1, charge = {}, most = 100, pins, ...o } = {}) {
-  const parts = build(sheets, sources, { ...o, extra: pinned(pins) }); return { parts, ...run(parts, { seconds, h, every, probes, charge, most }) };
+  const parts = build(sheets, free(sources, pins), { ...o, extra: pinned(pins) }); return { parts, ...run(parts, { seconds, h, every, probes, charge, most }) };
 }
 
 /* ---- circuits that snap over: long steps, and short ones while it happens ---- */
@@ -66,8 +67,9 @@ export const SLOW = { C65: 1e-6, R217: 22e3, R216: 470e3, R281: 15e3 };
 /** PR19 as the calibration sheet wants it: 320 Hz at 5 on the dial, and 1.6 Hz for the slow ones. Worked out by claims.mjs. */
 export const TUNED = { fast: 0.8512, slow: 0.7749 };
 export const stepFor = hz => Math.min(1e-3, 1 / hz / 2000);
-export function oscillator(seconds, probes, { slow = false, at = {}, trims = {}, values = {}, sources = {}, h = 2e-6, every = 1, pins = {}, tops, ...o } = {}) {
-  const parts = build(['buffer', 'ramp'], { KEYS: 0, SLOW: 0, ENV: 0, SYNC: 0, ...sources }, { ...o, set: { a: 'out', b: 'out', c: 'out', ...pins }, at: { FREQUENCY: 0.5, ...at }, trims: { PR19: TUNED[slow ? 'slow' : 'fast'], ...trims }, values: { ...(slow ? SLOW : {}), ...values } });
+/** `pins`: which of the column's three pins are in. `sync`: what comes to the SYNC column, through a pin. */
+export function oscillator(seconds, probes, { slow = false, at = {}, trims = {}, values = {}, sources = {}, h = 2e-6, every = 1, pins = {}, sync, tops, ...o } = {}) {
+  const other = sync === undefined ? {} : { SYNC: sync }, parts = build(['buffer', 'ramp'], free({ KEYS: 0, SLOW: 0, ENV: 0, SYNC: 0, ...sources }, other), { ...o, extra: pinned(other), set: { a: 'out', b: 'out', c: 'out', ...pins }, at: { FREQUENCY: 0.5, ...at }, trims: { PR19: TUNED[slow ? 'slow' : 'fast'], ...trims }, values: { ...(slow ? SLOW : {}), ...values } });
   return { parts, ...snap(parts, { seconds, h, every, probes, tops, charge: { C65: -3 }, watch: ['Q81.2', 'Q82.1'], split: Math.min(2500, Math.max(20, Math.round(h / 2e-8))) }) };
 }
 

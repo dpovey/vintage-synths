@@ -5,14 +5,14 @@ export function controls({ pick, toss, knobRow }) {
   const hole = (n, name) => toss(name, [['Pin', 'in'], ['Empty', 'out']], n), mode = () => toss('The switch', [['FREE RUN', 'free'], ['HOLD-ON', 'hold'], ['SINGLE CYCLE', 'single'], ['MULTI CYCLE', 'multi']], 'MODE');
   return {
     buffer: () => [hole('a', 'Keyboard'), hole('b', 'Slow oscillator'), hole('c', 'Envelope'), knobRow('FREQUENCY')],
-    ramp: () => [knobRow('FREQUENCY'), pick('SYNC, from another oscillator', [['Nothing', 0], ['305 Hz', 305], ['335 Hz', 335], ['420 Hz', 420], ['645 Hz', 645]], 'other')],
+    ramp: () => [knobRow('FREQUENCY'), pick('SYNC, from another oscillator', [['Nothing', 0], ['310 Hz', 310], ['330 Hz', 330], ['420 Hz', 420], ['645 Hz', 645], ['960 Hz', 960]], 'other')],
     current: () => [knobRow('FILTER FREQUENCY')],
     highpass: () => [pick('Goes in', [['A sawtooth', 'saw'], ['Noise', 'noise'], ['Nothing', 'none']], 'into'), knobRow('FILTER FREQUENCY'), knobRow('RESPONSE'), toss('The soldered wire', [['High', 'high'], ['Band', 'band'], ['Low', 'low']], 'link')],
     bank: () => [pick('Goes in', [['A sawtooth', 'saw'], ['Noise', 'noise']], 'into'), knobRow('500 Hz'), knobRow('1 kHz')],
     slew: () => [knobRow('SLEW RATE')],
     slopes: () => ['ATTACK', 'DECAY'].map(knobRow),
     timers: () => [mode(), ...['DELAY', 'ATTACK', 'ON', 'DECAY'].map(knobRow)],
-    modulator: () => [knobRow('LEVEL'), pick('Pin on the voltage board', [['−0.5 V', -0.5], ['0 V', 0], ['+0.5 V', 0.5]], 'level')],
+    modulator: () => [knobRow('LEVEL'), pick('Pin on the voltage board', [['−1 V', -1], ['0 V', 0], ['+1 V', 1]], 'level')],
     clock: () => [knobRow('MEAN TIME'), knobRow('VARIANCE')],
     wheel: () => [knobRow('RANGE')],
     follower: () => [knobRow('FOLLOWER RANGE')],
@@ -21,7 +21,7 @@ export function controls({ pick, toss, knobRow }) {
 const PATCHES = [['Filter and envelope', 'filter'], ['Falling into step', 'step'], ['Random notes', 'chance']];
 /** Which knobs have a say in each patch. */
 const ENVELOPE = ['DELAY', 'ATTACK', 'ON', 'DECAY'], KNOBS = { filter: ['FREQUENCY', 'FILTER FREQUENCY', 'RESPONSE', ...ENVELOPE], step: ['FREQUENCY'], chance: ['FREQUENCY', 'MEAN TIME', 'VARIANCE', 'RANGE', ...ENVELOPE] };
-const WORDS = { filter: 'Pins: oscillator to high-pass filter, filter to an output channel, trapezoid I to the channel’s level. A key is held for half a second, twice.', step: 'Pin: the other oscillator’s sine to SYNC. You hear both. The other one glides from 285 to 365 Hz.', chance: 'Pins: the random key to the envelope, the random voltage to the oscillator, trapezoid I to an output channel’s level.' };
+const WORDS = { filter: 'Pins: oscillator to high-pass filter, filter to an envelope shaper, whose trapezoid I opens the shaper’s own amplifier. A key is held for half a second, twice.', step: 'Pin: the other oscillator’s sine to SYNC. You hear both. The other one glides from 285 to 365 Hz.', chance: 'Pins: the random key to the envelope, the random voltage to the oscillator, the oscillator to the envelope shaper.' };
 /** The rms that every patch is played at, and the highest peak. */
 const LOUD = 0.11, TOP = 0.7;
 export function hear(hear, { state, make, $, knobRow, pick, refresh, ask, changed }) {

@@ -26,7 +26,7 @@ function rounds(s, probes, most = 90) {
 const lengths = (y, h) => { const up = y.findIndex(v => v > 2), from = y.findIndex(v => v > -2), down = y.findIndex((v, i) => i > up && v < 2); return up < 0 || down < 0 ? null : { rise: (up - from) * h, stay: (down - up) * h, fall: (y.findIndex((v, i) => i > down && v < -2) - down) * h }; };
 
 /** How long a random voltage stays. */
-const period = (s, chance) => { let hz = 0, span = 0.1; for (; span < 60 && !hz; span *= 5) { const r = clock(span, ['wC4.1'], { ...of(s), h: span / 8000, sources: { CHANCE: chance } }); hz = hertz(r.traces[0], span / 8000); } return hz ? 1 / hz : span; };
+const period = (s, chance) => { let hz = 0, span = 0.1; for (; span < 400 && !hz; span *= 5) { const r = clock(span, ['wC4.1'], { ...of(s), h: span / 8000, sources: { CHANCE: chance } }); hz = hertz(r.traces[0], span / 8000); } return hz ? 1 / hz : span; };
 const LUCK = [-0.6, 2.1, -1.8, 0.9, 1.5, -2.3, 0.2];
 
 /** probe: a net's or pin's name that the reader touched, or none. Gives { lines, reads, trouble }. */
@@ -36,10 +36,10 @@ export const figures = {
     return { lines: [line('Keyboard', 'V', y[0], h), line('Slow oscillator', 'V', y[1], h), line('Envelope', 'V', y[2], h), line('The column', 'mV', y[3].map(v => 1e3 * v), h), line('To the oscillator', 'V', y[4], h, { main: true }), ...also(probe, y, h)], reads: `The column moves by ${(1e3 * swing(y[3].slice(20))).toFixed(2)} mV in all.`, trouble: r.missed };
   },
   ramp(s, probe) {
-    const names = ['RAMP', 'Q82.1', 'SYNC', ...extra(probe)];
+    const names = ['RAMP', 'Q82.1', s.other ? 'pin SYNC' : 'SYNC', ...extra(probe)];
     if (!s.other) { const r = cycles(s, names); if (!r) return still('The ramp'); return { lines: [line('The ramp', 'V', r.y[0], r.h, { main: true }), line('The switch', 'V', r.y[1], r.h), ...also(probe, r.y, r.h)], reads: `${say(r.hz)}.`, trouble: r.missed }; }
-    const h = 4e-6, r = oscillator(0.16, names, { ...of(s), h, sources: { SYNC: sine(s.other, s.loud) }, tops: 1 }), late = r.traces.map(t => t.slice(20000)), hz = hertz(late[0], h), y = late.map(t => t.slice(-Math.round(4 / s.other / h))), ratio = hz / s.other, near = [1, 0.5, 2].find(k => Math.abs(ratio / k - 1) < 2e-3);
-    return { lines: [line('The ramp', 'V', y[0], h, { main: true }), line('The switch', 'V', y[1], h), line('The other oscillator', 'V', y[2], h), ...also(probe, y, h)], reads: `The other runs at ${s.other} Hz, this one at ${say(hz)}: ${near === 1 ? 'in step' : near ? `in step, at ${near === 2 ? 'twice' : 'half'} its pitch` : 'not in step'}.`, trouble: r.missed };
+    const h = 4e-6, r = oscillator(0.16, names, { ...of(s), h, sync: sine(s.other, s.loud), tops: 1 }), late = r.traces.map(t => t.slice(20000)), hz = hertz(late[0], h), y = late.map(t => t.slice(-Math.round(4 / s.other / h))), ratio = hz / s.other, near = [1, 1 / 2, 1 / 3].find(k => Math.abs(ratio / k - 1) < 2e-3);
+    return { lines: [line('The ramp', 'V', y[0], h, { main: true }), line('The switch', 'V', y[1], h), line('The other oscillator', 'V', y[2], h), ...also(probe, y, h)], reads: `The other runs at ${s.other} Hz, this one at ${say(hz)}: ${near === 1 ? 'in step' : near ? `in step, at ${near === 1 / 2 ? 'half' : 'a third of'} its pitch` : 'not in step'}.`, trouble: r.missed };
   },
   current(s, probe) {
     const h = 1e-4, r = highpass({}, 0.24, ['COL F', 'hT1.2', 'hR6.1', 'hR6.2', ...extra(probe)], { ...of(s), h, pins: { 'COL F': sine(5, 1) } }), y = r.traces.map(t => t.slice(400)), i = through({ traces: y }, 2, 3), input = y[0].map((_, k) => Math.sin(2 * Math.PI * 5 * (401 + k) * h)), [lo, hi] = ends(i);
@@ -67,8 +67,8 @@ export const figures = {
     return { lines: [line('The key', 'V', y[0], h), line('T1', 'V', y[1], h), line('T2', 'V', y[2], h), line('Trapezoid II', 'V', y[4], h), line('Trapezoid I', 'V', y[3], h, { main: true }), ...also(probe, y, h)], reads: x ? `The sound is up for ${secs(x.stay)}.` : s.set.MODE === 'free' ? 'It goes round.' : 'It waits for a key.', trouble: e.missed };
   },
   modulator(s, probe) {
-    const h = 1 / 96000, r = modulator({ SOUND: sine(1000, 0.5), 'COL L': s.level }, 0.25, ['SOUND', 'mQ1.3', 'OUT', ...extra(probe)], { h, ...of(s) }), y = r.traces.map(t => t.slice(-480)), times = swing(y[2]) / swing(y[0]);
-    return { lines: [line('In', 'V', y[0], h), line('At Q1’s emitter', 'mV', y[1].map(v => 1e3 * (v - mean(y[1]))), h), line('Out', 'V', y[2], h, { main: true }), ...also(probe, y, h)], reads: `It comes out ${times.toPrecision(2)} times as high: ${(20 * Math.log10(times)).toFixed(0).replace('-', '−')} dB.`, trouble: r.missed };
+    const h = 1 / 96000, r = modulator({ SOUND: sine(1000, 0.5) }, 0.25, ['SOUND', 'mQ1.3', 'OUT', ...extra(probe)], { h, ...of(s), pins: { 'COL L': s.level } }), y = r.traces.map(t => t.slice(-480)), times = swing(y[2]) / swing(y[0]);
+    return { lines: [line('In', 'V', y[0], h), line('At Q1’s emitter', 'mV', y[1].map(v => 1e3 * (v - mean(y[1]))), h), line('Out', 'V', y[2], h, { main: true }), ...also(probe, y, h)], reads: `It comes out ${times.toPrecision(2)} times as high: ${String(Math.round(20 * Math.log10(times)) || 0).replace('-', '−')} dB.`, trouble: r.missed };
   },
   clock(s, probe) {
     const list = []; let t = 0; for (const v of LUCK.slice(0, 5)) { const d = period(s, v); list.push([t, v], [t + d * 0.999, v]); t += d; } // a stroke lasts 0.3 ms, so longer steps would miss some
@@ -88,7 +88,7 @@ export const figures = {
     const rate = 96000, h = 1 / rate, seconds = 2.4, set = of(s), bad = [], sure = r => { bad.push(r.missed); return r.traces; };
     if (s.patch === 'step') { // one oscillator is pulled by another that glides past it, and at the end back to where it started
       const d = 1e-5, rises = 2, turn = t => t < rises ? 285 * t + 40 * t * t / rises : 285 * rises + 40 * rises + 365 * (t - rises) - 100 * (t - rises) ** 2;
-      const r = oscillator(seconds, ['RAMP'], { ...set, h: d, sources: { SYNC: step(t => t <= 0 ? 0 : Math.sin(2 * Math.PI * turn(Math.min(t, seconds))), null) } }), y = sure(r)[0], other = t => Math.sin(2 * Math.PI * turn(t));
+      const r = oscillator(seconds, ['RAMP'], { ...set, h: d, sync: step(t => t <= 0 ? 0 : Math.sin(2 * Math.PI * turn(Math.min(t, seconds))), null) }), y = sure(r)[0], other = t => Math.sin(2 * Math.PI * turn(t));
       return { sound: Float32Array.from({ length: Math.round(seconds * rate) }, (_, i) => { const t = i * h, k = Math.min(y.length - 1, Math.round(t / d)); return (y[k] - 3.3) * 0.15 + 0.35 * other(t); }), rate, trouble: bad.some(Boolean) ? 1 : 0 };
     }
     /** One cycle of the ramp with `v` volts on the keyboard's pin, repeated: a function of time, from -0.5 to 0.5 V. */

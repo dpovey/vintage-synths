@@ -10,7 +10,7 @@ import { corners, sine, oscillator, hertz, ends, swing, mean, tone, column, high
 const sure = r => { if (r.missed) throw Error(`unsettled ${r.missed}`); return r.traces; }, dB = x => 20 * Math.log10(x), H = 1 / 192000;
 /** An oscillator's pitch on its own; `near` is roughly what to expect. */
 const pitch = (near, o = {}) => { const h = stepFor(near), y = sure(oscillator(4.5 / near, ['RAMP'], { h, ...o }))[0]; return hertz(y.slice(Math.round(1.2 / near / h)), h); }, dial = x => ({ at: { FREQUENCY: x / 10 } });
-const pulled = (hz, v) => hertz(sure(oscillator(0.25, ['RAMP'], { h: 5e-6, sources: { SYNC: sine(hz, v) } }))[0].slice(30000), 5e-6), inStep = (hz, v, k = 1) => Math.abs(pulled(hz, v) / hz * k - 1) < 1e-3;
+const pulled = (hz, v) => hertz(sure(oscillator(0.25, ['RAMP'], { h: 5e-6, sync: v(hz) }))[0].slice(30000), 5e-6), SINE = hz => sine(hz, 1), inStep = (hz, v, k = 1) => Math.abs(pulled(hz, v) / hz * k - 1) < 1e-3;
 /** Where something changes from no to yes between `no` and `yes`. */
 const edge = (no, yes, test, steps) => { for (let i = 0; i < steps; i++) { const m = (no + yes) / 2; if (test(m)) yes = m; else no = m; } return yes; };
 const tap = corners([[0, 0], [1e-3, 0], [1.1e-3, 0.3], [2e-3, 0.3], [2.1e-3, 0]]);
@@ -35,10 +35,12 @@ const all = {
   },
   slowly() { const o = {}, go = (x, near) => pitch(near, { slow: true, ...dial(x) }); o.at5 = go(5, 1.6); o.at0 = go(0, 0.054); o.at10 = go(10, 51); return o; },
   sync() {
-    const o = {}, top = v => ends(sure(oscillator(0.01, ['RAMP'], { h: 2e-6, sources: { SYNC: v } }))[0].slice(2000))[1]; o.top = 100 * (top(-1) / top(1) - 1) / 2; o.own = pitch(320, dial(5)); o.lower = pitch(320, { sources: { SYNC: -1 } }); o.higher = pitch(320, { sources: { SYNC: 1 } }); o.half = pulled(645, 1); o.far = pulled(420, 1); return o;
+    const o = {}, top = v => ends(sure(oscillator(0.01, ['RAMP'], { h: 2e-6, sync: v }))[0].slice(2000))[1]; o.top = 100 * (top(-1) / top(1) - 1) / 2; o.own = pitch(320, dial(5)); o.lower = pitch(320, { sync: -1 }); o.higher = pitch(320, { sync: 1 }); o.half = pulled(645, SINE); o.far = pulled(420, SINE); return o;
   },
-  steplow() { return { from: edge(280, 310, f => inStep(f, 1), 5) }; }, stephigh() { return { to: edge(360, 330, f => inStep(f, 1), 5) }; },
-  doublelow() { return { from: edge(570, 630, f => inStep(f, 1, 2), 5) }; }, doublehigh() { return { to: edge(720, 660, f => inStep(f, 1, 2), 5) }; },
+  steplow() { return { from: edge(290, 318, f => inStep(f, SINE), 5) }; }, stephigh() { return { to: edge(350, 324, f => inStep(f, SINE), 5) }; },
+  doublelow() { return { from: edge(590, 636, f => inStep(f, SINE, 2), 5) }; }, doublehigh() { return { to: edge(700, 648, f => inStep(f, SINE, 2), 5) }; },
+  triplelow() { return { from: edge(880, 954, f => inStep(f, SINE, 3), 5) }; }, triplehigh() { return { to: edge(1040, 972, f => inStep(f, SINE, 3), 5) }; },
+  halfsine() { return { pulls: [156, 158, 160, 162, 164, 166].filter(f => inStep(f, SINE, 1 / 2)).length }; },
   highpass() {
     const o = {}; o.at5 = sings(5); o.at6 = sings(6); o.at7 = sings(7); o.at3 = sings(3, { seconds: 1, h: 1 / 96000 }); o.at10 = sings(10, { seconds: 0.08, h: 1 / 1536000 }); o.octaves = Math.log2(o.at7 / o.at5); o.volts = swing(alone(5)); o.perOctave = 0.5 / Math.log2(sings(5, { pin: 0.5 }) / sings(5, { pin: 0 })); return o;
   },
@@ -65,7 +67,7 @@ const all = {
   printed() { const goes = v => ends(sure(envelope(0.06, ['TRAP I'], { h: 3e-6, at: { DELAY: 0, ATTACK: 0, ON: 0, DECAY: 0 }, values: { eR45: 68e3 }, sources: { KEY: corners([[0, 0], [1e-3, 0], [1.1e-3, v]]) } }))[0])[1] > 0; return { at: edge(5, 12, goes, 6) }; },
   free() { const h = 4e-6, y = sure(envelope(0.08, ['TRAP I', 'TRAP II'], { h, mode: 'free', at: { DELAY: 0, ATTACK: 0, ON: 0, DECAY: 0 } })).map(t => t.slice(5000)); return { most: hertz(y[0], h) }; },
   modulator() {
-    const o = {}; for (const x of [0, 2.5, 5, 7.5, 10]) o[`at${x}`.replace('.', '')] = loud(x / 10); o.knobLow = (loud(0.5) - loud(0.1)) / 9.6; o.pinLow = (loud(0.5, -0.5) - loud(0.5, -1)) / 0.5; o.pinHigh = (loud(0.5, 1) - loud(0.5, 0.5)) / 0.5; o.pinMid = loud(0.5, 0.25) - loud(0.5, -0.25); o.pinMid *= 2;
+    const o = {}; for (const x of [0, 2.5, 5, 7.5, 10]) o[`at${x}`.replace('.', '')] = loud(x / 10); o.knobLow = (loud(0.5) - loud(0.1)) / 9.6; const by = go => [(go(-0.5) - go(-1)) / 0.5, (go(1) - go(0.5)) / 0.5]; [o.pinLow, o.pinHigh] = by(v => loud(0.5, 0, { pins: { 'COL L': v } })); [o.cardLow, o.cardHigh] = by(v => loud(0.5, v));
     const one = v => { const y = sure(modulator({ SOUND: sine(1000, v) }, 0.3, ['OUT'], {}))[0]; return 100 * tone(y, 2000, 1 / 96000, 40).size / tone(y, 1000, 1 / 96000, 20).size; }; o.bends = one(1); o.bendsLess = one(0.25); o.shut = loud(0, -2); return o;
   },
   follower() {
@@ -74,12 +76,17 @@ const all = {
     const burst = Object.assign(t => t < 0.3 ? 0.1 * Math.sin(2 * Math.PI * 1000 * t) : Math.sin(2 * Math.PI * 1000 * t), {}), y = sure(follower(burst, 0.5, ['vA2.3'], { h: 1 / 96000 }))[0], i = y.findIndex((x, k) => k > 0.3 * 96000 && x > v[1] + 0.63 * (v[3] - v[1])); o.follows = 1e3 * (i / 96000 - 0.3); return o;
   },
   clock() {
-    const o = {}, every = (x, s, more) => 1 / hertz(sure(clock(s, ['wC4.1'], { h: s / 20000, at: { 'MEAN TIME': x / 10, ...more?.at }, sources: more?.sources }))[0], s / 20000); o.at10 = 1e3 * every(10, 0.3); o.at5 = 1e3 * every(5, 0.4); o.at1 = every(1, 8); o.at0 = every(0, 40);
-    const v = x => 1e3 * every(5, x < 0 ? 2 : 0.4, { at: { VARIANCE: 1 }, sources: { CHANCE: x } }); o.long = v(-2.5); o.short = v(2.5); const w = (x, s) => every(2.5, s, { at: { VARIANCE: 1 }, sources: { CHANCE: x } }); o.longlow = w(-2.5, 20); o.shortlow = 1e3 * w(2.5, 0.3); o.wide = 1e3 * o.longlow / o.shortlow; const [hold, keys, cap] = sure(clock(0.1, ['HOLD', 'KEY', 'wC4.1'], { h: 2e-6 })), from = hold.findIndex((x, i) => i > 5000 && x > 0), to = hold.findIndex((x, i) => i > from && x < 0); o.stroke = 1e3 * (to - from) * 2e-6; [o.keyLow, o.keyHigh] = ends(keys); [o.low, o.high] = ends(cap.slice(20000)); return o;
+    const o = {}, every = (x, more) => { for (let s = 0.1; s < 1000; s *= 3) { const hz = hertz(sure(clock(s, ['wC4.1'], { h: s / 20000, at: { 'MEAN TIME': x / 10, ...more?.at }, sources: more?.sources }))[0], s / 20000); if (hz * s > 2) return 1 / hz; } }; o.at10 = 1e3 * every(10); o.at5 = 1e3 * every(5); o.at1 = every(1); o.at0 = every(0);
+    const v = x => 1e3 * every(5, { at: { VARIANCE: 1 }, sources: { CHANCE: x } }); o.long = v(-2.5); o.short = v(2.5); o.span = o.long / o.short; const w = x => every(3, { at: { VARIANCE: 1 }, sources: { CHANCE: x } }); o.longlow = w(-2.5); o.shortlow = 1e3 * w(2.5); o.wide = 1e3 * o.longlow / o.shortlow; const [hold, keys, cap] = sure(clock(0.15, ['HOLD', 'KEY', 'wC4.1'], { h: 2e-6 })), from = hold.findIndex((x, i) => i > 5000 && x > 0), to = hold.findIndex((x, i) => i > from && x < 0); o.stroke = 1e3 * (to - from) * 2e-6; [o.keyLow, o.keyHigh] = ends(keys); [o.low, o.high] = ends(cap.slice(20000)); return o;
   },
   wheel() {
     const o = {}, [cap, out] = sure(wheel(0.03, ['wC12.1', 'OUT'], { sources: { NOISE: hiss(1), HOLD: 6.3 } })).map(y => y.slice(2000)); o.turns = hertz(cap, 1e-6); [o.low, o.high] = ends(out); const part = Array(4).fill(0); for (const v of out) part[Math.min(3, Math.floor(4 * (v - o.low) / (o.high - o.low)))] += 100 / out.length; o.least = Math.min(...part); o.most = Math.max(...part); o.round = 1e3 / o.turns;
     const still = sure(wheel(0.2, ['OUT'], { h: 5e-6, sources: { NOISE: hiss(1), HOLD: corners([[0, 6.3], [1.2e-3, 6.3], [1.202e-3, -12]]) } }))[0], a = still[Math.round(3e-3 / 5e-6)], b = still.at(-1); o.creeps = 1e3 * Math.abs(b - a) / 0.197; return o;
+  },
+  pair() { // two wheels on the same noise and the same strokes, their capacitors 2 % apart
+    const N = 40, each = 5e-4, list = [[0, -12]]; for (let i = 0; i < N; i++) { const t = (i + 0.2) * each; list.push([t, -12], [t + 2e-6, 6.3], [t + 3.16e-4, 6.3], [t + 3.18e-4, -12]); }
+    const go = (wC12, start) => { const y = sure(wheel(N * each, ['OUT'], { start, values: { wC12 }, sources: { NOISE: hiss(1), HOLD: corners(list) } }))[0]; return Array.from({ length: N }, (_, i) => y[Math.round((i + 1) * each / 1e-6) - 1]); }, a = go(100e-9, 4), b = go(102e-9, 2), [lo, hi] = ends([...a, ...b]), round = x => x - Math.floor(x), at = v => (v - lo) / (hi - lo);
+    const moves = a.slice(1).map((v, i) => round(at(v) - at(a[i]))), gaps = a.map((v, i) => round(at(b[i]) - at(v))), drifts = gaps.slice(1).map((g, i) => Math.abs(round(g - gaps[i] + 0.5) - 0.5)), off = mean(moves); return { moves: off, spread: Math.sqrt(mean(moves.map(m => (m - off) ** 2))), drifts: mean(drifts) };
   },
   steps() { // the page's steps against steps four times as fine
     const o = {}, p = k => { const h = stepFor(320) / k, y = sure(oscillator(0.016, ['RAMP'], { h }))[0]; return hertz(y.slice(y.length >> 2), h); }; o.oscillator = 1200 * Math.log2(p(1) / p(4)); o.filter = 1200 * Math.log2(sings(6, { h: 1 / 96000 }) / sings(6, { h: H / 2 })); const m = h => tone(sure(modulator({ SOUND: sine(1000, 0.25) }, 0.2, ['OUT'], { h }))[0], 1000, h, 20).size; o.modulator = dB(m(1 / 96000) / m(1 / 384000)); return o;

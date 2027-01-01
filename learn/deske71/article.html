@@ -36,7 +36,7 @@
 <h2 id="special">What makes it special</h2>
 <ul class="key">
 <li><strong>Pins that add up.</strong> On the small board of the VCS3 every pin weakens the others. Here an amplifier behind the column holds it still, so that a second voltage is simply added to the first. <a href="#column">The circuit</a>.</li>
-<li><strong>Oscillators that fall into step.</strong> One oscillator can pull another to its own pitch, or to half or twice that, if the two are close to it already. <a href="#ramp">The circuit</a>.</li>
+<li><strong>Oscillators that fall into step.</strong> One oscillator can pull another to its own pitch, or to a half or a third of it, if it is close to that already. <a href="#ramp">The circuit</a>.</li>
 <li><strong>Envelopes from two slopes.</strong> Two voltages take turns: while one moves, the other waits. Together they make delay, attack, on and decay. <a href="#envelope">The circuits</a>.</li>
 <li><strong>Chance, by a wheel of fortune.</strong> For each random voltage a small oscillator turns like a wheel, pushed by noise, and is stopped. <a href="#random">The circuits</a>.</li>
 </ul>
@@ -79,8 +79,8 @@
 <p>Q75 fills the capacitor C65 with a steady current, and the voltage climbs. At {ramp.high:1} V the switch of Q81 and Q82 turns over, Q77 empties C65, and the next ramp begins. Sine, triangle and square are all made from this ramp.</p>
 <p>R212 and R210 make the volts of the column into thousandths. Half a volt at a pin takes Q74’s base down by {column.each:1a} mV. Q76 holds Q74’s current steady, so its emitter goes down as far, and Q75’s with it. That doubles Q75’s current: an octave up. So here a higher voltage gives a higher pitch, where the VCS3 does the opposite. The drawing needs {ramp.perOctave:2} V for an octave,[^bench] and EMS’s calibration sheet asks for half a volt.[^sheets p. 10]</p>
 <p>The dial moves the pitch by nearly an octave for each of its ten divisions, from {ramp.at0:0} Hz at 0 to {ramp.at10:-2} at 10.[^bench] Oscillators 10 to 12 have a hundred times the capacitor and go from {slowly.at0:2} to {slowly.at10:0} Hz.[^bench]</p>
-<p>The SYNC column adds a little of another sound to the ramp, just where the switch watches it. One volt there makes the ramp turn {sync.top:0} % lower, so that the next one comes sooner. If the other oscillator is a little faster, its wave is each time a little further on as the ramp arrives, until it makes the ramp turn just early enough. Then both stay together. With a sine of 1 V, an oscillator at {sync.own:0} Hz follows another anywhere from {steplow.from:0} to {stephigh.to:0} Hz. It also follows one of about twice the pitch, from {doublelow.from:0} to {doublehigh.to:0} Hz, and then makes one round for two of the other.[^bench] Outside of these ranges it is only disturbed.</p>
-<figure data-sheet="ramp" data-title="Oscillators 1 to 9: the ramp"><figcaption>The parts are those of oscillators 7 to 9. Send another oscillator to SYNC: 305 and 335 Hz pull this one along, 420 doesn’t.</figcaption></figure>
+<p>The SYNC column adds a little of another sound to the ramp, just where the switch watches it. One volt at a pin there makes the ramp turn {sync.top:0} % lower, so that the next one comes sooner. If the other oscillator is a little faster, its wave is each time a little further on as the ramp arrives, until it makes the ramp turn just early enough. Then both stay together. With a sine of 1 V, an oscillator at {sync.own:0} Hz follows another anywhere from {steplow.from:0} to {stephigh.to:0} Hz. It also follows one of about twice the pitch, from {doublelow.from:0} to {doublehigh.to:0} Hz, and about three times, from {triplelow.from:0} to {triplehigh.to:0}. Then it makes one round for two or three of the other. A sine at half its pitch doesn’t pull it.[^bench]</p>
+<figure data-sheet="ramp" data-title="Oscillators 1 to 9: the ramp"><figcaption>The parts are those of oscillators 7 to 9. Send another oscillator to SYNC: 310 and 330 Hz pull this one along, 420 doesn’t, and 960 pulls it to a third.</figcaption></figure>
 
 <h2 id="filters">The filters</h2>
 <h3 id="highpass">High-pass</h3>
@@ -117,19 +117,20 @@
 
 <h2 id="modulator">The amplifier behind a level knob</h2>
 <p>No sound goes through the LEVEL knobs of the Synthi 100. They give a voltage, and an amplifier like this one does the work, in every module’s output. EMS lists what that is good for: a knob can’t scratch in the sound, less gets from one wire into the next, and the wiring is simpler.[^sheets p. 5] And a pin can turn a level as well as a hand.</p>
-<p>The sound takes two ways into a pair of transistors. One way turns it upside down. In balance the two cancel, and nothing comes out. Q1 disturbs the balance: it leads a part of the sound to 0 V, and the more current flows through it, the less it resists. Equal steps of voltage make that current grow by equal ratios, and so they give equal steps in decibels: {modulator.pinLow:0} for each volt at a pin where the sound is soft, and {modulator.pinMid:0} around the middle of the knob.[^bench] EMS says 14.[^sheets p. 28]</p>
+<p>The sound takes two ways into a pair of transistors. One way turns it upside down. In balance the two cancel, and nothing comes out. Q1 disturbs the balance: it leads a part of the sound to 0 V, and the more current flows through it, the less it resists. Equal steps of voltage make that current grow by equal ratios, and so they give equal steps in decibels. An envelope goes straight to R2,[^sheets p. 39] and there, with the knob at 5, a volt is worth {modulator.cardLow:0} dB where the sound is soft.[^bench] EMS’s note on the drawing says 14,[^sheets p. 28] and the specification gives the output channels 12.[^sheets p. 8] On the voltage board the 10 kΩ of the pin come on top, and {modulator.pinLow:1} dB are left.[^bench]</p>
+<p>Near the top the steps get smaller, {modulator.cardHigh:0} dB for a volt at R2 and {modulator.pinHigh:1} through a pin,[^bench] since Q1 can’t get more current than R6 lets through. Where that begins depends on PR4. The sheet doesn’t print its value, and ours is assumed.</p>
 <p>The price is some distortion. A sine of 1 V comes out with its octave added, at {modulator.bends:1} % of its size, and one of 0.25 V with {modulator.bendsLess:1} %.[^bench] R3, R4 and R18 add a little of the sound to Q1’s current to keep that low.</p>
 <figure data-sheet="modulator" data-title="A voltage-controlled amplifier"><figcaption>At 5 the sound comes out as loud as it goes in.</figcaption></figure>
 
 <h2 id="random">Random voltages</h2>
 <p>This module chooses two voltages at a time, holds them, and after a while chooses again. In between, the circuit works like a wheel of fortune.</p>
 <h3 id="clock">When</h3>
-<p>Q12 fills C4, until Q13 empties it at a stroke. Q13 is a unijunction transistor, a part with a single purpose: it does nothing until its emitter has climbed about three quarters of the way between its two other ends, and then it breaks down. At 5 on MEAN TIME that happens every {clock.at5:0} ms, at 0 every {clock.at0:1} seconds.[^bench]</p>
+<p>Q12 fills C4, until Q13 empties it at a stroke. Q13 is a unijunction transistor, a part with a single purpose: it does nothing until its emitter has climbed about three quarters of the way between its two other ends, and then it suddenly conducts. At 5 on MEAN TIME that happens every {clock.at5:0} ms, at 0 every {clock.at0:0} seconds.[^bench]</p>
 <p>A third random voltage can change the time of every wait. With VARIANCE full up and MEAN TIME at 5, the waits go from {clock.short:0} to {clock.long:0} ms.[^bench] Each stroke also gives a pulse that can start an envelope.</p>
 <figure data-sheet="clock" data-title="The random voltages: when"><figcaption>The random voltage here is a list that we made up. In the machine it comes from a third wheel.</figcaption></figure>
 <h3 id="wheel">What</h3>
 <p>Q29, another unijunction transistor, turns C12 into an oscillator: C12 is filled, falls back, and is filled again. But what fills it is noise, in pushes of chance length, and only during the clock’s stroke. Then Q30 shuts, and C12 rests where it is. Its voltage is the number that the wheel stopped at.</p>
-<p>The climb is even, so every voltage between the ends is about as likely. EMS says so too: “rectangular rather than Gaussian”.[^sheets p. 5] Our wheel spends {wheel.least:0} to {wheel.most:0} % of its time in each quarter of its range. The stroke lasts {clock.stroke:2} ms and a round {wheel.round:2}.[^bench] So in our drawing the wheel goes round less than once for each choice, and a new voltage isn’t quite independent of the last. It depends on how loud the noise is and how PR3 is set, and the sheet says neither.</p>
+<p>The climb is even, so every voltage between the ends is about as likely. EMS says so too: “rectangular rather than Gaussian”.[^sheets p. 5] Our wheel spends {wheel.least:0} to {wheel.most:0} % of its time in each quarter of its range. The stroke lasts {clock.stroke:2} ms and a round {wheel.round:2}.[^bench] So in our drawing the wheel goes round less than once for each choice, and a new voltage isn’t quite independent of the last. How far it goes depends on how loud the noise is and how PR3 is set, and the sheet says neither. The other voltage has a wheel of its own, pushed by the same noise. <a href="#disagree">What that means</a>.</p>
 <figure data-sheet="wheel" data-title="The random voltages: what"><figcaption>Three strokes, much closer together than in the machine. Between them the voltage stands still.</figcaption></figure>
 
 <h2 id="follower">The envelope follower</h2>
@@ -143,7 +144,7 @@
 
 <h2 id="listen">Hear the drawings</h2>
 <div id="hear"><div class="controls"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p></div>
-<p>Three patches, each a handful of pins. In the first, an oscillator goes through the high-pass filter, and the envelope opens it. In the second you hear two oscillators. One glides slowly upwards past the other, and for a part of the way takes it along: then the beating between them stops. In the third, the random voltages play.</p>
+<p>Three patches, each a handful of pins. In the first, an oscillator goes through the high-pass filter and an envelope shaper. In the second you hear two oscillators. One glides slowly upwards past the other, and for a part of the way takes it along: then the beating between them stops. In the third, the random voltages play.</p>
 <p>All of it is calculated from the drawings above, with your changes. You hear the bare ramp, made smaller, since we don’t draw the circuits that shape it. In the first and third patch we calculate one steady cycle for each note and repeat it. Each patch plays at about the same average level, and starts again every 2.4 seconds.</p>
 
 <h2 id="figures">EMS’s figures and ours</h2>
@@ -161,8 +162,8 @@
 <tr><th scope="row">Envelope, longest times</th><td>20 s</td><td>{longest.rise:0} s *</td></tr>
 <tr><th scope="row">Slew limiter</th><td>1 ms to 10 s</td><td>{slew.fastest:2} ms to {slew.slowest:1} s, for 1 V</td></tr>
 <tr><th scope="row">Level, decibels for a volt from the knob</th><td>2.5</td><td>{modulator.knobLow:1}, from 1 to 5</td></tr>
-<tr><th scope="row">Level, decibels for a volt at a pin</th><td>14</td><td>{modulator.pinLow:0} to {modulator.pinHigh:0}</td></tr>
-<tr><th scope="row">Random voltages, time between</th><td>10 ms to 10 s</td><td>{clock.at10:0} ms to {clock.at0:1} s, with PR2 in its middle</td></tr>
+<tr><th scope="row">Level, decibels for a volt at the card’s input</th><td>14 or 12</td><td>{modulator.cardLow:0}, less near the top; through a pin {modulator.pinLow:1}</td></tr>
+<tr><th scope="row">Random voltages, time between</th><td>10 ms to 10 s</td><td>{clock.at10:0} ms to {clock.at0:0} s *</td></tr>
 <tr><th scope="row">Random voltages, how far</th><td>±2.5 V</td><td>{wheel.low:1} to {wheel.high:1} V</td></tr>
 <tr><th scope="row">Follower, volts for 6 dB</th><td>1</td><td>{follower.each:2}</td></tr>
 </tbody></table></div>
@@ -170,11 +171,11 @@
 <h2 id="history">History</h2>
 <p>The Synthi 100 began as an order from Yugoslavia. Radio Belgrade wanted a studio for electronic music, and Paul Pignon, a British composer who lived there, asked EMS’s founder Peter Zinovieff for something larger than the VCS3.[^morgan2] Pignon and the radio’s engineer Velimir Žugić said what it had to do, and Žugić wrote with David Cockerell about the sequencer.[^morgan p. 189] Brian Hodgson of the BBC’s Radiophonic Workshop remembered hearing of “three VCS3s bolted together”.[^morgan p. 165]</p>
 <p>EMS offered the machine to others before any was finished.[^morgan p. 189] The first went to the BBC, where it was installed in April 1971.[^morgan2] The Workshop stood in Delaware Road, and called it the Delaware.[^reid2] Two more went to the University of Cardiff and to EMS’s own studio, and Belgrade got the fourth in August.[^morgan p. 183] The working title had been “Digitana”, from digital and analogue. Pignon didn’t like it: “Too much like a bad American ad.”[^morgan p. 183]</p>
-<p>At £6,500 it was nothing for bands, and nearly all went to universities and broadcasters.[^reid2] There are stories of doors that were widened for it, and of windows taken out.[^morgan p. 142] From 1975 EMS offered a computer to go with it, the Computer Synthi, and made three.[^morgan p. 146] The sequencer was also sold by itself.[^morgan2] It was the part that EMS was proudest of, but it wasn’t always reliable, and in some studios it was hardly used.[^morgan p. 144]</p>
+<p>At £6,500 it was nothing for bands, and nearly all went to universities and broadcasters.[^reid2] There are stories of doors that were widened for it, and of windows taken out.[^morgan p. 142] From 1975 EMS offered a computer to go with it, the Computer Synthi, and made three.[^morgan p. 146] The sequencer was also sold by itself.[^morgan2] To EMS it was one of the most important parts, but it wasn’t always reliable, and in some studios it was hardly used.[^morgan p. 144]</p>
 <p>By the 1980s many studios thought the machines obsolete. The BBC’s was taken apart.[^soundhouse] Others have been restored since, among them those in Belgrade, Athens, Ghent and Melbourne, and are played in public again.[^morgan2]</p>
 
 <h2 id="songs">Well-known songs</h2>
-<p>Hodgson recalled that at the BBC few pieces were made with the Synthi 100 alone, or began with it.[^morgan p. 170] These are known for it. Where a title is a link, it leads to the recording on YouTube, from the artists’ own channel or one made for the label. We found no such upload of the others.</p>
+<p>Hodgson recalled that at the BBC few pieces were made with the Synthi 100 alone, or began with it.[^morgan p. 170] These are known for it. Where a title is a link, it leads to the recording on YouTube. We found no upload of the others by the artist or the label.</p>
 <ul class="songs">
 <li><strong>“The Sea Devils”</strong>, music for <cite>Doctor Who</cite>, Malcolm Clarke, 1972. Made at the Radiophonic Workshop. Louis Niebur, who wrote the Workshop’s history, calls the score “notorious” for its dissonance, and holds that it makes a mediocre story disturbing.[^morgan p. 171]</li>
 <li><strong>“Doctor Who”, the “Delaware” version</strong>, Delia Derbyshire, Brian Hodgson and Paddy Kingsland, made for the season of 1973. The BBC dropped it after one[^winter p. 56] or two[^theme] episodes. Hodgson said it was his idea and one that “should have been strangled at birth”.[^theme]</li>
@@ -196,11 +197,13 @@
 <article><h4>What does it take to start the envelope?</h4><p class="state">About 1 V. Likely</p>
 <p>The sheet has 68 kΩ for R45.[^sheets p. 14] With that, the key’s input needs {printed.at:0} V,[^bench] and no source of the machine gives so much. With 680 Ω it needs {starts.at:1} V. We took this for a slip of the pen. The specification says that the envelope starts as the voltage goes above zero.[^sheets p. 6]</p><p><button type="button" data-try='{"fig":"timers","values":{"eR45":68000}}'>Try it as printed</button></p></article>
 <article><h4>How much can chance change the time?</h4><p class="state">Open</p>
-<p>The specification says at least 1,000 to 1,[^sheets p. 5–6] the data sheet 100 to 1.[^data] In the drawing it depends on MEAN TIME, and the slower that is, the more chance can do. At 5 the longest wait is 20 times the shortest; at 2.5 the waits go from {clock.shortlow:0} ms to {clock.longlow:1} seconds, {clock.wide:-1} to 1. So both numbers can be had.[^bench]</p></article>
+<p>The specification says at least 1,000 to 1,[^sheets p. 5–6] the data sheet 100 to 1.[^data] In the drawing it depends on MEAN TIME, and the slower that is, the more chance can do. At 5 the longest wait is {clock.span:0} times the shortest; at 3 the waits go from {clock.shortlow:0} ms to {clock.longlow:0} seconds, {clock.wide:-1} to 1.[^bench] Further down, a low random voltage can leave Q13 too little current to fire, and the clock stands still. Where that begins depends on Q13, whose data we assumed. So 100 to 1 can be had, and 1,000 to 1 only near that edge, if at all.</p></article>
 <article><h4>Four ways to start an envelope, or five?</h4><p class="state">Four on the switch</p>
 <p>The specification lists five, and so does the data sheet:[^data] signal threshold, hold, single shot, free run and gated free run.[^sheets p. 6] The wiring sheet has a switch with four,[^sheets p. 39] and so does the panel of a restored machine.[^jefferies] The missing one, which starts the envelope from a sound, has an input of its own in the drawing.[^sheets p. 14]</p></article>
-<article><h4>Are four bands of the bank silent?</h4><p class="state">No. Likely a slip of the pen</p>
-<p>The sheet joins the mixing line of the bands of 63, 250, 1,000 and 4,000 Hz to 0 V.[^sheets p. 17] That would silence them. We left the joint out.</p></article>
+<article><h4>Are four bands of the bank silent?</h4><p class="state">No. Likely left from an older drawing</p>
+<p>The sheet joins the mixing line of the bands of 63, 250, 1,000 and 4,000 Hz to 0 V.[^sheets p. 17] That would silence them. By the notes on the sheet, A19, which turns these bands over, was added in December 1971. The joint seems to be left from before. We left it out.</p></article>
+<article><h4>Are the two random voltages independent?</h4><p class="state">Not by the drawing. Open</p>
+<p>The specification calls them “uncorrelated in level”.[^sheets p. 5] In the drawing one noise pushes both wheels, during the same stroke, and both have the same parts.[^sheets p. 21] We let two turn with capacitors 2 % apart. At each choice both moved on by about {pair.moves:2} of a round, give or take {pair.spread:2}, but the gap between them changed by only {pair.drifts:2}.[^bench] Two independent wheels would give 0.25. So the second voltage stays at nearly the same distance from the first for some choices. How far that holds depends on the loudness of the noise and on PR3, which the sheet doesn’t print.</p></article>
 <article><h4>How steep is the high-pass filter?</h4><p class="state">12 dB for each octave</p>
 <p>The specification calls it “similar, but complementary” to the low-pass filters,[^sheets p. 6] which have 12 dB in the first octave and 18 after it. The sheet has two stages,[^sheets p. 13] and two can’t give more than 12. The drawing gives {slopes.first:0}, {slopes.second:0} and {slopes.third:0}.[^bench]</p></article>
 <article><h4>Five volts for an octave?</h4><p class="state">Half a volt</p>
@@ -213,7 +216,7 @@
 <article><h4>How many were made?</h4><p class="state">30 by EMS and one later. Likely</p>
 <p>Numbers of 30, about 30 and 31 go round. Morgan had EMS’s Robin Wood’s list of customers, and counts 30 by EMS and one by Datanomics, which bought EMS in 1979.[^morgan p. 146, 154] That explains both.</p></article>
 <article><h4>When did the BBC get its own, and for how much?</h4><p class="state">Early 1971. The price is open</p>
-<p><cite>Sound On Sound</cite> says 1970.[^workshop] WikiDelia says February 1971, installed in April, for £5,400, and cites Niebur’s book.[^delaware] Morgan has April 1971.[^morgan2] The list price was £6,500.[^guide] We haven’t seen the book itself.</p></article>
+<p><cite>Sound On Sound</cite> says 1970.[^workshop] WikiDelia says February 1971, installed in April, for £5,400, and cites Niebur’s book.[^delaware] Morgan has April 1971.[^morgan2] Gordon Reid dates the machine’s release to January 1971,[^reid2] and Teresa Winter the BBC’s purchase to 1972.[^winter p. 55] The list price was £6,500.[^guide] We haven’t seen Niebur’s book itself.</p></article>
 <article><h4>When was it taken apart?</h4><p class="state">Open</p>
 <p>Hodgson told a magazine in 1984 that it was one of the first things they did after his return, in about January 1978, and that they had meant to rebuild it.[^soundhouse] Morgan says 1984, so that the sequencer could be sold.[^morgan2] Both may be true of different stages.</p></article>
 </div>
@@ -223,7 +226,8 @@
 <ul>
 <li><strong>Oscillators 10 to 12</strong> follow the specification and not the calibration sheet: ten times as fast.[^findings F-539] They can also be pulled into step.[^findings F-538]</li>
 <li><strong>The low-pass filters</strong> are put together from the layout of their board and the VCS3’s sheet.[^findings F-548] Below about 17 Hz they begin to swing by themselves. A second simulation of the same parts does too, so it may be the original’s way. We can’t tell.[^findings F-830]</li>
-<li><strong>The random voltages</strong> are random numbers, all independent of each other, where the wheel of this page may remember a little of the last one.[^findings F-1485]</li>
+<li><strong>The envelopes</strong> start as soon as their key column goes above 0.1 V, where the drawing takes about {starts.at:0} V. Only weak or slowly rising voltages show that.[^findings F-1492]</li>
+<li><strong>The random voltages</strong> are random numbers, all independent, where this page’s wheels may remember a little of the last choice and of each other.[^findings F-1485]</li>
 <li><strong>The pitch converter</strong> gives 0 V at middle C, where the calibration sheet has about 320 Hz.[^sheets p. 10][^findings F-539]</li>
 <li><strong>The level knobs</strong> add about 6 dB for each division all the way. In the drawing it is as much up to the middle, and less above.[^findings F-539]</li>
 <li><strong>The effects</strong> behind it are ours.</li>
@@ -232,10 +236,10 @@
 <h2 id="checked">How this page was checked</h2>
 <ul>
 <li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
-<li>Every circuit was compared with ngspice, a widely used circuit simulator, on the same parts. The pitches agree within 2 cents (hundredths of a semitone), and the voltages of the circuits that swing by themselves within 6 mV. What comes out of the others differs by less than half a hundredth.</li>
+<li>Every circuit was compared with ngspice, a widely used circuit simulator, on the same parts. The pitches agree within 2 cents (hundredths of a semitone), and the voltages of the circuits that swing by themselves within 10 mV. What comes out of the others differs by less than half a hundredth.</li>
 <li>EMS’s own figures were compared with the drawings’, in <a href="#figures">the table above</a>.</li>
 <li>In steps several times as fine, the pitches of the oscillator and the singing filter move by less than a cent, and the level by less than 0.01 dB.[^bench]</li>
-<li><strong>Not checked:</strong> we have no Synthi 100 to measure, and nothing here was compared with a recording. EMS doesn’t print what gain its transistors have, at what voltage T3 shuts, how the two unijunction transistors behave, or what most of the panel’s knobs measure. We took typical values, and each such part says so when you touch it. The op-amps are ideal ones with a limit: they draw no current and have no noise of their own.</li>
+<li><strong>Not checked:</strong> we have no Synthi 100 to measure, and nothing here was compared with a recording. EMS doesn’t print what gain its transistors have, at what voltage T3 shuts, or how the two unijunction transistors behave. We took typical values, and each such part says so when you touch it. The op-amps are ideal ones with a limit: they draw no current and have no noise of their own.</li>
 </ul>
 
 <h2 id="references">References</h2>

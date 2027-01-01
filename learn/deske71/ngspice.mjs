@@ -19,7 +19,7 @@ export const jobs = ({ ngspice: simulator, at, apart }) => {
   return {
     column: () => same('column', (s, p, h) => column({ KEYS: sine(50, 0.5), SLOW: sine(120, 0.3) }, s, p, { h }), 0.06, ['CV'], 'an oscillator’s column'),
     ramp: round('ramp', (s, p, h) => oscillator(s, p, { h }), 0.025, stepFor(320), 'RAMP', 'the ramp'),
-    pulled: round('pulled', (s, p, h) => oscillator(s, p, { h, sources: { SYNC: sine(335, 1) } }), 0.12, 2e-6, 'RAMP', 'the ramp in step with 335 Hz', { from: 0.6 }),
+    pulled: round('pulled', (s, p, h) => oscillator(s, p, { h, sync: sine(331.3, 1) }), 0.12, 4e-7, 'RAMP', 'the ramp in step with 331.3 Hz', { from: 0.6 }),   // in fine steps and at an odd pitch: the ramp's lowest tip lasts 0.1 µs
     highpass: () => same('highpass', (s, p, h) => highpass({ SOUND: saw(110, 0.5) }, s, p, { h, at: { 'FILTER FREQUENCY': 0.6, RESPONSE: 0.45 } }), 0.06, ['hT5.3', 'OUT'], 'the high-pass filter with a sawtooth at 110 Hz'),
     sings: round('sings', (s, p, h) => highpass({ SOUND: corners([[0, 0], [1e-3, 0], [1.1e-3, 0.3], [2e-3, 0.3], [2.1e-3, 0]]) }, s, p, { h, at: { 'FILTER FREQUENCY': 0.6, RESPONSE: 1 } }), 0.15, 1 / 384000, 'OUT', 'the high-pass filter as it sings', { step: 2e-6, from: 0.5, pace: 5, off: 200 }),
     bank: () => same('bank', (s, p, h) => bank(saw(110, 0.5), s, p, { h }), 0.06, ['OUT'], 'two bands of the octave bank'),
@@ -29,9 +29,9 @@ export const jobs = ({ ngspice: simulator, at, apart }) => {
       return probes.flatMap((p, k) => { const a = cut(r.traces[k]), b = cut(again(w, seconds, h, k + 1)); return [[`${p} in FREE RUN: its pace`, cents(a, b, h), 'cents', 20], ['its lowest voltage', 1e3 * (ends(a)[0] - ends(b)[0]), 'mV', 80], ['its highest', 1e3 * (ends(a)[1] - ends(b)[1]), 'mV', 80]]; });
     },
     single: () => same('single', (s, p, h) => envelope(s, p, { h, mode: 'single', at: { ...zero, DECAY: 0.1 }, sources: { KEY } }), 0.02, ['TRAP I'], 'one press in SINGLE CYCLE', { h: 2e-6, step: 1e-6, from: 1e-3, limit: -30 }),
-    modulator: () => same('modulator', (s, p, h) => modulator({ SOUND: sine(440, 0.5) }, s, p, { h }), 0.1, ['OUT'], 'the amplifier behind a LEVEL knob', { from: 0.06 }),
+    modulator: () => same('modulator', (s, p, h) => modulator({ SOUND: sine(440, 0.5) }, s, p, { h, pins: { 'COL L': 0.5 } }), 0.1, ['OUT'], 'the amplifier behind a LEVEL knob', { from: 0.06 }),
     follower: () => same('follower', (s, p, h) => follower(sine(440, 0.5), s, p, { h }), 0.15, ['OUT'], 'the envelope follower', { h: 1 / 192000, from: 1e-3 }),
-    clock: round('clock', (s, p, h) => clock(s, p, { h }), 0.16, 1e-5, 'wC4.1', 'the clock of the random voltages', { step: 2e-6, uic: true }),   // at rest its unijunction transistor could stay half open for good
+    clock: round('clock', (s, p, h) => clock(s, p, { h }), 0.35, 1e-5, 'wC4.1', 'the clock of the random voltages', { step: 2e-6, uic: true }),   // at rest its unijunction transistor could stay half open for good
     wheel: round('wheel', (s, p, h) => wheel(s, p, { h, sources: { NOISE: sine(20000, 1), HOLD: 6.3 } }), 6e-3, 2e-7, 'OUT', 'the wheel while it turns', { step: 1e-7 }),
   };
 };
