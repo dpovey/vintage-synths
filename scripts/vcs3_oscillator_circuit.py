@@ -191,7 +191,7 @@ def even(p):
 
 def beside(p):
     """Ours, from the listing that a test makes, against the whole circuit here: 48 moments of a cycle."""
-    said = subprocess.run(["cargo", "test", "-q", "--release", "-p", "gride71", "--lib", "print_the_waves", "--", "--ignored", "--nocapture"], cwd=spice.ROOT, capture_output=True, text=True).stdout
+    said = subprocess.run(["cargo", "test", "-q", "-p", "gride71", "--lib", "print_the_waves", "--", "--ignored", "--nocapture"], cwd=spice.ROOT, capture_output=True, text=True).stdout
     ours = {}
     for w in (l.split()[1:] for l in said.splitlines() if l.startswith("wave ")): ours.setdefault((int(w[0]), float(w[1]), float(w[2])), []).append(np.array(w[4:], float))
     if not ours: sys.exit("the test print_the_waves gave no waves")

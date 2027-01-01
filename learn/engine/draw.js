@@ -29,7 +29,8 @@ function symbol(p, on) {
     s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + (p.t === 'G' ? L('M0-26V-13') + (p.signs ? signs({ up: !p.up }) : '') : signs(p));
   }
   if (p.t === 'K') s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + signs(p) + '<path d="M0-5V5M0-5H5M0 5H-5"/>';
-  if (p.t === 'N') s = `<path class="body" d="M-20-20H0A20 20 0 0 1 0 20H-20z"/>` + L('M-39-13H-20M-39 13H-20M26 0H39') + '<circle class="body" cx="23" cy="0" r="3"/>';
+  if (p.t === 'N' && p.xor) s = `<path class="body" d="M-20-20H-10Q14-20 26 0Q14 20-10 20H-20Q-10 0-20-20z"/>` + L('M-26-20Q-16 0-26 20M-39-13H-23M-39 13H-23M26 0H39');
+  else if (p.t === 'N') s = `<path class="body" d="M-20-20H0A20 20 0 0 1 0 20H-20z"/>` + L('M-39-13H-20M-39 13H-20M26 0H39') + '<circle class="body" cx="23" cy="0" r="3"/>';
   if (p.t === 'I' && p.up === p.down) s = `<path class="body" d="M-14-13V13L10 0z"/>` + L('M-26 0H-14M16 0H26') + '<circle class="body" cx="13" cy="0" r="3"/>';
   else if (p.t === 'I') s = `<path class="body" d="M-14-13V13L10 0z"/>` + L('M-26 0H-14M16 0H26') + `<circle class="body" cx="13" cy="0" r="3"/><path d="M-11 4H-5V-4H0"/>`;
   if (p.t === 'L') s = '<rect class="body" x="-52" y="-26" width="104" height="52" rx="4"/>' + L('M-65 0H-52M52 0H65M-26-39V-26M26-39V-26') + [-39, -26, -13, 0, 13, 26].map(x => L(`M${x} -6V6M${x + 4} -6V6M${x + 4} 0H${x + 13}`)).join('');

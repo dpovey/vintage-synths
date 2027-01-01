@@ -679,6 +679,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "digic84"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "digiy83"
 version = "0.3.0"
 dependencies = [
@@ -1021,6 +1032,17 @@ name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+
+[[package]]
+name = "flangeeh78"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "flate2"
@@ -2401,6 +2423,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
@@ -2948,6 +2981,7 @@ dependencies = [
  "cpal",
  "crossbeam-queue",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
@@ -3531,6 +3565,7 @@ version = "0.3.0"
 dependencies = [
  "bassr81",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
@@ -3562,6 +3597,7 @@ version = "0.3.0"
 dependencies = [
  "bassr81",
  "deske71",
+ "digic84",
  "digiy83",
  "drumk79",
  "druml82",
