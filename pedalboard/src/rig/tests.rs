@@ -913,13 +913,16 @@ fn runs_away(r: &mut Rig, id: u32, rate: f32) {
 }
 
 #[test]
-fn zz_study_crosstalk() {
+fn a_loop_through_what_turns_or_rings_by_itself_is_cut() {
+    let sets: [(&str, &[(&str, f32)]); 4] = [
+        ("rotorle63", &[("speed", 0.0)]), ("rotorle63", &[("speed", 1.0)]), ("phasemu75", &[("input_b", 0.0), ("sync", 1.0), ("feedback_a", 1.0), ("feedback_b", 1.0)]), ("echobo81", &[("intensity", 1.0), ("echo", 1.0), ("rate", 0.5)]),
+    ];
     let mut all = Vec::new();
-    for rate in [0.0, 0.5, 1.0] { for back in [0.0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0] { for along in [0.0, 0.3] { for held in [0.0, 4.0] { all.push((rate, Loop { pedals: &["echobo81"], back, along, held, ..LOOP })) } } } }
-    side_by_side(&all, |i, (rate, l)| {
-        let (loud, cut) = l.run(&format!("cross-{i}"), 60, |r, ids| runs_away(r, ids[0], *rate));
-        println!("STUDY rate {rate} back {} along {} held {}: {loud:.1} s loud, {}", l.back, l.along, l.held, if cut { "cut" } else { "on" });
-        Ok(())
+    for set in sets { for held in [0.0, 4.0] { for late in [300, 2400] { all.push((set, Loop { held, late, volume: -12.0, back: 4.0, ..LOOP })) } } }
+    side_by_side(&all, |i, ((pedal, set), l)| {
+        let (loud, cut) = Loop { pedals: &[pedal], ..*l }.run(&format!("moving-{i}"), 40, |r, ids| for (k, v) in *set { r.item(ids[0]).unwrap().drawn.set(k, *v) });
+        println!("{pedal} {set:?} after {} s, {} samples late: {loud:.1} s loud, {}", l.held, l.late, if cut { "cut" } else { "still on" });
+        if cut && loud < 10.0 { Ok(()) } else { Err(format!("{i}, {pedal} {set:?}: {loud} s loud, cut: {cut}")) }
     });
 }
 
@@ -934,20 +937,20 @@ fn an_echo_that_runs_away_stays_within_the_volume_and_is_not_taken_for_a_loop() 
         // by itself, then under somebody who plays loudly
         let mut over = 0.0_f32;
         for along in [0.0, 1.0] {
-            for _ in 0..20 {
+            for second in 0..20 {
                 let x = b.play(1.0, |t| 0.0003 * noise((t * 48000.0) as u32) + along * strum_f(t));
                 assert!(peak(&x) <= 1.0);
-                if along == 0.0 { println!("{:.2}", peak(&x)); }
+                assert!(second < 15 || peak(&x) > 0.7, "it goes on: {}", peak(&x));
                 over = over.max(b.r().link.over.take());
             }
             assert_eq!(b.r().silence, None, "rate {rate}, along {along}");
         }
-        println!("rate {rate}: up to {:.1} dB over", db(over));
+        println!("rate {rate}: the output's limit takes off up to {:.1} dB", db(over));
         // its foot switch ends it
         b.silent(0.5);
         b.r().step_on(id);
         b.silent(0.1);
-        println!("off: {:.1} dB", db(peak(&b.silent(0.5))));
+        assert!(peak(&b.silent(0.5)) < 0.001);
     }
 }
 
@@ -1363,6 +1366,30 @@ fn the_board_is_there_again_with_all_its_settings() {
 }
 
 #[test]
+fn a_fuzz_from_before_it_had_two_circuits_opens_with_the_newer() {
+    let mut b = Bench::playing("circuits");
+    let id = b.add("fuzzty75");
+    b.r().item(id).unwrap().drawn.set("circuit", 1.0);
+    b.silent(0.1);
+    b.r().save_board("older");
+    let file = b.dir.join("boards/older.json");
+    let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let circuit = |b: &mut Bench| { b.r().open_board("older"); b.silent(0.2); let id = b.r().order.on[0]; b.r().item(id).unwrap().drawn.get("circuit") };
+    b.r().new_board();
+    assert_eq!(circuit(&mut b), Some(1.0));
+    fn forget(v: &mut serde_json::Value) -> usize {
+        match v {
+            serde_json::Value::Object(o) => o.remove("circuit").is_some() as usize + o.values_mut().map(forget).sum::<usize>(),
+            serde_json::Value::Array(a) => a.iter_mut().map(forget).sum(),
+            _ => 0,
+        }
+    }
+    assert_eq!(forget(&mut v), 1);
+    std::fs::write(&file, v.to_string()).unwrap();
+    assert_eq!(circuit(&mut b), Some(0.0));
+}
+
+#[test]
 fn a_level_with_an_old_name_opens_with_one_from_the_list() {
     let mut b = Bench::playing("old-name");
     b.r().choose_level(Level::Known("Focusrite Scarlett Solo or 2i2, 4th gen".into(), 7.0));
@@ -1455,7 +1482,7 @@ fn a_board_is_found_however_its_name_is_spelt() {
 fn a_midi_switch_steps_on_its_pedal_and_a_treadle_moves_the_wah() {
     let mut b = Bench::playing("midi");
     // an expression pedal moves the pedals that have one, whatever its channel
-    for (id, knobs) in [("wahdu82", &[][..]), ("phasemu75", &[("sweep_a", 1.0), ("sweep_b", 1.0)])] {
+    for (id, knobs) in [("wahdu82", &[][..]), ("phasemu75", &[("sweep_a", 1.0), ("sweep_b", 2.0)])] {
         let id = b.add(id);
         for (k, v) in knobs { b.r().item(id).unwrap().drawn.set(k, *v) }
         let mut at = |k, v| {

@@ -25,6 +25,7 @@ phasese68 = { path = "../plugins/phasese68" }
 phasemu75 = { path = "../plugins/phasemu75" }
 chorusr82 = { path = "../plugins/chorusr82" }
 ensemblea74 = { path = "../plugins/ensemblea74" }
+rotorle63 = { path = "../plugins/rotorle63" }
 phasecm74 = { path = "../plugins/phasecm74" }
 pitchev75 = { path = "../plugins/pitchev75" }
 filtermu72 = { path = "../plugins/filtermu72" }

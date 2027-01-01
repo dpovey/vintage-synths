@@ -20,7 +20,7 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Mx76, Phase-Eh74, Flange-Eh78, Phase-Se68, Phase-Mu75, Chorus-Bo85, Echo-Eh78 and Echo-Bo81, and the studio units Comp-Te62, Comp-Ad72, Chorus-R79, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75,
+The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Mx76, Phase-Eh74, Flange-Eh78, Phase-Se68, Phase-Mu75, Chorus-Bo85, Echo-Eh78 and Echo-Bo81, and the studio units Comp-Te62, Comp-Ad72, Chorus-R79, Chorus-R82, Ensemble-A74, Rotor-Le63, Phase-Cm74, Pitch-Ev75,
 Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
@@ -133,21 +133,21 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Cost
 
-Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1398). The slowest block counts, for that is what crackles.
+Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1907). The slowest block counts, for that is what crackles.
 
 | Board | Mean | Slowest block |
 |---|---|---|
-| Wah, distortion, phaser, chorus | 12 | 16 |
-| Drive-Pc79 into Phase-Se68 | 13 | 18 |
-| the same, distortion and volumes all the way up | 14 | 18 |
-| All 26 | 103 | 122: too much |
-| All 26, distortions and volumes all the way up | 115 | 150: too much |
-| All 26, off | 2.9 | 3.4 |
-| All 26, hidden | 0.1 | 0.1 |
+| Wah, distortion, phaser, chorus | 9 | 15 |
+| Drive-Pc79 into Phase-Se68 | 10 | 14 |
+| the same, distortion and volumes all the way up | 13 | 18 |
+| All 30 | 93 | 117: too much |
+| All 30, distortions and volumes all the way up | 121 | 165: too much |
+| All 30, off | 7 | 10 |
+| All 30, hidden | 0.1 | 0.1 |
 
-- Each alone, in its slowest block: Comp-Ad72 25, Fuzz-Ty75 12, Drive-Pc79 11, Fuzz-Eh70 9, Drive-Ib79, Phase-Se68, Fuzz-Da66 and Fuzz-Se73 7, Phase-Eh74, Echo-R77, Flange-Eh78 and Chorus-R79 6, Plate-Et57 and Chorus-Bo85 5, Filter-Ma74, Filter-Mu72, Comp-Te62 and Phase-Mx74 4, Echo-Eh78, Wah-Du82 and Phase-Mx75 3, the others under 1.5.
-- Comp-Ad72 takes 8 on average. Its dear blocks are rare: one in a hundred takes over 13.
-- Off, Echo-Eh78 costs 3, because the guitar still goes through it, and Filter-Mu72 0.2, because its lamp goes on following. The others cost nothing.
+- Each alone, in its slowest block: Comp-Ad72 23, Rotor-Le63 14, Drive-Pc79 10, Fuzz-Ty75 9, Phase-Se68 and Chorus-R79 8, Fuzz-Eh70 7, Drive-Ib79, Echo-R77 and Fuzz-Se73 6, Fuzz-Da66, Phase-Mx76, Phase-Eh74, Flange-Eh78, Chorus-Bo85, Echo-Bo81 and Plate-Et57 5, Phase-Mu75 4, Echo-Eh78, Filter-Mu72, Filter-Ma74, Comp-Te62 and Phase-Mx74 3, Wah-Du82 and Phase-Mx75 2, the others under 1.
+- On average Comp-Ad72 takes 7 and Rotor-Le63 6. Their dear blocks are rare: one in a hundred takes over 12 and over 10.
+- Off, Echo-Bo81 costs 4 and Echo-Eh78 3, because the guitar still goes through them, and Filter-Mu72 0.3, because its lamp goes on following. The others cost nothing, also Rotor-Le63: on again, it turns at the speed it is set to, as its motors would have gone on.
 - A distortion in front of Phase-Se68 doesn't drive it into the slow region that loud noise does.
 - A slower Mac has less room; nobody has measured one.
 
@@ -223,17 +223,24 @@ A look during a question takes about 4 µs, 0.3 % of a block of 64 samples. It c
 - **Two ways back with different delays,** as from a mixer and a microphone: 75 of 120 loud and still on after 60 s. The guard looks for one delay.
 - **A delay that swings quickly,** by 100 ms twice a second: still on after 60 s.
 - A loop that falls silent again and again, up to eight times a second, as through an amplifier's tremolo, was still on after 20 s. So was one with somebody turning a fuzz's volume to and fro, after a held note.
+- **Through what turns or switches quickly:** with Rotor-Le63 at FAST, 20 of 36 loops were still on after 60 s, loud for a fifth to half of that. At SLOW and STOP all 36 were cut, after 7 s at most. With Phase-Mu75 switching ten times a second and FEEDBACK all the way up, 7 of 18 were still on.
+- **After long playing:** a loop through a limiter that began after a long stretch into a full input was loud for up to 88 s, one without a limiter for up to 23.
 - A loop that never gets loud may go on. Fuzz-Eh70 all the way up, with a loop 54 dB down after a held note, was still on after 15 s, 5 of them loud.
 - A loop that comes back later than half a second: still on after 60 s at 0.6 s.
 - A player gets dips and short silences: see below.
 
-**What it costs a player** (F-1906): no "off" in 459 minutes of made-up playing: phrases, muted notes, palm mutes, tapping, swells, tremolo, chords into a full input, long fuzz notes, a magnetic bow, feedback and an echo that rings without end, with nothing on the board and with eleven boards of one or two pedals.
+**What it costs a player** (F-1906): no "off" in 459 minutes of made-up playing: phrases, muted notes, palm mutes, tapping, swells, tremolo, chords into a full input, long fuzz notes, a magnetic bow, feedback and an echo that rings without end, with nothing on the board and with eleven boards of one or two pedals. Nor in 150 minutes of chords, held notes and phrases through Rotor-Le63, Phase-Mu75 and Echo-Bo81 as it runs away, each also after Fuzz-Eh70 (F-1908).
+
+Two cases do turn it off:
+
+- chords of 0.1 s into a full input with nothing on the board, in 3 of 132 runs. The guard counts a fall as "nobody played on" although the short chord had ended by itself; not counting those is for later;
+- Echo-Bo81 running away while nobody plays, if it gets back into the input 50 dB down or louder, at its shortest delay 60. It is our own sound that comes back, though no loop. While somebody plays, it stays on up to 20 dB down.
 
 | | How often | How deep | How long |
 |---|---|---|---|
 | dips | two a minute, most in the first | 5 dB | 0.08 to 0.16 s |
 | deep dips, only while the input is full | one in four minutes | 18 dB | 0.08 to 0.16 s |
-| silences | 0.8 a minute; up to four in the first minute, then at most about one a minute | | 0.14 s, with a swell or a muted note up to 1.1 s |
+| silences | 0.8 a minute; up to four in the first minute, then at most about one a minute | | 0.14 s; if nobody plays on, up to 1.1 s the first time, 2.0 the second and 3.2 the third |
 
 The edges of a dip make a click 64 dB or more below a steady low note.
 

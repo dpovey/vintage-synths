@@ -26,6 +26,7 @@ fn main() {
     let hot: &[(&str, f32)] = &[("distortion", 1.0), ("sustain", 1.0), ("drive", 1.0), ("fuzz", 1.0), ("volume", 1.0)];
     let all: Vec<&str> = pedals::ALL.iter().map(|k| k.id).collect();
     let alone: Vec<(String, [&str; 1])> = pedals::ALL.iter().map(|k| (format!("{} alone", k.name()), [k.id])).collect();
+    let off: Vec<(String, [&str; 1])> = pedals::ALL.iter().map(|k| (format!("{}, off", k.name()), [k.id])).collect();
     let boards = [
         ("nothing on the board", &[][..], &[][..], ""),
         ("wah, distortion, phaser, chorus", USUAL, &[], ""),
@@ -39,7 +40,7 @@ fn main() {
         ("all of them, off", &all, &[], "off"),
         ("all of them, hidden", &all, &[], "hidden"),
     ];
-    for (name, board, set, state) in boards.into_iter().chain(alone.iter().map(|(n, k)| (n.as_str(), &k[..], &[][..], ""))) {
+    for (name, board, set, state) in boards.into_iter().chain(alone.iter().map(|(n, k)| (n.as_str(), &k[..], &[][..], ""))).chain(off.iter().map(|(n, k)| (n.as_str(), &k[..], &[][..], "off"))) {
         if !name.contains(&only) { continue }
         let mut shares: Vec<f32> = Vec::new();
         for _ in 0..times {

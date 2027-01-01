@@ -196,7 +196,8 @@ impl Stream for Made {
                     world.play(frames, &mut |c, k| if c == 0 { strum((n + k) as f64 / rate) } else { 0.0 });
                     n += frames;
                     next = (next + step).max(Instant::now() - 4 * step);
-                    std::thread::sleep(next.saturating_duration_since(Instant::now()));
+                    // a moment at least: a board that is too much would else never leave the window this world
+                    std::thread::sleep(next.saturating_duration_since(Instant::now()).max(Duration::from_micros(200)));
                 }
             }).ok();
         }

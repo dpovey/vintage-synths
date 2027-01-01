@@ -3404,6 +3404,7 @@ dependencies = [
  "pitchev75",
  "plateet57",
  "png",
+ "rotorle63",
  "serde",
  "serde_json",
  "synth-dsp",
