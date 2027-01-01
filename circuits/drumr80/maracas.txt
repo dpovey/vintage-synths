@@ -1,0 +1,42 @@
+# The TR-808's maracas: page 9 of Roland's service notes. Their amplifier is the hand clap's. How to read this: circuits/README.md
+input pulse T
+input white WN
+output socket MA-OUT
+
+# C135 holds Q67 on for some 20 ms, and while it does the noise may swell
+D67 diode small pulse c135
+C135 capacitor 100n c135 ground
+R345 resistor 150k c135 ground
+R344 resistor 220k c135 b67
+Q67 npn small b67 c67 ground
+R343 resistor 100k +15 c67
+R341 resistor 470k c67 c134
+D66 diode small c67 c134
+C134 capacitor 33n c134 ground
+Q66 pnp small c134 ground e66
+R337 resistor 10k chopped e66
+# the noise chops it, upside down: from +15 V
+R335 resistor 6.8k white c130
+C130 capacitor 47n c130 b65
+R336 resistor 1M b65 ground
+Q65 pnp small b65 c65 +15
+D65 diode small c65 chopped
+# high-passes
+C131 capacitor 10n chopped c131
+R338 resistor 15k c131 ground
+C132 capacitor 1n c131 c132
+C133 capacitor 1n c132 b68
+R339 resistor 3.3k c132 e68
+R340 resistor 68k b68 ground
+Q68 npn small b68 +15 e68
+R347 resistor 22k e68 -15
+C151 capacitor 10n e68 c151
+R377 resistor 100k c151 minus
+# the amplifier with LEVEL
+IC19b op-amp 3M plus minus out
+R375 resistor 470k minus out
+C149 capacitor 220p minus out
+VR17 pot 100kA minus vr17
+C145 capacitor 33u vr17 out
+R373 resistor 47k plus ground
+R296 resistor 1k out socket
