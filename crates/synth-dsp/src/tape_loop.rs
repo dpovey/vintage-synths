@@ -224,7 +224,7 @@ impl Tape {
     #[inline]
     pub fn record(&mut self, x: f32) {
         let mask = self.held.len() - 1;
-        self.held[self.now & mask] = if x.is_finite() { x } else { 0.0 };
+        self.held[self.now & mask] = x;
         self.now += 1;
     }
     /// What was recorded at a moment between two samples. Nothing was before the start.

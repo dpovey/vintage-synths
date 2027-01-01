@@ -231,10 +231,6 @@ fn pinned(levels: &Levels, pins: &[u32; BANDS]) -> Levels {
         sum
     })
 }
-/// A sound that isn't a number would stay in the filters for good.
-fn safe(x: f32) -> f32 {
-    if x.is_finite() { x.clamp(-8.0, 8.0) } else { 0.0 }
-}
 
 impl Vocoder {
     fn release(&mut self, voices: u32) {
@@ -242,22 +238,26 @@ impl Vocoder {
     }
 }
 
+const MIDDLE_HZ: f32 = 261.625_58;
+fn voice(i: usize) -> Voice {
+    Voice {
+        // each starts at its own place in the cycle, so that a chord's edges don't fall together
+        osc: [0.0, 0.37].map(|p| Osc::at_phase((p + i as f32 * 0.618).fract())),
+        at: MIDDLE_C as f32, note: MIDDLE_C, open: false, env: 0.0,
+    }
+}
+
 impl Engine for Vocoder {
     type Patch = Patch;
 
     fn new(sr: f32) -> Self {
-        let voice = |i: usize| Voice {
-            // each starts at its own place in the cycle, so that a chord's edges don't fall together
-            osc: [0.0, 0.37].map(|p| Osc::at_phase((p + i as f32 * 0.618).fract())),
-            at: MIDDLE_C as f32, note: MIDDLE_C, open: false, env: 0.0,
-        };
         Self {
             sr,
             main: [0.0; BLOCK],
             side: [0.0; BLOCK],
             listener: Listener::new(sr),
             speaker: Speaker::new(sr),
-            reader: PitchReader::new(261.625_58, sr),
+            reader: PitchReader::new(MIDDLE_HZ, sr),
             shifter: Shifter { core: FreqShift::new(sr), at: 0, share: 0.0, follower: 0.0, gate: 1.0 },
             noise: Noise::new(2000),
             colour: 0.0,
@@ -314,21 +314,21 @@ impl Engine for Vocoder {
         self.release(!0);
     }
     fn reset(&mut self) {
-        self.all_off();
-        self.last = None;
-        for v in &mut self.voices { v.env = 0.0 }
+        self.alloc.clear();
+        (self.voices, self.drone) = (std::array::from_fn(voice), Voice { env: 1.0, open: true, ..voice(VOICES) });
+        (self.main, self.side, self.last, self.down) = ([0.0; BLOCK], [0.0; BLOCK], None, 0);
         // what is frozen stays: it can't come back by itself
-        if !self.frozen { self.listener.clear() }
+        if self.frozen { self.listener.hush() } else { self.listener.clear() }
         self.speaker.clear();
-        self.reader.clear();
-        self.shifter.start(self.shifter.at);
-        self.meters = [Ppm::default(); 3];
-        (self.colour, self.quiet_s) = (0.0, 1.0);
+        self.reader = PitchReader::new(MIDDLE_HZ, self.sr);
+        self.shifter.start(0);
+        self.shifter.share = 0.0;
+        (self.noise, self.colour, self.voiced, self.meters) = (Noise::new(2000), 0.0, 1.0, [Ppm::default(); 3]);
+        (self.knobs, self.dials, self.gates, self.levels) = (Smooth::new(self.sr), Smooth::new(self.sr), Smooth::new(self.sr), Smooth::new(self.sr));
+        (self.repatch, self.fresh, self.quiet_s) = (1.0, true, 1.0);
     }
     fn hear(&mut self, main: &[f32], side: &[f32]) {
-        for (to, from) in [(&mut self.main, main), (&mut self.side, side)] {
-            for (t, x) in to.iter_mut().zip(from) { *t = safe(*x) }
-        }
+        for (to, from) in [(&mut self.main, main), (&mut self.side, side)] { to[..from.len()].copy_from_slice(from) }
     }
     /// The lamps (1 voiced, 2 unvoiced, 4 frozen); the three needles, seven bits each; and the bands' lamps, two bits each, the lowest band in the
     /// lowest bits, eleven bands in each of the last two. All are whole numbers that a float holds exactly.
@@ -469,3 +469,5 @@ impl Engine for Vocoder {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod review;

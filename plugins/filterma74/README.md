@@ -41,6 +41,6 @@ The sound goes through the original's circuit, calculated part by part, and so d
 - SONG SYNC and LEVEL are ours.
 - It doesn't hiss by itself, and the clock can't be heard.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes about 4 % of one core of an M5 Pro while something plays. At rest it takes nothing.
+- It takes about 2 % of one core of an M5 Pro for a guitar and 4 % for white noise at full scale. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/filter-ma74.md).

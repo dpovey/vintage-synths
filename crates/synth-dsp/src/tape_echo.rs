@@ -17,7 +17,7 @@ use crate::{
 use circuits::{POTS, Pots, RAIL};
 use std::f64::consts::TAU;
 
-// where nothing bends, two of a list's three steps have nothing to do
+// where nothing bends, two of a list's four steps have nothing to do
 #[allow(unused_variables)]
 mod board_written;
 mod circuits;
@@ -334,7 +334,7 @@ impl TapeEcho {
         self.jacks.iter_mut().for_each(Filter::reset);
         self.spring_out.reset();
         // not `clear`, as its clock would go on
-        self.chip.restart();
+        self.chip.renew();
         self.springs.clear();
         (self.limiter, self.watch, self.slow, self.spring) = (Limiter::default(), Watch::default(), Slow::default(), [0.0; 4]);
         (self.wiper, self.hiss, self.splice, self.steps, self.vu, self.peak, self.again_on) = (0.0, Noise::new(0x5eed_0301), 1.0, 0, 0.0, 0.0, false);
@@ -493,7 +493,6 @@ impl TapeEcho {
         let goals = self.goals();
         for (l, r) in left.iter_mut().zip(right) {
             let x = 0.5 * (*l + *r);
-            let x = if x.is_finite() { x.clamp(-100.0, 100.0) } else { 0.0 };
             let wet = match self.doubled.take() {
                 Some(mut d) => {
                     let [a, b] = d[0].up(x).map(|x| self.step(x, &goals));

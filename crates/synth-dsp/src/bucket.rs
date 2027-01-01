@@ -277,11 +277,11 @@ impl<const C: usize> Buckets<C> {
         self.lacks = [[0.0; C]; TAPS];
         (self.now, self.high) = ([0.0; C], false);
     }
-    /// The same, and its clock starts again too, so that what follows comes out as it did the first time.
-    pub fn restart(&mut self) {
+    /// As a new one with the same bias, noise and leak, without taking memory.
+    pub fn renew(&mut self) {
         self.clear();
         (self.ahead, self.behind, self.periods, self.at) = (Ticks::default(), Ticks::default(), [0.0; TAPS], 0);
-        if self.hiss.is_some() { self.hiss(true) }
+        self.hiss(self.hiss.is_some());
     }
 }
 

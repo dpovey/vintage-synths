@@ -32,7 +32,7 @@ Drag a number up or down; the drawing above it follows. Its flat stretch before 
 ### Sound files
 
 LOAD takes the original's SysEx files (`.syx`): one tone is played, several go in the cartridge, up to 64. It reads a CZ-1's too, with the name, but not its touch settings. SAVE writes the sound on the panel. From a shell:
-`scripts/synth load FILE.syx`. A file with a damaged tone is refused whole, and the message names the tone. The format has no checksum, so a digit that is only wrong can't be noticed. The files have no room for effects, volume, portamento, solo or bend range, and tones sent as SysEx over MIDI are ignored.
+`scripts/synth load FILE.syx`. On Windows, loading, saving and `scripts/synth` don't work yet. A file with a damaged tone is refused whole, and the message names the tone. The format has no checksum, so a digit that is only wrong can't be noticed. The files have no room for effects, volume, portamento, solo or bend range, and tones sent as SysEx over MIDI are ignored.
 
 ## Launchkey 61
 
@@ -46,5 +46,7 @@ Faders: line 1's DCW levels 1 and 2 and rate 2, its DCA rates 1 and 2, line 2's 
 - The original's TONE MIX, which plays two stored tones at once, is missing, and so are its four separate MIDI channels.
 
 How hard you press makes no difference, as on the original. LINE SELECT and SOLO let go of the keys you hold, also as there: the sound goes down in a hundredth of a second, and you strike them again.
+
+Its waves are within 0.8 dB of recordings of a CZ-1, which has the same sound chip, in all 440 notes compared.
 
 It is built from the service notes, the chip as others have measured it, and what the original's program does. Where the numbers come from, and how close it is: [how it is made](../../notes/digi-c84.md).

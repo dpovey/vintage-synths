@@ -156,7 +156,7 @@ impl Effect for Hold {
             let was = self.amperes;
             self.amperes = self.mover.next(&knobs, self.wiper, noise, told);
             let (mut step, by) = (0.0, 1.0 / self.steps as f32);
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             let (path, mover, now, ground, mut wiper) = (&mut self.path, &self.mover, self.amperes, &mut self.ground, 0.0);
             let y = self.rate.through(x, |x| {
                 step += by;

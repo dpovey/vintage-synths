@@ -133,6 +133,7 @@ impl Instrument for DrumK79 {
         Ix::bass as usize, Ix::snare as usize, Ix::cymbal as usize, Ix::hats as usize, Ix::toms as usize, Ix::rim as usize, Ix::swing as usize,
         Ix::accent as usize, Ix::volume as usize,
     ];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[
         Ix::bd_tune as usize, Ix::bd_decay as usize, Ix::sd_tune as usize, Ix::sd_decay as usize, Ix::cy_tune as usize, Ix::cy_decay as usize,
         Ix::oh_decay as usize, Ix::ch_decay as usize,
@@ -241,5 +242,9 @@ mod tests {
     #[test]
     fn panel_and_presets_name_real_parameters() {
         synth_plugin::Synth::<DrumK79>::check_panel_and_presets();
+    }
+    #[test]
+    fn every_patch_stays_in_numbers_at_every_rate() {
+        synth_plugin::Synth::<DrumK79>::check_rates();
     }
 }
