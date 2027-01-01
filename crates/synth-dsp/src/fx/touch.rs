@@ -20,7 +20,7 @@ pub const INFO: Info = Info {
         // down, up
         Knob { id: "drive", name: "Drive", min: 0.0, max: 1.0, default: 1.0, power: 1.0, unit: Unit::Step },
         Knob { id: "sweep", name: "Sweep", min: 0.0, max: 1.0, default: 0.33, power: 1.0, unit: Unit::Share },
-        Knob { id: "level", name: "Level", min: -36.0, max: 12.0, default: -9.0, power: 1.0, unit: Unit::Decibels },
+        Knob { id: "level", name: "Level", min: -36.0, max: 12.0, default: -6.0, power: 1.0, unit: Unit::Decibels },
     ],
     make: |sr| Box::new(Touch::new(sr)),
 };
