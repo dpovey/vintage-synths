@@ -27,6 +27,25 @@ pub fn code_is_current<const N: usize>(file: &str, from: &str, make: impl Fn(f64
     for rate in HOSTS { assert!(make(2.0 * rate).is_written(), "{rate} Hz goes by the slow lists") }
 }
 
+/// Checks a part that `made` hands out as copies: at each rate, and whatever became of the copies before it, each plays what one plays that came to rest by
+/// itself, to the bit. `play` gives a part its input and returns its samples; the longer the more of its noise and its free-running oscillators is compared.
+#[track_caller]
+pub fn copies_are_fresh<T: Send>(rates: &[f32], alone: impl Fn(f32) -> T, copy: impl Fn(f32) -> T + Sync, play: impl Fn(&mut T) -> Vec<f32> + Sync) {
+    for rate in rates {
+        let (want, play) = (play(&mut alone(*rate)), |part: &mut T| play(part).into_iter().map(f32::to_bits).collect::<Vec<_>>());
+        let want: Vec<u32> = want.into_iter().map(f32::to_bits).collect();
+        assert!(want.iter().any(|x| f32::from_bits(*x) != 0.0), "silence shows nothing");
+        let (mut first, mut second) = (copy(*rate), copy(*rate));
+        assert!(play(&mut first) == want, "{rate} Hz: the first copy");
+        assert!(play(&mut first) != want, "{rate} Hz: it doesn't show whether a part has played before");
+        assert!(play(&mut copy(*rate)) == want, "{rate} Hz: one made after another has played");
+        assert!(play(&mut second) == want, "{rate} Hz: one that waited while another played");
+        std::thread::scope(|s| {
+            for both in [0, 1].map(|_| s.spawn(|| play(&mut copy(*rate)))) { assert!(both.join().unwrap() == want, "{rate} Hz: two at once") }
+        });
+    }
+}
+
 /// Volts of the first harmonics that a sine of `volts` comes out with, over half a second after `settle` seconds. `hz` has to be a multiple of 2.
 pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mut next: impl FnMut(f64) -> f64) -> [f64; M] {
     let (from, to) = ((settle * rate) as usize, ((settle + 0.5) * rate) as usize);
@@ -35,12 +54,54 @@ pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mu
         let turn = std::f64::consts::TAU * (hz * i as f64 / rate).fract();
         let y = next(volts * turn.sin());
         if i < from { continue }
-        for (n, sum) in sums.iter_mut().enumerate() {
-            let (s, c) = ((n + 1) as f64 * turn).sin_cos();
-            *sum = [sum[0] + y * s, sum[1] + y * c];
+        // each harmonic's turn is the last one's and one more
+        let (one, mut now) = (turn.sin_cos(), (0.0, 1.0));
+        for sum in &mut sums {
+            now = on(now, one);
+            *sum = [sum[0] + y * now.0, sum[1] + y * now.1];
         }
     }
     sums.map(|[a, b]| 2.0 * a.hypot(b) / (to - from) as f64)
+}
+/// The sine and cosine of two angles together.
+#[inline(always)]
+fn on((s, c): (f64, f64), (t, d): (f64, f64)) -> (f64, f64) { (s * d + c * t, c * d - s * t) }
+
+/// Like `harmonics`, only the first and for several sines at once: volts that each comes out with. For a circuit that bends nothing at so few `volts`, which then
+/// does to each what it does to it alone. Each of `hz` has to be a multiple of 2.
+pub fn answers<const N: usize>(rate: f64, hz: [f64; N], volts: f64, settle: f64, mut next: impl FnMut(f64) -> f64) -> [f64; N] {
+    let (from, to, half) = ((settle * rate) as usize, ((settle + 0.5) * rate) as usize, (0.5 * rate) as usize);
+    // in half a second each goes round a whole number of times, so a circle with that many places has all their sines
+    let circle: Vec<(f64, f64)> = (0..half).map(|i| (std::f64::consts::TAU * i as f64 / half as f64).sin_cos()).collect();
+    let mut places = [0; N];
+    let steps = hz.map(|hz| { assert!(hz % 2.0 == 0.0 && hz < 0.5 * rate); (hz / 2.0) as usize });
+    let mut sums = [[0.0f64; 2]; N];
+    for i in 0..to {
+        let turns = places.map(|at| circle[at]);
+        let y = next(volts * turns.iter().map(|t| t.0).sum::<f64>());
+        for (at, step) in places.iter_mut().zip(steps) { *at += step; if *at >= half { *at -= half } }
+        if i < from { continue }
+        for (sum, (s, c)) in sums.iter_mut().zip(turns) { *sum = [sum[0] + y * s, sum[1] + y * c]; }
+    }
+    sums.map(|[a, b]| 2.0 * a.hypot(b) / (to - from) as f64)
+}
+
+/// How much of each of `hz` is in `y`, under a window that is a whole cosine long, as the size of the sum over its samples: to be held against another's.
+pub fn heard(y: &[f32], sr: f64, hz: &[f64]) -> Vec<f64> {
+    const AT_ONCE: usize = 8;
+    let turn = |x: f64| (std::f64::consts::TAU * x).sin_cos();
+    let soft: Vec<f64> = y.iter().enumerate().map(|(i, x)| *x as f64 * (0.5 - 0.5 * turn(i as f64 / y.len() as f64).1)).collect();
+    hz.chunks(AT_ONCE).flat_map(|hz| {
+        let one: [(f64, f64); AT_ONCE] = std::array::from_fn(|k| turn(hz.get(k).unwrap_or(&0.0) / sr));
+        let (mut now, mut sums) = ([(0.0, 1.0); AT_ONCE], [[0.0f64; 2]; AT_ONCE]);
+        for x in &soft {
+            for k in 0..AT_ONCE {
+                sums[k] = [sums[k][0] + x * now[k].0, sums[k][1] + x * now[k].1];
+                now[k] = on(now[k], one[k]);
+            }
+        }
+        sums.into_iter().take(hz.len()).map(|[a, b]| a.hypot(b))
+    }).collect()
 }
 
 /// How the gain of a compressor moves, in dB for each whole turn of a tone that jumps from one level to another: `volts` and `seconds` are of both. What `harmonics`
@@ -249,6 +310,37 @@ mod tests {
         let [first, second, third] = harmonics(48_000.0, 1000.0, 0.5, 0.1, |x| x + x * x * x);
         // sin^3 = (3 sin - sin 3) / 4
         assert!((first - (0.5 + 0.125 * 0.75)).abs() < 1e-9 && second < 1e-9 && (third - 0.125 * 0.25).abs() < 1e-9);
+    }
+    /// A part whose copies still share what changes, as an edited circuit would be that is the kept one too, is noticed.
+    #[test]
+    #[should_panic(expected = "one made after another has played")]
+    fn copies_that_share_what_they_change_are_caught() {
+        use std::sync::{Arc, Mutex};
+        static MADE: crate::made::Made<Arc<Mutex<f32>>> = crate::made::Made::new();
+        let make: fn(f32) -> Arc<Mutex<f32>> = |rate| Arc::new(Mutex::new(rate));
+        copies_are_fresh(&[48e3], make, |rate| MADE.at(rate, make), |part| { let mut x = part.lock().unwrap(); *x += 1.0; vec![*x] });
+    }
+    /// Several sines at once come out of a filter as each alone, and what is heard of a sound is the same as summed one by one.
+    #[test]
+    fn at_once_is_as_one_by_one() {
+        let rate = 48_000.0;
+        let filter = || { let mut y = 0.0; move |x: f64| { y += 0.1 * (x - y); y } };
+        let tones = [30.0, 1000.0, 8002.0, 23_998.0];
+        for (hz, all) in tones.into_iter().zip(answers(rate, tones, 0.1, 0.5, filter())) {
+            let [alone] = harmonics(rate, hz, 0.1, 0.5, filter());
+            assert!((all / alone - 1.0).abs() < 1e-9, "{hz} Hz: {all}, {alone} alone");
+        }
+        let (mut noise, n) = (crate::Noise::new(3), 48_000);
+        let y: Vec<f32> = (0..n).map(|i| (std::f64::consts::TAU * 441.7 * i as f64 / rate).sin() as f32 + 1e-3 * noise.next()).collect();
+        let tones: Vec<f64> = (1..20).map(|i| 441.7 * i as f64).collect();
+        for (hz, heard) in tones.iter().zip(heard(&y, rate, &tones)) {
+            let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| {
+                let w = *x as f64 * (0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos());
+                let (s, c) = (std::f64::consts::TAU * hz * i as f64 / rate).sin_cos();
+                (a + w * s, b + w * c)
+            });
+            assert!((heard - a.hypot(b)).abs() < 1e-7, "{hz} Hz: {heard}, {} one by one", a.hypot(b));
+        }
     }
     /// A gain that goes from 1 to a half in 10 ms, as a capacitor does.
     #[test]
