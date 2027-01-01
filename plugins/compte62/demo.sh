@@ -8,10 +8,12 @@ level $W/uneven.wav 0.3 0.25 0 level1
 level $W/uneven.wav 0.5 0.4 1 level2
 level demo/talke77-voice.wav 0.35 0.3 0 level3
 python3 - $W/levels.wav $W/{uneven,level1,level2}.wav demo/talke77-voice.wav $W/level3.wav <<'P'
-import sys, wave
+import sys, wave, array
 with wave.open(sys.argv[1], "wb") as w:
     w.setparams((2, 2, 48000, 0, "NONE", ""))
     for f in sys.argv[2:]:
-        r = wave.open(f); w.writeframes(r.readframes(int(6.6 * 48000)).ljust(int(6.6 * 48000) * 4, b"\0"))
+        r = wave.open(f); x = array.array("h", r.readframes(int(6.6 * 48000)))
+        if r.getnchannels() == 1: x = array.array("h", (v for v in x for _ in "LR"))   # the voice is mono
+        w.writeframes(x.tobytes().ljust(int(6.6 * 48000) * 4, b"\0"))
 P
 keep $W/levels.wav compte62-levels

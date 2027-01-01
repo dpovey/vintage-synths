@@ -8,10 +8,12 @@ shape $W/drums.wav shape2 set Ratio=0 set 'Peak Limit=1' set Input=0.6 set Outpu
 shape $W/drums.wav shape3 set Ratio=0 set Expander=2 set 'Expander Attack=2' set 'Expander Release=0.1' set 'Expander Threshold=0.3'
 shape demo/talke77-voice.wav shape4 set Ratio=2 set Threshold=2 set Release=3 set Output=0.983
 python3 - $W/shapes.wav $W/{drums,shape1,shape2,shape3}.wav demo/talke77-voice.wav $W/shape4.wav <<'P'
-import sys, wave
+import sys, wave, array
 with wave.open(sys.argv[1], "wb") as w:
     w.setparams((2, 2, 48000, 0, "NONE", ""))
     for f in sys.argv[2:]:
-        r = wave.open(f); w.writeframes(r.readframes(int(5.8 * 48000)).ljust(int(5.8 * 48000) * 4, b"\0"))
+        r = wave.open(f); x = array.array("h", r.readframes(int(5.8 * 48000)))
+        if r.getnchannels() == 1: x = array.array("h", (v for v in x for _ in "LR"))   # the voice is mono
+        w.writeframes(x.tobytes().ljust(int(5.8 * 48000) * 4, b"\0"))
 P
 keep $W/shapes.wav compad72-settings
