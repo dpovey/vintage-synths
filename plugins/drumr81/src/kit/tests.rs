@@ -324,7 +324,7 @@ fn the_clock_ends_an_open_hat_after_a_beat() {
     println!("OPEN HAT: {free} ms without a clock, {slow} at 60, {usual} at 120, {fast} at 240");
     assert!(free > 800.0 && (400.0..650.0).contains(&usual) && (200.0..330.0).contains(&fast) && slow > 1.2 * usual);
 }
-/// The circuits forget what is a little off: a stroke a billionth harder is the same stroke. Otherwise each kind of computer plays another sound (F-1865).
+/// The circuits forget what is a little off: a stroke a billionth harder is the same stroke. Otherwise each kind of computer plays another sound (F-1873).
 #[test]
 fn a_last_digit_does_not_grow() {
     let mut wrong = vec![];
