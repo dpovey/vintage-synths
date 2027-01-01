@@ -67,8 +67,8 @@ const N=[
 ["t2",1,2,"Second transformer","Triad HS-29","split","Gives the two grids opposite halves of what the network left over.","As the first. The valves' capacitance is counted in, for it takes some treble.","Bass","Valves","The henries are assumed: 100","ngspice, together with the network"],
 ["valves",2,2,"Valves","a 12AX7 and a 12AU7","ok","Two stages in push-pull, from Pulse Techniques' drawing.","Solved part by part, at four times 44.1 or 48 kHz. The second valve's halves are 5 % apart, an assumption.","Second transformer, Feedback","Output transformer","Where a sample jumps too far to be solved at once, it is walked to in 64 pieces","volts at rest within 8 % of the drawing's; harmonics within 15 % of ngspice"],
 ["t3",3,2,"Output transformer","S-217-D","split","Three windings: the plates, the line, and the feedback.","Turns, henries and leakage from the sheet of a copy made today. Its ohms are assumed.","Valves","Sound out, Feedback","Most of the colour at 20 Hz comes from the iron of the three transformers","0.18 % at 20 Hz and 0 dBm, 0.006 % at 1 kHz and +10"],
-["back",3,1,"Feedback","the third winding","ok","Goes to the first valve's cathodes and keeps the amplifier clean and even.","The same, in the same matrix, so without a sample's delay.","Output transformer","Valves","It is why an EQP-1A is a clean unit","the maker promises 0.15 % at +10 dBm"],
-["out",3,0,"Sound out","LEVEL","unk","As loud as it went in, with its knobs at 0.","DRIVE is taken off again, 0.8 dB that our parts give too much too, and then LEVEL.","Output transformer","The host","DRIVE should change the dirt, not the mix","0 dB at 1 kHz; 1.4 dB less at 20 kHz"]
+["back",2,1,"Feedback","the third winding","ok","Goes to the first valve's cathodes and keeps the amplifier clean and even.","The same, in the same matrix, so without a sample's delay.","Output transformer","Valves","It is why an EQP-1A is a clean unit","the maker promises 0.15 % at +10 dBm"],
+["out",3,1,"Sound out","LEVEL","unk","As loud as it went in, with its knobs at 0.","DRIVE is taken off again, 0.8 dB that our parts give too much too, and then LEVEL.","Output transformer","The host","DRIVE should change the dirt, not the mix","0 dB at 1 kHz; 1.4 dB less at 20 kHz"]
 ];
 const E=[["in","t1"],["t1","treble"],["treble","bass"],["bass","t2"],["t2","valves"],["valves","t3"],["t3","back"],["back","valves"],["t3","out"]];
 const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
@@ -76,9 +76,9 @@ const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fr
 const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
 const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
 const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
- if(A[1]==B[1]&&Math.abs(A[2]-B[2])>1){const r=x+W+6;d=`M${x+W} ${y+H/2}H${r}V${v+H/2}H${x+W}`}
- else if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
  else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:0)}H${x2}`}
+ if(b=="back")d=`M${x} ${y+12}H${x-13}V${v+H/2}H${u+W}`;
  return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
 function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
  lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
