@@ -76,6 +76,8 @@ By the tests in `plugins/drumr83/src`, the checks in `plugins/drumr83/checks.sh`
 Loudness is within 0.4 dB everywhere. Most of the rest is timing: the oscillators' periods differ by a fraction of a percent. For the clap two readings are left out, at the trigger and where its window shuts, because it jumps there by 10 V within microseconds.
 A second netlist, typed by another reader of the notes, agrees on every part and on loudness within 0.25 dB. At other knob positions it puts the high tom's difference at 10.6 dB, nearly all of it timing. The transistors' forward gain is 210 in the solver and 300 in ngspice.
 
+**A second stroke** 30 to 120 ms after the first is as much louder or softer than it as in ngspice: within 0.5 dB over the first 9 ms for bass drum, snare, low tom and rim shot. The clap opens much quieter then, in both: over its first 3 ms by 15, 14 and 22 dB in ngspice after 30, 50 and 80 ms, by 14, 12 and 21 in ours, and hardly after 120.
+
 **Against the recordings,** all knob positions from the lowest to the highest, with ours set equally loud:
 
 | | Files | Strongest pitch, ours over theirs | Time until 99 % of the energy has passed | Octave bands within 20 dB of the loudest differ by |

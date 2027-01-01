@@ -4,6 +4,7 @@
 """The analogue drums of the TR-909 in ngspice, typed from its service notes of 15 June 1984. notes/drumr83.md has the sources and what was left open.
 
   uv run scripts/drumr83_circuits.py bass|snare|low|mid|high|rim|clap   the drawing in ngspice beside the plug-in's own code; without a name: all
+  uv run scripts/drumr83_circuits.py twice clap                         a second stroke 30 to 120 ms after the first, in both
   uv run scripts/drumr83_circuits.py numbers                            ngspice's volts for the tests, into plugins/drumr83/src/kit/ngspice.txt
 
 `PLAIN` and `ACCENT` are what the accent converter gives; every knob is 0..1 along its travel.
@@ -571,9 +572,26 @@ def table(voice):
         if n: print(f"{voice}, noise; {said}: ours less the drawing's in dB, 40 Hz to 15 kHz, first 40 ms", (bands(b[:RATE // 25]) - bands(a[:RATE // 25])).round(1), "then", (bands(b[RATE // 25:]) - bands(a[RATE // 25:])).round(1), f"peak {np.abs(a).max():.2f} {np.abs(b).max():.2f} V")
         else: print(f"{voice}; {said}: peak {np.abs(a).max():.3f} V, ours {np.abs(b).max():.3f}; what differs {spice.db(np.std(a - b) / np.std(a)):.1f} dB")
 
+def twice(voice):
+    """How much louder a second stroke is than the first, in dB for each 3 ms from the stroke on."""
+    knobs, gaps = settings_of(voice)[0], (30, 50, 80, 120)
+    def stroke(gap):
+        net = {"bass": bass, "snare": snare, "rim": rim, "clap": clap}.get(voice) or (lambda **k: tom(voice, **k))
+        pulses = f"Vt trig 0 PWL(0 0 1m 0 1.001m 5 3.001m 5 3.002m 0 {gap + 1}m 0 {gap + 1.001}m 5 {gap + 3.001}m 5 {gap + 3.002}m 0)\n"
+        net = net(level=1, **knobs).replace(trigger(), pulses).replace("Bn noise 0 V=0", "Vn noise 0 " + noise(gap + 42))
+        r = spice.run(net, f"tran 10u {gap + 41}m 0 10u", "v(out)")
+        return np.interp(np.arange((gap + 40) * RATE // 1000) / RATE + 1e-3, r[:, 0], r[:, 1])
+    def more(y, gap):
+        loud = lambda at: np.array([10 * np.log10(np.mean(y[(at + k) * RATE // 1000:(at + k + 3) * RATE // 1000] ** 2) + 1e-9) for k in range(0, 36, 3)])
+        return (loud(gap) - loud(0)).round(1)
+    for gap, a, b in zip(gaps, spice.together(stroke, [(g,) for g in gaps]), played([(voice, g + 40, True, knobs | dict(again=g)) for g in gaps])):
+        print(f"{voice}, {gap} ms later: the drawing", more(a, gap), "ours", more(b, gap))
+
 if __name__ == "__main__":
     import os
     spice.AT_ONCE = int(os.environ.get("SYNTH_CORES", 4))
     if sys.argv[1:] == ["numbers"]: numbers()
+    elif sys.argv[1:2] == ["twice"]:
+        for v in sys.argv[2:] or VOICES: twice(v)
     else:
         for v in sys.argv[1:] or VOICES: table(v)

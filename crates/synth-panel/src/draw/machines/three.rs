@@ -85,10 +85,10 @@ pub fn control(p: &Pen, c: &Placed, q: &P1, at: f32, ghost: Option<f32>, hot: bo
         Kind::Silver(volume) => {
             knob(p, m, 21.0, at, ghost, hot);
             if volume { return below(p, m + vec2(0.0, 40.0), c.label, 8.8, PRINT) }
-            let r = Rect::from_center_size(m + vec2(0.0, 46.0), vec2(56.0, 26.0));
+            let r = Rect::from_center_size(m + vec2(0.0, 42.0), vec2(56.0, 24.0));
             window(p, r, Some(PRINT));
             digits(p, r, Align2::CENTER_CENTER, &short(q, at), 18.0);
-            below(p, m + vec2(0.0, 65.0), c.label, 8.8, PRINT);
+            below(p, m + vec2(0.0, 64.0), c.label, 8.8, PRINT);
         }
         Kind::Cap(_) => {
             cap(p, Rect::from_center_size(m, vec2(56.0, 48.0)), ORANGE, hot, at > 0.5);
