@@ -39,6 +39,10 @@ const all = {
   conga: () => both('tom', 0.5, 'LT OUT', { set: { LOW: 'conga' } }, 0.02),
   rim() { const [a, b] = hit('rim', 0.03, ['IC21a.3', 'IC20a.3'], { set: { RIM: 'rim' } }); return { low: hertz(a, H, 0.003, 0.012), high: hertz(b, H, 0.003, 0.01), ...both('rim', 0.05, 'RS OUT', { set: { RIM: 'rim' } }, 0.004) }; },
   claves() { const [b] = hit('rim', 0.05, ['IC20a.3'], { set: { RIM: 'claves' } }); return { hz: hertz(b, H, 0.004, 0.02), ...both('rim', 0.1, 'RS OUT', { set: { RIM: 'claves' } }, 0.004) }; },
+  r313() {   // the claves with the printed value; how the ringing itself grows or fades, dB a millisecond, from what swings between 6 and 8 ms and between 16 and 18
+    const claves = (R313, hard) => hit('rim', 0.1, ['RS OUT', 'IC20a.3'], { set: { RIM: 'claves' }, values: { R313 }, hard }), part = (y, a) => swing(y.slice(Math.round((a + 1) / ms / H), Math.round((a + 3) / ms / H))), [y, t] = claves(390e3, false);
+    const fade = t => 2 * Math.log10(part(t, 6) / part(t, 16)); return { plain: swing(y), accent: swing(claves(390e3, true)[0]), grows: -fade(t), fades: fade(claves(500e3, false)[1]) };
+  },
   r324() { const o = {}; for (const [k, v] of [['k100', 100e3], ['k150', 150e3], ['k330', 330e3]]) { const x = both('rim', 0.05, 'RS OUT', { set: { RIM: 'rim' }, values: { R324: v } }, 0.004); o[k] = x.plain; o[`${k}Accent`] = x.accent; } return o; },
   clap() {
     const saw = C140 => { const [s, w] = hit('clap', 0.08, ['SAW', 'IC23b.3'], { values: { C140 } }), at = []; for (let i = 100; i < s.length; i++) if (s[i] < -14 && s[i - 1] >= -14) at.push(i * H * ms - 1); return { at, window: w.filter(v => v < -10).length * H * ms }; };

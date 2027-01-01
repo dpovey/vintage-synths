@@ -100,6 +100,13 @@ impl Deck {
         now.extend([self.mode as u32, self.cartridge as u32, picked, self.operator as u32, self.armed as u32, self.edited.is_some() as u32]);
         now.extend(self.message.iter().flat_map(|m| m.bytes()).map(u32::from));
     }
+    pub fn message(&self) -> Option<&str> { self.message.as_deref() }
+    /// A button of the `COMPACT` look: asks for a file to read, or for one to write the sound to.
+    pub fn file<P: Params>(&mut self, ed: &Editor<P>, save: bool) {
+        self.message = None;
+        let Some(files) = ed.library.files.filter(|_| self.dialog.is_none()) else { return };
+        match Dialog::open(save, files) { Ok(x) => self.dialog = Some(x), Err(_) => self.say("NO FILE DIALOG") }
+    }
     fn say(&mut self, what: impl Into<String>) {
         self.message = Some(what.into());
     }
@@ -167,8 +174,14 @@ pub(super) fn attend<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], v: &
     v.menu.book = menu::Book::Play;
     let Some(path) = answer else { return };
     if save {
-        let done = ed.library.file().map(|b| write_file(&path, extension, &b));
-        v.deck.say(match done { Some(Ok(())) => "CARTRIDGE SAVED", Some(Err(_)) => "CAN'T WRITE THE FILE", None => "NO CARTRIDGE" });
+        // that look has no cartridge to store in: it writes the sound that is on the panel
+        let one = ed.panel.style.look == Look::Compact;
+        let bytes = if one {
+            let name = ed.preset.read().map(|p| plain_name(&p).to_string()).unwrap_or_default();
+            ed.library.files.map(|f| (f.write)(&[Sound { name, values: ps.iter().map(|p| (p.id.clone(), p.plain())).collect() }]))
+        } else { ed.library.file() };
+        let done = bytes.map(|b| write_file(&path, extension, &b));
+        v.deck.say(match done { Some(Ok(())) if one => "SOUND SAVED", Some(Ok(())) => "CARTRIDGE SAVED", Some(Err(_)) => "CAN'T WRITE THE FILE", None => "NO CARTRIDGE" });
         return;
     }
     match read_file(&path).and_then(|b| ed.library.load(&b)) {

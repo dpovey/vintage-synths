@@ -121,7 +121,7 @@ scripts/synth save my-patch.json "My Patch"
 scripts/synth plug "mg_tri > vca_in"            # Mono-K78, Frankensynth-26, Grid-E71 and Desk-E71: plug a cable or pin; `cables` lists them and the jacks, `unplug` takes them out
 scripts/synth sound 2 door.wav                  # Sample-F83: a WAV or AIFF file, or one of its own sounds, into slot 2; `sounds` lists them
 scripts/synth sequence                          # the synths with a sequencer that is part of a patch: prints it as text, or sets it
-scripts/synth load bank.syx                     # Digi-Y83 and Hybrid-R87: the original's patch files
+scripts/synth load bank.syx                     # Digi-Y83, Digi-C84 and Hybrid-R87: the original's patch files
 ```
 
 `scripts/synth --help` has the rest. It talks to a Unix socket that each synth opens in `~/Library/Caches/vintage-synths`,

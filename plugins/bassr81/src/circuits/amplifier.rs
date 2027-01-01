@@ -1,6 +1,6 @@
 //! From the filter to the OUTPUT socket: the BA662A, whose gain is a current, VOLUME, and the two transistors of the mixer.
 
-use super::{amplifier_code, Board, VT, halves};
+use super::{amplifier_code, board, VT, halves};
 use synth_dsp::{
     solver::{In, Which},
     steps::Steps,
@@ -17,7 +17,7 @@ pub struct Amplifier {
 impl Amplifier {
     /// It allocates.
     pub fn new(sample_rate: f64) -> Self {
-        let mut b = Board::new();
+        let mut b = board();
         let out = b.at("ba662");
         b.r("ba662", "r127", 47e3); // R127
         b.r("r127", "bias", 22e3); // R129
