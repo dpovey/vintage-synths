@@ -91,10 +91,10 @@ pub struct ChipEcho {
     /// Up once more for all that comes before the chips, where two amplifiers and the compressor cut a loud sound off. What goes into the chips has no treble left, so it needs no way
     /// down.
     sharp: Doubled,
-    /// The volts at FEEDBACK's wiper a sample ago, what the 10 uF before BLEND holds, and what the expander gives in silence, which its offset makes.
+    /// The volts at FEEDBACK's wiper a sample ago, what the 10 uF before BLEND holds, and what the expander and the compressor give in silence, which their offset makes.
     wiper: f32,
     held: f32,
-    rest: f32,
+    rest: [f32; 2],
     joined: Filter<2, 1>,
     squeezed: Filter<1, 1>,
     compressor: Compressor,
@@ -123,21 +123,24 @@ impl ChipEcho {
     pub fn new(sample_rate: f32) -> Self {
         let twice = sample_rate < 80e3;
         let rate = sample_rate as f64 * if twice { 2.0 } else { 1.0 };
+        let mut compressor = Compressor::new(&SQUEEZE, 2.0 * rate);
+        compressor.rest();
+        let rest = [Expander::new(&SPREAD, rate).process(0.0), compressor.clone().process(0.0)];
         Self {
             rate,
             doubled: twice.then(Default::default),
             settings: Settings::default(),
             fresh: true,
-            resting: false,
+            resting: true,
             quiet: 0,
             input: Input::default(),
             sharp: Default::default(),
             wiper: 0.0,
             held: 0.0,
-            rest: Expander::new(&SPREAD, rate).process(0.0),
+            rest,
             joined: circuits::joined(2.0 * rate),
             squeezed: circuits::squeezed(2.0 * rate),
-            compressor: Compressor::new(&SQUEEZE, 2.0 * rate),
+            compressor,
             before: circuits::before(2.0 * rate),
             chips: Buckets::new(&BOTH, rate),
             after: circuits::after(rate),
@@ -155,11 +158,11 @@ impl ChipEcho {
             seen: [0.0; 7],
         }
     }
-    /// As a new one, without taking memory. The knobs are at once where the next settings want them.
+    /// As a new one, without taking memory: it rests until a sound comes, wherever FEEDBACK stands. The knobs are at once where the next settings want them.
     pub fn clear(&mut self) {
         self.silence();
         self.slow = Slow::new(0.0);
-        self.resting = false;
+        self.resting = true;
     }
     /// Forgets all sound; the slow oscillator goes on.
     fn silence(&mut self) {
@@ -170,7 +173,7 @@ impl ChipEcho {
         self.jack = Jack::default();
         self.joined.reset();
         for f in [&mut self.squeezed, &mut self.before, &mut self.after, &mut self.back, &mut self.last] { f.reset() }
-        self.compressor.clear();
+        self.compressor.rest();
         self.expander.clear();
         self.chips.renew();
         (self.fresh, self.quiet, self.at, self.peak) = (true, 0, 0, 0.0);
@@ -221,7 +224,7 @@ impl ChipEcho {
         let [late] = self.chips.out(1.0 / self.period[0]);
         // the trimmers after both chips take back what the second gives more, so its gain is counted in `after`
         let [late] = self.after.process([ONE.gain * late]);
-        let big = LOUDER * (self.expander.process(late) - self.rest);
+        let big = LOUDER * (self.expander.process(late) - self.rest[0]);
         let [top] = self.back.process([big]);
         let out = self.last.process([big])[0].clamp(-RAIL, RAIL);
         self.held += (out - self.held) * (1.0 / (circuits::TO_BLEND_S * self.rate)) as f32;
@@ -236,7 +239,7 @@ impl ChipEcho {
         for (dry, back) in dry.into_iter().zip(back) {
             let [up] = self.joined.process([dry, back]);
             let [x] = self.squeezed.process([up.clamp(-RAIL, RAIL)]);
-            let small = self.compressor.process(BESIDE * x);
+            let small = self.compressor.process(BESIDE * x) - self.rest[1];
             [into] = self.before.process([small]);
             self.peak = self.peak.max(small.abs());
             #[cfg(test)]
