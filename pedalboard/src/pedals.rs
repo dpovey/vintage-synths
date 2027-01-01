@@ -38,6 +38,7 @@ macro_rules! pedals {
 
 pedals! {
     wahdu82 = 0.94,
+    filterma74 = 0.82,
     fuzzeh70 = 1.0,
     drivepc79 = 1.0,
     phasemx74 = 1.0,

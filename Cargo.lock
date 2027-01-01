@@ -3100,6 +3100,7 @@ dependencies = [
  "drivepc79",
  "eframe",
  "ensemblea74",
+ "filterma74",
  "flangeeh78",
  "fuzzeh70",
  "libc",

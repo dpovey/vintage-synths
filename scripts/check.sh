@@ -270,7 +270,7 @@ local B="target/Vintage Pedalboard.app" d=target/check/pedalboard said; rm -rf $
 plutil -extract NSMicrophoneUsageDescription raw "$B/Contents/Info.plist" > /dev/null && codesign -d --entitlements - --xml "$B" 2>/dev/null | grep -q com.apple.security.device.audio-input \
   && echo "ok   it may ask for the guitar" || { echo "FAIL macOS wouldn't let it hear a guitar"; exit 1; }
 said=$("$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data $d/data --every --picture $d/board.png --for 4)
-[[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[3] == 11 && match[2] == 11 && match[1] > 0 )) && [[ -s $d/board.png ]] && echo "ok   $said" || { echo "FAIL its window: $said"; exit 1; }
+[[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[3] > 0 && match[2] == match[3] && match[1] > 0 )) && [[ -s $d/board.png ]] && echo "ok   $said" || { echo "FAIL its window: $said"; exit 1; }
 }
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }

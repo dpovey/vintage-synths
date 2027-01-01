@@ -698,11 +698,16 @@ impl Panel {
         let there = |s: &&Section| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i))) && seen(s);
         self.rows.iter().map(|r| r.iter().filter(there).collect()).collect()
     }
-    /// The thing itself, without what is drawn around it, in design points: a foot pedal's box, or the whole panel.
+    /// The thing itself, without what is drawn around it, in design points: a foot pedal's box with its knobs, or the whole panel.
     pub fn body(&self) -> egui::Rect {
         let all = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(self.size.0 as f32, self.size.1 as f32));
-        if self.style.look != Look::Stomp { return all }
-        self.rows.iter().flatten().find_map(|s| s.place).unwrap_or(all)
+        let mut places = self.rows.iter().flatten().filter_map(|s| s.place);
+        match self.style.look {
+            Look::Stomp => places.next().unwrap_or(all),
+            // with the row of small knobs below its box
+            Look::Framed => places.reduce(|a, b| a.union(b)).unwrap_or(all),
+            _ => all,
+        }
     }
     pub fn jacks(&self) -> impl Iterator<Item = &Socket> {
         self.rows.iter().flatten().flat_map(|s| &s.jacks)

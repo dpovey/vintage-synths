@@ -7,8 +7,6 @@ use synth_pedalboard::made_up::{MadeUp, Nature};
 use synth_pedalboard::{levels::Level, pedals, rig::Rig, store::Store};
 
 const USUAL: &[&str] = &["wahdu82", "drivepc79", "phasemx74", "chorusr82"];
-const ALL: &[&str] =
-    &["wahdu82", "fuzzeh70", "drivepc79", "phasemx74", "flangeeh78", "phasese68", "chorusr82", "ensemblea74", "phasecm74", "pitchev75", "tape70"];
 
 /// The guitar of the demos, 16-bit mono at 48 kHz, with its loudest at 0.85 V.
 fn guitar(name: &str) -> Vec<f32> {
@@ -25,6 +23,7 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("pedalboard-cost-{}", std::process::id()));
     println!("percent of one core, blocks of {frames} at 48 kHz          mean   1 in 100   1 in 1000   slowest");
     let hot: &[(&str, f32)] = &[("distortion", 1.0), ("sustain", 1.0), ("volume", 1.0)];
+    let all: Vec<&str> = pedals::ALL.iter().map(|k| k.id).collect();
     for (name, board, set, state) in [
         ("nothing on the board", &[][..], &[][..], ""),
         ("wah, distortion, phaser, chorus", USUAL, &[], ""),
@@ -35,10 +34,10 @@ fn main() {
         ("the same, all the way up", &["drivepc79", "phasese68"], hot, ""),
         ("Phase-Se68 into Drive-Pc79, all the way up", &["phasese68", "drivepc79"], hot, ""),
         ("Fuzz-Eh70 into Phase-Se68, all the way up", &["fuzzeh70", "phasese68"], hot, ""),
-        ("all eleven", ALL, &[], ""),
-        ("all eleven, all the way up", ALL, hot, ""),
-        ("all eleven, off", ALL, &[], "off"),
-        ("all eleven, hidden", ALL, &[], "hidden"),
+        ("all of them", &all, &[], ""),
+        ("all of them, all the way up", &all, hot, ""),
+        ("all of them, off", &all, &[], "off"),
+        ("all of them, hidden", &all, &[], "hidden"),
     ] {
         let mut shares: Vec<f32> = Vec::new();
         for _ in 0..times {

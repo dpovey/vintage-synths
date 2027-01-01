@@ -1,6 +1,6 @@
 # Vintage Pedalboard
 
-A Mac program to play an electric guitar through our [eleven effects](../README.md), set up as pedals on a board: change their order, hide them, add more, while you play.
+A Mac program to play an electric guitar through our [effects](../README.md), set up as pedals on a board: change their order, hide them, add more, while you play.
 
 ![The board: pedals in two rows with cables between them, the guitar at the right and the amplifier at the left](../demo/pedalboard.png)
 
@@ -68,7 +68,7 @@ The guitar comes in at the right and the sound runs to the left, as on a real bo
 - **Undo** covers the order, adding and hiding, not the knobs.
 - **Boards:** the last one comes back when you start the program. The menu at the top left saves boards with names and opens them.
 - **Pedals with your feet:** right-click a pedal, choose "Learn a MIDI switch" and step on a switch of a MIDI foot controller. Wah-Du82's treadle follows an expression pedal on controllers 4 and 11.
-- **Tape-70** works as a looper: RECORD, play, then PLAY. Its SONG key does nothing here, since there is no song.
+- **Tape-70** works as a looper: RECORD, play, then PLAY. Its SONG key does nothing here, nor does **Filter-Ma74**'s SONG SYNC, since there is no song.
 
 A pedal fades in or out in a hundredth of a second and the others play on, so a change doesn't click.
 
@@ -85,7 +85,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
 - If input and output are two devices, macOS keeps them in step.
 
-**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are off or hidden cost nothing. On an M5 Pro a usual board of four takes about a third, and all eleven about two thirds.
+**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are off or hidden cost nothing. On an M5 Pro a usual board of four takes about a third, and all of them together most of it.
 
 ## When there is no sound
 

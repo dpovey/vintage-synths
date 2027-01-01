@@ -20,14 +20,14 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-Eleven: the pedals Wah-Du82, Fuzz-Eh70, Drive-Pc79, Phase-Mx74, Flange-Eh78 and Phase-Se68, and the studio units Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75 and Tape-70.
+The pedals Wah-Du82, Filter-Ma74, Fuzz-Eh70, Drive-Pc79, Phase-Mx74, Flange-Eh78 and Phase-Se68, and the studio units Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75 and Tape-70.
 
 | Left out | Why |
 |---|---|
 | Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes |
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
-Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing.
+Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC does nothing either.
 The compressor and equaliser inside our synths are not plug-ins and have no panels.
 
 A new effect joins by one line in `pedalboard/src/pedals.rs`, with its size on the board, and its crate in `pedalboard/Cargo.toml`. A test compares the list with `plugins/` and fails if an effect is neither on it nor on the list of those left out.
@@ -170,7 +170,7 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 
 | What | How |
 |---|---|
-| Each of the eleven against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails | tests with a made-up device behind the interface that Core Audio has here |
+| Each effect against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails | tests with a made-up device behind the interface that Core Audio has here |
 | The start, a board being opened, a device that goes and returns, 44.1 kHz, a device with 28 inputs, howling through a loop | the same |
 | The board's mouse, keys and pages | a tour that clicks and types through the window, without a screen |
 | Core Audio's callback, and two devices joined | by hand, with silence, on devices that have no input |

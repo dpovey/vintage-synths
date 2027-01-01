@@ -10,6 +10,7 @@ publish.workspace = true
 synth-host.workspace = true
 synth-plugin.workspace = true
 wahdu82 = { path = "../plugins/wahdu82" }
+filterma74 = { path = "../plugins/filterma74" }
 fuzzeh70 = { path = "../plugins/fuzzeh70" }
 drivepc79 = { path = "../plugins/drivepc79" }
 phasemx74 = { path = "../plugins/phasemx74" }
