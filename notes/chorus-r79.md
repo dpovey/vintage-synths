@@ -112,7 +112,7 @@ Button 1's 3.9 k are switched by transistors whose gates move slowly, over 220 k
 
 Beside that: a microvolt at the input changes the output by less than two; noise far too loud at both sides, with the buttons jumping, stays within 5.1 times full scale at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; noise into one side comes out of the other as late as the clocks say, plus 0.2 ms for the filters; changing buttons bends a steady tone up to 2.2 times as sharply at 110 Hz as it is bent anyway, 1.6 at 440 Hz and 2.2 at 2 kHz, the MONO switch no more than it; after 2 s it is silent, and its sweep goes on through the rest. What folds back from loud, high tones is 70 dB below them or lower.
 
-It takes 4.0 to 4.4 % of one core of an M5 Pro for a guitar or a chord, 9.0 to 9.6 % for loud noise, and 0.1 to 0.3 % at rest, at 48 kHz, as the plug-in.
+It takes 4.0 to 4.4 % of one core of an M5 Pro for a guitar or a chord, 9.0 to 9.6 % for loud noise, and 0.1 to 0.3 % at rest, at 48 kHz, as the plug-in. The effect by itself takes 7 to 8 % at 192 kHz, and 11 % with noise far too loud.
 
 ## Not done
 
