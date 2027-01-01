@@ -200,14 +200,15 @@ fn nonsense_is_refused_and_the_sound_goes_on() {
         ("X1", Change::Add(Kind::Coil(1.0), vec!["supply".into(), "ground".into()]), Why::Shorts("supply".into(), "ground".into())),
         ("X1", Change::Add(Kind::read("diode", "red-LED").unwrap(), vec!["supply".into(), "ground".into()]), Why::Burns(9.0)),
         ("X1", Change::Add(Kind::read("npn", "silicon").unwrap(), vec!["half-supply".into(), "clipped".into(), "ground".into()]), Why::Burns(4.5)),
-        // this can be connected, but the solver can't follow it
-        ("X1", Change::Add(Kind::read("pnp", "germanium").unwrap(), ["input", "chip-out", "ground"].map(String::from).to_vec()), Why::Unsteady),
+        // this can be connected, but the solver can't follow it, and takes too long over trying
+        ("X1", Change::Add(Kind::read("pnp", "germanium").unwrap(), ["input", "chip-out", "ground"].map(String::from).to_vec()), Why::TooDear(1.0)),
         ("X1", Change::Add(Kind::Supply(5.0), vec!["supply".into(), "ground".into()]), Why::Shorts("supply".into(), "X1".into())),
     ];
     for (part, change, why) in refused {
         let fault = board.change(part, change.clone()).expect_err(&format!("{part} {change:?}"));
         println!("{fault}");
-        assert!(fault.part == part && fault.why == why && board.changes().is_empty());
+        let same = fault.why == why || matches!((&fault.why, &why), (Why::TooDear(_), Why::TooDear(_)));
+        assert!(fault.part == part && same && board.changes().is_empty());
         go_on(&mut player);
     }
 }

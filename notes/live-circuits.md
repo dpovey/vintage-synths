@@ -51,7 +51,7 @@ X1 + capacitor 47n clipped ground
 
 1. **Look.** Unknown names, impossible values, another kind of part, more than 40 added ones, and wires that short a supply are refused at once.
 2. **Rest.** Two resting points are solved, with the knobs where the sound has them now: the new circuit's, and that of the one that sounds. Each capacitor gets the first, plus as many volts as it is away from the second. It is found by the part's name, never by its position.
-3. **Try.** 48 ms that nobody hears: a note, noise far too loud, silence, noise of half a volt. It gives the cost, the loudness, the steady volts at the output, whether each sample has an answer, and whether the circuit goes on by itself, from 2 Hz up.
+3. **Try.** 48 ms that nobody hears: noise of half a volt, a note, noise far too loud, silence. It gives the cost, the loudness, the steady volts at the output, whether each sample has an answer, and whether the circuit goes on by itself, from 2 Hz up.
 4. **Hand over.** The sound takes the circuit before its next block, without waiting, and neither takes nor frees memory. The new one runs 5 ms unheard, then fades in over 20 ms.
 
 **A capacitor that was out or tiny** gets at most ten times the charge it had when it is put back. Otherwise a current through next to no farads is taken for tens of volts.
@@ -86,7 +86,7 @@ Three measures, because each misses something: how quickly the output bends, for
 |---|---|
 | can't be connected so, shorts a supply, or puts a junction straight across one | refused by looking; the old one goes on, and the part is named |
 | has no answer, or misses more than one sample in a thousand of the trial | refused by the trial. The part at fault is the first with which the circuit no longer plays, found by halves |
-| takes more than the limit on average, or twice the limit in the trial's last noise | refused by the number of sums it needs, before the trial if one round is already too many. A clock would allow on one computer what it refuses on another |
+| takes more than the limit on average, or twice the limit in the trial's first noise | refused by the number of sums it needs, before the trial if one round is already too many. A clock would allow on one computer what it refuses on another |
 | fails later, while it plays, or then takes twice the limit | [a good one](#what-comes-back) comes back within 2 ms, and the editor is told. No player waits for a circuit: a sample gets a fixed number of rounds and then goes on |
 | is silent, or sings by itself | it plays, because that is its true answer. The editor says so, with the pitch, and undo is one click |
 | is much louder | what leaves the circuit stops at 20 V, and VOLUME comes after it. A switch brings every change to the stock circuit's loudness, so that louder isn't taken for better |
@@ -100,7 +100,7 @@ When the circuit that plays fails, the good one comes back, and if that fails to
 The board names the change without which loud noise costs least. If the circuit that came back costs nearly as much, its own changes are suspects too.
 
 The trial can't refuse all that may fail later, because it would refuse too much: a chip added to the Rat fits the limit with noise of half a volt, and goes over it by 8 % with noise at full scale in both channels.
-Of 78 circuits by chance that pass the trial, 2 go over with a tone and noise of 0.3 V each, and 43 with 1 V of each (F-1050).
+Of 81 circuits by chance that pass the trial, 2 go over with a tone and noise of 0.3 V each, and 46 with 1 V of each (F-1050).
 
 Not covered: a part that gets too hot. Only a junction straight across a supply is refused; with a resistor of 1 Ω before it, it plays. The editor could show watts beside each part, as a later step.
 
@@ -113,8 +113,8 @@ A circuit isn't a parameter, so a host can't automate it, and the host's undo do
 **When a project opens,** `Board::new` takes its changes, and the circuit is built before the first block, without a fade. So an offline render begins with the changed circuit. What can't be played of them is left out, and told.
 
 - **One line at fault takes no other with it.** Among wires and supplies it is the line without which the rest can be connected. Otherwise it is found by halves, as above, and the search goes on behind it.
-- **A text can't hold the host up.** At most 300 lines are read, 40 parts added with 48 bends between them (a diode has one, a chip six), and 12 circuits tried. What wasn't reached by then is left out too, and told.
-  Of thirty texts made to take long, the slowest opened in 0.7 s.
+- **A text can't hold the host up.** At most 300 lines are read, 40 parts added with 48 bends between them (a diode has one, a chip six), and 10 circuits tried. What wasn't reached by then is left out too, and told.
+  Of thirty texts made to take long, the slowest opened in 1.0 s on a Mac with a load of 137.
 - **A later version's text** is read as far as it can be, and its first line is among those that are told.
 
 **While it is edited,** the board has a thread of its own, not the panel's. A slider that is dragged sends it only the latest value.

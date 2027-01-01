@@ -33,7 +33,7 @@ const BENDS: usize = 48;
 /// A circuit may take so many times as long as the trial allows on average while loud and bright sound goes through it, in the trial's noise and when it plays.
 pub(super) const LATER: f64 = 2.0;
 /// So often a project's circuit is tried while what can't be played of it is looked for. Then the rest is left out.
-const TRIES: usize = 12;
+const TRIES: usize = 10;
 /// So many of the changes are looked at, the latest first, when a circuit that has played fails.
 const SUSPECTS: usize = 6;
 
@@ -550,42 +550,53 @@ fn assembled<const N: usize>(list: &List, changes: &[(String, Change)], turns: &
     Ok((it, w))
 }
 
-/// Seconds: a note, noise far too loud, silence, and noise of half a volt, which takes more than any note as loud as that.
+/// Seconds: noise of half a volt, which takes more than any note as loud as that and so finds out most of what is too dear; a note, noise far too loud, and silence.
+const LOUD_NOISE: f64 = 0.004;
 const NOTE: f64 = 0.02;
 const NOISE: f64 = 0.004;
 const SILENCE: f64 = 0.02;
-const LOUD_NOISE: f64 = 0.004;
 /// The solver finds no answer in time for so many samples of the trial at most.
 const MOST_MISSED: f64 = 1e-3;
 
 fn trial<const N: usize>(it: &mut Built<N>, rate: f64, dearest: f64) -> Result<Report, Why> {
-    let long = [NOTE, NOISE, SILENCE, LOUD_NOISE].map(|s| (s * rate) as usize);
+    let long = [LOUD_NOISE, NOTE, NOISE, SILENCE].map(|s| (s * rate) as usize);
     let most_missed = MOST_MISSED * (long.iter().sum::<usize>() * N) as f64;
     let mut hiss = Noise::new(11);
     let missed = it.steps.missed;
     // the volts at the output in each part, its steps, rounds and rounds of the slow way
     let mut parts = [const { (vec![], [0usize; 3]) }; 4];
-    for (part, (y, count)) in parts.iter_mut().enumerate() {
+    let sums = |it: &Built<N>, parts: &[(Vec<f64>, [usize; 3])]| { let [steps, rounds, slow] = [0, 1, 2].map(|k| parts.iter().map(|p| p.1[k]).sum()); (it.sums(steps, rounds, slow), rounds as f64 / steps as f64) };
+    let least = it.too_dear(it.sums(1, 1, 0), 1.0).unwrap_or(0.0);
+    for part in 0..4 {
         let slow = it.steps.slow_rounds;
         for i in 0..long[part] {
             let t = i as f64 / rate;
             let x = match part {
-                0 => [(110.0, 0.12), (220.0, 0.08), (331.0, 0.05), (664.0, 0.03)].iter().map(|(hz, volts)| volts * (TAU * hz * t).sin()).sum(),
-                1 => 3.0 * hiss.next() as f64,
-                2 => 0.0,
-                _ => 0.5 * hiss.next() as f64,
+                0 => 0.5 * hiss.next() as f64,
+                1 => [(110.0, 0.12), (220.0, 0.08), (331.0, 0.05), (664.0, 0.03)].iter().map(|(hz, volts)| volts * (TAU * hz * t).sin()).sum(),
+                2 => 3.0 * hiss.next() as f64,
+                _ => 0.0,
             };
-            y.push(it.process([x; N])[0]);
-            count[1] += it.steps.rounds;
-            if !y[i].is_finite() { return Err(Why::NoAnswer) }
+            let y = it.process([x; N])[0];
+            parts[part].0.push(y);
+            parts[part].1[1] += it.steps.rounds;
+            if !y.is_finite() { return Err(Why::NoAnswer) }
             if (it.steps.missed - missed) as f64 > most_missed { return Err(Why::Unsteady) }
+            // no need to hear the rest of one that would be too dear even if all of it took a single round
+            if part == 0 || i % 512 > 0 { continue }
+            (parts[part].1[0], parts[part].1[2]) = (i + 1, it.steps.slow_rounds - slow);
+            let (gone, all) = (parts[1..].iter().map(|p| p.1[0]).sum::<usize>() as f64, long[1..].iter().sum::<usize>() as f64);
+            let each = it.too_dear(sums(it, &parts[1..]).0, 1.0).unwrap_or(0.0);
+            if each * gone + least * (all - gone) > dearest * all { return Err(Why::TooDear(each / dearest)) }
         }
-        (count[0], count[2]) = (long[part], it.steps.slow_rounds - slow);
+        (parts[part].1[0], parts[part].1[2]) = (long[part], it.steps.slow_rounds - slow);
+        if part > 0 { continue }
+        if let Some(times) = it.too_dear(sums(it, &parts[..1]).0, LATER * dearest) { return Err(Why::TooDear(times)) }
+        it.clear();
     }
-    let sums = |from: usize, to: usize| { let [steps, rounds, slow] = [0, 1, 2].map(|k| parts[from..to].iter().map(|p| p.1[k]).sum()); (it.sums(steps, rounds, slow), rounds as f64 / steps as f64) };
-    let ((all, rounds), (loud, _)) = (sums(0, 3), sums(3, 4));
-    if let Some(times) = it.too_dear(all, dearest).or(it.too_dear(loud, LATER * dearest)) { return Err(Why::TooDear(times)) }
-    Ok(Report { sums: all[0] + all[1], loudest: loud[0] + loud[1], rounds, loud: swing(&parts[0].0).1, sings: song(&parts[2].0, rate), ..it.report })
+    let ((loud, _), (all, rounds)) = (sums(it, &parts[..1]), sums(it, &parts[1..]));
+    if let Some(times) = it.too_dear(all, dearest) { return Err(Why::TooDear(times)) }
+    Ok(Report { sums: all[0] + all[1], loudest: loud[0] + loud[1], rounds, loud: swing(&parts[1].0).1, sings: song(&parts[3].0, rate), ..it.report })
 }
 /// The mean, and how far it goes from there.
 fn swing(y: &[f64]) -> (f64, f64) {
