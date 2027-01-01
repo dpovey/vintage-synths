@@ -1,0 +1,27 @@
+# The TR-606's mixer, VOLUME and the amplifier of its output. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+input mix MIX
+output jack OUTPUT
+
+C56 capacitor 2.2u minus1 mix
+R189 resistor 47k minus1 mixed
+C86 capacitor 220p minus1 mixed
+R188 resistor 100k +15 plus1
+R187 resistor 100k plus1 ground
+C85 capacitor 1u plus1 ground
+IC14a op-amp 700k plus1 minus1 mixed
+C87 capacitor 2.2u mixed top
+VR8 pot 50kA top wiper ground
+R191 resistor 22k wiper c83
+C83 capacitor 2.2u minus2 c83
+R190 resistor 33k minus2 out
+C88 capacitor 220p minus2 out
+R194 resistor 100k +15 plus2
+R192 resistor 100k plus2 ground
+C84 capacitor 1u plus2 ground
+C82 capacitor 1u +15 plus2
+IC14b op-amp 700k plus2 minus2 out
+D36 diode 1S2473 out +15
+D37 diode 1S2473 ground out
+C89 capacitor 2.2u out c89
+R219 resistor 47k c89 ground
+R218 resistor 1k c89 jack

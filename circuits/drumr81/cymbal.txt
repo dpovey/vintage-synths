@@ -1,0 +1,74 @@
+# The TR-606's cymbal: two bands of the six oscillators, each with an envelope of its own. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+input data CY
+input trigger TRIG
+input high HIGH
+input low LOW
+output mix MIX
+
+# its two transistors let the common trigger through while its data line is up
+R89 resistor 22k data gate1
+R125 resistor 10k gate1 ground
+Q28 npn 2SC945:P gate1 gate2 ground
+R126 resistor 10k gate2 gate3
+R127 resistor 4.7k gate3 trigger
+Q29 pnp 2SA733:P gate3 struck trigger
+
+R141 resistor 220 struck fills
+# the low band's envelope, which comes slowly and stays long
+D28 diode 1S2473 fills slow
+C49 capacitor 1u slow ground
+R163 resistor 1M slow r163
+R164 resistor 1M r163 ground
+Q35 npn 2SC945:P slow +15 e35
+R183 resistor 15k e35 r183
+R184 resistor 15k r183 ground
+R185 resistor 33k e35 c61
+C61 capacitor 2.2u c61 ground
+R186 resistor 33k c61 chopped1
+# the band chops it
+D35 diode 1S2473 chopped1 c77
+C77 capacitor 2.2n c77 ground
+Q39 npn 2SC945:P b39 c77 e39
+R201 resistor 100 e39 ground
+R202 resistor 1M +15 b39
+C76 capacitor 47n low b39
+# a high-pass, and a little less of its top
+C59 capacitor 2.2n chopped1 c59
+C60 capacitor 2.2n c59 b40
+R159 resistor 22k c59 e40
+R196 resistor 100k +15 b40
+R195 resistor 100k b40 ground
+Q40 npn 2SC945:P b40 +15 e40
+R197 resistor 22k e40 ground
+C79 capacitor 10n e40 c79
+R198 resistor 47k c79 c78
+C78 capacitor 3.3n c78 ground
+R200 resistor 22k c78 top
+# the high band's envelope, quick at first and then a part of the other
+D29 diode 1S2473 fills quick
+C47 capacitor 1u quick ground
+R165 resistor 68k quick c48
+C48 capacitor 2.2u c48 ground
+R166 resistor 22k quick chopped2
+R181 resistor 33k r183 chopped2
+D34 diode 1S2473 chopped2 c64
+C64 capacitor 2.2n c64 ground
+Q38 npn 2SC945:P b38 c64 e38
+R179 resistor 100 e38 ground
+R180 resistor 1M +15 b38
+C65 capacitor 1u high b38
+# a steeper high-pass
+C62 capacitor 2.2n chopped2 c62
+C63 capacitor 1n c62 c63
+C73 capacitor 1n c63 plus
+R207 resistor 39k +15 plus
+R208 resistor 39k plus ground
+R203 resistor 18k c63 out
+IC12b op-amp 700k plus minus out
+R205 resistor 39k minus out
+R206 resistor 39k minus c71
+C71 capacitor 1u c71 ground
+R204 resistor 5.6k out c75
+C75 capacitor 1u c75 top
+VR6 pot 50kB top wiper ground
+R109 resistor 10k wiper mix
