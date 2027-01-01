@@ -57,7 +57,7 @@ impl Curve {
                 let e = (-u.abs()).exp();
                 let (ln, open) = (u.max(0.0) + e.ln_1p(), if u > 0.0 { 1.0 } else { e } / (1.0 + e));
                 let w = volts * ln;
-                let y = w.powf(power);
+                let y = if power == 2.0 { w * w } else { w.powf(power) };
                 (y, power * y / w * open)
             }
             Self::Pair(volts) => { let t = (v / volts).tanh(); (t, (1.0 - t * t) / volts) }

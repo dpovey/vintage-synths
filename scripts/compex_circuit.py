@@ -21,7 +21,7 @@ RELEASES = {.025: 15e3, .05: 33e3, .1: 68e3, .2: 120e3, .4: 220e3, .8: 560e3, 1.
 ATTACKS = dict(F=220, M=1e3, S=10e3)
 E_ATTACKS = dict(F=470, M=4.7e3, S=47e3)
 # what the drawings leave to a screwdriver, each as a share of its track, and the two transistors that differ from unit to unit
-TRIM = dict(control=.5, curve=.6, inverter=.5, bias=.75, null=.73, peak=.26, balance=.64, limiter_balance=.83, gate=.5, span=.85, law=0, select=1.6e3)
+TRIM = dict(control=.5, curve=.6, inverter=.5, bias=.75, null=.73, peak=.26, balance=.64, limiter_balance=.83, gate=0, span=.85, law=0, select=1.6e3)
 # amperes for a volt squared, and the volts that shut them. The cell opens softly, as a junction does at 27 degrees; that and .1 V from where its gate rests make the meter's printed scale
 FETS = dict(cell=(1.25e-3, 2.02), follower=(1.5e-3, 2.0))
 

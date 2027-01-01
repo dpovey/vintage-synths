@@ -74,6 +74,15 @@ impl Circuit {
     pub fn n_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
         [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Square(shut), (gate, a), vec![(b, a, 1.0)], amperes / (shut * shut)))
     }
+    /// The same for a p-channel one that opens softly round `shut`, as a junction does, instead of at once: for a compressor, which holds it there. `amperes`: for each
+    /// volt squared.
+    pub fn soft_p_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Valve(2.0 * 0.02585, shut, 2.0), (a, gate), vec![(a, b, 1.0)], amperes))
+    }
+    /// Holds its anode no more than `volts` below its cathode: what it passes there is `amperes`. The other way round it passes nothing here.
+    pub fn zener(&mut self, cathode: Node, anode: Node, volts: f64, amperes: f64) -> Which {
+        self.bend(Curve::Limit(volts), (cathode, anode), vec![(cathode, anode, 1.0)], amperes)
+    }
     /// Lets a node go only so many volts either way, where `amperes`, the most that anything drives it with, are held: where an amplifier's output runs out of supply.
     pub fn limited(&mut self, node: Node, volts: f64, amperes: f64) -> [Which; 2] {
         [(node, GROUND), (GROUND, node)].map(|(a, b)| self.bend(Curve::Limit(volts), (a, b), vec![(a, b, 1.0)], amperes))
