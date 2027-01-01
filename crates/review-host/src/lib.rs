@@ -56,10 +56,14 @@ pub struct Take {
     pub song: Option<Song>,
     /// What the host's output buffer holds before.
     pub dirt: f32,
+    /// The output goes into the same memory as this input, if there is that input.
+    pub same: Option<Place>,
 }
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Place { Main, Side }
 impl Take {
     pub fn new(x: &[f32]) -> Self {
-        Self { main: Some([x.to_vec(), x.to_vec()]), side: None, frames: x.len(), events: vec![], blocks: vec![256], song: None, dirt: 0.0 }
+        Self { main: Some([x.to_vec(), x.to_vec()]), side: None, frames: x.len(), events: vec![], blocks: vec![256], song: None, dirt: 0.0, same: None }
     }
     pub fn silence(frames: usize) -> Self { Self::new(&vec![0.0; frames]) }
     pub fn side(mut self, x: &[f32]) -> Self { self.side = Some([x.to_vec(), x.to_vec()]); self }
@@ -191,6 +195,8 @@ impl Rig {
         let mut out = [vec![t.dirt; t.frames], vec![t.dirt; t.frames]];
         // a copy, as the plug-in gets pointers it could write to
         let (mut main, mut side) = (t.main.clone(), t.side.clone());
+        let same = t.same.filter(|p| match p { Place::Main => main.is_some(), Place::Side => side.is_some() });
+        if let Some(x) = same.and_then(|p| match p { Place::Main => main.clone(), Place::Side => side.clone() }) { out = x }
         let events: Vec<Event> = Vec::with_capacity(t.events.len());
         let mut events = events;
         let (mut at, mut next) = (0, 0);
@@ -207,6 +213,7 @@ impl Rig {
             let output = clap_output_events { ctx: null_mut(), try_push: Some(push) };
             let mut o = out.each_mut().map(|c| unsafe { c.as_mut_ptr().add(at) });
             let mut pointers = [&mut main, &mut side].map(|x| x.as_mut().map(|x| x.each_mut().map(|c| unsafe { c.as_mut_ptr().add(at) })));
+            if let Some(p) = same { pointers[p as usize] = Some(o) }
             let buffer = |p: *mut *mut f32, n: u32| clap_audio_buffer { data32: p, data64: null_mut(), channel_count: n, latency: 0, constant_mask: 0 };
             let [m, s] = pointers.each_mut().map(|p| p.as_mut().map(|p| p.as_mut_ptr()));
             let [m, s] = [m.map(|p| buffer(p, self.channels[0])), s.map(|p| buffer(p, 2))];

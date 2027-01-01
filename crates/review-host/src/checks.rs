@@ -136,22 +136,33 @@ impl Unit {
         println!("ABUSE {} seed {seed}: bad {wrong}, peak {worst:.2} in block {where_}, took {}; the clean take afterwards is off by {:.1e} of {:.2}", self.name, r.took, off(&after, &clean).0, peak(&clean));
         assert_eq!((wrong, r.took), (0, 0));
     }
-    /// FAULT, printed and not asserted: F-1436. With the main input missing, what the host left in the output buffer is heard as the input.
+    /// A host may leave an input out, and may give an input and the output the same memory. What is left out is silence, and the rest sounds the same, whatever the
+    /// output buffer holds before.
     pub fn inputs(&self) {
         let sr = 48000.0;
+        let mut wrong = vec![];
         for (c, (case, _)) in self.cases.iter().enumerate() {
             let full = self.take(sr, 1.5);
             let quiet = Some([vec![0.0; full.frames], vec![0.0; full.frames]]);
+            let quiet_side = full.side.as_ref().and(quiet.clone());
             let mut row = String::new();
-            let play = |t: &Take| both(&self.rig(c, sr).play(t));
-            for (what, main, side) in [("both", full.main.clone(), full.side.clone()), ("main silent", quiet.clone(), full.side.clone()), ("side silent", full.main.clone(), quiet.clone()), ("side missing", full.main.clone(), None),
-                ("main missing", None, full.side.clone()), ("all missing", None, None)] {
-                let y = [0.0, 0.5].map(|dirt| play(&Take { main: main.clone(), side: side.clone(), dirt, ..full.clone() }));
-                assert_eq!(bad(&y[0]), 0);
-                row += &format!(" | {what}: rms {:.4}, off by {:.1e} with 0.5 in the output buffer", rms(&y[0]), off(&y[0], &y[1]).0);
+            let play = |main: &Option<[Vec<f32>; 2]>, side: &Option<[Vec<f32>; 2]>, dirt, same| both(&self.rig(c, sr).play(&Take { main: main.clone(), side: side.clone(), dirt, same, ..full.clone() }));
+            // what the host gives, and what it should sound like
+            for (what, [main, side], [as_main, as_side]) in [
+                ("both", [&full.main, &full.side], [&full.main, &full.side]), ("side missing", [&full.main, &None], [&full.main, &quiet_side]),
+                ("main missing", [&None, &full.side], [&quiet, &full.side]), ("all missing", [&None, &None], [&quiet, &quiet_side]),
+            ] {
+                let y = play(as_main, as_side, 0.0, None);
+                assert_eq!(bad(&y), 0);
+                let mut far = off(&y, &play(main, side, 0.5, None)).0;
+                // the same memory for an input and the output; only the main one may be offered that way, but the side chain's has to outlive the silence too
+                for place in [Place::Main, Place::Side].into_iter().filter(|p| *p == Place::Main || main.is_none()) { far = far.max(off(&y, &play(main, side, 0.5, Some(place))).0) }
+                row += &format!(" | {what}: rms {:.4}, off by {far:.1e}", rms(&y));
+                if far != 0.0 { wrong.push((*case, what)) }
             }
             println!("INPUTS {} [{case}]{row}", self.name);
         }
+        assert!(wrong.is_empty(), "{wrong:?}");
     }
     pub fn bad_input(&self) {
         let sr = 48000.0;

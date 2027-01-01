@@ -78,3 +78,15 @@ fn a_reset_with_a_pedal_on() {
         println!("PEDAL {pedal}: silent after a reset to {silent:.1e}; the take again off by {:.1e} of {:.2}", off(&a, &b).0, peak(&a));
     }
 }
+/// The synth itself, which has no input: whatever the host left in the output buffer isn't heard.
+#[test]
+fn a_used_output_buffer() {
+    let play = |dirt: f32| {
+        let mut r = Rig::new::<Synth<super::MonoK78>>(taken);
+        r.activate(SR);
+        both(&r.play(&Take { main: None, dirt, ..Take::silence(48000) }.midi(&[(4800, [0x90, 48, 100]), (24000, [0x80, 48, 0])])))
+    };
+    let y = [0.0, 0.5].map(play);
+    println!("INPUTS Mono-K78, which has none: peak {:.2}, off by {:.1e} with 0.5 in the output buffer", peak(&y[0]), off(&y[0], &y[1]).0);
+    assert!(peak(&y[0]) > 0.01 && y[0] == y[1]);
+}
