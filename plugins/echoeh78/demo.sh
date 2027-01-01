@@ -16,7 +16,7 @@ with wave.open(sys.argv[1], "wb") as w:
 P
 keep $W/echoeh.wav echoeh78-settings
 # played: the echoes run away by themselves, DELAY slides up and down while they do, and FEEDBACK lets them die
-host Echo-Eh78 aufx:Ee78 set Level=0.394 set Blend=0.35 set "$(ms 300)" set Feedback=0.6 feed target/sounds/guitar.wav run 2.5 set Feedback=1 run 4 \
+host Echo-Eh78 aufx:Ee78 set Level=0.394 set Blend=0.27 set "$(ms 300)" set Feedback=0.6 feed target/sounds/guitar.wav run 2.5 set Feedback=1 run 4 \
   set "$(ms 480)" run 3 set "$(ms 90)" run 3 set "$(ms 300)" set Feedback=0.3 run 3.5 wav $W/machine.wav
 keep $W/machine.wav echoeh78-runaway
 # the guitar: before the amplifier, as on the floor. Echoes under the chords; for the lead shorter ones

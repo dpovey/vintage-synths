@@ -12,7 +12,7 @@ Nobody has compared it by ear with a real one, and it hasn't been tried in Logic
 ## Controls
 
 - **LEVEL:** how hard the first amplifier and the echo are driven, -13 to +20 dB. It changes the dry sound too. Turn it until OVERLOAD blinks on the loudest notes; at 0 dB that takes peaks between about -15 and -7 dBFS. Further up everything distorts.
-- **BLEND:** the dry sound at the left, the echoes at the right, both about as loud in the middle.
+- **BLEND:** the dry sound at the left, the echoes at the right. In the middle the first echo is a little louder than the dry sound.
 - **FEEDBACK:** how many echoes. From about 90 % they no longer die but grow by themselves, up to what the circuit can hold. Turn it down to stop them.
 - **DELAY:** 40 to 520 ms. Type a number for an exact time. The echoes that are still on their way bend in pitch while you turn it.
 - **SYNC:** sets the time from the song's tempo instead. A note that is too long or too short is halved or doubled until it fits.
@@ -44,6 +44,6 @@ The sound goes through the original's circuit, calculated from its parts.
 - The times in milliseconds, SYNC and LEVEL in dB are ours. On the original, more DEPTH also shortens the delay a little; here DELAY stays the middle of the swing.
 - It doesn't hiss, and none of the chips' clock is in the sound.
 - The circuit drawn is that of 1978 with its clock amplifier (a CD4049), which the maker left out after 15 December of that year. Later issues differ.
-- It uses COST of one core of an M5 Pro while something plays, and next to nothing at rest.
+- It uses 3 to 4 % of one core of an M5 Pro while something plays, up to 7 % for loud noise, and next to nothing at rest.
 
 [Where each value is from, and how well it fits](../../notes/echo-eh78.md).
