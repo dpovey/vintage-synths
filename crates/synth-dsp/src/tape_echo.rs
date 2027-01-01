@@ -26,6 +26,8 @@ mod record_written;
 #[allow(unused_variables)]
 mod tone_written;
 
+/// The machine's own rate is at least this, by doubling the host's as often as that takes: at a few kilohertz the nearest head would have to play what isn't recorded yet.
+const LEAST_RATE: f64 = 80e3;
 /// Volts after the mixer for a full-scale host sample. 0 VU, 1 V rms, is a sine with its peaks at -11 dBFS.
 const VOLTS: f32 = 5.0;
 /// What a play head loses, fitted to a measurement of an RE-201, which has the same heads: see the note.
@@ -239,8 +241,8 @@ fn flutter(gone: f64, seconds: f64, wear: f64) -> f64 {
 
 pub struct TapeEcho {
     rate: f64,
-    /// For a host at 44.1 or 48 kHz: the way up, and two ways down.
-    doubled: Option<Box<[Doubled; 3]>>,
+    /// For a host below `LEAST_RATE`, from its rate up: each time the way up, and two ways down.
+    doubled: Vec<[Doubled; 3]>,
     settings: Settings,
     fresh: bool,
     tape: Tape,
@@ -287,12 +289,13 @@ const QUIET: f32 = 1e-7;
 
 impl TapeEcho {
     pub fn new(sample_rate: f32) -> Self {
-        let twice = sample_rate < 80e3;
-        let rate = sample_rate as f64 * if twice { 2.0 } else { 1.0 };
+        // a host's rate may be anything, and one of none is no rate
+        let (mut rate, mut doubled) = (sample_rate.max(1.0) as f64, vec![]);
+        while rate < LEAST_RATE { rate *= 2.0; doubled.push(Default::default()) }
         let seconds = |s: f64| 1.0 - (-1.0 / (s * rate)).exp();
         Self {
             rate,
-            doubled: twice.then(Default::default),
+            doubled,
             settings: Settings::default(),
             fresh: true,
             tape: Tape::new(&PATH, MOTOR, &[&HEAD], rate),
@@ -333,7 +336,7 @@ impl TapeEcho {
     /// An empty tape, and every oscillator where it starts. The motor and the knobs are at once where the next settings want them.
     pub fn clear(&mut self) {
         (self.fresh, self.quiet, self.asleep) = (true, 0, false);
-        if let Some(d) = &mut self.doubled { d.iter_mut().for_each(Doubled::clear) }
+        self.doubled.iter_mut().flatten().for_each(Doubled::clear);
         self.heads.clear();
         self.again.clear();
         self.record.reset();
@@ -518,6 +521,12 @@ impl TapeEcho {
         self.spring_out.process([y])[0].clamp(-RAIL, RAIL)
     }
 
+    /// One sample of a rate that is so often doubled.
+    fn through(&mut self, doubled: &mut [[Doubled; 3]], x: f32, goals: &[f32; GLIDES]) -> [f32; 2] {
+        let [[up, left, right], rest @ ..] = doubled else { return self.step(x, goals) };
+        let [a, b] = up.up(x).map(|x| self.through(rest, x, goals));
+        [left.down([a[0], b[0]]), right.down([a[1], b[1]])]
+    }
     pub fn process(&mut self, settings: &Settings, left: &mut [f32], right: &mut [f32]) {
         if self.settings != *settings { self.quiet = 0 }
         self.settings = *settings;
@@ -528,7 +537,7 @@ impl TapeEcho {
         for (l, r) in left.iter_mut().zip(right) {
             let x = 0.5 * (*l + *r);
             if x == 0.0 && self.quiet >= self.enough {
-                for _ in 0..if self.doubled.is_some() { 2 } else { 1 } { self.idle() }
+                for _ in 0..1usize << self.doubled.len() { self.idle() }
                 // the heads read on from where the tape is by then
                 self.asleep = true;
                 [*l, *r] = [0.0; 2];
@@ -536,16 +545,9 @@ impl TapeEcho {
             }
             if x != 0.0 { self.quiet = 0 }
             if std::mem::take(&mut self.asleep) { self.heads.clear(); self.again.clear() }
-            let wet = match self.doubled.take() {
-                Some(mut d) => {
-                    let [a, b] = d[0].up(x).map(|x| self.step(x, &goals));
-                    let y = [d[1].down([a[0], b[0]]), d[2].down([a[1], b[1]])];
-                    self.doubled = Some(d);
-                    y
-                }
-                None => self.step(x, &goals),
-            };
-            [*l, *r] = wet;
+            let mut doubled = std::mem::take(&mut self.doubled);
+            [*l, *r] = self.through(&mut doubled, x, &goals);
+            self.doubled = doubled;
         }
     }
 
