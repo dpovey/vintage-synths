@@ -12,7 +12,7 @@
     "display": [1960, 20, 502, 57]
   },
   "first": { "gride71": "Spring Garden" },
-  "learn": { "guide": ["sound", "volts", "silicon"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74"] },
+  "learn": { "guide": ["sound", "volts", "silicon"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74", "gride71", "deske71"] },
   "effects": {
     "chorusbo85": [["chorusbo85-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["chorusbo85-settings", ["String, off", "Button 1", "Button 2", "Button 3", "Button 4", "Chords, off", "Chords, button 4"]]],
     "chorusr79": [["chorusr79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["chorusr79-settings", ["Chords, off", "Button 1", "Button 2", "Button 3", "Button 4", "2 and 4"]]],
