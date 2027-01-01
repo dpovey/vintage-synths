@@ -3,12 +3,14 @@
 
   scripts/written.py [--new] [CRATE ...]       all crates that have such code, if none is named
 
-Code that still fits its circuit keeps its order of divisors. Where it doesn't, the test that writes it looks for a quick one. --new: look for all of them again.
+Code that still fits its circuit keeps its order of divisors. Where it doesn't, the test that writes it looks for a quick one. --new: look for all of them again, as after a change to how they are looked for.
+It fails if a file is left empty. Those tests have to be named the_code_is…, and to call `bench::code_is_current`.
 """
 import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,19 +56,27 @@ def main():
         # not with --release: the search is only in builds with debug assertions
         return not subprocess.run(["cargo", "test", "-q", "-p", crate, "--lib", "the_code_is"], cwd=ROOT, env={**os.environ, **env}).returncode
 
-    for c in todo:
+    def write(c):
         # a test may ask whether one file fits before it writes the next, so it fails until that one is compiled in
         now, was = [p.read_text() for p in found[c]], None
-        print(c, "written", flush=True)
         while not tested(c, WRITE="1") and now != was:
             now, was = [p.read_text() for p in found[c]], now
-    for c in todo:
-        print(c, "checked", flush=True)
-        if not tested(c):
-            sys.exit(f"{c}: failed")
+        print(c, "written", flush=True)
+
+    def each(do):
+        # synth-dsp by itself and first
+        with ThreadPoolExecutor(int(os.environ.get("SYNTH_CORES", 2))) as pool:
+            return [x for first in (True, False) for x in list(pool.map(do, [c for c in todo if (c == "synth-dsp") == first]))]
+
+    each(write)
     empty = [str(p.relative_to(ROOT)) for c in todo for p in found[c] if "mark: 0," in p.read_text()]
+    wrong = [c for c, fits in zip(todo, each(tested)) if not fits]
     if empty:
-        sys.exit(f"no test named the_code_is… writes {', '.join(empty)}")
+        print(f"still empty, so played by the slow lists: {', '.join(empty)}. Is there a test named the_code_is… that writes it?")
+    if wrong:
+        print(f"the tests fail: {', '.join(wrong)}")
+    if empty or wrong:
+        sys.exit(1)
 
 
 main()

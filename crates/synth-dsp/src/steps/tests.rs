@@ -291,8 +291,14 @@ fn old_code_is_not_used() {
     c.diode(a, GROUND, 2.5e-9, 0.045);
     let never: fn(&mut [[f64; 1]]) = |_| panic!("the code of another circuit");
     let (ins, outs) = ([In::Volts(input)], [Out::Volts(a, GROUND)]);
-    for order in [&[][..], &[(0, 0), (1, 1)], &[(1, 1), (0, 0)], &[(5, 5), (6, 6)]] {
-        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 4], shape: Default::default(), play: |_| panic!("the code of another circuit") }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
+    let drawn = Steps::<1>::made(&c, &ins, &outs, SR, Some(&[])).unwrap();
+    let (mark, shape, order) = (drawn.mark(), drawn.shape(), &*drawn.order.clone().leak());
+    let other = Shape { outputs: shape.outputs + 1, ..shape };
+    let by = |mark, shape, order| Steps::by(Written { mark, order, lists: [never; 4], shape, play: |_| panic!("the code of another circuit") }, &c, &ins, &outs, SR).unwrap();
+    assert!(by(mark, shape, order).is_written(), "this one fits");
+    // the sums are others, or how many there are of something, or the order is none of this circuit's
+    for (mark, shape, order) in [(mark + 1, shape, order), (mark, other, order), (1, other, &[][..]), (1, shape, &[(0, 0), (1, 1)]), (1, shape, &[(1, 1), (0, 0)]), (1, shape, &[(5, 5), (6, 6)])] {
+        let (mut old, mut new) = (by(mark, shape, order), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
         assert!(!old.is_written());
         for i in 0..1000 {
             for s in [&mut old, &mut new] { s.input(0, 0, (i as f64 * 0.1).sin()); s.process() }
@@ -680,7 +686,8 @@ fn a_quick_order_gives_the_same() {
     for seed in (1..40).step_by(2) {
         let (c, input, out) = by_chance(seed);
         let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
-        let found = Steps::<1>::searched(&c, ends.0, ends.1, SR).unwrap();
+        // where there is a sound one
+        let Some(found) = Steps::<1>::searched(&[Arc::new((c.clone(), ends.0.to_vec(), ends.1.to_vec(), SR))], SR) else { continue };
         let chain = |s: &Steps<1>| ready(&s.round, s.r.len()).1;
         quicker += (chain(&found) < chain(&Steps::made(&c, ends.0, ends.1, SR, Some(&[])).unwrap())) as usize;
         for rate in [16e3, SR, 1.5e6] {
@@ -696,4 +703,54 @@ fn a_quick_order_gives_the_same() {
         }
     }
     assert!(quicker >= 10, "{quicker}");
+}
+
+/// The quickest order of all may have a divisor that comes near 0 with a knob at its end. The test of a code would say so, and the search takes another.
+#[cfg(debug_assertions)]
+#[test]
+fn an_order_that_is_not_sound_is_not_taken() {
+    let mut near = 0;
+    for seed in [1, 3, 11, 43, 55, 77, 89] {
+        let (c, input, out) = by_chance(seed);
+        let (ins, outs) = (vec![In::Volts(input)], vec![Out::Volts(out, GROUND)]);
+        let all = (0..60).filter_map(|chance| Steps::<1>::made_by(&c, &ins, &outs, SR, Some(&[]), &mut Taking { chance, ..Taking::default() }));
+        let quickest = all.min_by(|a, b| a.score().total_cmp(&b.score())).unwrap();
+        near += (quickest.soundness().1[0] < MARGIN) as usize;
+        let found = Steps::<1>::searched(&[Arc::new((c, ins, outs, SR))], SR).unwrap().soundness().1;
+        assert!(found[0] >= MARGIN, "circuit {seed}: {found:?}");
+    }
+    assert!(near >= 5, "{near} of the quickest: no test of the search");
+}
+/// A knob that turns a divisor's sign over is as bad: in between it is 0, however large it is at both ends. Here an amplifier gives a node back what 10 k takes from it, and the knob
+/// takes more than that, or less.
+#[cfg(debug_assertions)]
+#[test]
+fn an_order_whose_divisor_turns_over_is_not_sound() {
+    let made = |ends: Option<[f64; 2]>| {
+        let mut c = Circuit::default();
+        let (input, x, half, twice) = (c.source(), c.node(), c.node(), c.node());
+        c.resistor(input, x, 1e6);
+        c.resistor(x, twice, 10e3);
+        c.amplifier(x, half, twice);
+        c.resistor(twice, half, 1e4);
+        c.resistor(half, GROUND, 1e4);
+        let knob = c.swept(x, GROUND, 1e3);
+        if let Some(ends) = ends { c.goes(knob, ends) }
+        Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(x, GROUND)], SR).unwrap().soundness().1
+    };
+    let [anywhere, above] = [None, Some([1e-2, 2e-4])].map(made);
+    assert!(anywhere[1] < 0.0, "{anywhere:?}");
+    assert!(above[1] >= MARGIN && above[0] >= MARGIN, "{above:?}");
+}
+/// `Circuit::goes` holds.
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "is said to go from")]
+fn a_part_moves_no_further_than_was_said() {
+    let mut c = Circuit::default();
+    let (input, x) = (c.source(), c.node());
+    c.resistor(input, x, 1e3);
+    let knob = c.swept(x, GROUND, 1e3);
+    c.goes(knob, [1e-4, 1e-3]);
+    Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(x, GROUND)], SR).unwrap().size(knob, 0, 2e-3);
 }

@@ -7,7 +7,7 @@ const NAMES: [&str; 4] = ["triangle", "ram's head", "late 1970s", "green Russian
 /// `muff_written.rs` is the circuit's list of sums as code, the same for all four versions. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp muff::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    for i in 0..4 { bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/muff_written.rs"), "muff_circuit.rs", |rate| Path::new(i, rate).steps) }
+    bench::code_is_current_for(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/muff_written.rs"), "muff_circuit.rs", [0, 1, 2, 3].map(|i| move |rate| Path::new(i, rate).steps));
 }
 /// `scripts/muff_circuit.py wiring` asks for them, and compares them with its own.
 #[test]

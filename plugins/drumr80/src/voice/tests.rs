@@ -523,11 +523,11 @@ fn after_a_reset_it_is_silent_and_starts_afresh() {
     v.reset();
     assert_eq!(peak(&run(&mut v, &p, 0.1).mix), 0.0);
     // what has no noise in it is as from a new one
-    for key in [36, 75] {
+    for (key, velocity) in [(36, 0.8), (36, 1.0), (75, 0.8)] {
         v.reset();
-        v.note_on(key, 0.8, &patch());
+        v.note_on(key, velocity, &patch());
         let c = struck(key).unwrap().0 as usize;
-        assert_eq!(run(&mut v, &patch(), 0.2).parts[c], stroke(key, 0.8, &patch(), 0.2));
+        assert_eq!(run(&mut v, &patch(), 0.3).parts[c], stroke(key, velocity, &patch(), 0.3));
     }
 }
 

@@ -11,6 +11,8 @@
 //! The answers are `Module`'s (same rule, same `Curve`s, same limit). A voice that is done stays as it is while others go on, so what it plays doesn't
 //! depend on them. The few samples that don't settle at once go to `Slow`, one voice at a time.
 
+#[cfg(debug_assertions)]
+use std::sync::Arc;
 use crate::{
     circuit::{Circuit, GROUND, Node},
     solver::{Breath, Curve, In, Linear, Out, PATIENT, STUCK, Hold, exp, ln, ln_1p, plus, solve_slices},
@@ -409,7 +411,7 @@ pub struct Side { pub slope: usize, pub rest: usize, pub solved: usize, pub now:
 pub struct Steps<const N: usize> {
     /// The circuit that it was made from.
     #[cfg(debug_assertions)]
-    from: std::sync::Arc<(Circuit, Vec<In>, Vec<Out>)>,
+    from: Arc<Drawn>,
     /// How many volts an ampere of each part makes anywhere, at most, with all others flat.
     most: Vec<f64>,
     side: Side,
@@ -474,9 +476,9 @@ impl<const N: usize> Steps<N> {
     pub fn by(written: Written<N>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         let made = |order| Self::made(c, inputs, outputs, sample_rate, Some(order));
         match made(written.order) {
-            Some(mut s) if s.mark() == written.mark && s.shape() == written.shape => { s.written = Some(written); Some(s) }
+            Some(mut s) if s.mark() == written.mark && s.shape() == written.shape && !searching(c) => { s.written = Some(written); Some(s) }
             #[cfg(debug_assertions)]
-            _ if sample_rate > 1.0 && std::env::var_os("WRITE").is_some() => Self::searched(c, inputs, outputs, sample_rate),
+            _ if searching(c) => Self::searched(&SEARCH.with_borrow(Vec::clone), sample_rate).or_else(|| made(&[])),
             _ => made(&[]),
         }
     }
@@ -505,25 +507,31 @@ impl<const N: usize> Steps<N> {
         it.begins_here();
         Some(it)
     }
-    /// For the tests that write code, where there is none yet that fits: the order of divisors whose rounds are probably the quickest, among many that are chosen partly by chance, always the same ones.
-    /// Only those count that are sound for this circuit, by `MARGIN`, and for circuits like it no less often than the solver's own. Where none is, as in a circuit that feeds itself so much that some divisor
-    /// has to go through 0, it is the solver's own, which makes the fewest sums.
+    /// The order of divisors whose rounds are probably the quickest, among many that are chosen partly by chance, always the same ones. Only those count that are sound in each of `alike`, by `MARGIN`, and in
+    /// circuits like them no less often than the solver's own, which makes the fewest sums. In some circuits that feed themselves a divisor goes through 0 on the way from flat to steep
+    /// whatever the order; there it only has to keep its sign as the knobs move.
     #[cfg(debug_assertions)]
-    fn searched(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
-        let all = (0..300).filter_map(|chance| Self::made_by(c, inputs, outputs, sample_rate, Some(&[]), &mut Taking { chance, ..Taking::default() }));
-        let own = Self::made(c, inputs, outputs, sample_rate, Some(&[]))?;
-        let most = own.unsound(c, inputs, outputs);
-        let mut best: Option<(f64, Self)> = None;
-        for s in all {
+    fn searched(alike: &[Arc<Drawn>], sample_rate: f64) -> Option<Self> {
+        let (c, inputs, outputs, _) = &**alike.first()?;
+        let margin = |s: &Self| alike.iter().map(|d| s.margin(d)).fold([1.0f64; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])]);
+        let unsound = |s: &Self| alike.iter().map(|d| s.unsound(d)).sum::<usize>();
+        let most = unsound(&Self::made(c, inputs, outputs, sample_rate, Some(&[]))?);
+        let mut best = [const { None::<(f64, Self)> }; 2];
+        for chance in 0..300 {
+            let Some(s) = Self::made_by(c, inputs, outputs, sample_rate, Some(&[]), &mut Taking { chance, ..Taking::default() }) else { continue };
             let score = s.score();
-            if best.as_ref().is_some_and(|b| score >= b.0) || s.margin(c, inputs, outputs) < MARGIN { continue }
-            let n = s.unsound(c, inputs, outputs);
+            let quicker = |best: &Option<(f64, Self)>, score: f64| best.as_ref().is_none_or(|b| score < b.0);
+            if !quicker(&best[0], score) { continue }
+            let margin = margin(&s);
+            if margin[1] < MARGIN { continue }
+            let n = unsound(&s);
             if n > most { continue }
             // one that is always unsound would have to be a third quicker
-            let score = score * (1.0 + 0.5 * n as f64 / LIKE as f64);
-            if best.as_ref().is_none_or(|b| score < b.0) { best = Some((score, s)) }
+            let score = score * (1.0 + 0.5 * n as f64 / (LIKE * alike.len()) as f64);
+            let kind = (margin[0] < MARGIN) as usize;
+            if quicker(&best[kind], score) { best[kind] = Some((score, s)) }
         }
-        Some(best.map_or(own, |b| b.1))
+        best.into_iter().flatten().next().map(|b| b.1)
     }
     /// How long a sample takes, more or less: a round can't be quicker than its longest chain of sums that wait for each other, and a sample has one or more rounds.
     #[cfg(debug_assertions)]
@@ -531,54 +539,65 @@ impl<const N: usize> Steps<N> {
         let n = self.count();
         ready(&self.round, self.r.len()).1 as f64 + 0.2 * n[2] as f64 + 0.05 * (n[1] + n[3]) as f64
     }
-    /// The least of this order's divisors, beside the largest that could be taken in its place, at every rate that is played and with the moving resistors at their `ENDS`: each by itself, and all.
-    /// 0 or less where one has another sign than in the circuit as drawn, because in between it is 0, and where the lists would be others.
+    /// The least of this order's divisors, beside the largest that could be taken in its place, at every rate that is played and with what moves at its ends: each by itself, and all.
+    /// 0 or less where one has another sign than in the circuit as drawn at the same rate, because in between it is 0, and where the lists would be others. The second: if a divisor may have
+    /// another sign where the parts that bend have another slope.
     #[cfg(debug_assertions)]
-    fn margin(&self, c: &Circuit, inputs: &[In], outputs: &[Out]) -> f64 {
-        let moving: Vec<usize> = (0..c.bends.len()).filter(|i| matches!(c.bends[*i].curve, Curve::Swept)).collect();
-        let with = |which: &[usize], size: f64| { let mut c = c.clone(); for i in which { c.bends[*i].size = size } c };
-        let at_ends = ENDS.into_iter().flat_map(|end| moving.iter().map(std::slice::from_ref).chain([&moving[..]]).map(move |which| (which, end)));
-        let mut signs = vec![];
-        [c.clone()].into_iter().chain(at_ends.map(|(which, end)| with(which, end))).flat_map(|c| RATES.map(|rate| (c.clone(), rate)))
-            .map(|(c, rate)| self.least(&c, inputs, outputs, rate, 0, &mut signs).filter(|x| x.1 == self.mark()).map_or(0.0, |x| x.0)).fold(1.0, f64::min)
+    fn margin(&self, (c, inputs, outputs, made): &Drawn) -> [f64; 2] {
+        let moving: Vec<usize> = (0..c.bends.len()).filter(|i| ends(&c.bends[*i]).is_some()).collect();
+        let c = within(c);
+        let mut all = vec![c.clone()];
+        for end in 0..2 {
+            for which in moving.iter().map(std::slice::from_ref).chain([&moving[..]]) {
+                let mut c = c.clone();
+                for i in which { c.bends[*i].size = ends(&c.bends[*i]).unwrap()[end] }
+                all.push(c);
+            }
+        }
+        RATES.into_iter().flat_map(|rate| {
+            // the drawn one is the first
+            let (rate, mut signs) = (rate * quicker(*made), vec![]);
+            all.iter().map(|c| self.least(c, inputs, outputs, rate, 0, &mut signs).filter(|x| x.1 == self.mark()).map_or([0.0; 2], |x| x.0)).collect::<Vec<_>>()
+        }).fold([1.0f64; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])])
     }
-    /// For how many of `LIKE` circuits like this one its order of divisors is not sound: each has every part up to twice or half as large, the moving resistors anywhere between their `ENDS`,
+    /// For how many of `LIKE` circuits like this one its order of divisors is not sound: each has every part up to twice or half as large, what moves anywhere between its ends,
     /// the bending parts at any slope, and a sample rate from the lowest host's own to the highest's at 8 steps a sample.
     #[cfg(debug_assertions)]
-    fn unsound(&self, c: &Circuit, inputs: &[In], outputs: &[Out]) -> usize {
-        let mut signs = vec![];
-        self.least(c, inputs, outputs, RATES[0], 0, &mut signs);
+    fn unsound(&self, (c, inputs, outputs, made): &Drawn) -> usize {
+        let (c, mut signs) = (within(c), vec![]);
+        self.least(&c, inputs, outputs, quicker(*made) * RATES[0], 0, &mut signs);
         let mut seed = 0x9e3779b97f4a7c15;
         let mut dice = || (throw(&mut seed) >> 11) as f64 / (1u64 << 52) as f64 - 1.0;
         (1..=LIKE as u64).filter(|i| {
             let mut c = c.clone();
             for x in c.resistors.iter_mut().chain(&mut c.capacitors) { x.2 *= 2f64.powf(dice()) }
             for x in &mut c.transistors { x.3 *= 2f64.powf(dice()) }
-            for b in &mut c.bends { if matches!(b.curve, Curve::Swept) { b.size = ENDS[0] * (ENDS[1] / ENDS[0]).powf(0.5 + 0.5 * dice()) } else { b.size *= 2f64.powf(dice()) } }
-            self.least(&c, inputs, outputs, 8e3 * 200f64.powf(0.5 + 0.5 * dice()), i.wrapping_mul(0x9e3779b97f4a7c15), &mut signs).is_none_or(|x| x.0 < 10.0 * SOUND_GIVEN)
+            for b in &mut c.bends { if let Some([from, to]) = ends(b) { b.size = from * (to / from).powf(0.5 + 0.5 * dice()) } else { b.size *= 2f64.powf(dice()) } }
+            self.least(&c, inputs, outputs, quicker(*made) * 8e3 * 200f64.powf(0.5 + 0.5 * dice()), i.wrapping_mul(0x9e3779b97f4a7c15), &mut signs).is_none_or(|x| x.0[0] < 10.0 * SOUND_GIVEN)
         }).count()
     }
     /// The least of this order's divisors in this circuit, as in `margin`, and the lists' mark. `signs`: which signs they should have, or none yet. `slopes`: see `Taking`.
     #[cfg(debug_assertions)]
-    fn least(&self, c: &Circuit, inputs: &[In], outputs: &[Out], rate: f64, slopes: u64, signs: &mut Vec<f64>) -> Option<(f64, u64)> {
-        let mut taking = Taking { least: 0.0, smallest: ENDS[0], slopes, ..Taking::default() };
+    fn least(&self, c: &Circuit, inputs: &[In], outputs: &[Out], rate: f64, slopes: u64, signs: &mut Vec<Trial>) -> Option<([f64; 2], u64)> {
+        let mut taking = Taking { least: 0.0, smallest: 0.0, slopes, ..Taking::default() };
         let made = Self::made_by(c, inputs, outputs, rate, Some(&self.order), &mut taking)?;
-        if signs.is_empty() { *signs = taking.ratios.iter().map(|x| x.signum()).collect() }
-        Some((taking.ratios.iter().zip(signs).map(|(x, sign)| x * *sign).fold(1.0, f64::min), made.mark()))
+        if signs.is_empty() { *signs = taking.ratios.iter().map(|x| x.map(f64::signum)).collect() }
+        let all = taking.ratios.iter().zip(signs.iter()).flat_map(|(x, sign)| (0..TRIALS).map(move |t| [x[t] * sign[0], x[t] * sign[t]]));
+        Some((all.fold([1.0f64; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])]), made.mark()))
     }
-    /// For `bench::code_is_current`: how sound the order is that this goes by, and how sound it has to be. That is `MARGIN`, or less where the solver's own order is no better.
+    /// For `bench::code_is_current`: what this was made from, how sound its order is (`margin`), and how sound the solver's own is.
     #[cfg(debug_assertions)]
-    pub fn soundness(&self) -> [f64; 2] {
-        let (c, inputs, outputs) = &*self.from;
+    pub(crate) fn soundness(&self) -> (Arc<Drawn>, [f64; 2], [f64; 2]) {
+        let (c, inputs, outputs, _) = &*self.from;
         let own = Self::made(c, inputs, outputs, 96e3, Some(&[])).expect("it was made before");
-        [self.margin(c, inputs, outputs), own.margin(c, inputs, outputs).min(MARGIN)]
+        (self.from.clone(), self.margin(&self.from), own.margin(&self.from))
     }
     fn made(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>) -> Option<Self> {
         Self::made_by(c, inputs, outputs, sample_rate, order, &mut Taking::default())
     }
     fn made_by(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>, taking: &mut Taking) -> Option<Self> {
         #[cfg(debug_assertions)]
-        let from = std::sync::Arc::new((c.clone(), inputs.to_vec(), outputs.to_vec()));
+        let from = Arc::new((c.clone(), inputs.to_vec(), outputs.to_vec(), sample_rate));
         let n = c.nodes;
         let mut k = Maker { apart: order.is_some(), ..Maker::default() };
         let mut a = vec![vec![NOTHING; n]; n];
@@ -841,6 +860,8 @@ impl<const N: usize> Steps<N> {
     #[inline]
     pub fn size(&mut self, which: usize, voice: usize, size: f64) {
         let (r, swept) = self.sizes[which];
+        #[cfg(debug_assertions)]
+        if let Some([from, to]) = ends(&self.from.0.bends[which]) { assert!((0.999 * from..=1.001 * to).contains(&size), "a part of the size {size} that is said to go from {from} to {to}: `Circuit::goes`") }
         let old = &mut self.r[r as usize][voice];
         if *old == size { return }
         *old = size;
@@ -873,6 +894,7 @@ impl<const N: usize> Steps<N> {
         }
     }
     pub fn reset(&mut self) {
+        self.breath = [Breath::default(); N];
         for voice in 0..N { self.empty(voice) }
     }
     /// Charges capacitor `i` of one voice to these volts, with nothing flowing into it.
@@ -1128,12 +1150,43 @@ const SOUND_GIVEN: f64 = 1e-5;
 const LIKE: usize = 190;
 /// How large the divisors of code that is written have to be, with the knobs anywhere: nothing looks at them while it plays. All our circuits have orders like that that are about as quick as the quickest.
 #[cfg(debug_assertions)]
-const MARGIN: f64 = 5e-4;
-/// Siemens that a moving resistor may have: from next to none to a third of an ohm, further than any knob, switch or lamp goes.
-#[cfg(debug_assertions)]
-const ENDS: [f64; 2] = [3e-10, 3.0];
+pub(crate) const MARGIN: f64 = 1e-4;
 #[cfg(debug_assertions)]
 const RATES: [f64; 10] = [8e3, 16e3, 32e3, 44.1e3, 88.2e3, 176.4e3, 352.8e3, 384e3, 768e3, 1.6e6];
+/// A circuit that the test makes for more than 96 kHz always runs at so many times the others' rates.
+#[cfg(debug_assertions)]
+fn quicker(made: f64) -> f64 { (made / 96e3).max(1.0) }
+/// What one is made from, and for which sample rate.
+#[cfg(debug_assertions)]
+pub(crate) type Drawn = (Circuit, Vec<In>, Vec<Out>, f64);
+#[cfg(debug_assertions)]
+thread_local!(static SEARCH: std::cell::RefCell<Vec<Arc<Drawn>>> = const { std::cell::RefCell::new(vec![]) });
+/// What `make` makes, with a new order for the circuits that are `alike`, only the values of their parts differ: one that is sound in all of them.
+#[cfg(debug_assertions)]
+pub(crate) fn search<T>(alike: Vec<Arc<Drawn>>, make: impl FnOnce() -> T) -> T {
+    SEARCH.set(alike);
+    let it = make();
+    SEARCH.take();
+    it
+}
+#[cfg(debug_assertions)]
+fn searching(c: &Circuit) -> bool {
+    SEARCH.with_borrow(|all| all.iter().any(|d| (d.0.nodes, &d.0.resistors, &d.0.capacitors) == (c.nodes, &c.resistors, &c.capacitors)))
+}
+#[cfg(not(debug_assertions))]
+fn searching(_: &Circuit) -> bool { false }
+/// Between which sizes a part moves: from next to nothing to a third of an ohm, if nobody said it of a resistor (`Circuit::goes`).
+#[cfg(debug_assertions)]
+fn ends(b: &crate::solver::Bend) -> Option<[f64; 2]> {
+    b.ends.or(matches!(b.curve, Curve::Swept).then_some([1e-10, 3.0]))
+}
+/// The circuit with what moves no further than it goes: some are drawn with nothing.
+#[cfg(debug_assertions)]
+fn within(c: &Circuit) -> Circuit {
+    let mut c = c.clone();
+    for b in &mut c.bends { if let Some([from, to]) = ends(b) { b.size = b.size.clamp(from, to) } }
+    c
+}
 
 /// How `eliminate` goes about it, and what it found.
 struct Taking {
@@ -1144,8 +1197,8 @@ struct Taking {
     smallest: f64,
     /// 0 for the usual trials, or a number that stands for others.
     slopes: u64,
-    /// Each divisor beside the largest in its place, with its own sign: the least of all trials, or 0 if they disagree about the sign.
-    ratios: Vec<f64>,
+    /// Each divisor beside the largest in its place, with its own sign, in each trial.
+    ratios: Vec<Trial>,
 }
 impl Default for Taking {
     fn default() -> Self { Self { chance: 0, least: SOUND_GIVEN, smallest: 1e-6, slopes: 0, ratios: vec![] } }
@@ -1200,9 +1253,8 @@ fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usi
             }
         }
         let (_, _, r, c) = best?;
-        let (trial, sign) = (k.trial(a[r][c]), k.trial(a[r][c])[0].signum());
-        let least = (0..TRIALS).map(|t| trial[t] * sign / rows.iter().map(|r| k.trial(a[*r][c])[t].abs()).fold(0.0, f64::max)).fold(1.0, f64::min);
-        taking.ratios.push(sign * least.max(0.0));
+        let trial = k.trial(a[r][c]);
+        taking.ratios.push(std::array::from_fn(|t| trial[t] / rows.iter().map(|r| k.trial(a[*r][c])[t].abs()).fold(0.0, f64::max)));
         taken.push((r, c));
         rows.retain(|x| *x != r);
         columns.retain(|x| *x != c);

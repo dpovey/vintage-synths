@@ -226,6 +226,20 @@ mod tests {
             }
         }
     }
+    /// Nothing of what was before comes out after a reset, wherever in its ring it was. Everything is there twice.
+    #[test]
+    fn a_reset_forgets_all_that_went_in() {
+        for before in 0..=Decimate2::ROOM {
+            let (mut two, mut any) = (Decimate2::default(), Decimate::new(4));
+            for _ in 0..before { two.push(1.0); any.push(1.0) }
+            two.process(1.0, 1.0);
+            for _ in 0..200 { any.push(1.0) }
+            two.reset();
+            any.reset();
+            assert_eq!(any.value(), 0.0, "after {before}");
+            for i in 0..2 * Decimate2::ROOM { any.push(0.0); assert_eq!((two.process(0.0, 0.0), any.value()), (0.0, 0.0), "after {before}, at {i}") }
+        }
+    }
     #[test]
     fn doubled_passes_the_band_and_stops_what_would_fold() {
         const N: usize = 40_000;

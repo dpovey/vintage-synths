@@ -1,27 +1,27 @@
 use super::*;
 use std::f64::consts::TAU;
-use synth_dsp::bench::{self, Job, code_is_current};
+use synth_dsp::bench::{self, Job, code_is_current_for};
 
 #[test]
 fn the_code_is_that_of_the_circuits() {
-    macro_rules! current { ($($name:literal $from:literal $make:expr;)*) => { $(code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/code/", $name, ".rs"), $from, |sr| $make(sr).steps);)* } }
+    // the same code serves each of a kind, and the slow steps of `Paced`
+    macro_rules! current { ($($name:literal $from:literal $make:expr;)*) => { $(code_is_current_for(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/code/", $name, ".rs"), $from, $make);)* } }
     use {gates::Kind as G, tones::Kind as T};
     current! {
-        "skin" "../struck.rs" |sr| struck::skin(sr, 0);
-        "body" "../struck.rs" struck::body;
-        "claves" "../struck.rs" struck::claves;
-        "rim" "../struck.rs" struck::rim;
-        "gate" "../gates.rs" |sr| gates::gate(sr, G::Hat);
-        "jingles" "../gates.rs" gates::jingles;
-        "tone" "../tones.rs" |sr| tones::tone(sr, T::Snare);
-        "hats" "../tones.rs" tones::hats;
-        "scrape" "../scrape.rs" scrape::scrape;
-        "bell" "../bells.rs" |sr| bells::bell(sr, 0);
-        "input" "../amp.rs" amp::input;
-        "output" "../amp.rs" amp::output;
-        "accent" "../swell.rs" swell::accent;
+        "skin" "../struck.rs" [0, 1, 2, 3].map(|i| move |sr| struck::skin(sr, i).steps);
+        "body" "../struck.rs" [|sr| struck::body(sr).steps];
+        "claves" "../struck.rs" [|sr| struck::claves(sr).steps];
+        "rim" "../struck.rs" [|sr| struck::rim(sr).steps];
+        "gate" "../gates.rs" [G::Hat, G::Cymbal, G::Maracas, G::Snare, G::Bell, G::Metal].map(|k| move |sr| gates::gate(sr, k).steps);
+        "jingles" "../gates.rs" [|sr| gates::jingles(sr).steps];
+        "tone" "../tones.rs" [T::Snare, T::Jingles, T::Scrape, T::Metal, T::Bell].map(|k| move |sr| tones::tone(sr, k).steps);
+        "hats" "../tones.rs" [|sr| tones::hats(sr).steps];
+        "scrape" "../scrape.rs" [|sr| scrape::scrape(16.0 * sr).steps];
+        "bell" "../bells.rs" [0, 1].map(|i| move |sr| bells::bell(sr, i).steps);
+        "input" "../amp.rs" [|sr| amp::input(sr).steps];
+        "output" "../amp.rs" [|sr| amp::output(sr).steps];
+        "accent" "../swell.rs" [|sr| swell::accent(sr).steps];
     }
-    // the same code serves each of a kind, and the slow steps of `Paced`
     let mut by_lists = vec![];
     for host in [22050.0, 32e3, 44.1e3, 48e3, 88.2e3, 96e3, 192e3] {
         let mut see = |name: String, steps: &synth_dsp::steps::Steps<1>| if !steps.is_written() { by_lists.push(format!("{name} at {host}")) };
