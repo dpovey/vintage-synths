@@ -264,6 +264,11 @@ units() { scripts/tests.py $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 tools() { local t; for t in public articles tested; do scripts/${t}_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; done; }
 site() { site/build.py --check; }
+# each circuit's parts are written once, in circuits/: the drawings are held to them, and no new ones are typed into a program
+parts() {
+  command -v node > /dev/null || { skip "the circuits' parts: brew install node"; return; }
+  local out; out=$(NODE_NO_WARNINGS=1 node learn/checks/parts.mjs 2>&1) && echo "ok   the circuits' parts: $out" || { echo "$out"; echo "FAIL the circuits' parts: circuits/README.md"; exit 1; }
+}
 fxmatch() {
   command -v ngspice > /dev/null && command -v uv > /dev/null || { skip "fxmatch: brew install ngspice uv"; return; }
   local i ids=() bad=0 d=target/check/jobs/fxmatch
@@ -313,8 +318,8 @@ guide() {
   done
 }
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here
-nothing_built=(tools site fxmatch learn guide)
-jobs=(glow effects formats order panels closing app units reads tools site fxmatch learn guide)
+nothing_built=(tools site fxmatch parts learn guide)
+jobs=(glow effects formats order panels closing app units reads tools site fxmatch parts learn guide)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
 rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exec 6<>target/check/turns-jobs 5<>target/check/door-jobs; print -nu 5 +; export CHECK_TURNS=$PWD/target/check/turns-jobs   # scripts/tests.py takes its turns there too

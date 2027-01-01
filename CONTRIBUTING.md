@@ -127,6 +127,7 @@ To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` int
 | `web` | the synths in a browser ([how to build it](web/README.md), [design](notes/browser.md)) | every synth |
 | `crates/synth-host` | hosts our plug-ins in a program without a DAW: their CLAP side, a place for a panel, MIDI keyboards ([design](notes/app.md)) | `synth-plugin` |
 | `crates/synth-kit` | the voice of a sampled drum machine, from a list of its sounds and circuits; Drum-Ob80 and Drum-L82 are two such lists ([design](notes/sampled-drums.md)) | `synth-dsp`, `synth-plugin` |
+| `circuits/<synth>` | the parts of each circuit, written once: the plug-in's sound is made from them, and the article's drawing is held to them ([the rule](circuits/README.md)) | nothing |
 | `learn/<synth>` | an article on how the original works, with its circuits to try, and the program they share ([how](notes/how-it-works.md)) | nothing |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
@@ -156,6 +157,8 @@ is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.
 ## To add a synth or an effect
 
 For an effect whose circuit is known, start with [Building an effect from its circuit](notes/building-an-effect.md).
+
+**A circuit's parts are written once,** in [`circuits`](circuits/README.md), for the plug-in and its article. `scripts/check.sh` fails if a drawing differs from its list, or if values are typed into a program instead.
 
 - **Naming:** its kind, its maker's letter and its year, as in Drum-L82: [the letters](notes/names.md). Descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
   panel or in a logo.

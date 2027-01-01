@@ -1,4 +1,5 @@
-// The TR-808's sound circuits, redrawn from pages 8, 9 and 13 of Roland's service notes (15 June 1981, third printing of June 1986), with the numbers printed there.
+// The TR-808's sound circuits, redrawn from pages 8, 9 and 13 of Roland's service notes (15 June 1981, third printing of June 1986), with the numbers printed there but where a note says otherwise.
+// The parts, their values and what they join are those of circuits/drumr80, for each circuit that has its list there; learn/checks/parts.mjs holds this file to them.
 // `says` is what the page tells about a part; `note` is where ours differs from the print, or how a value was decided.
 // The voicing board and the jack board number their parts anew: theirs begin with v and j here, which the page doesn't show.
 import { sheet } from '../engine/sheet.js';
@@ -117,9 +118,9 @@ export const bass = all(
       r('R159', 8, 30, 100e3, 'h', 'Holds Q43 on while Q42 is off.'), q('Q43', 23, 30, 'Shorts R165 for the first milliseconds, so the drum starts more than an octave higher. Later, while the swing is large, it conducts a little by itself.'),
       c('C39', 4, 22, 0.033e-6, 'h', 'When Q42 turns on, it passes the fall of its collector on: a second blow, just as the pitch drops.'), d('D52', 9, 25, 'v', 'Stops C39’s rising edge, so only the fall strikes.'), r('R161', 17, 22, 1e6, 'h', 'The second blow, into the T.'),
       r('R166', 24, 24, 6.8e3, 'v', 'The T’s leg while Q43 is on.'), r('R165', 29, 30, 47e3, 'v', 'The rest of the T’s leg. With it the drum is at its lasting pitch.'),
-      r('R170', 31, 22, 470e3, 'h', 'From the decay amplifier back into the T: it makes up for what the T loses.'),
+      r('R170', 31, 22, 465e3, 'h', 'From the decay amplifier back into the T: it makes up for what the T loses.', { note: 'Printed as 470 kΩ. One percent of it changes the longest ring by about a third, and with 465 kΩ, well within a 5 % resistor’s tolerance, that ring is close to a recorded machine’s.' }),
       amp('IC12b', 43, 22, 'The decay amplifier. The more of the ringing it sends back, the longer the drum lasts.', mx), r('R164', 52, 15, 47e3, 'v', 'Into the decay amplifier.'),
-      r('R169', 43, 17, 47e3, 'h', 'With DECAY it sets the decay amplifier’s gain, at most one.'), dial('VR6', 40, 13, 500e3, 'B', 'BASS DECAY', 'h', 'DECAY.', { label: 'DECAY' }), c('C43', 45, 13, 33e-6, 'h', 'Keeps steady voltage off the pot.'), r('R168', 46, 26, 22e3, 'v', 'Against offsets.'),
+      r('R169', 43, 17, 47e3, 'h', 'With DECAY it sets the decay amplifier’s gain, at most one.'), dial('VR6', 45, 13, 500e3, 'B', 'BASS DECAY', 'h', 'DECAY.', { label: 'DECAY' }), c('C43', 40, 13, 33e-6, 'h', 'Keeps steady voltage off the pot.'), r('R168', 46, 26, 22e3, 'v', 'Against offsets.'),
       r('R171', 58, 11, 220, 'h', 'The least the tone filter keeps.'), dial('VR5', 65, 11, 10e3, 'C', 'BASS TONE', 'h', 'TONE: with C45 a low-pass for the click of the attack.', { down: true, label: 'TONE' }), r('R172', 65, 16, 10e3, 'h', 'Beside TONE.'), c('C45', 71, 14, 0.1e-6, 'v', 'The tone filter’s capacitor.'),
       c('C47', 75, 11, 0.47e-6, 'h', 'Holds back what is steady.'), pot('VR4', 80, 13, 100e3, 'A', 'BASS LEVEL', 'LEVEL.', { label: 'LEVEL', note: 'The schematic has no value here; the parts list has 100 kΩ (A) for “level”.' }),
       c('C49', 85, 13, 0.47e-6, 'h', 'Holds back what is steady.'), r('R177', 91, 13, 82e3, 'h', 'With R176 it takes the level down to what the other voices have.'), r('R176', 94, 17, 100e3, 'v', 'With R177 a divider.'),

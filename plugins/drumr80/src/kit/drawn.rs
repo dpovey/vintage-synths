@@ -8,10 +8,11 @@
 use synth_dsp::{
     board::{Board, END, halves},
     circuit::GROUND,
+    parts::Parts,
     solver::{In, Which},
     steps::{Steps, Written},
 };
-use super::{AMP, Knob, Metals, OP_AMP_HZ};
+use super::{AMP, Knob, Metals};
 
 mod bass_code;
 mod bell_code;
@@ -35,6 +36,8 @@ fn track(ohms: f64, share: f32) -> f64 {
 #[derive(Clone)]
 pub struct Drawn<const K: usize> {
     pub steps: Steps<1>,
+    /// What the pots' tracks have in all, in the order of the knobs, for a drum made from its list.
+    tracks: [f64; 3],
     parts: [Which; K],
     sizes: [f64; K],
 }
@@ -43,7 +46,7 @@ impl<const K: usize> Drawn<K> {
     fn new(mut b: Board, written: Written<1>, inputs: &[&'static str], out: &[&'static str], knobs: [(Which, f64); K], sr: f32) -> Self {
         let inputs: Vec<_> = inputs.iter().map(|n| (In::Volts(b.at(n)), 0.0)).collect();
         let out: Vec<_> = out.iter().map(|n| b.volts(n)).collect();
-        Self { steps: b.rested(written, &inputs, &out, &knobs, sr as f64), parts: knobs.map(|k| k.0), sizes: knobs.map(|k| k.1) }
+        Self { steps: b.rested(written, &inputs, &out, &knobs, sr as f64), tracks: [0.0; 3], parts: knobs.map(|k| k.0), sizes: knobs.map(|k| k.1) }
     }
     #[inline]
     fn turn(&mut self, sizes: [f64; K]) {
@@ -66,78 +69,46 @@ impl<const K: usize> Drawn<K> {
     }
 }
 
-/// An op-amp whose feedback is a bridged T, as `super::bridged_t`; where it says so, one that stops at its supply.
-fn bridged_t(b: &mut Board, [plus, minus, mid, out]: [&'static str; 4], r: f64, c1: f64, c2: f64, stops: bool) {
+/// An op-amp whose feedback is a bridged T, as `super::bridged_t`.
+fn bridged_t(b: &mut Board, [plus, minus, mid, out]: [&'static str; 4], r: f64, c1: f64, c2: f64) {
     let [p, m, o] = [plus, minus, out].map(|n| b.at(n));
-    if stops {
-        let inside = b.c.slow_amplifier(p, m, o, OP_AMP_HZ);
-        b.c.limited(inside, AMP as f64, 0.02);
-    } else { b.c.amplifier(p, m, o) }
+    b.c.amplifier(p, m, o);
     b.r(minus, out, r);
     b.c(minus, mid, c1);
     b.c(mid, out, c2);
 }
 
-/// The bass drum, page 9.
+/// The bass drum, page 9, from its list of parts.
 pub fn bass(sr: f32) -> Drawn<4> {
-    let mut b = board();
-    b.source("pulse");
-    b.c("pulse", "plus", 0.015e-6); // C40
-    b.r("pulse", "plus", 100e3); // R163
-    b.r("plus", "gnd", 4.7e3); // R162
-    b.d("gnd", "plus"); // D53
-    // which empties C40 within a sample when the pulse ends: by the trapezoidal rule the drum would be struck again there, upwards
-    let ends = [b.at("pulse"), b.at("plus")];
+    let mut list = Parts::read(include_str!("../../../../circuits/drumr80/bass.txt"));
+    list.as_wire("R168", "no current flows into an ideal op-amp");
+    list.as_wire("R175", "the socket's impedance: nothing hangs on it here");
+    let (mut b, pulse, jack) = (list.board(), list.edge("T"), list.edge("BD-OUT"));
+    b.source(pulse);
+    // D53 empties C40 within a sample when the pulse ends: by the trapezoidal rule the drum would be struck again there, upwards
+    let ends = [0, 1].map(|i| b.at(list.part("C40").ends[i]));
     b.c.emptied(ends[0], ends[1]);
-    bridged_t(&mut b, ["plus", "minus", "mid", "out"], 1e6, 0.015e-6, 0.015e-6, true); // IC12, R167, C41, C42
-    b.r("pulse", "b41", 8.2e3); // R157
-    b.r("b41", "gnd", 2.7e3); // R158
-    b.npn("c38", "b41", "gnd"); // Q41
-    b.r("+15", "c38", 1e6); // R156
-    b.c("c38", "gnd", 0.1e-6); // C38
-    b.npn("c42", "c38", "gnd"); // Q42
-    b.r("+15", "c42", 22e3); // R160
-    b.r("c42", "b43", 100e3); // R159
-    b.npn("leg", "b43", "gnd"); // Q43
-    b.c("c42", "again", 0.033e-6); // C39
-    b.d("again", "gnd"); // D52
-    b.r("again", "mid", 1e6); // R161
-    b.r("mid", "leg", 6.8e3); // R166
-    b.r("leg", "gnd", 47e3); // R165
-    b.c("leg", "gnd", WITHIN);
-    b.c("b43", "leg", WITHIN);
-    // R170 is printed as 470k. What it gives back is nearly all that the T loses, so at the end of DECAY one percent of it is a third of the drum's length: 465k rings as
-    // long there as a recorded unit, 1.6 dB less every tenth of a second, where 470k takes 2.2 (F-892)
-    b.r("back", "mid", 465e3);
-    let (minus, back) = (b.at("m12"), b.at("back"));
-    b.c.amplifier(GROUND, minus, back); // IC12
-    b.r("out", "m12", 47e3); // R164
-    b.r("m12", "back", 47e3); // R169
-    let decay = b.moving("m12", "vr6"); // VR6
-    b.c("vr6", "back", 33e-6); // C43
-    b.r("out", "r171", 220.0); // R171
-    let tone = b.moving("r171", "c45"); // VR5
-    b.r("r171", "c45", 10e3); // R172
-    b.c("c45", "gnd", 0.1e-6); // C45
-    b.c("c45", "vr4", 0.47e-6); // C47
-    let level = b.pot("vr4", "wiper", "gnd"); // VR4
-    b.r("vr4", "gnd", 1e10);
-    b.c("wiper", "r177", 0.47e-6); // C49
-    b.r("r177", "b44", 82e3); // R177
-    b.r("b44", "gnd", 100e3); // R176
-    let (base, emitter) = (b.at("b44"), b.at("e44"));
-    b.c.amplifier(base, emitter, emitter); // Q44
-    b.c("e44", "jack", 1e-6); // C50
-    b.r("jack", "gnd", 100e3); // R174
-    let half = halves(100e3, 0.5);
-    Drawn::new(b, bass_code::WRITTEN, &["pulse"], &["jack", "out"], [(decay, track(500e3, 0.5)), (tone, track(10e3, 0.5)), (level[0], half[0]), (level[1], half[1])], sr)
+    let inside = list.slow(&mut b, "IC12a");
+    b.c.limited(inside, AMP as f64, 0.02);
+    // 3 MHz is far from a drum's 50 Hz, and it gives less than IC12a, which stops first
+    list.ideal(&mut b, "IC12b");
+    list.ideal_follower(&mut b, "Q44");
+    b.stray("leg", "gnd", WITHIN);
+    b.stray("b43", "leg", WITHIN);
+    b.leak("vr4", "gnd", 1e10);
+    let ((decay, all_decay), (tone, all_tone), (level, all_level)) = (list.track(&mut b, "VR6", "B"), list.track(&mut b, "VR5", "C falls"), list.divider(&mut b, "VR4", "A"));
+    list.place(&mut b, &[("R173 C48", "they load Q44, whose output is ideal")]);
+    let half = halves(all_level, 0.5);
+    let knobs = [(decay, track(all_decay, 0.5)), (tone, track(all_tone, 0.5)), (level[0], half[0]), (level[1], half[1])];
+    Drawn { tracks: [all_decay, all_tone, all_level], ..Drawn::new(b, bass_code::WRITTEN, &[pulse], &[jack, "out"], knobs, sr) }
 }
 impl Drawn<4> {
     /// `tone`: `Knob::reversed`.
     #[inline]
     pub fn bass(&mut self, pulse: f32, tone: Knob, decay: Knob, level: Knob) -> f32 {
-        let [above, below] = halves(100e3, level.audio as f64);
-        self.turn([track(500e3, decay.at), track(10e3, tone.audio), above, below]);
+        let [all_decay, all_tone, all_level] = self.tracks;
+        let [above, below] = halves(all_level, level.audio as f64);
+        self.turn([track(all_decay, decay.at), track(all_tone, tone.audio), above, below]);
         self.next([pulse as f64])
     }
 }
@@ -188,7 +159,7 @@ pub fn bell(sr: f32) -> Drawn<2> {
         b.r(x, t, 10e3);
         b.c(t, "mid", 0.0022e-6);
     }
-    bridged_t(&mut b, ["gnd", "minus", "mid", "out"], 470e3, 0.01e-6, 0.0033e-6, false); // IC2, R25, C28, C29
+    bridged_t(&mut b, ["gnd", "minus", "mid", "out"], 470e3, 0.01e-6, 0.0033e-6); // IC2, R25, C28, C29
     b.r("mid", "gnd", 2.2e3); // R24
     b.c("out", "r116", 1e-6); // C75
     b.r("r116", "vr5", 8.2e3); // R116
