@@ -77,7 +77,9 @@ the signing keys.
    `gh run rerun RUN --failed`.
 5. Run `scripts/check.sh --mac` on our Mac. It checks what GitHub's computers can't. At present that is nothing, and it says so.
 6. Ask whether the green run still holds: `scripts/tested.py BRANCH`. It ends with `ok` only if GitHub tested the present branch together with the present `main`.
-7. Merge with a merge commit, not a squash, so that the branch's commits and the findings that name them stay: `gh pr ready BRANCH && gh pr merge BRANCH --merge`.
+   If only documents changed, it also wants a green run of `main` itself.
+7. Merge with a merge commit, not a squash, so that the branch's commits and the findings that name them stay: `gh pr ready BRANCH && gh pr merge BRANCH --merge --match-head-commit $(git rev-parse BRANCH)`. GitHub
+   then refuses if somebody has pushed to the branch since.
 
 **When `main` moves on after a green run,** the run stays green, but it tested the older `main`. GitHub starts no new run by itself, and repeating the old one tests the old commit again. Merge `main` into the branch and push: that starts a new
 run and ends any older one of the same pull request.

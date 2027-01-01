@@ -208,12 +208,12 @@ jobs:
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS" | tee -a "$GITHUB_STEP_SUMMARY"
           case $ALL in yes) rest=success ;; no) rest=skipped ;; *) echo "It isn't known what had to run."; exit 1 ;; esac
           jq -e --arg rest $rest '.what.result == "success" and .documents.result == "success" and ([.part, .mac, .together] | all(.result == $rest))' <<< "$NEEDS" > /dev/null || { echo "Not everything passed."; exit 1; }
-      # scripts/tested.py reads the name: which main, and which branch
+      # scripts/tested.py reads the name: which main, which branch, and whether only documents were checked
       - if: ${{ needs.what.outputs.tested != '' }}
         run: echo "${{ needs.what.outputs.tested }}" > tested.txt
       - if: ${{ needs.what.outputs.tested != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tested-${{ needs.what.outputs.tested }}
+          name: tested-${{ needs.what.outputs.tested }}${{ needs.what.outputs.all == 'no' && '-documents' || '' }}
           path: tested.txt
           overwrite: true

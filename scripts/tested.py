@@ -4,6 +4,7 @@
   scripts/tested.py BRANCH      of the pull request from this branch into main; without a name, of the branch that is checked out
 
 Ends with 0 only if the pull request's newest run is of the branch as it is on GitHub, "Tests passed" is green, and the run had merged it with main as it is now.
+If only documents changed, the run checked only those: then main as it is now must have a green run of its own.
 Needs `gh`, signed in. It changes nothing.
 """
 import json, subprocess, sys
@@ -16,7 +17,7 @@ def sh(*words):
     return r.stdout.strip()
 
 
-def judge(main, head, here, run, artifacts):
+def judge(main, head, here, run, artifacts, main_passed):
     """Why this isn't tested, or None."""
     if here and here != head:
         return f"your {here[:10]} isn't what GitHub has, {head[:10]}: push it"
@@ -28,6 +29,8 @@ def judge(main, head, here, run, artifacts):
         return f"the run is still going: {run['html_url']}"
     if run["conclusion"] != "success":
         return f"the run ended with {run['conclusion']}: {run['html_url']}"
+    if f"tested-{main}-{head}-documents" in artifacts:
+        return None if main_passed else f"only its documents were checked, and main at {main[:10]} has no green run of its own yet: see to that first"
     if f"tested-{main}-{head}" not in artifacts:
         return f"main has moved to {main[:10]} since the run: merge main into the branch, push, and wait for the new run"
 
@@ -44,7 +47,8 @@ def main():
     api = lambda path: json.loads(sh("gh", "api", f"repos/{{owner}}/{{repo}}/actions/{path}"))
     runs = api(f"workflows/tests.yml/runs?event=pull_request&branch={branch}&per_page=1")["workflow_runs"]
     made = [a["name"] for a in api(f"runs/{runs[0]['id']}/artifacts?per_page=100")["artifacts"]] if runs else []
-    if why := judge(now, head, local, runs[0] if runs else None, made):
+    passed = api(f"workflows/tests.yml/runs?event=push&branch=main&head_sha={now}&status=success&per_page=1")["workflow_runs"]
+    if why := judge(now, head, local, runs[0] if runs else None, made, bool(passed)):
         sys.exit(f"FAIL {branch}: {why}")
     print(f"ok   {branch} at {head[:10]} passed together with main at {now[:10]}: {runs[0]['html_url']}")
 
