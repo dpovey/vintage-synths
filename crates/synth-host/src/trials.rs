@@ -231,8 +231,8 @@ pub fn what_is_not_a_number_changes_nothing(all: &[Linked]) {
     }
 }
 
-/// What takes long to make is made on the main thread, as a synth is made, loaded or given a rate: none waits for that, or for another synth's, as it plays.
-/// `asked`: how often this thread has asked for such a part, `synth_dsp::made::asked`.
+/// What `synth_dsp::made` keeps is asked for on the main thread, as a synth is made, loaded or given a rate, and not as it plays or after a reset. `asked`: how often
+/// this thread has asked, `synth_dsp::made::asked`.
 pub fn nothing_slow_is_made_on_the_audio_thread(all: &[Linked], asked: fn() -> usize) {
     for e in all {
         let mut s = Synth::new(e);

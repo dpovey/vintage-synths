@@ -6,7 +6,8 @@ use std::sync::Mutex;
 /// One for each kind of part, as a `static` beside whatever makes it: all that the part depends on, apart from the rate, has to be fixed there. A copy goes its
 /// own way, so the part may hold nothing that its copies share and change; `bench::copies_are_fresh` shows that for a part.
 ///
-/// What is kept stays until the program ends: one part for each of the last `RATES` rates, however many copies there are.
+/// What is kept is never freed: one part for each of the last `RATES` rates, however many copies there are, and where a host unloads the plug-in's library and
+/// loads it again, once more for each time.
 pub struct Made<T>(Mutex<Vec<(u32, T)>>);
 
 /// 48 kHz, at which every synth is made before the host gives it a rate, and one rate more, each with the steps of a drum machine: two, four, and eight for a bounce.
@@ -32,7 +33,8 @@ impl<T: Clone> Made<T> {
 
 #[cfg(debug_assertions)]
 thread_local!(static ASKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
-/// How often this thread has asked for a part of any kind, for a test that the audio thread doesn't.
+/// How often this thread has asked a `Made` for a part, for a test that the audio thread doesn't. It says nothing of other locks, such as the one on `resample`'s
+/// filters, which is taken only as a synth is made.
 #[cfg(debug_assertions)]
 pub fn asked() -> usize { ASKED.get() }
 
