@@ -1546,6 +1546,19 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-471** (2026-12-29, measured) Notes sent from outside play while the app's menu of synths is open on a Mac. An open menu takes key presses even when another app is in front, so no check opens it: they pick by its
   lines without showing it. Not tried on Windows. Evidence: `app/src/menu.rs`; `scripts/synth play` during an open menu.
 
+## The pedalboard
+
+- **F-1380** (2027-01-01, measured) Several effects' panels work in one egui window: each has its own egui context and is drawn into a texture, which the window shows moved, tilted and scaled. Nine, two of them Drive-Pc79, were made in 60 ms; a knob of one and a footswitch of
+  another were used and only those two changed. A changed panel takes 0.4 to 2.4 ms to draw at two pixels a point, an unchanged one under 0.03 ms. The panel can say whether the mouse has hold of a control, so a press elsewhere can pick the pedal up.
+  The texture must be sRGB, or the colours come out pale. Evidence: a trial on an M5 Pro, macOS 27.2; `notes/pedalboard.md` (Trials). Affects: the pedalboard.
+- **F-1381** (2027-01-01, measured) By their own reports a MacBook's devices add, at 48 kHz: headphone socket 2.7 ms, speakers 16.6, microphone 31.5. The quickest other device had 2.7 in and 1.7 out at 44.1 kHz. With two blocks of 64 samples that is 7.2 ms from string to speaker through such an interface and 51 ms through the
+  built-in microphone and speakers. With silence and other programs busy, callbacks of 64 samples came at most 1.37 ms apart (a block is 1.33). No input was opened. Evidence: Core Audio's properties and time stamps, M5 Pro, macOS 27.2. Affects: the pedalboard's delay; under 10 ms needs an interface.
+- **F-1382** (2027-01-01, measured) A program can make a private aggregate device of an input and an output, with drift correction, without the user: 9 ms, both sides listed. Not started, because that opens the microphone. Evidence: the same trial. Affects: a guitar and speakers on two devices.
+- **F-1383** (2027-01-01, unverified, sourced) `cpal` 0.18.2 has no callback with input and output together: two streams, a queue between them, and nothing against the drift of two devices. Evidence: its source, read. Affects: the pedalboard uses Core Audio itself on a Mac.
+- **F-1384** (2027-01-01, unverified, sourced) Instrument inputs at their lowest gain are full at +12 dBu (Focusrite Scarlett Solo and 2i2, 4th gen, Focusrite's specifications), +12.5 (Universal Audio Volt 2, 2nd gen) and +16 (MOTU M2), the last two from shops' listings only. With 1 V at full scale, as our pedals have it, +12 dBu needs a trim of +12.8 dB.
+  Evidence: `notes/pedalboard.md` (Input level). Affects: how hard the distortions are driven.
+- **F-1385** (2027-01-01, estimate) All eleven effects on one board take about 60 % of one core of an M5 Pro with a guitar, adding up the dearest figure in each one's note; wah, distortion, phaser and chorus take 22 to 32 %. Not measured together, nor in blocks of 64 samples. Affects: how many pedals fit.
+
 ## In a browser
 
 - **F-600** (2026-12-30, measured) All 23 synths that make sound by themselves run in a browser with the plug-in's own panel and engine, as two WebAssembly modules that exchange messages. In headless Chromium and WebKit every one opens, sounds from a key and shows
