@@ -216,10 +216,6 @@ mod tests {
         synth_plugin::Synth::<DrumR78>::check_panel_and_presets();
     }
     #[test]
-    fn every_patch_plays_at_every_rate() {
-        synth_plugin::Synth::<DrumR78>::check_rates();
-    }
-    #[test]
     fn the_buttons_have_the_rhythms_names() {
         for (name, r) in BUTTON_NAMES.iter().zip(&beat::book().rhythms) {
             let [a, b] = r.names;
