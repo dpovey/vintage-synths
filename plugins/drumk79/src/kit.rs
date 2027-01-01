@@ -3,13 +3,16 @@
 
 mod metal;
 mod parts;
+mod slap_code;
+mod wires_code;
 
 use metal::{BELL, Base, HAT, LOW, Metal, Stack, Stretches, junction};
 use parts::{AMP, Junction, Ring, SPEED, Tee, VT};
 use synth_dsp::{
     Noise,
     circuit::{Circuit, Filter, GROUND, Node},
-    solver::{In, Module, Out},
+    solver::{In, Out},
+    steps::Steps,
 };
 
 /// The ten drums, in the order of the panel's rows.
@@ -110,21 +113,25 @@ impl Line {
 /// A capacitor on a line.
 #[derive(Clone)]
 struct Fall {
-    /// What it holds when it is charged all the way, and the samples it takes for that to change by a factor e.
-    full: f32,
+    /// Twice its farads by the sample rate, and the samples it takes for its volts to change by a factor e.
+    rate: f32,
     slow: f32,
 }
 impl Fall {
     /// `farads` lead to what `down` ties to ground.
     fn new(farads: f32, down: f32, sr: f32) -> Self {
-        Self { full: 2.0 * farads * sr * FALL, slow: farads * (down + 22e3) * sr }
+        Self { rate: 2.0 * farads * sr, slow: farads * (down + 22e3) * sr }
     }
     /// The original's steps leave the line up for as long as it was down. A key can come sooner; then the line is taken to have been down for the first half
     /// of the time and up for the second, so that it falls again. Gives what the capacitor is to be charged with then.
     fn charge(&self, line: &Line) -> Option<f32> {
+        self.volts(line).map(|v| v * self.rate)
+    }
+    /// The same as volts across it.
+    fn volts(&self, line: &Line) -> Option<f32> {
         (line.since < 2 * line.down).then(|| {
             let left = (-0.5 * line.since as f32 / self.slow).exp();
-            self.full * (1.0 - left) * left
+            FALL * (1.0 - left) * left
         })
     }
 }
@@ -303,7 +310,7 @@ fn slow(c: &mut Circuit, sum: Node) -> Node {
 struct Wires {
     line: Line,
     falls: [Fall; 2],
-    net: Module<9, 4, 4, 0, 4>,
+    net: Steps<1>,
     /// Out of the capacitor into the base.
     load: f64,
 }
@@ -344,17 +351,18 @@ impl Wires {
         c.resistor(sum, volts, 470e3);
         c.capacitor(sum, volts, 68e-12);
         let outs = [plus, volts, e, base].map(|n| Out::Volts(n, GROUND));
-        let net = Module::new(&c, [In::Volts(line), In::Volts(noise), In::Volts(body), In::Amps(e)], [], outs, sr as f64);
+        let ins = [In::Volts(line), In::Volts(noise), In::Volts(body), In::Amps(e)];
+        let net = Steps::by(wires_code::WRITTEN, &c, &ins, &outs, sr as f64).expect("every node has a way through fixed parts");
         Self { line: Line::new(2.0 * WIRES, sr), falls: [33e3, 47e3].map(|down| Fall::new(WIRES, down, sr)), net, load: 0.0 }
     }
     fn settle(&mut self) {
         self.line.settle();
-        self.net.settle();
+        self.net.reset();
         self.load = 0.0;
     }
     fn hit(&mut self, secs: f32, sr: f32) {
         for (i, fall) in self.falls.iter().enumerate() {
-            if let Some(charge) = fall.charge(&self.line) { self.net.charge(i, charge as f64) }
+            if let Some(volts) = fall.volts(&self.line) { self.net.charge(i, 0, volts as f64) }
         }
         self.line.hit(secs, sr);
     }
@@ -363,7 +371,9 @@ impl Wires {
     #[inline]
     fn next(&mut self, noise: f32, body: f32, long: f32) -> (f32, f32) {
         let back = self.load * (1.0 - 1.0 / long as f64);
-        let [plus, out, e, base] = self.net.process([self.line.next() as f64, noise as f64, body as f64, back]);
+        for (i, x) in [self.line.next() as f64, noise as f64, body as f64, back].into_iter().enumerate() { self.net.input(i, 0, x) }
+        self.net.process();
+        let [plus, out, e, base] = std::array::from_fn(|i| self.net.output(i)[0]);
         self.load = (e - base) / 1e6;
         (plus as f32, out as f32)
     }
@@ -415,7 +425,7 @@ const SLAP: f64 = 12.0;
 struct Slap {
     line: Line,
     falls: [Fall; 2],
-    net: Module<7, 4, 2, 0, 3>,
+    net: Steps<1>,
 }
 impl Slap {
     /// `strike` draws what the line's diode pulls down and gives the filter's input.
@@ -433,12 +443,11 @@ impl Slap {
         let plus = strike(&mut c, b);
         c.resistor(t, GROUND, 470e3);
         c.diode(e, t, DIODE[0], DIODE[1]);
-        // drawn is 0.22 µF; this agrees with a recorded unit
-        c.capacitor(e, GROUND, 0.264e-6);
+        c.capacitor(e, GROUND, 0.22e-6);
         c.resistor(e, GROUND, 2.2e6);
         c.resistor(e, base, 1e6);
         let (hiss, out, sum) = (c.node(), c.node(), c.node());
-        c.resistor(noise, hiss, 2.2e3);
+        c.resistor(noise, hiss, 2.2e3 + VR10);
         c.resistor(hiss, GROUND, 1.5e3);
         c.pnp(base, hiss, out, PNP[0], PNP[1], SLAP);
         c.resistor(out, GROUND, 100e3);
@@ -446,23 +455,26 @@ impl Slap {
         let volts = slow(&mut c, sum);
         c.resistor(sum, volts, 330e3);
         let falls = [Fall::new(STRIKE.0 as f32, STRIKE.1 as f32, sr), Fall::new(0.15e-6, 470e3, sr)];
-        let net = Module::new(&c, [In::Volts(line), In::Volts(noise)], [], [b, plus, volts].map(|n| Out::Volts(n, GROUND)), sr as f64);
+        let outs = [b, plus, volts].map(|n| Out::Volts(n, GROUND));
+        let net = Steps::by(slap_code::WRITTEN, &c, &[In::Volts(line), In::Volts(noise)], &outs, sr as f64).expect("every node has a way through fixed parts");
         Self { line: Line::new(STRIKE.0 as f32 + 0.15e-6, sr), falls, net }
     }
     fn settle(&mut self) {
         self.line.settle();
-        self.net.settle();
+        self.net.reset();
     }
     fn hit(&mut self, secs: f32, sr: f32) {
         for (i, fall) in self.falls.iter().enumerate() {
-            if let Some(charge) = fall.charge(&self.line) { self.net.charge(i, charge as f64) }
+            if let Some(volts) = fall.volts(&self.line) { self.net.charge(i, 0, volts as f64) }
         }
         self.line.hit(secs, sr);
     }
     /// Volts at the diode and for the filter, and those of the output amplifier.
     #[inline]
     fn next(&mut self, noise: f32) -> [f32; 3] {
-        self.net.process([self.line.next() as f64, noise as f64]).map(|x| x as f32)
+        for (i, x) in [self.line.next() as f64, noise as f64].into_iter().enumerate() { self.net.input(i, 0, x) }
+        self.net.process();
+        std::array::from_fn(|i| self.net.output(i)[0] as f32)
     }
 }
 /// The toms' and congas' capacitor on the line, and what ties it to ground.
@@ -894,10 +906,10 @@ struct Hiss {
     gain: f32,
     low: Filter<1, 1>,
 }
-/// Volts that the noise is taken to have on average, up to 48 kHz: the snare drum's, and what goes into the congas' filter. The drawing gives neither;
-/// with these the drums agree with a recorded unit.
+/// Volts that the noise is taken to have on average, up to 48 kHz, and how much of the 20k trimmer is between the low noise and the congas. The drawing gives
+/// neither; with these the drums agree with a recorded unit.
 const WHITE: f32 = 0.6;
-const LOW_NOISE: f32 = 0.12;
+const VR10: f64 = 12e3;
 impl Hiss {
     fn new(sr: f32) -> Self {
         // two resistors of 100k, 0.0047 µF to ground and 0.0068 µF back from the output, which is 1.45 times as large
@@ -921,7 +933,7 @@ impl Hiss {
             self.white = self.gain * (self.source.next() + self.source.next() + self.source.next());
         }
         self.hold.0 -= 1;
-        (self.white, self.low.process([LOW_NOISE / WHITE * self.white])[0])
+        (self.white, self.low.process([self.white])[0])
     }
 }
 

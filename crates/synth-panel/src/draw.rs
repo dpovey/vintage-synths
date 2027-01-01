@@ -3,6 +3,7 @@ pub mod banded;
 pub mod bench;
 pub mod cabinet;
 mod cables;
+pub mod compact;
 pub mod console;
 pub mod reels;
 pub mod diagram;
@@ -25,6 +26,7 @@ pub mod plated;
 pub mod rack;
 pub mod sparse;
 pub mod spectrum;
+mod framed;
 mod stomp;
 pub mod monitor;
 pub mod studio;
@@ -88,10 +90,11 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Sparse(_) => sparse::TRAVEL,
         Look::Studio(_) => studio::TRAVEL,
         Look::Table => table::TRAVEL,
+        Look::Compact => compact::TRAVEL,
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -103,6 +106,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
+        Look::Framed => framed::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
         Look::Faceplate => faceplate::reach(k),
@@ -126,6 +130,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Keyed(_) => keyed::reach(k),
         Look::Sparse(_) => sparse::reach(k),
         Look::Table => table::reach(k),
+        Look::Compact => compact::reach(k),
         _ => upright::reach(k),
     }
 }
@@ -154,6 +159,8 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
+        (Look::Framed, _) => framed::pointed(c, at),
+        (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
         (Look::Faceplate, _) => if dragging { None } else { faceplate::pointed(c, at) },
@@ -171,6 +178,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Machines(_), _) => machines::pointed(c, now, q.steps(), at, dragging),
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Table, _) => table::pointed(c, at),
+        (Look::Compact, _) => if dragging { None } else { compact::pointed(c, q.steps(), at) },
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -487,6 +495,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, v),
+        Look::Framed => framed::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
         Look::Faceplate => faceplate::panel(&p, def, l, ps, sh, v),
@@ -509,6 +518,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Monitor(m) => monitor::panel(&p, m, def, l, ps, sh, v, preset),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
         Look::Table => table::panel(&p, def, l, ps, sh, v, preset),
+        Look::Compact => compact::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
     if v.glow.on { glow::keys(&p, def.style.look, l, v) }

@@ -1,9 +1,11 @@
 synth	bank	patch	volume	LUFS	dBTP	hard
 bassr81		init		-27.2	-14.7	-13.7
 deske71		init		-9.6	-2.3	-4.0
+digic84		init		-16.7	-7.0	-1.4
 digiy83		init		-15.9	-6.0	-1.7
-drumk79		init		-18.7	-2.3	-2.8
-drumr80		init		-27.8	-9.6	-4.4
+drumk79		init		-18.7	-3.0	-2.6
+drumr80		init		-26.4	-9.3	-4.1
+drumr83		init		-31.0	-16.6	-10.5
 druml82		init		-26.0	-12.8	-8.0
 drumob80		init		-26.7	-11.6	-5.6
 duoa78		init		-18.9	-8.6	-8.7
@@ -18,7 +20,7 @@ polys78		init		-18.0	-4.2	-1.3
 polyr82		init		-15.7	-3.5	-3.2
 quadr78		init		-14.5	-4.0	-4.2
 samplef83		init		-17.4	-6.0	1.8
-stringa74		init		-22.0	-5.6	-0.7
+stringa74		init		-22.7	-6.4	-1.9
 tablep82		init		-14.7	-3.7	-0.3
 talke76		init		-23.5	-7.8	-0.5
 talke77		init		-22.6	-7.3	3.6
@@ -65,6 +67,33 @@ deske71	house	Siren Court		-18.0	-12.3	-15.2
 deske71	house	Slow Lantern		-18.1	-9.3	-6.0
 deske71	house	Time Room		-17.9	-8.7	-10.7
 deske71	house	Two Manuals		-17.9	-9.5	-12.1
+digic84	house	Aluminium Rain	0.738	-18.0	-2.6	-2.2
+digic84	house	Arcade Door	0.827	-18.7	-9.4	5.5
+digic84	house	Bell on Platform Nine	0.76	-18.0	-2.1	0.3
+digic84	house	Cardboard Koto	0.79	-19.7	-1.5	3.5
+digic84	house	Copper Clavier	0.755	-21.9	-1.5	-0.2
+digic84	house	Ferry Glass Piano	0.799	-22.8	-1.5	-1.6
+digic84	house	Fifth Storey	0.746	-18.0	-9.6	-0.6
+digic84	house	Harbour Strings	0.48	-18.0	-9.1	-8.4
+digic84	house	Hollow Reed Bank	0.707	-18.0	-7.7	1.8
+digic84	house	Kettle Whistle	0.574	-18.0	-14.4	-14.5
+digic84	house	Kiosk Brass	0.616	-18.0	-4.2	-7.3
+digic84	house	Late Tram Lead	0.688	-18.0	-11.0	-11.2
+digic84	house	Low Tide	0.812	-18.0	-5.9	4.9
+digic84	house	Motorway Bass	0.758	-18.0	-8.7	2.1
+digic84	house	Neon Mouth Harp	0.821	-18.0	-10.5	0.2
+digic84	house	Paper Chapel	0.491	-18.0	-9.0	-8.8
+digic84	house	Pixel Flute	0.853	-18.4	-10.6	5.5
+digic84	house	Rubber Orchard	0.95	-18.1	-7.4	5.5
+digic84	house	Satellite Drift	0.592	-18.0	-5.9	-8.0
+digic84	house	Slow Aurora	0.561	-18.1	-7.6	-9.9
+digic84	house	Snare in a Shoebox	0.991	-27.7	-1.5	2.4
+digic84	house	Steam Valve	0.928	-18.0	-1.9	2.9
+digic84	house	Street Marimba	0.883	-21.0	-1.5	-1.3
+digic84	house	Talking Lift	0.586	-18.0	-7.5	-2.7
+digic84	house	Toy Planet	0.729	-21.3	-1.5	-3.5
+digic84	house	Wire Fence	0.749	-20.1	-1.5	0.6
+digic84	house	Zip Wire	0.867	-20.7	-9.5	5.5
 digiy83	house	Tine Piano	0.76	-19.4	-4.5	-0.3
 digiy83	house	Suitcase Piano	0.79	-20.7	-6.9	0.3
 digiy83	house	Wire Clav	0.76	-20.5	-10.2	1.9
@@ -98,41 +127,55 @@ digiy83	songs	Marble Floor	0.78	-19.6	-3.8	0.2
 digiy83	songs	Detroit Marimba	0.96	-19.7	-9.9	2.2
 digiy83	songs	Live Orchestra	0.88	-19.2	-8.1	-5.8
 digiy83	songs	Rule the World Bells	1	-20.5	-2.0	1.0
-drumk79	house	Cheap Seats	0.8	-21.0	-2.8	-2.6
-drumk79	house	Garden Gate	0.76	-21.3	-2.2	-4.5
-drumk79	house	Goat Bell	0.83	-22.5	-1.6	-3.2
-drumk79	house	Last Dance	0.77	-23.0	-2.1	-4.0
-drumk79	house	Long Way North	0.78	-19.8	-2.6	-3.9
-drumk79	house	Mirror Tiles	0.71	-19.5	-3.0	-5.7
-drumk79	house	Palm Court	0.76	-23.6	-1.7	-4.9
-drumk79	house	Paper Hats	0.72	-21.3	-1.9	-6.4
-drumk79	house	Plain Bread	0.81	-21.8	-2.4	-3.7
-drumk79	house	Plastic Raincoat	0.81	-21.8	-2.2	-3.9
-drumk79	house	Shoebox Heart	0.87	-20.6	-1.1	-3.1
-drumk79	house	Slow Giant	0.73	-19.4	-2.5	-5.5
-drumk79	house	Small Rain	0.71	-20.1	-1.1	-5.9
-drumk79	house	Sunday Shoes	0.85	-21.9	-1.5	-2.2
-drumk79	house	Uneven Stairs	0.83	-19.5	-1.5	-2.9
-drumk79	house	Wet Cobbles	0.86	-24.5	-1.9	-2.7
-drumr80	house	Broken Lift	0.91	-19.5	-4.1	-1.0
-drumr80	house	Corner Shop	1	-22.4	-3.2	-0.7
-drumr80	house	Ghost Train	0.76	-19.4	-6.2	-6.2
-drumr80	house	Hopscotch	1	-20.4	-2.7	-0.0
-drumr80	house	Laundromat	0.98	-20.0	-2.7	-1.2
-drumr80	house	Long Shadow	0.85	-19.6	-4.1	-4.4
-drumr80	house	Marching Ants	0.82	-24.1	-3.8	-2.4
-drumr80	house	Night Bakery	1	-20.3	-0.8	-0.8
-drumr80	house	Paper Lanterns	0.95	-22.9	-1.9	-2.1
-drumr80	house	Rain On Tin	1	-20.7	-2.2	-0.7
-drumr80	house	Rust Belt	0.8	-22.3	-5.4	-1.5
-drumr80	house	Seven League Boots	0.99	-19.8	-3.9	-0.9
-drumr80	house	Slow Tide	1	-20.8	-3.5	-1.4
-drumr80	house	Submarine Disco	0.84	-21.4	-4.2	-4.7
-drumr80	house	Three Legged Dog	0.95	-21.1	-3.2	-1.9
-drumr80	house	Tin Garden	0.92	-21.4	-1.8	-2.5
-drumr80	songs	Borrowed Machine	1	-19.7	-2.1	-0.7
-drumr80	songs	Budokan Clap	1	-19.5	-3.3	-0.7
-drumr80	songs	Seaside Studio	1	-21.4	-3.3	-0.7
+drumk79	house	Cheap Seats	0.8	-20.9	-1.5	-2.5
+drumk79	house	Garden Gate	0.76	-21.3	-2.0	-4.3
+drumk79	house	Goat Bell	0.83	-22.5	-1.6	-3.0
+drumk79	house	Last Dance	0.77	-22.9	-2.1	-3.8
+drumk79	house	Long Way North	0.78	-19.7	-1.7	-3.7
+drumk79	house	Mirror Tiles	0.71	-19.5	-3.6	-5.5
+drumk79	house	Palm Court	0.76	-23.6	-1.8	-4.7
+drumk79	house	Paper Hats	0.72	-21.4	-1.9	-6.2
+drumk79	house	Plain Bread	0.81	-21.7	-1.9	-3.5
+drumk79	house	Plastic Raincoat	0.81	-21.8	-1.1	-3.6
+drumk79	house	Shoebox Heart	0.87	-20.6	-1.2	-3.4
+drumk79	house	Slow Giant	0.73	-19.4	-2.4	-5.9
+drumk79	house	Small Rain	0.71	-20.1	-1.1	-5.8
+drumk79	house	Sunday Shoes	0.85	-21.9	-1.5	-2.0
+drumk79	house	Uneven Stairs	0.83	-19.5	-0.6	-2.7
+drumk79	house	Wet Cobbles	0.86	-24.5	-1.9	-2.5
+drumr80	house	Broken Lift	0.91	-19.1	-3.2	-0.8
+drumr80	house	Corner Shop	1	-22.1	-3.0	-0.4
+drumr80	house	Ghost Train	0.76	-20.2	-7.9	-6.2
+drumr80	house	Hopscotch	1	-19.9	-2.2	0.2
+drumr80	house	Laundromat	0.98	-20.2	-2.4	-0.9
+drumr80	house	Long Shadow	0.85	-20.2	-4.9	-4.2
+drumr80	house	Marching Ants	0.82	-24.2	-3.8	-2.3
+drumr80	house	Night Bakery	1	-20.4	-0.5	-0.8
+drumr80	house	Paper Lanterns	0.95	-22.7	-1.3	-1.8
+drumr80	house	Rain On Tin	1	-20.4	-1.8	-0.4
+drumr80	house	Rust Belt	0.8	-22.2	-5.9	-1.4
+drumr80	house	Seven League Boots	0.99	-19.5	-2.6	-0.6
+drumr80	house	Slow Tide	1	-20.8	-2.6	-1.4
+drumr80	house	Submarine Disco	0.84	-20.8	-3.7	-4.4
+drumr80	house	Three Legged Dog	0.95	-20.5	-2.4	-1.7
+drumr80	house	Tin Garden	0.92	-22.2	-1.6	-2.2
+drumr80	songs	Borrowed Machine	1	-19.4	-2.3	-0.4
+drumr80	songs	Budokan Clap	1	-19.1	-2.5	-0.4
+drumr80	songs	Seaside Studio	1	-21.1	-2.6	-0.4
+drumr83	house	Brass Kettle	0.91	-22.6	-1.9	-7.1
+drumr83	house	Coal Chute	0.85	-20.8	-1.6	-8.2
+drumr83	house	Freight Lift	0.89	-23.4	-1.6	-7.2
+drumr83	house	Glasshouse	0.92	-22.7	-1.8	-8.3
+drumr83	house	Lantern Room	1	-24.2	-5.5	-7.5
+drumr83	house	Night Ferry	0.91	-22.5	-1.7	-7.6
+drumr83	house	Paper Round	0.84	-23.2	-1.9	-9.3
+drumr83	house	Parade Rest	0.84	-20.0	-3.0	-9.3
+drumr83	house	Signal Box	0.95	-20.2	-1.8	-5.9
+drumr83	house	Six Eight Kettle	1	-20.5	-2.1	-4.3
+drumr83	house	Slow Tide Gate	0.97	-25.0	-1.6	-6.9
+drumr83	house	Tall Ships	0.95	-23.7	-1.6	-6.7
+drumr83	house	Tin Mine	0.89	-22.4	-1.7	-7.8
+drumr83	house	Two Left Feet	0.95	-20.3	-1.6	-5.9
 druml82	house	Borrowed Bicycle	0.79	-21.2	-3.1	-8.2
 druml82	house	Late Ferry	0.83	-21.0	-5.4	-7.1
 druml82	house	Lavender Static	0.77	-22.0	-1.8	-8.8
@@ -169,12 +212,12 @@ duoa78	songs	Vortex Melody Bright	0.45	-15.4	-16.6	-14.8
 duoa78	songs	Vortex Melody	0.51	-15.6	-14.8	-15.5
 duoa78	songs	Grey Swoop	0.75	-16.0	-6.2	-9.0
 duoa78	songs	After Midnight Lead	0.76	-15.5	-4.6	-6.0
-frankensynth26	house	Bent Pipe	0.42	-16.0	-4.0	2.9
+frankensynth26	house	Bent Pipe	0.42	-16.0	-4.0	3.0
 frankensynth26	house	Blotting Paper	1	-23.9	-7.3	-6.9
-frankensynth26	house	Brass Lantern	0.5	-19.1	-7.0	-1.2
+frankensynth26	house	Brass Lantern	0.5	-19.1	-7.0	-1.3
 frankensynth26	house	Cheap Clock	0.62	-18.4	-6.4	3.5
-frankensynth26	house	Clear over Dark	0.55	-16.6	-3.9	4.8
-frankensynth26	house	Cold Chapel	0.35	-17.8	-1.4	5.6
+frankensynth26	house	Clear over Dark	0.55	-16.4	-3.6	5.5
+frankensynth26	house	Cold Chapel	0.35	-17.3	-1.2	5.8
 frankensynth26	house	Cold Harbour	0.61	-15.5	-4.3	-1.0
 frankensynth26	house	Copper Wire	0.71	-15.4	-5.5	5.4
 frankensynth26	house	Eight Ladders	0.75	-19.8	-6.1	-8.8
@@ -183,13 +226,13 @@ frankensynth26	house	Glass Rods	0.83	-16.2	-4.5	5.2
 frankensynth26	house	Grafted Brass	0.66	-16.8	-6.6	-1.2
 frankensynth26	house	Gravel Bass	0.47	-19.7	-5.1	-4.4
 frankensynth26	house	Ladder Pad	0.64	-16.9	-6.0	-0.9
-frankensynth26	house	Long Corridor	0.45	-18.4	-6.4	2.3
+frankensynth26	house	Long Corridor	0.45	-18.5	-5.6	2.5
 frankensynth26	house	Loose Bearing	0.52	-21.0	-6.7	-5.3
 frankensynth26	house	Night Bus Keys	0.62	-16.9	-4.0	2.1
 frankensynth26	house	Number Station	0.8	-18.9	-8.4	0.4
 frankensynth26	house	Open Window	0.43	-16.3	-5.0	-0.3
 frankensynth26	house	Paper Lantern	0.8	-17.5	-3.0	1.7
-frankensynth26	house	Pier Organ	0.37	-16.4	-3.1	0.1
+frankensynth26	house	Pier Organ	0.37	-15.9	-2.9	0.3
 frankensynth26	house	Rain Gutter	0.74	-19.7	-2.5	1.2
 frankensynth26	house	Ring Choir	0.62	-16.5	-7.3	-1.2
 frankensynth26	house	Rust Bells	1	-15.5	-1.2	7.3
@@ -436,23 +479,23 @@ samplef83	songs	Hill Weather	0.57	-18.0	-5.8	-6.0
 samplef83	songs	Slow Breath	0.52	-17.9	-6.6	0.2
 samplef83	songs	Stalled Hatchback	0.65	-17.8	-3.0	-0.3
 samplef83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
-stringa74	house	Bare Dividers	0.85	-16.1	-3.9	3.6
-stringa74	house	Dark Room	0.71	-18.4	-6.1	-2.4
-stringa74	house	Disco Stabs	1	-14.8	-1.9	8.2
-stringa74	house	Full Strings	0.7	-16.7	-3.2	2.1
-stringa74	house	High Violins	1	-18.6	-7.4	3.0
-stringa74	house	Horns	1	-19.9	-7.1	0.9
-stringa74	house	Low Strings	1	-19.6	-4.0	2.0
-stringa74	house	Phased Strings	0.68	-17.1	-2.3	-1.1
-stringa74	house	Slow Swell	0.72	-17.2	-2.1	1.9
-stringa74	house	Strings and Brass	0.6	-17.0	-3.3	1.4
-stringa74	house	Trumpets	1	-18.4	-3.6	3.9
-stringa74	house	Viola Section	1	-20.1	-6.0	1.6
-stringa74	songs	Fool's Strings	0.77	-17.3	-1.6	3.6
-stringa74	songs	One Day Strings	0.62	-18.2	-5.7	-1.9
-stringa74	songs	Broadway Strings	0.85	-14.3	-4.1	5.4
-stringa74	songs	Slow Diamond	0.69	-17.7	-3.3	1.3
-stringa74	songs	Saved Tonight Strings	0.71	-16.7	-2.8	2.3
+stringa74	house	Bare Dividers	0.85	-16.2	-4.2	2.4
+stringa74	house	Dark Room	0.71	-18.9	-6.6	-2.7
+stringa74	house	Disco Stabs	1	-14.5	-1.8	7.0
+stringa74	house	Full Strings	0.7	-16.9	-3.7	1.0
+stringa74	house	High Violins	1	-18.0	-7.2	2.4
+stringa74	house	Horns	1	-17.3	-4.3	4.0
+stringa74	house	Low Strings	1	-16.8	-2.5	3.0
+stringa74	house	Phased Strings	0.68	-17.3	-2.9	-2.1
+stringa74	house	Slow Swell	0.72	-17.3	-2.2	1.0
+stringa74	house	Strings and Brass	0.6	-16.6	-2.8	-0.3
+stringa74	house	Trumpets	1	-17.8	-2.1	4.9
+stringa74	house	Viola Section	1	-19.1	-5.8	2.2
+stringa74	songs	Fool's Strings	0.77	-17.9	-2.8	2.5
+stringa74	songs	One Day Strings	0.62	-17.6	-4.8	-1.8
+stringa74	songs	Broadway Strings	0.85	-13.8	-4.2	4.2
+stringa74	songs	Slow Diamond	0.69	-17.8	-4.1	0.3
+stringa74	songs	Saved Tonight Strings	0.71	-17.0	-3.4	1.2
 tablep82	house	Bowed Wire	0.77	-17.6	-9.4	0.6
 tablep82	house	Broken Radiator	1.0	-18.9	-7.5	-4.2
 tablep82	house	Clockwork Mice	0.88	-19.4	-7.5	-4.8

@@ -25,7 +25,7 @@ The original has no envelope: a sound starts, swells and ends because the left h
 - **On a trackpad or with a mouse:** press on the dark strip and drag. Sideways is the pitch, across all six octaves; upwards is louder, and its bottom edge is nearly silent.
   Come in low, slide up into the note, and leave downwards.
 - **Pressure isn't needed** for anything. If your keyboard sends aftertouch, PRESSURE chooses whether it gives volume or vibrato.
-- **FEEL** at 0 is the travel of a real intensity key, which goes from almost nothing to full in a few millimetres. At 1 it is an ordinary volume control.
+- **FEEL** at 0 is the travel of a real intensity key, which goes from almost nothing to full in a few millimetres. At 10 it is an ordinary volume control.
 
 ## Ring and keys
 
@@ -71,7 +71,7 @@ PLAIN - REST balances the first against the others, POWER drives them all harder
 
 - **VIBRATO** by itself, for when no hand is free. It comes in late.
 - **PLAYERS** makes a section of up to eight. LOOSE is how far they are apart in time, pitch and vibrato.
-- **VALVES** adds the partials that earlier models had, which made their tone from two radio waves.
+- **VALVES** adds to O the partials that earlier models had, which made their tone from two radio waves.
 
 ## What differs from the original
 

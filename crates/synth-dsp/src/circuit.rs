@@ -95,6 +95,15 @@ impl Circuit {
     pub fn amplifier(&mut self, plus: Node, minus: Node, out: Node) {
         self.amplifiers.push((plus, minus, out));
     }
+    /// An op-amp that is only as fast as `hertz`, its gain times its bandwidth. Gives the node inside, which `limited` can stop where its supply ends.
+    pub fn slow_amplifier(&mut self, plus: Node, minus: Node, out: Node, hertz: f64) -> Node {
+        const FARADS: f64 = 1e-9;
+        let (inside, gm) = (self.node(), std::f64::consts::TAU * hertz * FARADS);
+        self.capacitor(inside, GROUND, FARADS);
+        for (node, gm) in [(plus, -gm), (minus, gm)] { if node != GROUND { self.transistors.push((node, inside, GROUND, gm)) } }
+        self.amplifier(inside, out, out);
+        inside
+    }
     /// A node held at a voltage. As one of the `inputs` it takes volts instead of amperes; otherwise it is at 0.
     pub fn source(&mut self) -> Node {
         let n = self.node();

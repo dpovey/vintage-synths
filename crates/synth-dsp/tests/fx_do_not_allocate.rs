@@ -27,12 +27,14 @@ fn effects_neither_allocate_nor_free_while_they_run() {
         let settings: Vec<Vec<f32>> = [0.0, 1.0].iter().map(|t| info.knobs.iter().map(|k| k.min + t * (k.max - k.min)).collect()).collect();
         let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
         let before = COUNT.get();
-        for i in 0..600 {
-            s.process(i % 50 < 40, &settings[i / 7 % 2], &mut l, &mut r);
+        for i in 0..1400 {
+            s.process(i % 50 < 40 || i > 600, &settings[if i > 600 { 0 } else { i / 7 % 2 }], &mut l, &mut r);
             if i == 300 { s.clear() }
-            (l, r) = ([if i < 400 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
+            (l, r) = ([if i < 400 { 0.1 } else { 0.0 }; 512], [if i < 600 { 0.1 } else { 0.0 }; 512]);
         }
         assert_eq!(COUNT.get(), before, "{}", info.name);
+        // and it came to rest, where it goes another way
+        assert!(!s.sounding(), "{}", info.name);
     }
 }
 

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARP Solina String Ensemble: how it works</title>
+<meta name="claude:search" content="An encyclopedia-style article on the ARP Solina String Ensemble, made by Eminent. Its circuits are redrawn as interactive schematics, from the keys to the three delay lines of the ensemble and the two sweeps that move them: touch a part to change its value, touch a wire to see its voltage, and hear chords calculated from the drawings with one, two or three lines. With history, numbered references and a section on where the sources disagree.">
+<meta name="description" content="The circuits of the Solina String Ensemble, redrawn so that you can touch every part, change it and see what happens. With its history and sources.">
+<style>/*style*/</style>
+</head>
+<body>
+<nav class="contents" aria-label="Contents"><strong>Contents</strong><!--contents--></nav>
+<main>
+<aside class="facts" aria-label="Facts">
+<img src="picture:demo/small/stringa74.png" width="480" height="267" alt="A flat panel with sliders and a row of tabs for violin, viola, trumpet, horn, cello and contrabass, above a four-octave keyboard">
+<p class="caption">Our plug-in after it, <a href="https://dpovey.github.io/vintage-synths/stringa74/">String-A74</a>, which you can play in a browser.</p>
+<dl>
+<dt>Maker</dt><dd>Eminent, the Netherlands; also sold by ARP under its own name[^sos]</dd>
+<dt>Inventor</dt><dd>Tijmen van der Kooij, of the ensemble[^patentca]</dd>
+<dt>Sold</dt><dd>From 1974; <a href="#disagree">sources differ</a></dd>
+<dt>Keyboard</dt><dd>49 keys, all of them at once[^manual79 p. 5]</dd>
+<dt>Tabs</dt><dd>Viola, violin, trumpet, horn; cello and contrabass for the lowest 20 keys[^manual79 p. 5]</dd>
+<dt>Tones</dt><dd>One oscillator, one chip for the top octave, nine divider chips[^manual79 p. 5]</dd>
+<dt>Filters</dt><dd>Fixed</dd>
+<dt>Envelope</dt><dd>Crescendo for all, sustain for each key</dd>
+<dt>Ensemble</dt><dd>Three delay lines, two sweeps[^manual79 p. 5]</dd>
+</dl>
+</aside>
+
+<header>
+<h1>ARP Solina String Ensemble</h1>
+<p class="lead">The Solina is a keyboard that plays strings and little else. It took one section out of a home organ, gave it a case of its own, and became one of the best-known string sounds of the 1970s. Its tones are plain ones that a simple organ could make. What turns them into a string section is a circuit behind them, the ensemble.</p>
+</header>
+
+<h2 id="special">What makes it special</h2>
+<ul class="key">
+<li><strong>Three delays that never stand still.</strong> The sound goes through three delay lines at once. Each keeps getting longer and shorter, so each plays a little sharp, then a little flat, and never at the same time as the others. <a href="#ensemble">The circuits</a>.</li>
+<li><strong>Every key can sound.</strong> One oscillator gives all notes by division, so there is no shortage of voices. For the same reason all octaves are locked together, and without the ensemble it sounds like the organ it is. <a href="#tones">How</a>.</li>
+<li><strong>A gate for each tone of each key.</strong> Each key fades by itself when it is let go, until a new key cuts the old ones short. <a href="#key">The circuit</a>.</li>
+<li><strong>One crescendo for everyone.</strong> A single amplifier swells all strings together, and brings their low tones in before their high ones. <a href="#crescendo">The circuits</a>.</li>
+</ul>
+
+<h2 id="overview">The whole of it</h2>
+<svg class="blocks" viewBox="0 0 860 250" role="group" aria-label="How the parts are joined: tones to gates to tabs to amplifier to three delay lines to output; the brass has its own circuit between the gates and the amplifier; the bass has its own from the keys to the amplifier; two sweeps move the delay lines, and a new key starts the crescendo of the amplifier">
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<path class="sound" d="M124 56H161"/><path class="sound" d="M274 56H311"/><path class="sound" d="M424 56H461"/><path class="sound" d="M574 56H611"/><path class="sound" d="M724 56H781"/>
+<path class="sound" d="M294 56V200H311"/><path class="sound" d="M424 188H490V87"/><path class="sound" d="M68 87V200H161"/><path class="sound" d="M274 218H300V240H445V120H474V87"/>
+<path class="hot" d="M540 170V87"/><path class="hot" d="M690 170V87"/>
+<g><a href="#tones"><rect x="12" y="26" width="112" height="60" rx="4"/><text x="68" y="52">Tones</text><text x="68" y="71" class="v">one oscillator</text></a></g>
+<g><a href="#key"><rect x="162" y="26" width="112" height="60" rx="4"/><text x="218" y="52">Gates</text><text x="218" y="71" class="v">two for each key</text></a></g>
+<g><a href="#tabs"><rect x="312" y="26" width="112" height="60" rx="4"/><text x="368" y="52">Strings</text><text x="368" y="71" class="v">viola, violin</text></a></g>
+<g><a href="#crescendo"><rect x="462" y="26" width="112" height="60" rx="4"/><text x="518" y="52">Amplifier</text><text x="518" y="71" class="v">one for all</text></a></g>
+<g><a href="#line"><rect x="612" y="26" width="112" height="60" rx="4"/><text x="668" y="52">Delay lines</text><text x="668" y="71" class="v">three</text></a></g>
+<g><a href="#output"><text x="818" y="60" class="v">output</text></a></g>
+<g><a href="#bass"><rect x="162" y="170" width="112" height="60" rx="4"/><text x="218" y="196">Bass</text><text x="218" y="215" class="v">the lowest key</text></a></g>
+<g><a href="#brass"><rect x="312" y="170" width="112" height="60" rx="4"/><text x="368" y="196">Brass</text><text x="368" y="215" class="v">trumpet, horn</text></a></g>
+<g><a href="#trigger"><rect x="484" y="170" width="112" height="60" rx="4"/><text x="540" y="196">New keys</text><text x="540" y="215" class="v hotword">start the swell</text></a></g>
+<g><a href="#sweeps"><rect x="634" y="170" width="112" height="60" rx="4"/><text x="690" y="196">Sweeps</text><text x="690" y="215" class="v hotword">slow and fast</text></a></g>
+</svg>
+<p>Below are ten circuits, redrawn from Eminent’s diagram of 1979.[^manual79 p. 5] <strong>Touch a part</strong> to read what it does and to change its value. <strong>Touch a wire</strong> to see its voltage. The curves under each drawing are calculated from the drawing itself, so a changed part changes them, and the grey curve shows how Eminent built it. A dotted underline marks a part where we differ from the print or had to choose. What there are many of is drawn once: one key of 49, three bass keys of 20, one delay line of three. Not drawn: the oscillator, the dividers, the power supply, the expression pedal, the TRIGGER and GATE sockets, and the small capacitors that keep the amplifier chips from oscillating.</p>
+
+<h2 id="tones">Tones for every key</h2>
+<p>One oscillator, far above hearing, sets the pitch of the whole machine; the TUNING knob moves it. A single chip, the M087, divides it in twelve ways. That gives twelve notes, an octave above the highest that is heard. Nine more chips, SAA1004, halve these again and again for the octaves of the keyboard.[^manual79 p. 5]</p>
+<p>So every tone of the keyboard is always there, whether a key is down or not. That is why all 49 keys can sound at once. It is also why nothing drifts: a C is exactly half of the C above it, and their waves run in step for ever. Two violins never do that. On a recorded unit every key is within 0.2 cents, or hundredths of a semitone, of where equal steps would put it, though the unit as a whole is 10 to 11 cents sharp.[^archive][^findings F-117]</p>
+
+<h2 id="key">One key</h2>
+<p>The divider gives a square wave. A sound is made of harmonics, tones at once, twice, three times its frequency and so on. A square has no even ones and sounds hollow, which is wrong for strings. C8 lets only the square’s jumps through, and D8 only the upward ones. What is left is one spike in every cycle, and a spike has all harmonics. Each tone has a C8 of its own, from 180 nF for the lowest to 5.6 nF for the highest,[^manual79 p. 5] so that a spike is about the same part of the cycle everywhere.</p>
+<p><strong>The gate</strong> is, by our reading, one of ten transistors in a chip, a TDA0470. The key draws {key.newHeld:0} millionths of an ampere through it by our calculation.[^bench] When the spike comes, it supplies that current itself, and for {key.newShut:0} % of the cycle nothing passes the gate at all. So what comes out isn’t the spike but a notch, with its bottom cut flat. A bigger spike makes the notch wider, not deeper. The second harmonic, which a square lacks, is {harmonics.h2:0a} dB below the first.[^bench]</p>
+<p><strong>The end of a note.</strong> While the key is down, C279 is filled to {key.newRest:1} V. That takes about {key.attack:0} ms. When the key goes up, C279 empties and the gate’s current sinks. At one end of SUSTAIN LENGTH, C279 is pulled quickly past the point where the gate shuts. At the other the pull stops early, and only the gates’ own small current empties the rest. To fall to a hundredth, middle C takes {release.short:1} s at the one end and {release.long:1} at the other.[^bench] A small current is cut off lower on the spike, so a dying note also gets duller.</p>
+<figure data-sheet="key" data-title="One key, with its two gates"><figcaption>One of the 49 keys: an 8′ tone at the pitch of the key for viola and brass, and a 4′ tone an octave higher for the violin. Look at the note’s end and move SUSTAIN LENGTH.</figcaption></figure>
+
+<h2 id="tabs">Viola and violin</h2>
+<p>The keys’ gates are gathered in five groups: the lowest nine keys, then ten at a time. Each group has its own capacitor, a larger one for lower keys, which rounds the tone off by about as much for every key. A plain organ filter for all would leave the low keys bright and the high ones faint. As it is, a viola key’s first harmonic stays within {levels.spread:0} dB from one end of the keyboard to the other.[^bench]</p>
+<figure data-sheet="tabs" data-title="Viola and violin"><figcaption>The five groups of 8′ gates, left, and the five of 4′ gates, right. Each tab is a switch in the middle. Try a key from another group.</figcaption></figure>
+
+<h2 id="brass">Trumpet and horn</h2>
+<p>The brass takes the same tones as the viola, before the tabs, and makes them louder with two transistors. Around the second one, TR5, capacitors lead from its output, the collector, back to its emitter. They make it favour one range of the sound, as the tube of an instrument does. With TRUMPET the highest boost is at {brass.trumpetAt:-2} Hz. HORN switches in three more capacitors, and it comes down to {brass.hornAt:-2} Hz.[^bench]</p>
+<p>The brass then joins the strings, but at the amplifier’s other input. The crescendo doesn’t reach it, so brass always starts at once.</p>
+<figure data-sheet="brass" data-title="Trumpet and horn"><figcaption>The brass. The four HORN switches are one tab. Compare its waves with TRUMPET’s.</figcaption></figure>
+
+<h2 id="crescendo">Crescendo</h2>
+<h3 id="amplifier">The amplifier</h3>
+<p>All strings go through one amplifier, IC60. It makes them louder by about R65 divided by whatever stands between its other input and ground. What stands there is TR3, a transistor used as a tap: the more current goes into its base, the more easily the sound flows through it to ground, and the greater the gain. From shut to open that is {amplifier.range:0} dB at 2,000 Hz.[^bench]</p>
+<p>C67 is in the same path, and for low tones it is the narrower part. That has two effects:</p>
+<ul>
+<li><strong>Thin strings.</strong> Fully open, the amplifier gives 100 Hz {amplifier.bassCut:0} dB less than 2,000 Hz. The cut begins at about {amplifier.half:-1} Hz.[^bench]</li>
+<li><strong>A swell that starts from below.</strong> Low tones need little from TR3 to reach their full level. At the slowest setting the first harmonic of a C at 131 Hz is halfway up after {crescendo.long1:-1} ms, and its eighth after {crescendo.long8:-1}.[^bench] A recorded crescendo does the same: where its first harmonic is still 2 dB short, its eighth is 9 dB short.[^commons][^findings F-842]</li>
+</ul>
+<figure data-sheet="amplifier" data-title="The amplifier"><figcaption>The strings’ amplifier, top, and the brass’s way in, bottom. Choose how far the crescendo has got.</figcaption></figure>
+<h3 id="trigger">What a new key sets off</h3>
+<p>All keys draw their current through one small resistor, R431. A new key has an empty C279 to fill, so for a moment it draws many times more than a held one. Two circuits watch that wire:</p>
+<ul>
+<li><strong>Suppression of old notes.</strong> At each new key IC427 lifts the sustain wire for {trigger.suppress:0} ms.[^bench] Notes that are still fading drop at once, by 10 to 12 dB on a recorded unit, and faint ones fall silent.[^commons][^findings F-118] Without this a long sustain would run all chords together.</li>
+<li><strong>Start of the crescendo.</strong> TR1 only sees whether any key is down. The first key empties C168, and the swell begins again. A second key, while the first is held, doesn’t: C168 stays as full as it was.[^bench]</li>
+</ul>
+<figure data-sheet="trigger" data-title="New keys"><figcaption>Two keys stand for all 49. Let them overlap, then play them one after the other, and watch the crescendo’s voltage.</figcaption></figure>
+
+<h2 id="bass">Bass</h2>
+<p>Cello and contrabass play one note at a time, the lowest of the lowest 20 keys that are down. Each of those keys has a second contact, and between each two stands a transistor. A key that is down shuts the transistor on its right, and with it every higher key.</p>
+<figure data-sheet="lowest" data-title="The lowest key"><figcaption>Three of the 20 keys. The other 17 and their transistors would stand between C♯ and G.</figcaption></figure>
+<p>What comes through is made into a clean square. CELLO uses it as it is, and CONTRABASS after two transistors have halved its frequency. Both pass a gate of their own, a diode that conducts only when the square rises above the envelope’s voltage. The envelope takes {bass.attack:2} s to open and {bass.release:2} s to shut, both to about two thirds of the way.[^bench] SUSTAIN LENGTH has no say in it.</p>
+<figure data-sheet="bass" data-title="Cello and contrabass"><figcaption>From the lowest key’s tone to the amplifier. Look at the note’s end to see the envelope.</figcaption></figure>
+
+<h2 id="ensemble">Ensemble</h2>
+<p>A string section sounds as it does because its players don’t agree: each is a little sharp or flat, and changes all the time. The ensemble makes three such players out of one sound. A delay that is growing plays flat, as a siren does that drives away. A delay that shrinks plays sharp. So three delays that keep changing give three pitches that keep moving. Where the three meet again they add up at some frequencies and cancel at others, and those frequencies move as well.</p>
+<h3 id="sweeps">Two sweeps in three phases</h3>
+<p>Two oscillators move the delays, a slow one at {sweeps.slow:2} Hz and a fast one at {sweeps.fast:2}.[^bench] Each starts as a square wave, and filters make nearly a sine of it. Then come the phases. An amplifier with a resistor and a capacitor turns the sine by about a third of a cycle. The third phase needs no such circuit: three sines a third of a cycle apart always add up to nothing, so IC3 adds the first two and turns the sum upside down.</p>
+<p>The phases come out close to the 120° that the patent asks for:[^patent]</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">Line</th><th scope="col">Slow, degrees</th><th scope="col">Slow, millionths of a second</th><th scope="col">Fast, degrees</th><th scope="col">Fast, millionths of a second</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>0</td><td>±{sweeps.slow1:0}</td><td>0</td><td>±{sweeps.fast1:0}</td></tr>
+<tr><th scope="row">2</th><td>{sweeps.slowAt2:0}</td><td>±{sweeps.slow2:0}</td><td>{sweeps.fastAt2:0}</td><td>±{sweeps.fast2:0}</td></tr>
+<tr><th scope="row">3</th><td>{sweeps.slowAt3:0}</td><td>±{sweeps.slow3:0}</td><td>{sweeps.fastAt3:0}</td><td>±{sweeps.fast3:0}</td></tr>
+</tbody></table></div>
+<p>The two speeds are set by trimmers, which we turned until they were those of a recorded unit. All the rest follows from the drawing.[^bench] Measured on a recorded unit,[^archive] the slow sweep moves a line by 615 to 621 millionths of a second either way and the fast one by 214 to 220, and lines 2 and 3 stand at 123 and −114° in the slow sweep and 144 and −113° in the fast.[^findings F-119]</p>
+<p>Why two? The slow sweep has a large reach, but it bends the pitch by only {sweeps.slowCents:0} cents, because it takes its time. The fast one moves the delay a third as far and bends the pitch by {sweeps.fastCents:0}.[^bench] The slow one is heard as movement in the tone, the fast one as the shimmer of a vibrato. You can hear each alone <a href="#listen">below</a>.</p>
+<figure data-sheet="sweeps" data-title="The two sweeps"><figcaption>The fast oscillator, top, the slow one, bottom, and the three sums that go to the delay lines. Stop either of them.</figcaption></figure>
+<h3 id="line">One delay line of three</h3>
+<p>The delay is a chip called a bucket brigade, the TCA350Y. It holds the sound as charges in a row of {chip.stages:0} small capacitors. At each step of a clock every charge moves one place on. So the chip has only one control, the clock’s speed: fast steps, short delay.</p>
+<p>The clock is two transistors, TR1 and TR2, that take turns. How soon one hands over to the other depends on how far C18 and C5 were charged, and R4 and R14 charge them towards the sweep’s wire. With no sweep the clock runs at {sweeps.rest:-3} Hz. The two sweeps take it from {sweeps.clockLow:-3} to {sweeps.clockHigh:-3}, and the delay from {sweeps.most1:1} to {sweeps.least1:1} thousandths of a second, {sweeps.mean1:1} on average.[^bench]</p>
+<p>Two filters, around TR5 and TR4, follow the chip. They take off the clock and the steps that it leaves in the sound. They also lift 5,000 Hz by {behind.at5:0} dB over 1,000 and cut 16,000 by {behind.at16:0a}.[^bench] So the ensemble is brighter around 5,000 Hz and has no highest treble.</p>
+<figure data-sheet="line" data-title="One delay line"><figcaption>The clock, top, the chip, middle, and its filters, bottom. The chip is drawn as a block. Its number of steps is the patent’s; what is inside we don’t know. Choose where the sweep stands and watch the clock.</figcaption></figure>
+<h3 id="output">The way out</h3>
+<p>The three lines are joined to one wire again. The MODULATION switch chooses that wire or the plain sound. Both outputs are mono. HIGH OUTPUT gives what is there. LOW OUTPUT is weaker, and shaped, it seems, to stand in for a keyboard’s loudspeaker: 262 Hz comes out {ways.f262:0a} dB below the high output, 3,138 Hz {ways.f3138:0a} below it.[^bench]</p>
+<figure data-sheet="output" data-title="The outputs"><figcaption>The switch for the ensemble, the last amplifier, and the filters of LOW OUTPUT.</figcaption></figure>
+
+<h2 id="listen">Hear the drawings</h2>
+<div id="hear"><div class="steps" role="group" aria-label="Chords"></div><div class="controls"></div><p class="go"><button type="button" class="play" aria-pressed="false">Play</button><span class="tell" role="status"></span></p></div>
+<p>Start with MODULATION off, and it is an organ. Turn it on with one delay line: a vibrato, and nothing more. Add the second line and the third. Then take the sweeps apart.</p>
+<p>All of it is calculated from the drawings above, with your changes: the gates of every key, the tabs, the brass, the bass, the amplifier with its crescendo, both sweeps, the clocks and the way out. To save time the three lines share one calculation of the filters behind them, as those are alike, and a gate’s current is worked out once for each of eleven voltages and read off between them. The first sound takes a while to come; after that, changes to the ensemble are quicker. Every setting is played at about the same average level. The chords are ours.</p>
+
+<h2 id="history">History</h2>
+<p>Eminent made organs. Jacob Vreeken, a baker’s assistant, had begun trading in them in 1923, and its first electronic organ, the Eminent 60, came out in 1961.[^eminent] In 1972 it brought out the 310 Unique, which had a string section beside its organ sounds: “the first polyphonic string synthesizer on the market”, in the words of the Electronic Music Education and Preservation Project.[^emeapp] On 3 March of that year it had filed a patent in the Netherlands for what made those strings live, with Tijmen van der Kooij as the inventor.[^patentca]</p>
+<p>The patent’s summary describes the circuit of this page: channels that are all alike, two sweeps below 1 Hz and at 5 to 6 Hz, a phase of 360 degrees divided by the number of channels, and delay lines of typically 185 steps, 2 ms at 45 kHz. There each channel goes first of all to a loudspeaker of its own, so that the three mix in the air. One common output, as the Solina has, is named as the alternative.[^patent]</p>
+<p>Eminent then put the strings of the 310 in a case of their own, with four octaves of keys and the name Solina, under which it also sold organs.[^emeapp][^sos] The American maker ARP had tried to build a string synthesizer, but its prototype never went into production. So it turned to Eminent.[^sos] From 1974 the Solina was sold with ARP’s badge.[^emeapp] By Gordon Reid’s account ARP “simply put stickers over the Solina name”, and paid with circuit boards from its synthesizers, which went into Eminent’s own instruments.[^sos]</p>
+<p>It changed along the way. Early ones have three sockets: two outputs and one for a volume pedal. Later ones gained a trigger and a gate, so that an ARP synthesizer could take the Solina’s sound through its own filter and envelopes. The last have lights on the panel and separate left and right outputs.[^sos] What we draw is of the middle kind.</p>
+<p>The organ had its own fame: Jean-Michel Jarre used the 310 on “Oxygène” and “Équinoxe”.[^emeapp]</p>
+
+<h2 id="songs">Well-known songs</h2>
+<p>Records with a Solina, mostly under the name ARP String Ensemble, each named by a source. The titles lead to the recordings on YouTube.</p>
+<ul class="songs">
+<li><a href="https://www.youtube.com/watch?v=Tu7oq3VNgpY">“Shine On You Crazy Diamond”</a>, Pink Floyd, 1975. In Part I, together with a Hammond organ, an EMS VCS3 and a Minimoog.[^shine]</li>
+<li><a href="https://www.youtube.com/watch?v=A-2vN3YJ29k">“Someone Saved My Life Tonight”</a>, Elton John, 1975. Played by John himself, beside his piano.[^captain]</li>
+<li><a href="https://www.youtube.com/watch?v=8z__FZAzrug">“Dream Weaver”</a>, Gary Wright, 1975. The high strings: one signal through a flanger, another through a fast Leslie loudspeaker.[^dream]</li>
+<li><a href="https://www.youtube.com/watch?v=0wBqWb43y6I">“Flash Light”</a>, Parliament, 1978. One of the layers that Bernie Worrell recorded one after another, with three lines on a Minimoog.[^worrell]</li>
+<li><a href="https://www.youtube.com/watch?v=wouKI_myXxk">“Sexy Boy”</a>, Air, 1998. Nicolas Godin first played its melody on it: “I got off the couch and I played it on the Solina String Ensemble.”[^sexyboy]</li>
+</ul>
+<p>Two more are often named. On the Bee Gees’ “Stayin’ Alive” Blue Weaver played “an ARP string synth”, but its engineer doesn’t say which.[^bees] For Joy Division’s “Love Will Tear Us Apart” <cite>Future Music</cite> gives a different machine, the ARP Omni.[^fm]</p>
+
+<h2 id="years">1976 and 1979</h2>
+<p>Two of Eminent’s diagrams are online, three years apart. Tabs, brass, amplifier, sweeps, delay lines and output filters are the same in both, to the value, and so is the crescendo but for one resistor. What changed is how the tones are made, how the keys are fed, and the bass:[^manual76][^manual79 p. 5]</p>
+<div class="wide"><table>
+<thead><tr><th scope="col">What</th><th scope="col">1976</th><th scope="col">1979</th></tr></thead>
+<tbody>
+<tr><th scope="row">Top octave</th><td>SAA1030/4</td><td>M087</td></tr>
+<tr><th scope="row">Dividers</th><td>SAJ110</td><td>SAA1004</td></tr>
+<tr><th scope="row">Height of the tones</th><td>9 V</td><td>12 V</td></tr>
+<tr><th scope="row">Wire that all keys draw from</th><td>−15 V</td><td>−18 V</td></tr>
+<tr><th scope="row">Shortest sustain</th><td>slider alone</td><td>3.3 kΩ below the slider</td></tr>
+<tr><th scope="row">Resistor at the GATE socket</th><td>3.9 kΩ</td><td>4.7 kΩ, and a diode</td></tr>
+<tr><th scope="row">A bass key’s memory</th><td>10 µF, 2.2 kΩ, 47 kΩ</td><td>15 µF, 1 kΩ, 100 kΩ</td></tr>
+<tr><th scope="row">How fast a bass note fades</th><td>15 kΩ</td><td>22 kΩ</td></tr>
+</tbody></table></div>
+<p>The two voltages moved together, so the key’s current stayed the same, {key.oldHeld:0} against {key.newHeld:0} millionths of an ampere. The tones differ by {levels.old:0} dB at most.[^bench] Choose the older year under <a href="#key">the drawing of the key</a>.</p>
+
+<h2 id="disagree">Where the sources disagree</h2>
+<p>What each says, what we took, and what decided it.</p>
+<h3>The circuit</h3>
+<div class="cases">
+<article><h4>How many steps has the delay chip?</h4><p class="state">185. Likely</p>
+<p>The diagram doesn’t say, and we could open no data sheet. The patent has “typically 185”,[^patent] and a member of a forum gives the same number for the chip.[^groupdiy] With 185 the calculated sweeps reach ±{sweeps.slow1:0} and ±{sweeps.fast1:0} millionths of a second, and a recorded unit ±619 and ±217.[^bench][^findings F-119]</p></article>
+<article><h4>Does the crescendo move the bass?</h4><p class="state">Barely audible. Likely</p>
+<p>The person who recorded a Solina for Wikimedia Commons writes that the crescendo leaves trumpet, horn and bass alone.[^commons] The diagram sends the bass through the same amplifier as the strings.[^manual79 p. 5] Both are right. The amplifier lets low tones through almost at once, as the calculation shows, and the bass has little else.</p></article>
+<article><h4>How well does TR3 conduct?</h4><p class="state">Open; it differs from unit to unit</p>
+<p>TR3 stands upside down in the circuit, and data sheets don’t say how a transistor works that way. The diagram marks it “select”, so it was picked by hand, it seems.[^manual79 p. 5] It decides how thin and how loud the strings are. Two recorded instruments call for different values, and ours is between them.</p><p><button type="button" data-try='{"fig":"amplifier","values":{"aC67":0.00001}}'>Try it with C67 out of the way</button></p></article>
+<article><h4>The number of a resistor</h4><p class="state">A misprint. Likely</p>
+<p>Two resistors of the slow sweep are both numbered 16 in the diagram. The picture of the board calls one of them 10.[^manual79 p. 5, 7]</p></article>
+</div>
+<h3>The history</h3>
+<div class="cases">
+<article><h4>When did it come out?</h4><p class="state">1973 or 1974. Open</p>
+<p>A Swiss museum says from 1973.[^smem] Wikipedia[^wikieminent] and Gordon Reid[^sos] say 1974, which is also when ARP took it on.[^emeapp] None cites a document from the time. By Wikipedia, ARP stopped selling it in the United States in 1981.[^wikipedia] We found no end date for Eminent.</p></article>
+<article><h4>When was the name Solina first used?</h4><p class="state">Before the String Ensemble. The year is open</p>
+<p>The name was first on organs: from 1965 by Eminent’s own history,[^eminent] from 1969 by Reid,[^sos] and as a trademark from 1970 by Wikipedia.[^wikieminent]</p></article>
+<article><h4>Who designed it?</h4><p class="state">The ensemble: settled. The rest: open</p>
+<p>The patent names Tijmen van der Kooij.[^patentca] We found nobody named for the String Ensemble as a whole. Reid mentions a rumour that ARP’s Philip Dodds claimed the invention, and doubts that Dodds did. ARP later patented ensemble circuits of its own.[^sos]</p></article>
+</div>
+
+<h2 id="ours">How String-A74 and Ensemble-A74 differ</h2>
+<p>String-A74 follows the drawings of 1979 on this page. The groups’ filters, the tabs and the brass with its three transistors are calculated part by part. The gates, the bass, the amplifier with its crescendo and the filters around the delay lines are simpler sums, fitted to these drawings and tested against their numbers.[^findings F-840] It differs in these points:</p>
+<ul>
+<li><strong>Stereo:</strong> the three lines stand left, centre and right. Added up, they are the original’s one output.[^findings F-392]</li>
+<li><strong>Sweeps:</strong> their speeds, depths and phases are those measured on the recorded unit, not the calculated ones <a href="#sweeps">above</a>.[^findings F-119] Ensemble-A74 has the same.</li>
+<li><strong>Spikes:</strong> all have the same share of the cycle. In the original it varies a little, as there are only so many sizes of capacitor. That moves the first harmonic by half a decibel either way.[^findings F-840]</li>
+<li><strong>LOW OUTPUT:</strong> has the original’s tone, but is about as loud as HIGH.[^findings F-840]</li>
+<li><strong>Left out:</strong> the noise and the distortion of the delay chips, and what TR3 adds to loud sounds.[^findings F-840]</li>
+<li><strong>Ours:</strong> pitch bend, vibrato, keys beyond the 49, and the effects behind it.[^findings F-392]</li>
+</ul>
+
+<h2 id="checked">How this page was checked</h2>
+<ul>
+<li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
+<li>Two second readers, also programs, compared all 464 parts and their connections with the print, and every sentence with its source. The faults they found are corrected.</li>
+<li>Eight of the page’s calculations were compared with ngspice, a widely used circuit simulator, on the same parts. The worst differs by a fortieth of the signal, in the brief moment when a new key cuts the old ones, and the bass by a 55th. All others differ by less than a hundredth.</li>
+<li>The sound was also calculated in steps four times as fine, tab by tab. The strongest harmonics of each changed by 0.2 dB at most.</li>
+<li>Trumpet, horn and viola were compared with recordings of a Solina without its ensemble.[^commons] Over twelve harmonics, trumpet and horn agree within 1.4 dB (rms) in the lower three octaves. In the top octave they are up to 3.4 and 2.5 dB off: the recorded unit is brighter there. The viola was used to choose TR3, so it proves less.[^findings F-841]</li>
+<li>The sweeps were compared with recordings of a second unit, as told <a href="#sweeps">above</a>. Beside its strings, the plug-in’s bass is 4 to 7 dB louder than that unit’s, and we don’t know where its bass slider stood.[^findings F-841]</li>
+<li><strong>Not checked:</strong> we have no Solina to measure. For the gain of each transistor we took the middle of what its printed type allows, which is wide. What is inside the gate chip and the delay chip is our reading of what little is published of them: ten transistors with joined bases, and a line that passes sound on without loss or noise. We have no drawing of the later units with two outputs, nor could we read more than the summary of the patent.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<!--references-->
+<p class="fine">Not affiliated with Eminent, ARP or any owner of those names. The drawings are our own; Eminent’s are in the service manual.</p>
+</main>
+<div id="changed" role="status" hidden></div>
+<!--program-->
+</body>
+</html>

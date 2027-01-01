@@ -443,6 +443,22 @@ Each is a kit with patterns A and B in turn, and a fill in every fourth bar. Mos
 | Drum-L82 | Three Cornered Hat | twelve steps: 3/4 |
 | Drum-L82 | Tidal Clock, Velvet Rope | snare chip 2 |
 
+### Digi-C84
+
+Line select, waves and envelopes make most of the difference. These use the rest:
+
+| Patch | What it uses |
+|---|---|
+| Aluminium Rain, Bell on Platform Nine | ring modulation, with line 2 detuned by more than an octave |
+| Kettle Whistle | noise on the pitch of line 2 |
+| Steam Valve | the same, and line 1 is muted |
+| Snare in a Shoebox | ring modulation and noise |
+| Slow Aurora, Zip Wire, Arcade Door, Satellite Drift, Talking Lift | the resonant waves |
+| Talking Lift, Motorway Bass | two waves that take turns |
+| Late Tram Lead, Kettle Whistle | one note at a time |
+
+The original's factory tones are not included, and none of ours was converted from one. If you have them as a file, Digi-C84 loads it.
+
 ### Hybrid-R87
 
 Most play two tones on every key. These differ:

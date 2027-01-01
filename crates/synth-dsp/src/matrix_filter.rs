@@ -312,4 +312,21 @@ impl MatrixFilter {
         let is = Steps::<1>::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate).unwrap();
         (is.write(), is.is_written())
     }
+    /// For a test: with one of its resistors taken out, how many of 2000 loud samples the written code's way and the solver's own don't solve, and the most volts between them.
+    pub fn without(parts: &'static Parts, resistor: usize, sample_rate: f32) -> ([usize; 2], f32) {
+        let (mut c, inputs, level) = drawn(parts, false);
+        c.resistors[resistor].2 = 1e-12;
+        let outputs = heard(parts, level);
+        let play = |net: Option<Steps<1>>| {
+            let mut f = Self::new(parts, sample_rate);
+            f.net = net.expect("every node is held");
+            f.settle(1000.0, 0.5);
+            let mut noise = crate::Noise::new(1);
+            let y: Vec<f32> = (0..2000).map(|_| f.next(5.0 * noise.next(), 1000.0, 0.5)).collect();
+            (f.missed(), y)
+        };
+        let (missed, y) = play(Steps::by(parts.written, &c, &inputs, &outputs, sample_rate as f64));
+        let (own_missed, own) = play(Steps::new(&c, &inputs, &outputs, sample_rate as f64));
+        ([missed, own_missed], y.iter().zip(&own).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max))
+    }
 }
