@@ -690,6 +690,12 @@ Sources and decisions are in `notes/digi-c84.md`.
 - **F-1106** (2027-01-01, measured) Digi-C84 costs 1.6 to 1.7 % of one core of an M5 Pro with all eight lines sounding, 1.9 to 2.1 % with CLEAN on and 0.2 % at rest. Evidence: `notes/digi-c84.md`.
 - **F-1107** (2027-01-01, measured) In Digi-C84 an attack from silence at a rate of 26 to 36 stays more than 20 dB under its peak for 2 to 3.4 s, because the chip's loudness rises in even steps of dB. By MAME's model, whose bits ours gives, the CZ-101 does the same. Our two slow pads start with a quick step to a level near 60. Affects: patches with slow attacks.
 - **F-1108** (2027-01-01, measured) The CZ-101's program, read in a disassembly: a ninth key takes the next voice in turn, also with portamento; LINE SELECT, SOLO and a loaded tone damp all lines and let go of every key; the saw-down vibrato starts at its highest; the pitch envelope loses half a semitone of room with each key from MIDI's 113, and has none from 120. Digi-C84 does the same. Evidence: `notes/digi-c84.md` and the tests in `plugins/digic84/src/voice/tests.rs`.
+  That Digi-C84 did the same held only in part: F-1412 (2027-01-01).
+- **F-1412** (2027-01-01, measured) The original's LINE SELECT button loads the patch again, which lets go of every key, whichever way it moves. Digi-C84 let go only when the lines a voice takes changed, not
+  between 1 and 2 or 1+2' and 1+1'; now it does on every change. A tone chosen on the panel still keeps the held keys unless it changes LINE SELECT or SOLO, where the original lets go. Evidence: ajxs's disassembly
+  (`input_line_select_23c0` to `all_notes_off_and_silence_voices_41d8`), `a_switch_while_a_note_sounds_makes_no_click`. Affects: Digi-C84.
+- **F-1413** (2027-01-01, unverified) On Windows no patch file can be loaded or saved: the panels' file dialog runs `/usr/bin/osascript`, which only a Mac has, and live control, the other way in, is built for Unix alone. Read from
+  `crates/synth-panel/src/deck.rs` and `crates/synth-plugin/src/remote.rs`; not tried on a Windows PC. Affects: Digi-Y83, Digi-C84, Hybrid-R87.
 
 ### Hybrid-R87 (based on the Roland D-50)
 
@@ -1430,6 +1436,10 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-1411** (2027-01-01, measured) For a viola note of String-A74 to fall by 20 dB in the time it did in 0.3.0, SUSTAIN LENGTH's 0.2 becomes about 0.5, 0.3 about 0.6, 0.5 about 0.69, 0.7 about 0.73 and 0.9 about 0.86
   (C3, C4 and C5, and a violin's C4; by 40 dB: 0.56, 0.62, 0.66, 0.71 and 0.95). The patches were moved to 0.41, 0.53, 0.67, 0.72 and 0.8, so at the ends of that list their notes die away sooner than they did, by 11 to 20 % to 20 dB.
   Evidence: renders of v0.3.0 and of bb141dea's `Strings`, by a measurement that isn't in the repository. Affects: release 0.4.0's notes, `notes/recordings.md` (Patches set anew), `patches/stringa74/`.
+  What it says of the patches is superseded by F-1414 (2027-01-01).
+- **F-1414** (2027-01-01, measured) String-A74's 17 patches and the setting it opens with now fall by 20 dB in 0.97 to 1.05 of the time they did in 0.3.0, each with its own registers (C4, G4, C5 and C6, modulation off), where before
+  it was 0.80 to 0.95. Their SUSTAIN LENGTH is 0.45 to 0.94. The fade has another shape than it had, so by 40 dB they take 0.79 to 1.47 of the old time. Evidence: renders of v0.3.0 and of bb141dea's `Strings`, by a measurement
+  that isn't in the repository. Affects: release 0.4.0's notes, `notes/recordings.md` (Patches set anew).
 - **F-845** (2027-01-01, measured) At host rates from 9 to 18 kHz String-A74 gave NaN within 470 samples, with every patch: clap-validator found it at 12,345.68 Hz. The very top of the LOW output, a filter at 17,970 Hz, was matched
   by a tangent that turns negative once the corner lies beyond half the synth's own rate, which is twice the host's, and then it grows with every sample; it runs at either position of the switch. The corner now stops at 0.45 of that rate, as in the other filters. From 22.05 kHz up every sample is the same as before,
   with all 17 patches and the setting it opens with. Ensemble-A74, and Frankensynth-26 with each of its patches, never had it. Evidence: `it_sounds_at_every_rate` in the three plug-ins, at 18 rates from 1.2 to 768 kHz. The other synths haven't been through that test.
