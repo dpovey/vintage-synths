@@ -66,6 +66,14 @@ impl Level {
         KNOWN.iter().find(|k| k.is.iter().any(|n| named(n))).map(|k| Level::Known(k.name.into(), 0.0))
     }
 
+    /// With a name that `KNOWN` has now. A table that changes leaves old names in the settings; they count as the first.
+    pub fn named_now(self) -> Self {
+        match self {
+            Level::Known(name, gain) if !KNOWN.iter().any(|k| k.name == name) => Level::Known(KNOWN[0].name.into(), gain),
+            l => l,
+        }
+    }
+
     /// dB from the interface's full scale to 1 V.
     pub fn trim(&self) -> f32 {
         let db = match self {
@@ -74,7 +82,6 @@ impl Level {
         };
         if db.is_finite() { db.clamp(*TRIM.start(), *TRIM.end()) } else { 0.0 }
     }
-
 }
 
 /// What came of measuring.
@@ -114,6 +121,13 @@ mod tests {
         let at = |gain| Level::Known(KNOWN[0].name.into(), gain).trim();
         // +12 dBu is 4.36 V at its peak
         assert!((at(0.0) - 12.8).abs() < 0.05 && (at(0.0) - at(20.0) - 20.0).abs() < 1e-3, "{} and {}", at(0.0), at(20.0));
+    }
+
+    #[test]
+    fn a_name_from_another_table_becomes_one_of_this() {
+        let old = Level::Known("Focusrite Scarlett Solo or 2i2, 4th gen".into(), 7.0);
+        assert_eq!((old.clone().named_now(), old.trim()), (Level::Known(KNOWN[0].name.into(), 7.0), old.clone().named_now().trim()));
+        for l in [Level::Known(KNOWN[4].name.into(), 3.0), Level::Own(5.0)] { assert_eq!(l.clone().named_now(), l) }
     }
 
     #[test]

@@ -132,6 +132,8 @@ pub struct Link {
     /// How many times the sound was turned on, and how many times something changed that may let our sound come back: then the guard believes nobody any more.
     pub opened: AtomicU32,
     pub changed: AtomicU32,
+    /// Samples from the output to the input outside, as the devices say: how long the guard waits for its silence to come back.
+    pub delay: AtomicU32,
     /// Samples that the output has been silent for, at the end of the last block, and blocks that were played.
     pub silent: AtomicU32,
     pub calls: AtomicU32,
@@ -149,7 +151,7 @@ impl Default for Link {
             orders: ArrayQueue::new(4 * MOST), back: ArrayQueue::new(4 * MOST), broken: ArrayQueue::new(MOST), cut: ArrayQueue::new(MOST), midi: ArrayQueue::new(1024),
             input: AtomicU32::new(0), outputs: [AtomicU32::new(0), AtomicU32::new(1)], trim: Number::new(1.0), volume: Number::new(0.0),
             sound: AtomicBool::new(false), howled: AtomicBool::new(false),
-            opened: AtomicU32::new(0), changed: AtomicU32::new(0), silent: AtomicU32::new(0), calls: AtomicU32::new(0),
+            opened: AtomicU32::new(0), changed: AtomicU32::new(0), delay: AtomicU32::new(0), silent: AtomicU32::new(0), calls: AtomicU32::new(0),
             inputs: std::array::from_fn(|_| Number::default()), output: Number::default(), over: Number::default(), load: Number::default(),
         }
     }
@@ -426,6 +428,7 @@ impl Chain {
             self.guard.open();
         }
         if std::mem::replace(&mut self.changed, changed) != changed { self.guard.doubt() }
+        self.guard.delay(link.delay.load(Relaxed));
         let volume = link.volume.get();
         let let_go = (-1.0 / (LET_GO * self.rate)).exp();
         let (mut peak, mut over) = (0.0_f32, 0.0_f32);
@@ -448,5 +451,23 @@ impl Chain {
         link.output.raise(peak);
         if over > 1.0 { link.over.raise(over) }
         link.silent.store(self.silent, Release);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn another_way_in_or_out_is_taken_when_both_ends_are_silent() {
+        let link = Link::default();
+        for (into, risen, open, goes) in [(0.0, 0.0, 1.0, true), (0.0, 1.0, 0.0, true), (0.1, 0.0, 0.0, false), (0.0, 0.1, 0.1, false)] {
+            link.input.store(0, Relaxed);
+            let mut c = Chain::default();
+            c.start(48000.0, &link);
+            (c.into, c.risen, c.open) = (into, risen, open);
+            link.input.store(1, Relaxed);
+            assert_eq!(c.route(&link)[0] == 1, goes, "{into}, {risen}, {open}");
+        }
     }
 }

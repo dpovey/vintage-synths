@@ -177,7 +177,8 @@ pub struct Rig {
 
 impl Rig {
     pub fn new(store: Store, system: Box<dyn System>) -> Self {
-        let (settings, wrong) = store.settings();
+        let (mut settings, wrong) = store.settings();
+        for l in settings.levels.values_mut() { *l = std::mem::take(l).named_now() }
         let link = Arc::<Link>::default();
         let ears = Arc::new(Ears { link: link.clone(), steps: ArrayQueue::new(256) });
         let mut r = Self {
@@ -567,6 +568,11 @@ impl Rig {
         self.link.changed.fetch_add(1, Release);
     }
 
+    /// The guard has to know how late its own sound can come back. A device may say more once it runs.
+    fn tell_delay(&self) {
+        if let Some(d) = self.stream.as_ref().map(|s| s.delay()) { self.link.delay.store(d.input + d.output + d.blocks, Relaxed) }
+    }
+
     /// Nothing that was played is still on its way out of the device.
     fn faded(&self) -> bool {
         self.stream.as_ref().is_none_or(|s| { let d = s.delay(); s.lost() || self.link.silent.load(Acquire) >= d.output + d.blocks })
@@ -646,6 +652,7 @@ impl Rig {
         self.player().chain.start(s.rate(), &self.link);
         s.start()?;
         self.stream = Some(s);
+        self.tell_delay();
         Ok(())
     }
 
@@ -825,6 +832,7 @@ impl Rig {
         self.midi_steps();
         self.hear_of_howling();
         self.speak();
+        self.tell_delay();
         let calls = self.link.calls.load(Relaxed);
         if self.stream.is_none() || calls != self.called.0 { self.called = (calls, Instant::now()) }
         if self.opening.is_some_and(|t| t.elapsed() > FADED || self.faded()) { self.open() }

@@ -632,11 +632,11 @@ fn a_loop_through_the_mixer_is_cut_and_stays_cut() {
         b.r().sound(true);
         b.r().set_volume(0.0);
         let mut heard = Vec::new();
-        for _ in 0..40 { heard.extend(b.play(0.1, |t| 0.02 * strum_f(t))); }
+        for _ in 0..90 { heard.extend(b.play(0.1, |t| 0.02 * strum_f(t))); }
         let on = heard.iter().rposition(|x| x[0] != 0.0).unwrap() as f32 / 48000.0;
-        println!("gain {gain}, {late} samples: silent after {on:.2} s, peak {:.2}", peak(&heard));
+        println!("gain {gain}, {late} samples: silent after {on:.2} s, {:.2} s of them loud", loud(&heard));
         assert_eq!(b.r().silence, Some(Silence::Howled));
-        assert!(on < 3.0);
+        assert!(on < 7.0 && loud(&heard) < 0.7);
         assert_eq!(ASKED.get(), 0);
         assert_eq!(peak(&b.play(1.0, strum_f)), 0.0, "until the player turns it on");
         // without the loop it then goes on
@@ -691,10 +691,135 @@ fn a_loop_that_comes_back_small_is_cut_as_soon() {
         b.r().sound(true);
         b.r().set_volume(0.0);
         let mut heard = Vec::new();
-        for _ in 0..60 { heard.extend(b.play(0.1, |t| 0.02 * strum_f(t))); }
+        for _ in 0..90 { heard.extend(b.play(0.1, |t| 0.02 * strum_f(t))); }
         println!("trim {trim}, back {back}: {:.2} s loud", loud(&heard));
         assert_eq!(b.r().silence, Some(Silence::Howled));
         assert!(loud(&heard) < 0.7, "{}", loud(&heard));
+    }
+}
+
+/// A loop with these pedals in it, at their usual settings, and nobody playing but the noise of a guitar.
+#[derive(Clone, Copy)]
+struct Loop<'a> {
+    pedals: &'a [&'a str],
+    trim: f32,
+    volume: f32,
+    /// How much of what comes out goes back in, how many samples later, and whether the devices say so.
+    back: f32,
+    late: usize,
+    told: bool,
+    /// Seconds of a held note before, which the guard believes.
+    held: f32,
+}
+const LOOP: Loop = Loop { pedals: &[], trim: 12.8, volume: 0.0, back: 1.0, late: 700, told: true, held: 0.0 };
+
+impl Loop<'_> {
+    /// Seconds of it that were loud, and whether it was cut, in so many. `set` may turn knobs.
+    fn run(self, name: &str, seconds: usize, set: impl FnOnce(&mut Rig, &[u32])) -> (f32, bool) {
+        let mut box_ = Nature::new("Box", 2, 2, 48000.0);
+        if self.told { box_.delay = (self.late as u32 / 2, self.late as u32 / 2) }
+        let mut b = Bench::new(name, vec![box_]);
+        b.r().choose(Some(BOX.into()), Some(BOX.into()));
+        b.r().choose_level(Level::Own(self.trim));
+        b.r().sound(true);
+        b.r().set_volume(self.volume);
+        let ids: Vec<u32> = self.pedals.iter().map(|p| b.add(p)).collect();
+        set(b.r(), &ids);
+        b.silent(0.3);
+        if self.held > 0.0 {
+            b.play(self.held, sine(330.0, 0.2));
+            b.silent(0.3);
+            assert_eq!(b.r().silence, None, "{name}: a held note");
+        }
+        b.world.world().devices[0].loops = Some((0, self.back / 2.0, self.late));
+        let mut heard = Vec::new();
+        while heard.len() < seconds * 48000 && b.r().silence.is_none() { heard.extend(b.play(0.1, |t| 0.0003 * noise((t * 48000.0) as u32))) }
+        let of_volume = 10.0_f32.powf(self.volume / 20.0);
+        let loud = heard.chunks(960).filter(|w| peak(w) > 0.5 * of_volume).count() as f32 * 0.02;
+        (loud, b.r().silence == Some(Silence::Howled))
+    }
+}
+/// Random, within 1.
+fn noise(k: u32) -> f32 {
+    let x = (k ^ 0x9E37_79B9).wrapping_mul(0x85EB_CA6B);
+    (x ^ (x >> 15)).wrapping_mul(0xC2B2_AE35) as f32 / u32::MAX as f32 * 2.0 - 1.0
+}
+/// Does each of these on threads of their own: as many as the tests may have, or a third of the computer's.
+fn side_by_side<T: Sync>(all: &[T], one: impl Fn(usize, &T) + Sync) {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let told = std::env::var("RUST_TEST_THREADS").ok().and_then(|n| n.parse().ok());
+    let threads = told.unwrap_or_else(|| std::thread::available_parallelism().map_or(2, |n| n.get().div_ceil(3)));
+    std::thread::scope(|s| for _ in 0..threads { s.spawn(|| while let Some((i, x)) = { let i = next.fetch_add(1, Relaxed); all.get(i).map(|x| (i, x)) } { one(i, x) }); });
+}
+
+#[test]
+fn a_loop_is_cut_whatever_pedals_are_in_it() {
+    let alone: Vec<[&str; 1]> = pedals::ALL.iter().map(|k| [k.id]).collect();
+    let boards: [&[&str]; 2] = [&["wahdu82", "driveib79", "phasemx74", "chorusr82"], &["compte62", "chorusr82", "plateet57"]];
+    let mut all = Vec::new();
+    for held in [0.0, 4.0] {
+        for pedals in &alone { all.push(Loop { pedals, held, ..LOOP }) }
+        for pedals in boards { for (volume, back) in [(-12.0, 1.0), (-12.0, 4.0), (0.0, 1.0)] { all.push(Loop { pedals, held, volume, back, trim: 10.8, ..LOOP }) } }
+    }
+    side_by_side(&all, |i, l| {
+        let (loud, cut) = l.run(&format!("through-{i}"), 60, |_, _| {});
+        println!("{:?} after {} s, volume {}, back {}: {loud:.1} s loud, {}", l.pedals, l.held, l.volume, l.back, if cut { "cut" } else { "still on" });
+        // what never gets loud may go on
+        assert!(if cut { loud < 12.0 } else { loud < 0.5 }, "{:?} after {} s: {loud} s loud, cut: {cut}", l.pedals, l.held);
+    });
+}
+
+#[test]
+fn a_loop_that_comes_back_late_is_cut_whether_the_devices_say_so_or_not() {
+    let mut all = Vec::new();
+    for late in [4800, 9600, 14_400] { for told in [true, false] { for held in [0.0, 4.0] { for back in [1.5, 1.0] { all.push(Loop { late, told, held, back, trim: if back > 1.0 { 0.0 } else { 12.8 }, ..LOOP }) } } } }
+    side_by_side(&all, |i, l| {
+        let (loud, cut) = l.run(&format!("late-{i}"), 60, |_, _| {});
+        println!("{} samples late, told: {}, after {} s, back {}: {loud:.1} s loud", l.late, l.told, l.held, l.back);
+        assert!(cut && loud < 12.0, "{} samples late, told: {}, after {} s, back {}: {loud} s loud, cut: {cut}", l.late, l.told, l.held, l.back);
+    });
+}
+
+#[test]
+fn a_held_note_is_asked_about_for_as_long_as_the_devices_take() {
+    for (late, want) in [(200, 0.13), (9600, 0.33)] {
+        let mut box_ = Nature::new("Box", 2, 2, 48000.0);
+        box_.delay = (late / 2, late / 2);
+        let mut b = Bench::new(&format!("as-long-{late}"), vec![box_]);
+        b.r().choose(Some(BOX.into()), Some(BOX.into()));
+        b.r().choose_level(Level::Own(0.0));
+        b.r().sound(true);
+        b.silent(0.3);
+        let x = b.play(3.0, sine(330.0, 0.05));
+        let silent = x[4800..].windows(2).filter(|w| w.iter().all(|x| *x == [0.0; 2])).count() as f32 / 48000.0;
+        assert!((silent - want).abs() < 0.03, "{late} samples: {silent} s");
+    }
+}
+
+#[test]
+fn a_faint_loop_that_a_distortion_makes_loud_is_cut() {
+    for back in [0.002, 0.005] {
+        let up = |r: &mut Rig, ids: &[u32]| for k in ["volume", "distortion"] { r.item(ids[0]).unwrap().drawn.set(k, 1e6) };
+        let (loud, cut) = Loop { pedals: &["drivepc79"], back, ..LOOP }.run(&format!("faint-{back}"), 20, up);
+        println!("{:.0} dB back: {loud:.1} s loud", db(back));
+        assert!(cut && loud < 5.0, "{loud} s, cut: {cut}");
+    }
+}
+
+#[test]
+fn more_volume_or_another_level_ends_the_belief_in_a_player() {
+    // a note that is held is asked about after two seconds, and then not for ten; and a guard that doubts asks about what it has heard so far
+    for (what, change, asks) in [
+        ("nothing", &(|_: &mut Rig| {}) as &dyn Fn(&mut Rig), false), ("softer", &|r| r.set_volume(-30.0), false),
+        ("louder", &|r| r.set_volume(-10.0), true), ("another level", &|r| r.choose_level(Level::Own(1.0)), true),
+    ] {
+        let mut b = Bench::playing(&format!("belief-{what}"));
+        b.r().set_volume(-20.0);
+        let note = sine(330.0, 0.05);
+        let silent = |x: &[[f32; 2]]| x.windows(2).filter(|w| w.iter().all(|x| *x == [0.0; 2])).count() > 2400;
+        assert!(silent(&b.play(3.0, note)) && !silent(&b.play(2.5, note)));
+        change(b.r());
+        assert_eq!(silent(&b.play(0.5, note)), asks, "{what}");
     }
 }
 
@@ -708,7 +833,7 @@ fn howling_is_not_forgotten_when_another_block_is_chosen_at_once() {
     b.r().sound(true);
     b.r().set_volume(0.0);
     // nobody looks meanwhile
-    for _ in 0..4000 {
+    for _ in 0..9000 {
         let at = b.at;
         b.world.play(64, &mut |_, k| 0.02 * strum_f((at + k) as f32 / 48000.0));
         b.at += 64;
@@ -1114,6 +1239,16 @@ fn the_board_is_there_again_with_all_its_settings() {
     assert_eq!(b.r().board(), was);
     b.r().forget_board("Sunday / slow");
     assert!(b.r().boards().is_empty());
+}
+
+#[test]
+fn a_level_with_an_old_name_opens_with_one_from_the_list() {
+    let mut b = Bench::playing("old-name");
+    b.r().choose_level(Level::Known("Focusrite Scarlett Solo or 2i2, 4th gen".into(), 7.0));
+    b.rig = None;
+    b.begin();
+    let levels: Vec<_> = b.r().settings.levels.values().cloned().collect();
+    assert_eq!(levels, [Level::Known(crate::levels::KNOWN[0].name.into(), 7.0)]);
 }
 
 #[test]

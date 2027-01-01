@@ -444,7 +444,7 @@ impl Window {
             s.on_hover_text("Volume: the loudest that can come out. It starts at −12 dB every time.");
             ui.label(dim(if v <= FLOOR { "off".into() } else { format!("{v:.0} dB") }));
             let on = self.rig.silence.is_none();
-            ui.label(medium(if on { "Sound is on" } else { "Sound is off" }, 13.0));
+            ui.label(medium(if on && self.rig.measuring.is_some() { "Off while it listens" } else if on { "Sound is on" } else { "Sound is off" }, 13.0));
             let words = medium(if on { "Turn off" } else { "Turn on" }, 13.0);
             let b = if on { Button::new(words) } else { Button::new(words.color(Color32::from_rgb(0x1a, 0x14, 0x08))).fill(AMBER) };
             if ui.add_enabled(on || self.rig.can_sound(), b.min_size(vec2(END - 18.0, 0.0))).on_hover_text("Turns the sound on or off (M)").clicked() { self.rig.sound(!on) }

@@ -20,7 +20,7 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-The pedals Fuzz-Da66, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Eh74, Flange-Eh78, Phase-Se68 and Chorus-Bo85, and the studio units Comp-Te62, Chorus-R79, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75,
+The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Eh74, Flange-Eh78, Phase-Se68, Chorus-Bo85 and Echo-Eh78, and the studio units Comp-Te62, Comp-Ad72, Chorus-R79, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75,
 Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
@@ -29,7 +29,7 @@ Echo-R77, Plate-Et57 and Tape-70.
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
 Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC does nothing either.
-Fuzz-Da66 is first in the drawer, as its place is right after the guitar: its circuit is calculated with the pickup and the guitar's volume knob, which is GUITAR on its panel. An interface's input keeps the guitar's own volume from loading the pedal as it does in the original.
+Fuzz-Da66, Fuzz-Se73 and Fuzz-Ty75 are first in the drawer, as their place is right after the guitar: their circuits are calculated with the pickup and the guitar's volume knob, which is GUITAR on their panels. An interface's input keeps the guitar's own volume from loading the pedal as it does in the original.
 The compressor and equaliser inside our synths are not plug-ins and have no panels.
 
 **A new effect** joins by one line in `pedalboard/src/pedals.rs` and its crate in `pedalboard/Cargo.toml`. A test compares the list with `plugins/` and fails if an effect is neither on it nor on the list of those left out. The line holds its size on the board:
@@ -133,25 +133,25 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Cost
 
-Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1393). The slowest block counts, for that is what crackles.
+Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1398). The slowest block counts, for that is what crackles.
 
 | Board | Mean | Slowest block |
 |---|---|---|
-| Wah, distortion, phaser, chorus | 11 | 15 |
-| Drive-Pc79 into Phase-Se68 | 15 | 19 |
-| the same, distortion and volumes all the way up | 16 | 21 |
-| All 22 | 94 | 113: too much |
-| All 22, distortions and volumes all the way up | 91 | 120: too much |
-| All 22, off | 0.4 | 0.4 |
-| All 22, hidden | 0.1 | 0.1 |
+| Wah, distortion, phaser, chorus | 12 | 16 |
+| Drive-Pc79 into Phase-Se68 | 13 | 18 |
+| the same, distortion and volumes all the way up | 14 | 18 |
+| All 26 | 103 | 122: too much |
+| All 26, distortions and volumes all the way up | 115 | 150: too much |
+| All 26, off | 2.9 | 3.4 |
+| All 26, hidden | 0.1 | 0.1 |
 
-- Each alone, in its slowest block: Drive-Pc79 10, Fuzz-Eh70 8, Drive-Ib79 7, Phase-Se68 and Echo-R77 6, Fuzz-Da66 5.5, Phase-Eh74, Plate-Et57, Comp-Te62, Chorus-R79, Chorus-Bo85 and Flange-Eh78 about 4, Filter-Mu72, Filter-Ma74, Wah-Du82 and Phase-Mx74 about 3,
-  Phase-Mx75 2, the others under 1.
-- Together they take more than the sum: all 22 alone add up to 56, and take 94 in a row.
+- Each alone, in its slowest block: Comp-Ad72 25, Fuzz-Ty75 12, Drive-Pc79 11, Fuzz-Eh70 9, Drive-Ib79, Phase-Se68, Fuzz-Da66 and Fuzz-Se73 7, Phase-Eh74, Echo-R77, Flange-Eh78 and Chorus-R79 6, Plate-Et57 and Chorus-Bo85 5, Filter-Ma74, Filter-Mu72, Comp-Te62 and Phase-Mx74 4, Echo-Eh78, Wah-Du82 and Phase-Mx75 3, the others under 1.5.
+- Comp-Ad72 takes 8 on average. Its dear blocks are rare: one in a hundred takes over 13.
+- Off, only Echo-Eh78 costs anything, because the guitar still goes through it.
 - A distortion in front of Phase-Se68 doesn't drive it into the slow region that loud noise does.
 - A slower Mac has less room; nobody has measured one.
 
-Measured with `pedalboard/examples/cost.rs`, which plays each board three to five times and takes each block's quickest time, since other programs were busy. So these are the pedals' own times; in the program another program can add to them.
+Measured with `pedalboard/examples/cost.rs`, which plays each board three to eight times and takes each block's quickest time, since other programs were busy. So these are the pedals' own times; in the program another program can add to them.
 
 The bar shows the slowest block of the last second against the time it has. When blocks come too late and the load is over 70 %, a line says so and offers a longer block.
 
@@ -172,24 +172,47 @@ If one core isn't enough, first calculate one side only as far as the first ster
 | The input is the mixer's own output | the sound stays off; the list of inputs marks those that a name or a known Zoom mixer gives away |
 | Our own sound comes back and grows | the sound goes off and stays off, and a line says why |
 
-**Against howling.** `guard.rs` listens to the input in steps of 20 ms, and to how near the output is to the loudest it can be. It gets suspicious when
+**Against howling.** `guard.rs` listens to the input in steps of 20 ms, and to how near the output is to the loudest it can be. Pedals make a loop's level wobble, by 10 to 15 dB with a compressor or a board of four, but its output stays loud. So the guard gets suspicious when
 
-| Sign | At first | After a fall within ten seconds | While it believes the player |
+| Sign | At first | In doubt | While it believes the player |
 |---|---|---|---|
 | the input rises by 6 dB without a step back | 0.2 s | 0.1 s | |
-| the input is full | 0.1 s | 0.06 s | 2 s, or 1 s if it doesn't fall either |
+| the input is full | 0.1 s | 0.06 s | 2 s |
 | the output is at its loudest and the input doesn't fall | 0.3 s | 0.16 s | 1 s |
 | the input stays up without falling | 2 s | 0.8 s | 10 s |
+| the output stays within 6 dB of its loudest, and no new note begins | 3 s | 1 s | 3 s |
+| the output is within 12 dB of its loudest more often than not, whatever the input does | 4 s | 2 s | 6 s |
 
-Played notes can look the same, so suspicion only starts a test: the output is silent for 0.12 s.
+An input below −50 dB counts only if it makes the output loud, as a distortion all the way up does with a faint loop.
 
-- **The input stays up:** somebody is playing. The guard believes them for 30 s, later for 2 minutes, and the times in the last column get two and four times longer with the second and third such test.
-- **It falls by 10 dB:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more; if the input comes up meanwhile, it was the player. If not, the sound returns, and the guard looks for the same with less patience.
-- **It falls a second time and nobody plays:** the sound goes off and stays off.
+Played notes can look the same, so suspicion only starts a test: the output is silent for 0.12 s, and for as much longer as the devices say that the sound is on its way.
 
-Another input, output, block length or level ends the belief at once. What it was suspicious of stays, so turning a knob doesn't hold it off.
+- **The input stays up:** somebody is playing. The guard believes them for 30 s, later for 2 minutes. From the third such test on, the times in the last column double with each, up to 32 s (40 s for the fourth sign).
+- **It falls by 10 dB:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more, and longer while a note swells; if the input comes up again, it was the player. If not, the sound returns, and for ten seconds of sound the guard is in doubt.
+- **The same again:** it waits for 2 s, and the third time for 3 s. If nobody has played by then, the sound goes off and stays off. Most of the time that this takes is silent.
+- **The silence comes back late,** as a hole in the input after the test, or the input falls just after it: then the devices say too little. The guard is in doubt and tests again, longer by as much as it has found, up to half a second.
 
-With a made-up device whose output comes back at its input, 500 to 2400 samples late, a loop at full volume was over half of full scale for 0.3 s at most before the sound went off for good, and for 1.1 s when the guard had just believed a held note (F-1391).
+Another input, output, block length, level or more volume ends the belief at once. What it was suspicious of stays, so turning a knob doesn't hold it off.
+
+**What holds,** with a made-up device whose output comes back at its input, and noise at −70 dB as the only guitar (F-1395). "Loud" is over half of what the volume allows:
+
+| In the loop | Loud before the sound stays off, at most | After a held note of 4 s |
+|---|---|---|
+| no pedals, 10 to 92 ms late | 0.4 s | 1.6 s |
+| no pedals, 100 to 300 ms late, whether the device says so or not | 1.4 s | 2.1 s |
+| each pedal alone at its usual setting | 5.2 s (Comp-Te62) | 7.3 s (Comp-Te62) |
+| wah, Drive-Ib79, phaser and chorus; or compressor, chorus and plate | 6.1 s | 5.4 s |
+| Drive-Pc79 all the way up, a loop 46 to 54 dB down | 3.8 s | 4.8 s |
+
+**What doesn't hold:**
+
+- While somebody plays loudly, a loop is hard to tell from them. It was still on after 30 s of loud chords, and went off 4 s after they ended.
+- A loop that falls silent again and again, up to eight times a second, as through an amplifier's tremolo, was still on after 20 s. So was one with somebody turning a fuzz's volume to and fro.
+- A loop that never gets loud may go on: Fuzz-Ty75 alone holds one there. Fuzz-Eh70 all the way up, with a loop 54 dB down after a held note, was still on after 15 s, 5 of them loud.
+- A player gets gaps: see below.
+
+**What it costs a player** (F-1396): no "off" in 279 minutes of made-up playing: phrases, muted notes, swells, chords into a full input, long fuzz notes, a magnetic bow and an echo that rings without end, with nothing on the board, Comp-Te62, Fuzz-Eh70, Echo-R77 and two pairs of them.
+The gaps came three to five times in the first minute on average, and then once or twice a minute; together they take 1 % of the time, and 3.5 % with the worst board and phrases. Most last 0.12 s. If the player mutes the strings just then, the gap lasts up to a second.
 
 **A mixer** sends many inputs and can take the sound back on any pair of channels. The page lists every input with its name, if the device gives one, and its level, and remembers the choice for each device.
 
@@ -211,7 +234,7 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 |---|---|
 | Each effect against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails, or mends itself | tests with a made-up device behind the interface that Core Audio has here |
 | The start, a board being opened, a device that goes, returns or stops calling, 44.1 kHz, a device with 28 inputs, strips and blocks of other sizes, loops of many kinds, setting the level by playing | the same |
-| That the tests see a fault: 48 planted ones, each alone, in the sound, the guard, the routing, the files and the window | each makes a test fail |
+| That the tests see a fault: 86 planted ones, each alone, in the sound, the guard, the routing, the files and the window | each makes a test fail |
 | The board's mouse, keys and pages | a tour that clicks and types through the window, without a screen |
 | Core Audio's callback, and two devices joined | by hand, with silence, on devices that have no input |
 | **Not checked:** a real input, the guitar's level against a real pedal, the delay by a cable, the interface pulled out while playing, macOS's question for permission | needs somebody with a guitar: [what to try](#what-to-try-with-a-guitar) |
@@ -227,7 +250,7 @@ Start with the amplifier or the headphones turned down.
 5. Hold a chord, and step pedals on and off, drag one to another place, hide it and undo. *No click, no gap.*
 6. Look at the delay in the bar and play fast. *It feels immediate at 64 samples; try 32 and 128.*
 7. Pull the interface's cable out while you play, and put it back. *Silence and a line, then the sound comes back by itself, without a bang.*
-8. Hold one note as long as it lasts, with the distortion high. *One gap of an eighth of a second, seldom two.*
+8. Hold one note as long as it lasts, with the distortion high. *A few gaps of an eighth of a second, ever further apart.*
 9. With a mixer: choose its main mix as the input. *The sound stays off and says why.*
 10. Quit and open it again. *The board is as it was, at −12 dB.*
 

@@ -241,7 +241,7 @@ fn the_level_is_measured_with_the_sound_off_and_then_taken() {
     d.w().page = Some(Page::Sound);
     d.wait(3);
     d.click_on("Set it by playing");
-    assert!(d.find("The sound is off. Play open chords").is_some());
+    assert!(d.find("The sound is off. Play open chords").is_some() && d.find("Off while it listens").is_some() && d.find("Sound is on").is_none());
     d.world.play(4800, &mut |c, k| if c == 0 { 0.2 * (k as f32 * 0.03).sin() } else { 0.0 });
     d.wait(1);
     assert!(d.find("Go on, as hard").is_some());
@@ -251,10 +251,12 @@ fn the_level_is_measured_with_the_sound_off_and_then_taken() {
     d.click_on("Use it");
     assert!((d.w().rig.level().trim() - 12.6).abs() < 0.05);
     // it ends with the page
+    d.wait(2);
     d.click_on("Set it by playing");
-    d.click_on("Done");
-    d.wait(1);
-    assert!(d.w().rig.measuring.is_none() && d.w().rig.silence.is_none());
+    assert!(d.w().rig.measuring.is_some());
+    d.w().page = None;
+    d.wait(2);
+    assert!(d.w().rig.measuring.is_none() && d.w().rig.silence.is_none() && d.find("Sound is on").is_some());
 }
 
 #[test]
