@@ -147,7 +147,7 @@ Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the de
 
 - Each alone, in its slowest block: Comp-Ad72 25, Fuzz-Ty75 12, Drive-Pc79 11, Fuzz-Eh70 9, Drive-Ib79, Phase-Se68, Fuzz-Da66 and Fuzz-Se73 7, Phase-Eh74, Echo-R77, Flange-Eh78 and Chorus-R79 6, Plate-Et57 and Chorus-Bo85 5, Filter-Ma74, Filter-Mu72, Comp-Te62 and Phase-Mx74 4, Echo-Eh78, Wah-Du82 and Phase-Mx75 3, the others under 1.5.
 - Comp-Ad72 takes 8 on average. Its dear blocks are rare: one in a hundred takes over 13.
-- Off, only Echo-Eh78 costs anything, because the guitar still goes through it.
+- Off, Echo-Eh78 costs 3, because the guitar still goes through it, and Filter-Mu72 0.2, because its lamp goes on following. The others cost nothing.
 - A distortion in front of Phase-Se68 doesn't drive it into the slow region that loud noise does.
 - A slower Mac has less room; nobody has measured one.
 
@@ -190,44 +190,50 @@ Played notes can look the same, so suspicion only starts a question, and a silen
 1. **A dip.** The output goes down by 5 dB for 0.12 s, with edges of 9 ms. The guard keeps what it has sent and what the pedals have given. It looks for a delay, up to half a second, at which the input goes as the output went, and not just as the pedals did.
    It also counts if the input falls by 25 dB with the dip and comes back after it: some loops die down altogether. The mono sum is compared as well as each side.
 2. **If that isn't clear,** two more dips follow, of 0.08 and 0.16 s. A player is seldom hit by chance twice.
-3. **A full input** hides 5 dB, so there the dip is 18 dB deep. If the input stays full even then, and nobody is known to play, there is one at −40 dB.
-4. **The input didn't follow:** somebody is playing. The guard believes them for 30 s, later for 2 minutes. From the third such answer on, the times in the last column double with each, up to 32 s (40 s for the fourth sign).
-5. **It followed:** the output is silent for 0.12 s, and for as much longer as the devices say, or the question found, that the sound is on its way. If the input stays up, somebody is playing after all.
-6. **It falls by 10 dB in the silence:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more, and longer while a note swells; if the input comes up again, it was the player. If not, the sound returns, and for ten seconds of sound the guard is in doubt: the next sign brings the silence without a question.
-7. **The same again:** it waits for 2 s, and the third time for 3 s. If nobody has played by then, the sound goes off and stays off. Most of the time that this takes is silent.
+3. **A full input** hides 5 dB, so there the dip is 18 dB deep. If the input stays full even then, and nobody is known to play, the silence of step 6 comes at once.
+4. **The input didn't follow:** somebody seems to be playing. The guard believes them for 30 s, later for 2 minutes. From the third such answer on, the times in the last column double with each, up to 32 s (40 s for the fourth sign).
+5. **Every third time a silence** instead of a dip, and after a dip that left the input full, the next time. A limiter or a compressor on the way back hides any dip, and so does a loop far beyond full; neither hides a silence. It begins only while the input is within 3 dB of its loudest of late, so that it doesn't fall between two chords and last until the next.
+6. **It followed, or it is the third time:** the output is silent for 0.12 s, and for as much longer as the devices say, or the question found, that the sound is on its way, and while the input still falls by 1.7 dB or more in 20 ms, as in a room. If the input stays up, somebody is playing after all.
+7. **It falls by 10 dB in the silence:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more, and longer while a note swells; if the input comes up again, it was the player. If not, the sound returns, and for ten seconds of sound the guard is in doubt: the next sign brings the silence without a question.
+8. **The same again:** it waits for 2 s, and the third time for 3 s. If nobody has played by then, the sound goes off and stays off. Most of the time that this takes is silent.
 
 Another input, output, block length, level or more volume ends the belief at once. What it was suspicious of stays, so turning a knob doesn't hold it off.
 
 A look during a question takes about 4 µs, 0.3 % of a block of 64 samples. It comes once in 20 ms and allocates nothing.
 
-**What holds,** with a made-up device whose output comes back at its input, and noise at −70 dB as the only guitar (F-1399). "Loud" is over half of what the volume allows:
+**What holds,** with a made-up device whose output comes back at its input, and noise at −70 dB as the only guitar (F-1906). "Loud" is over half of what the volume allows:
 
 | In the loop | Loud before the sound stays off, at most | After a held note of 4 s |
 |---|---|---|
 | no pedals, 4 to 92 ms late | 1.4 s | 1.6 s |
 | no pedals, 100 to 300 ms late, whether the device says so or not | 1.6 s | 2.4 s |
-| each pedal alone at its usual setting | 6.0 s (Comp-Te62) | 8.2 s (Phase-Cm74) |
+| no pedals, 4 to 50 ms late, 20 to 40 dB beyond full | 0.9 s | 2.8 s |
+| a limiter or a compressor on the way back, with no pedals, Comp-Te62 or Fuzz-Se73 | 15.6 s | 13.6 s |
+| each pedal alone at its usual setting | 5.4 s (Phase-Se68) | 8.4 s (Phase-Cm74) |
 | wah, Drive-Ib79, phaser and chorus; or compressor, chorus and plate | 6.1 s | 5.4 s |
-| Drive-Pc79 all the way up, a loop 30 to 54 dB down | 3.9 s | 4.8 s |
+| Drive-Pc79 all the way up, a loop 46 to 54 dB down | 3.8 s | 4.8 s |
 | no pedals, with chords played softly along | 0.6 s | 1.3 s |
 
-720 loops of random kinds, with up to three pedals, were loud for 1 s on average. 12 of them, all after a held note and 11 with Phase-Se68, Filter-Ma74 or Fuzz-Ty75, were still on after 30 s and had been loud for 1.5 to 14 s.
+720 loops of random kinds, with up to three pedals, were loud for 1 s on average. 13 of them, 12 after a held note and 12 with Phase-Se68, Filter-Ma74 or Fuzz-Ty75, were still on after 30 s and had been loud for 1.1 to 12.6 s.
 
 **What doesn't hold:**
 
-- While somebody plays loudly, a loop is hard to tell from them. It was still on after 30 s of loud chords, and went off 4 s after they ended.
+- **While somebody plays loudly,** a loop is hard to tell from them. It was still on after 30 s of loud chords, and went off 4 s after they ended. With drums, chords or a pad in the same input, 41 of 96 loops were loud and still on after 60 s.
+- **A microphone that hears loudspeakers in a room:** the room still sounds when the silence is over. Of 90 loops in made-up rooms that ring for 0.25 to 0.65 s, 24 were loud and still on after 40 s, most of them with a gain 20 dB or more beyond where howling begins. A longer silence finds more of them, and everybody who plays would hear it.
+- **Two ways back with different delays,** as from a mixer and a microphone: 75 of 120 loud and still on after 60 s. The guard looks for one delay.
+- **A delay that swings quickly,** by 100 ms twice a second: still on after 60 s.
 - A loop that falls silent again and again, up to eight times a second, as through an amplifier's tremolo, was still on after 20 s. So was one with somebody turning a fuzz's volume to and fro, after a held note.
 - A loop that never gets loud may go on. Fuzz-Eh70 all the way up, with a loop 54 dB down after a held note, was still on after 15 s, 5 of them loud.
-- Not measured, but it follows from how the guard asks: it can miss a loop that comes back later than half a second, or one that drives the input more than 36 dB beyond full, or 14 dB while it believes a player.
-- A player gets dips: see below.
+- A loop that comes back later than half a second: still on after 60 s at 0.6 s.
+- A player gets dips and short silences: see below.
 
-**What it costs a player** (F-1399): no "off" in 279 minutes of made-up playing: phrases, muted notes, swells, chords into a full input, long fuzz notes, a magnetic bow and an echo that rings without end, with nothing on the board, Comp-Te62, Fuzz-Eh70, Echo-R77 and two pairs of them.
+**What it costs a player** (F-1906): no "off" in 459 minutes of made-up playing: phrases, muted notes, palm mutes, tapping, swells, tremolo, chords into a full input, long fuzz notes, a magnetic bow, feedback and an echo that rings without end, with nothing on the board and with eleven boards of one or two pedals.
 
 | | How often | How deep | How long |
 |---|---|---|---|
-| dips | 2.7 a minute; five in the first minute of steady playing, then one or two a minute | 5 dB | 0.08 to 0.16 s |
-| deep dips, only while the input is full | one in two minutes | 18 dB | 0.08 to 0.16 s |
-| silences | 11, one in 25 minutes | | 0.12 to 0.2 s, one of them 0.5 s |
+| dips | two a minute, most in the first | 5 dB | 0.08 to 0.16 s |
+| deep dips, only while the input is full | one in four minutes | 18 dB | 0.08 to 0.16 s |
+| silences | 0.8 a minute; up to four in the first minute, then at most about one a minute | | 0.14 s, with a swell or a muted note up to 1.1 s |
 
 The edges of a dip make a click 64 dB or more below a steady low note.
 

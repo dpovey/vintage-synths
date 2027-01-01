@@ -37,19 +37,6 @@ so a quiet pickup drives the pedals as hard as a loud one. You can also set the 
 - **The guitar's own channel, not the main mix.** The main mix has our sound in it: it would come back in and howl. Where the program knows the mixer, it marks those inputs as "the mixer's own output" and keeps the sound off.
 - **Turn the guitar's fader down on the mixer,** or you hear the guitar twice: once dry, once through the pedals a moment later.
 
-## If it howls
-
-**Use headphones, and keep the volume low until you know that nothing comes back.** The program listens for its own sound in the input and turns itself off when it finds it, but it can miss a loop, and it takes some seconds. It doesn't protect your hearing.
-
-It misses most of all a microphone that hears loudspeakers in a room, sound that comes back two ways at once, a loop behind loud playing, and one that a tremolo cuts off several times a second. Turn the volume down if something rings that you don't play.
-
-**What you may notice of it:** loud playing without rests, and a long or steady note, can look like a loop. The program then tests it:
-
-- It turns the sound down a little for an eighth of a second and listens whether the guitar follows: about QQ1 times a minute. While the input is full, it turns it down a lot, so set the interface's gain low enough that the clip lamp stays off.
-- Every third time it goes silent for that long instead, or a little longer with a slow device, such as Bluetooth headphones: up to four times in the first minute, then about once a minute. If you mute the strings at that moment, the silence lasts up to a second, or until you play again.
-
-It turns itself off only if the input falls silent with it three times in a row and nobody plays on. If that was you, press **Turn the sound on**.
-
 ### With a Zoom L-12
 
 From Zoom's manual; not tried with a real one.
@@ -65,6 +52,19 @@ The list takes the L-12's Hi-Z input to be full at +10 dBu, worked out from the 
 In its "Stereo Mix" mode it sends only its main mix, so use the mode with separate channels.
 
 **The first time:** pull the headphones off your ears, and turn the mixer's headphone knob and the faders of channels 9/10 and 11/12 all the way down. Turn the sound on, play, and bring fader 9/10 and then the knob up slowly.
+
+## If it howls
+
+**Use headphones, and keep the volume low until you know that nothing comes back.** The program listens for its own sound in the input and turns itself off when it finds it, but it can miss a loop, and needs some seconds for the others. It doesn't protect your hearing.
+
+It misses most of all a microphone that hears loudspeakers in a room, sound that comes back two ways at once, a loop behind loud playing, and one that a tremolo cuts off several times a second. Turn the volume down if something rings that you don't play.
+
+**What you may notice of it:** loud playing without rests, and a long or steady note, can look like a loop. The program then tests it:
+
+- It turns the sound down a little for an eighth of a second and listens whether the guitar follows: about twice a minute, and more often at first. While the input is full, it turns it down a lot, so set the interface's gain low enough that the clip lamp stays off.
+- Every third time it goes silent for that long instead, or a little longer with a slow device, such as Bluetooth headphones: up to four times in the first minute, then about once a minute. If you mute the strings at that moment, the silence lasts up to a second, or until you play again.
+
+It turns itself off only if the input falls silent with it three times in a row and nobody plays on. If that was you, press **Turn the sound on**.
 
 ## Change the board
 
@@ -103,7 +103,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
 - If input and output are two devices, macOS keeps them in step.
 
-**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78. On an M5 Pro a usual board of four takes 16 % and most pedals under 8; Comp-Ad72 takes 25 now and then. All 26 effects at once are too much for it.
+**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 16 % and most pedals under 8; Comp-Ad72 takes 25 now and then. All 26 effects at once are too much for it.
 
 ## When there is no sound
 
