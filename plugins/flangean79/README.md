@@ -33,6 +33,7 @@ Not tried in Logic yet.
 - **It needs something to work on.** Chords, distortion, noise and cymbals show the sweep; a single soft note hardly does. On a guitar, put it after a distortion pedal for the strongest effect.
 - **A foot pedal moves MANUAL,** as in the original's CONTROL socket: over MIDI, by controller 4 or 11 on any channel. Turn RANGE down for it. Where your music software sends an effect no MIDI, give the pedal the parameter Manual instead.
 - **Turn ENHANCE up with care:** noise comes out 3.5 dB quieter than it went in with it down, 2 dB quieter at half, and 7 to 8.5 dB louder all the way up. A bass note at full scale can come out at twice full scale (+6 dB) with it at half, and at three times (+9.5 dB) all the way up.
+- **Very high notes near full scale,** from about 7 kHz up, bring back lower tones that the original hasn't got, about 30 dB quieter than the note. If you hear them, turn the sound that goes in down: at a third of full scale they are gone.
 - **For vibrato** the clean sound stays in, as in the original.
 
 ## What differs from the original
@@ -47,6 +48,6 @@ The sound goes through the original's circuit, calculated part by part, from its
 - The original was adjusted inside by hand, one by one. Ours is set as its maker's calibration sheet says.
 - The lamp is ours.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes up to 9 % of one core of an M5 Pro for a chord with the whole sweep, 15 % with the delay held at its shortest, and 30 % for loud noise there, at 48 kHz.
+- It takes up to 12 % of one core of an M5 Pro for a chord with the whole sweep, 18 % with the delay held at its shortest, and 36 % for loud noise there, at 48 kHz.
 
 [Where each value is from, and how well it fits](../../notes/flange-an79.md).
