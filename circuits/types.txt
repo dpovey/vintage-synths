@@ -13,3 +13,16 @@ diode small is=2.5e-9 slope=1.75
 # Roland's field-effect transistors. Their curves aren't in its service notes: these are middling values for the grade
 n-channel 2SK30A-O amperes=1e-3 shut=1.3
 n-channel 2SK30A-Y amperes=2e-3 shut=1.6
+
+# the Solina's transistors. The last letter is the gain's class, and this is its middle. What current they saturate at isn't known, so that is a guess:
+# 1.5e-14 in the two types that String-A74 is solved with, and that of a small one in the others
+npn BC169B is=1.5e-14 gain=350 reverse=4
+npn BC172C is=1.5e-14 gain=550 reverse=4
+npn BC107B is=1e-14 gain=350 reverse=4
+npn BC170B is=1e-14 gain=350 reverse=4
+npn BC173B is=1e-14 gain=350 reverse=4
+pnp BC260B is=1e-14 gain=350 reverse=4
+# the one that makes the crescendo works upside down, and was chosen by hand for it: between the 2.8 and 4.6 that fit the strings of two recorded units best (F-841)
+npn BC173B:select is=1e-14 gain=350 reverse=3.4
+# its delay line. The number of stages is the one in Eminent's patent
+delay-line TCA350Y stages=185

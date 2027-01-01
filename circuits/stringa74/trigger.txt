@@ -1,0 +1,50 @@
+# What a new key sets off in the Solina, sustain suppression and crescendo: the gate and crescendo control circuits of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+article-only the plug-in cuts old notes and fills the crescendo by the times that this drawing was solved to have
+output cut CUT
+output fade FADE
+
+# two of the 49 keys, each with its R296 and C279, and with its two gates as one resistor
+KEY-1 contact KEY-1=down contact-1 rail
+Ra resistor 820 contact-1 memory-1
+Ca capacitor 15u memory-1 ground
+Ga pot 50kB memory-1 -11.9
+KEY-2 contact KEY-2=down contact-2 rail
+Rb resistor 820 contact-2 memory-2
+Cb capacitor 15u memory-2 ground
+Gb pot 50kB memory-2 -11.9
+# a jump of the current that all keys draw
+R431 resistor 47 rail e2
+C426 capacitor 470n rail jump
+R429 resistor 47k jump e2
+R430 resistor 1k jump plus
+R428 resistor 1k e2 minus
+R421 resistor 1M minus ground
+IC427 op-amp 3M plus minus cut
+# the rail for the keys, and whether any is down. TR2 is a BC161
+TR2 pnp small b2 c2 e2
+R417 resistor 1k -25 r417
+R422 pot 2.2kB r417 b2 r423 at 0.945
+R423 resistor 1.2k r423 ground
+C420 capacitor 220u b2 ground
+R418 resistor 10k c2 -25
+D415 diode small d415 -25
+D416 diode small c2 d415
+R419 resistor 1k c2 b1
+TR1 npn BC107B b1 first -25
+# the first key empties the crescendo
+R166 resistor 47k +15 first
+R164 resistor 4.7k first b10
+D173 diode small ground b10
+TR10 npn BC170B b10 c10 ground
+R165 resistor 4.7k +25 c10
+R5 resistor 4.7k c10 ground
+C174 capacitor 680n c10 c174
+R175 resistor 5.6k c174 b9
+D176 diode small ground b9
+TR9 npn BC173B b9 c9 ground
+R167 resistor 100 c9 swell
+C168 capacitor 22u swell ground
+# the crescendo itself
+CRE pot 25kA swell fade top
+R69 resistor 5.6k top +25
+D70 diode small top +15

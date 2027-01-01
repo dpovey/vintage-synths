@@ -66,12 +66,7 @@ drawing stringa74/amplifier
 drawing stringa74/bass
 drawing stringa74/brass
 drawing stringa74/key
-drawing stringa74/line
-drawing stringa74/lowest
-drawing stringa74/output
-drawing stringa74/sweeps
 drawing stringa74/tabs
-drawing stringa74/trigger
 
 typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
