@@ -33,6 +33,12 @@ const DAMPER: (f64, f64) = (2e-3, 1.0);
 /// PR2, where singing starts with RESPONSE in its middle.
 const TRIM: f64 = 100e3;
 
+/// Between which hertz it goes, and the most that `HighPass::step` stretches them by: tan(1.4) / 1.4.
+const HZ: [f64; 2] = [1.0, 21e3];
+const STRETCH: f64 = 4.15;
+/// The amperes of either amplifier that turn it at so many hertz.
+fn amperes(hz: f64) -> f64 { TAU * hz * HighPass::TUNE as f64 * FARADS * 2.0 * VT / DIVIDED }
+
 /// Everything that is soldered; its inputs: sound, RESPONSE, what the amplifiers' input transistors take, and the supplies; where the sound is taken; and the two
 /// parts whose size is the frequency's current.
 fn drawn() -> (Circuit, [In; 6], Node, [Which; 2]) {
@@ -63,6 +69,7 @@ fn drawn() -> (Circuit, [In; 6], Node, [Which; 2]) {
         c.resistor(from, input, 27e3);
         c.resistor(input, GROUND, 220.0);
         let which = c.pair(input, GROUND, &[(GROUND, held, 1.0), (input, GROUND, 0.5 / GAIN)], 1.0, 2.0 * VT);
+        c.goes(which, [HZ[0], STRETCH * HZ[1]].map(|hz| amperes(hz) * GAIN / (GAIN + 1.0)));
         c.limited(held, REACH, 1e-3);
         c.n_channel(held, plus, to, FOLLOWER.0, FOLLOWER.1);
         c.resistor(to, minus, 10e3);
@@ -126,7 +133,7 @@ impl HighPass {
             self.hz = hz;
             // what a step of this length turns into the one wanted, where it sings
             let turn = (PI * hz as f64 / self.rate).min(1.4).tan() / PI * self.rate;
-            let amperes = TAU * turn * Self::TUNE as f64 * FARADS * 2.0 * VT / DIVIDED;
+            let amperes = amperes(turn);
             for (i, which) in self.frequency.into_iter().enumerate() {
                 self.net.size(which, 0, amperes * GAIN / (GAIN + 1.0));
                 self.net.input(2 + i, 0, -0.5 * amperes / (GAIN + 1.0));

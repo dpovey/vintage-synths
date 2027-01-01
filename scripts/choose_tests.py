@@ -38,9 +38,9 @@ class Chosen(unittest.TestCase):
         self.assertLessEqual({j for j, plays in JOBS.plays.items() if plays} | set(choose.ANY) | {"app", "pedalboard"}, c.run)
 
     def test_a_crate_that_only_tests_use_changes_no_plug_in(self):
-        c = after("crates/synth-schematic/src/page.rs")
+        c = after("crates/review-host/src/lib.rs")
         self.assertEqual(c.compiled, set())
-        self.assertIn("drumr80", c.tested)
+        self.assertIn("talke77", c.tested)
 
     def test_what_a_crate_reads_from_outside(self):
         self.assertIn("polys78", after("patches/polys78/house/x.json").compiled)

@@ -3,8 +3,11 @@
 
 #[derive(Clone)]
 pub struct Decimate2 {
-    h: [f32; Decimate2::TAPS],
-    z: [f32; Decimate2::TAPS],
+    /// A 0, and the taps.
+    h: [f32; Decimate2::ROOM],
+    /// Everything twice, so that wherever the oldest is, all lie in a row from there.
+    z: [f32; 2 * Decimate2::ROOM],
+    /// Where the oldest is, and the next goes.
     at: usize,
 }
 
@@ -23,45 +26,53 @@ fn low_pass(h: &mut [f32], steps: usize) {
     }
     h.iter_mut().for_each(|c| *c /= sum as f32);
 }
-/// The newest of `z` is before `at`.
+/// So many are added up side by side: one sum would wait for each addition before the next.
+pub(crate) const LANES: usize = 8;
+/// What a filter gives: the sounds in a row, each by its tap. As many of both, a multiple of `LANES`.
 #[inline]
-fn filtered(z: &[f32], at: usize, h: &[f32]) -> f32 {
-    let (new, old) = z.split_at(at);
-    old.iter().chain(new).zip(h).map(|(z, h)| z * h).sum()
+pub(crate) fn filtered(z: &[f32], taps: impl Iterator<Item = [f32; LANES]>) -> f32 {
+    let mut sums = [0.0; LANES];
+    for (z, h) in z.as_chunks::<LANES>().0.iter().zip(taps) {
+        sums = std::array::from_fn(|l| sums[l] + z[l] * h[l]);
+    }
+    let [a, b, c, d]: [f32; LANES / 2] = std::array::from_fn(|l| sums[l] + sums[l + LANES / 2]);
+    (a + c) + (b + d)
 }
 
 impl Default for Decimate2 {
     fn default() -> Self {
-        let mut h = [0.0f32; Self::TAPS];
-        low_pass(&mut h, 2);
-        Self { h, z: [0.0; Self::TAPS], at: 0 }
+        let mut h = [0.0f32; Self::ROOM];
+        low_pass(&mut h[1..], 2);
+        Self { h, z: [0.0; 2 * Self::ROOM], at: 0 }
     }
 }
 
 impl Decimate2 {
     pub const TAPS: usize = 47;
+    const ROOM: usize = Self::TAPS + 1;
     /// Delay at the host's sample rate.
     pub const DELAY: f32 = (Self::TAPS / 2) as f32 / 2.0;
 
     #[inline]
     fn push(&mut self, x: f32) {
-        self.z[self.at] = x;
-        self.at = (self.at + 1) % Self::TAPS;
+        (self.z[self.at], self.z[self.at + Self::ROOM]) = (x, x);
+        self.at = (self.at + 1) % Self::ROOM;
     }
     #[inline]
     pub fn process(&mut self, x0: f32, x1: f32) -> f32 {
         self.push(x0);
         self.push(x1);
-        filtered(&self.z, self.at, &self.h)
+        filtered(&self.z[self.at..self.at + Self::ROOM], self.h.as_chunks().0.iter().copied())
     }
     pub fn reset(&mut self) {
-        self.z = [0.0; Self::TAPS];
+        self.z = [0.0; 2 * Self::ROOM];
     }
 }
 
 /// The same for any number of samples in to one out: with 2 it is `Decimate2`, and with more a sound comes out at the same time and as bright.
 #[derive(Clone)]
 pub struct Decimate {
+    /// As in `Decimate2`.
     h: Box<[f32]>,
     z: Box<[f32]>,
     at: usize,
@@ -69,19 +80,20 @@ pub struct Decimate {
 impl Decimate {
     pub fn new(steps: usize) -> Self {
         // the middle is 12 of the host's samples before the first step of the one that comes next
-        let mut h = vec![0.0; 24 * steps - 1].into_boxed_slice();
-        low_pass(&mut h, steps);
-        Self { z: vec![0.0; h.len()].into(), h, at: 0 }
+        let mut h = vec![0.0; 24 * steps].into_boxed_slice();
+        low_pass(&mut h[1..], steps);
+        Self { z: vec![0.0; 2 * h.len()].into(), h, at: 0 }
     }
     #[inline]
     pub fn push(&mut self, x: f32) {
-        self.z[self.at] = x;
+        let n = self.h.len();
+        (self.z[self.at], self.z[self.at + n]) = (x, x);
         self.at += 1;
-        if self.at == self.z.len() { self.at = 0 }
+        if self.at == n { self.at = 0 }
     }
     /// Once all of a sample's steps are in.
     #[inline]
-    pub fn value(&self) -> f32 { filtered(&self.z, self.at, &self.h) }
+    pub fn value(&self) -> f32 { filtered(&self.z[self.at..self.at + self.h.len()], self.h.as_chunks().0.iter().copied()) }
     pub fn reset(&mut self) { self.z.fill(0.0) }
 }
 
@@ -212,6 +224,20 @@ mod tests {
                 let got = level(&y[10_000..], if share > 0.5 { 1.0 - share } else { share });
                 assert!((least..=most).contains(&got), "{steps} steps, {share} of the rate: {got} dB");
             }
+        }
+    }
+    /// Nothing of what was before comes out after a reset, wherever in its ring it was. Everything is there twice.
+    #[test]
+    fn a_reset_forgets_all_that_went_in() {
+        for before in 0..=Decimate2::ROOM {
+            let (mut two, mut any) = (Decimate2::default(), Decimate::new(4));
+            for _ in 0..before { two.push(1.0); any.push(1.0) }
+            two.process(1.0, 1.0);
+            for _ in 0..200 { any.push(1.0) }
+            two.reset();
+            any.reset();
+            assert_eq!(any.value(), 0.0, "after {before}");
+            for i in 0..2 * Decimate2::ROOM { any.push(0.0); assert_eq!((two.process(0.0, 0.0), any.value()), (0.0, 0.0), "after {before}, at {i}") }
         }
     }
     #[test]

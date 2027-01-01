@@ -61,6 +61,12 @@ pub const PAIRS: [[&str; 4]; 6] = [
     ["foot 1", "ground", "cap 1", "ground"], ["foot 2", "ground", "cap 2", "ground"], ["foot 3", "ground", "cap 3", "ground"], ["foot 4", "ground", "cap 4", "ground"],
     ["plus", "minus", "ground", "foot 1"], ["high foot", "ground", "high", "ground"],
 ];
+/// Between which hertz the low-pass and the high-pass go, and how much goes round at most: what the Jupiter-8's controls ask for and a little more, and twice as much round, which its page shows.
+const HZ: [f64; 2] = [4.5, 38e3];
+const HIGH_HZ: [f64; 2] = [0.5, 3.1e3];
+const MOST_BACK: f64 = 8.0;
+/// What a pair is stretched by at most, where `JetFilter::amperes` holds it: tan(x) / x at 0.45 of a turn.
+const STRETCH: f64 = 4.5;
 /// What the pairs of a stage, the resonance and the high-pass pass for a small voltage, in amperes a volt, at a cutoff, so much going round, and a high-pass.
 pub fn siemens(hz: f64, back: f64, high_hz: f64) -> [f64; 3] {
     let turn = |hz: f64, farads: f64, share: f64| std::f64::consts::TAU * hz * farads / share;
@@ -79,6 +85,11 @@ fn drawing() -> (Circuit, Node, [Node; 2]) {
     for [from, to] in FOLLOWERS { c.amplifier(at(from), at(to), at(to)) }
     for (i, [plus, minus, from, to]) in PAIRS.into_iter().enumerate() {
         c.pair(at(plus), at(minus), &[(at(from), at(to), 1.0)], if i < RESONANCE { 1e-5 } else { 0.0 }, PAIR);
+    }
+    let ends = [0, 1].map(|i| siemens(HZ[i], [1e-6, MOST_BACK][i], HIGH_HZ[i]).map(|x| x * PAIR));
+    for i in 0..PAIRS.len() {
+        let kind = i.saturating_sub(RESONANCE - 1);
+        c.goes(i, [ends[0][kind], ends[1][kind] * if i == RESONANCE { 1.0 } else { STRETCH }]);
     }
     (c, at("mix"), [at("two"), at("four")])
 }

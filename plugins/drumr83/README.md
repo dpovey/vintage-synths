@@ -97,6 +97,6 @@ Against recordings of one TR-909, bass drum, snare, toms and hand clap are withi
 - **Added:** START BY, FILL EVERY, flams on rim shot and clap, softer strokes, cymbal choke and the effects.
 - **Left out:** tape, sync and trigger sockets, and sending the pattern out over MIDI.
 - Pitch wheel and mod wheel do nothing.
-- The patterns that come with it take 5 to 12 % of one core of an M5 Pro, and every drum eight times a second about 30 %.
+- The patterns that come with it take 4 to 11 % of one core of an M5 Pro, and every drum eight times a second about 23 %.
 
 How it works, with the measurements: [design](../../notes/drumr83.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r83-based-on-the-roland-tr-909).

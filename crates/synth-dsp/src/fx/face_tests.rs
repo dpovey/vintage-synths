@@ -8,7 +8,7 @@ const NAMES: [&str; 4] = ["germanium", "unsorted", "silicon", "booster"];
 /// The `_written.rs` files are the circuits' lists of sums as code, one for the three fuzzes and one for the booster. After a change to a circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp face::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    for i in 0..BOOSTER { bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/face_written.rs"), "face_circuit.rs", |rate| Path::new(i, rate).steps) }
+    bench::code_is_current_for(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/face_written.rs"), "face_circuit.rs", std::array::from_fn::<_, BOOSTER, _>(|i| move |rate| Path::new(i, rate).steps));
     bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/booster_written.rs"), "face_circuit.rs", |rate| Path::new(BOOSTER, rate).steps);
 }
 /// Of an AC128 as one picks it, the gain the wrong way round follows from what leaks from collector to emitter with the base open.

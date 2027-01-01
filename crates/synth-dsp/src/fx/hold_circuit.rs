@@ -22,6 +22,8 @@ const FET: (f64, f64) = (7e-3, 3.0);
 /// How far a CA3080's output goes up and down on this supply, by its data sheet's distance from the rails, and what part of its current its inputs take.
 const REACH: (f64, f64) = (7.0, 7.5);
 const TAKES: f64 = 1.0 / 250.0;
+/// The most that a chip gets: both supplies across the 22 k before its bias pin, and up to twice that, by which `tune` stretches it.
+const MOST_A: f64 = 2.0 * (BATTERY_V as f64 + SUPPLY_V) / 22e3;
 
 /// The range pot, and what its wiper drives the envelope follower's op-amp through.
 const RANGE: f64 = 100e3;
@@ -58,6 +60,8 @@ fn sound_path() -> (Circuit, [In; 4], [Out; 2], [Which; 2], [Which; 2]) {
     c.resistor(still, GROUND, DIVIDE.1);
     let chips = [(two, first, one), (still, second, two)]
         .map(|(plus, minus, out)| c.pair(plus, minus, &[(GROUND, out, 1.0), (plus, GROUND, TAKES), (GROUND, minus, TAKES)], 3e-6, 2.0 * VT));
+    // it shuts all the way
+    for which in chips { c.goes(which, [1e-15, MOST_A]) }
     c.capacitor(one, GROUND, TUNED[0]);
     c.capacitor(two, GROUND, TUNED[1]);
     c.limited_between(one, -REACH.1, REACH.0, (plus, SUPPLY_V), 1e-4);

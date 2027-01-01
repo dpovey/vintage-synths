@@ -161,9 +161,13 @@ pub struct Slot {
 
 impl Slot {
     pub fn new(info: &Info, sample_rate: f32) -> Self {
+        Self::with(info, (info.make)(sample_rate), sample_rate)
+    }
+    /// With one that was made otherwise than `info` does.
+    pub fn with(info: &Info, effect: Box<dyn Effect>, sample_rate: f32) -> Self {
         assert!(info.knobs.len() <= MAX_KNOBS);
         Self {
-            effect: (info.make)(sample_rate), knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0], feed: 0.0,
+            effect, knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0], feed: 0.0,
             k: 1.0 - (-1.0 / (0.01 * sample_rate)).exp(), sr: sample_rate, quiet: 0, running: false, cut: false, fresh: true,
         }
     }

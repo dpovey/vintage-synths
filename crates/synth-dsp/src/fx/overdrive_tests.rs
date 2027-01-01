@@ -7,10 +7,8 @@ const NAMES: [&str; 3] = ["1979", "1982", "uneven"];
 /// The four files are the circuit's lists of sums as code, the same for all versions. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp overdrive::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    for i in 0..3 {
-        for (name, of) in [("input", (|p| p.input) as fn(Path) -> Steps<2>), ("clip", |p| p.clip), ("tone", |p| p.tone), ("output", |p| p.output)] {
-            bench::code_is_current(&format!("{}/src/fx/overdrive_code/{name}.rs", env!("CARGO_MANIFEST_DIR")), "overdrive_circuit.rs", |rate| of(Path::new(i, rate)));
-        }
+    for (name, of) in [("input", (|p| p.input) as fn(Path) -> Steps<2>), ("clip", |p| p.clip), ("tone", |p| p.tone), ("output", |p| p.output)] {
+        bench::code_is_current_for(&format!("{}/src/fx/overdrive_code/{name}.rs", env!("CARGO_MANIFEST_DIR")), "overdrive_circuit.rs", [0, 1, 2].map(|i| move |rate| of(Path::new(i, rate))));
     }
 }
 /// `scripts/overdrive_circuit.py wiring` asks for them, and compares them with its own.

@@ -55,6 +55,7 @@ fn sound_path() -> (Circuit, [In; 2], [Out; 1], Moving) {
     c.resistor(input, a, 100e3);
     c.resistor(a, back, 270e3);
     let color = [c.swept(a, back, OVER), c.swept(back, GROUND, OVER)];
+    for (i, which) in color.into_iter().enumerate() { c.goes(which, [0.0, 1.0].map(|at| contacts(at)[i])) }
     let [base, collector, emitter, dry] = std::array::from_fn(|_| c.node());
     c.capacitor(a, base, 6.8e-9);
     c.resistor(base, half, 470e3);
@@ -76,7 +77,9 @@ fn sound_path() -> (Circuit, [In; 2], [Out; 1], Moving) {
         c.resistor(minus, out, 27e3);
         c.resistor(out, GROUND, 10e3);
         at = out;
-        c.ca3094(Ca3094 { plus: half, minus, held, out, supply: (supply, SUPPLY_V) })
+        let chip = c.ca3094(Ca3094 { plus: half, minus, held, out, supply: (supply, SUPPLY_V) });
+        c.goes(chip, PLACES.map(|amperes| 0.25 * PER_BIAS * amperes));
+        chip
     });
 
     let [divided, far, mix, out] = std::array::from_fn(|_| c.node());

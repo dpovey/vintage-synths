@@ -72,7 +72,7 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         "pot" => 2..=3,
         "transformer" => 5..=5,
         "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" => 3..=3,
-        "ota" | "delay-line" => 4..=4,
+        "ota" | "delay-line" | "chip" => 4..=4,
         _ => panic!("{kind} is no kind of part"),
     }
 }
@@ -184,6 +184,10 @@ impl Parts {
         pieces
     }
 
+    /// All of them, in the list's order.
+    pub fn all(&self) -> &[Part] {
+        &self.all
+    }
     /// The nets that are held at so many volts, the highest first.
     pub fn supplies(&self) -> &[(&'static str, f64)] {
         &self.supplies
@@ -410,7 +414,7 @@ mod tests {
     #[test]
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
-            let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], _ => &[] };
+            let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
             let needs = if w[0] == "transformer" { &["turns", "henries", "first", "second"] } else { needs };
             for what in needs { assert!(of_type(w[0], w[1], what).is_some_and(|x| x > 0.0), "{} {} has no {what}", w[0], w[1]) }
         }

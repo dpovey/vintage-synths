@@ -24,7 +24,7 @@ The parts, their values and how they are joined are in [`circuits/bassr81`](../c
 | Filter | Q12 to Q23, six of them wired as diodes | `synth_dsp::bass_filter::Loaded` | twice the host's rate; eight times in a bounce |
 | Volume and output | BA662A, Q33, Q34 | `amplifier.rs` | the same |
 
-Each circuit's sums are written out as Rust in a `_code.rs` file, which takes a third of the time of the solver's lists. After a change to a circuit, `WRITE=1 cargo test --release -p bassr81 -p synth-dsp the_code_is_that_of_the` writes them again; a test fails if they are old.
+Each circuit's sums are written out as Rust in a `_code.rs` file, which takes a third of the time of the solver's lists. After a change to a circuit, `scripts/written.py synth-dsp bassr81` writes them again; a test fails if they are old.
 
 **The saw's reset isn't solved as it plays.** Two transistors switch each other on within a microsecond, and the solver missed samples there. ngspice solves the whole oscillator instead, and the plug-in takes C33's top, bottom and rise from it: they are the same from C1 to C4 within 5 mV.
 
@@ -77,4 +77,4 @@ The accent at full resonance is as far off as two TB-303s may be from each other
 
 ## What it costs
 
-On an M5 Pro at 48 kHz, one core, on a busy Mac: 8 % while it plays, 1.5 % silent (F-1021). With the formula of 0.3.0 it was about 1 %.
+On an M5 Pro at 48 kHz, one core, on a busy Mac: 6 % while it plays, 1.5 % silent (F-1033). With the formula of 0.3.0 it was about 1 %.

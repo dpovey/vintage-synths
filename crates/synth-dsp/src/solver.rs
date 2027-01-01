@@ -33,6 +33,8 @@ pub struct Bend {
     pub(crate) size: f64,
     /// The capacitor that a `Curve::Mean` charges.
     pub(crate) charges: Option<usize>,
+    /// The least and the most that its size becomes, if that was said: `goes`.
+    pub(crate) ends: Option<[f64; 2]>,
 }
 
 /// Which bending part of a circuit, in the order they were added.
@@ -40,7 +42,7 @@ pub type Which = usize;
 
 impl Circuit {
     fn bend(&mut self, curve: Curve, across: (Node, Node), flows: Vec<(Node, Node, f64)>, size: f64) -> Which {
-        self.bends.push(Bend { curve, across, flows, size, charges: None });
+        self.bends.push(Bend { curve, across, flows, size, charges: None, ends: None });
         self.bends.len() - 1
     }
     /// A pair of transistors that divides `amperes` between its two sides as the voltage across its bases says. Each of `flows` is a way that the
@@ -139,6 +141,12 @@ impl Circuit {
     /// A resistor that moves while it sounds: its size is in siemens.
     pub fn swept(&mut self, a: Node, b: Node, ohms: f64) -> Which {
         self.bend(Curve::Swept, (a, b), vec![(a, b, 1.0)], 1.0 / ohms)
+    }
+    /// Between which sizes a part moves, for the search for quick code and the test of that code, which try it at both. A moving resistor of which nothing is said may go
+    /// from 1e-12 to 10 siemens, and not every circuit has an order of divisors that is sound all over that. The other parts have to stay as they are drawn, if nothing is said.
+    pub fn goes(&mut self, which: Which, [a, b]: [f64; 2]) {
+        assert!(a > 0.0 && b > 0.0);
+        self.bends[which].ends = Some([a.min(b), a.max(b)]);
     }
 }
 

@@ -86,11 +86,7 @@ mod tests {
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_circuits() {
-        let code = format!("//! Made by `the_code_is_the_circuits` in `filter.rs`: change that instead.\nuse synth_dsp::steps::{{Written, sums::*}};\n\n{}", MatrixFilter::code(&PARTS, 96e3).0);
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/filter_code.rs");
-        if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
-        assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
-        for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { assert!(MatrixFilter::code(&PARTS, 2.0 * sr).1, "{sr} Hz") }
+        synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/filter_code.rs"), "filter.rs", |rate| MatrixFilter::steps(&PARTS, rate));
     }
     /// Written code says which divisor to take next, and one that is good in the whole circuit may be next to nothing when a part is out.
     #[test]

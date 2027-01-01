@@ -14,7 +14,7 @@ fn harmonics(hz: f64, volts: f64, cutoff: f32, resonance: f32) -> [[f64; 5]; 2] 
 }
 
 #[test]
-fn code_is_current() {
+fn the_code_is_that_of_the_circuit() {
     bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/state_filter_code.rs"), "state_filter.rs", StateFilter::made);
 }
 

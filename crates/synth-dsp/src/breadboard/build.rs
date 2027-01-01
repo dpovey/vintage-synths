@@ -22,7 +22,7 @@ const LEAK: f64 = 1e9;
 /// Where a junction that opens goes at once (`Steps::opens_at`), in amperes.
 const OPENS: f64 = 1e-7;
 /// Nothing louder leaves, in volts.
-const CEILING: f64 = 20.0;
+pub const CEILING: f64 = 20.0;
 /// What a changed circuit gives goes through a capacitor first, as into whatever a pedal is plugged into, with this corner in hertz: a part that is bridged may let steady volts out.
 const HOLDS: f64 = 2.0;
 /// More volts than any junction here has with a current that it survives.
@@ -33,7 +33,7 @@ const BENDS: usize = 48;
 /// A circuit may take so many times as long as the trial allows on average while loud and bright sound goes through it, in the trial's noise and when it plays.
 pub(super) const LATER: f64 = 2.0;
 /// What a sum takes of the time of a list's, by code that was written for the circuit: `examples/breadboard.rs` measures it, and what the slow way takes (`Steps::slow_sums`).
-const BY_CODE: f64 = 0.4;
+const BY_CODE: f64 = 0.31;
 /// So often a project's circuit is tried while what can't be played of it is looked for. Then the rest is left out.
 const TRIES: usize = 10;
 /// So many of the changes are looked at, the latest first, when a circuit that has played fails.
@@ -296,6 +296,14 @@ fn chip(c: &mut Circuit, t: &Chip, [plus, minus, out, supply]: [Node; 4], volts:
 pub(crate) struct Rest {
     volts: Vec<f64>,
     out: f64,
+    /// How much was left of each pot.
+    pub turns: Vec<f64>,
+}
+impl Rest {
+    /// To a tenth of a millivolt.
+    pub fn is_like(&self, other: &Self) -> bool {
+        self.volts.iter().zip(&other.volts).all(|(a, b)| (a - b).abs() < 1e-4)
+    }
 }
 /// A circuit that was tried out, at rest.
 pub(crate) struct Built<const N: usize> {
@@ -305,8 +313,10 @@ pub(crate) struct Built<const N: usize> {
     rest: Rest,
     /// The numbers of the circuits that it may follow or give way to, and where these rest with the knobs as they were for this one.
     pub others: Vec<(u32, Rest)>,
-    /// Where it rests with the knobs as the board saw them later, and when that was: `Board::rest_here`.
+    /// Where it rests with the knobs as the board saw them later, and when that was: `Board::look`.
     pub here: Option<(u32, Rest)>,
+    /// Whether it rests elsewhere when the knobs are.
+    pub sways: bool,
     /// Which part each knob turns, and all its ohms, if it is still there to be turned.
     pots: Vec<Option<(Which, f64)>>,
     /// What its output is multiplied by.
@@ -334,12 +344,11 @@ impl<const N: usize> Built<N> {
         self.steps.process();
         self.steps.output(0)
     }
-    /// The same as it is heard.
+    /// The same as it is heard. What is no number goes out as it is, so that whoever listens (`door`) can have it cleared.
     #[inline]
     pub fn sound(&mut self, x: [f64; N]) -> [f64; N] {
         let y = self.process(x);
         std::array::from_fn(|l| {
-            if !y[l].is_finite() { return 0.0 }
             let moves = y[l] - self.steady[l];
             self.steady[l] += self.follows * moves;
             (moves * self.level).clamp(-CEILING, CEILING)
@@ -360,13 +369,15 @@ impl<const N: usize> Built<N> {
     ///
     /// What `Steps` keeps of a capacitor is its charge and half a step's current. One that is more than ten times as large gets no more than ten times the charge and current that the one before
     /// had, which makes fewer volts: next to none if that one was out, though a current through next to no farads looks like many volts.
-    pub fn carry(&mut self, old: &Self) {
-        // both with the same knobs, as far as anybody has told: as `Board::rest_here` last worked them out together, or else as the board did for the later one of the two
+    pub fn carry(&mut self, old: &Self, turns: &[f64]) {
+        // both with the same knobs, as far as anybody has told: as `Board::look` last worked them out together, or else as the board did for the later one of the two
         let of = |others: &'_ [(u32, Rest)], number: u32| others.iter().position(|o| o.0 == number);
         let (rest, was) = match (&self.here, &old.here) {
             (Some((when, rest)), Some((then, was))) if when == then => (rest, was),
             _ => if let Some(i) = of(&self.others, old.number) { (&self.rest, &self.others[i].1) } else if let Some(i) = of(&old.others, self.number) { (&old.others[i].1, &old.rest) } else { (&self.rest, &old.rest) }
         };
+        // the board may have heard of a turn before the player did. One that rests in the same place at any turn needs only what the old one has beside its own rest
+        let was = if !self.sways && old.rests().turns == turns { old.rests() } else { was };
         // what is held back goes on from where it was too
         let steady = std::array::from_fn(|l| if self.follows == 0.0 { 0.0 } else if old.follows > 0.0 { rest.out + old.steady[l] - was.out } else { rest.out });
         for (i, (name, farads)) in self.capacitors.iter().enumerate() {
@@ -379,8 +390,16 @@ impl<const N: usize> Built<N> {
         self.steady = steady;
     }
     #[cfg(test)]
+    pub fn broken(&mut self) {
+        self.steady = [f64::NAN; N]
+    }
+    #[cfg(test)]
     pub fn names(&self) -> Vec<u64> {
         self.capacitors.iter().map(|c| c.0).collect()
+    }
+    /// Where it begins after a `clear`, as far as it was told.
+    pub fn rests(&self) -> &Rest {
+        self.here.as_ref().map_or(&self.rest, |h| &h.1)
     }
     /// As if nothing had ever come in.
     pub fn clear(&mut self) {
@@ -407,16 +426,22 @@ fn crawl(w: &Wired, turns: &[f64], rate: f64, volts: &[f64]) -> Option<Steps<1>>
 /// Where it rests. The supplies come up slowly, as `Steps::at_rest` has it; then in steps so long that even a capacitor with nothing but the board's leakage is where it ends.
 pub(crate) fn rest(w: &Wired, turns: &[f64]) -> Option<Rest> {
     let sound = |v: f64| if v.is_finite() { v } else { 0.0 };
-    let mut at = Rest { volts: vec![], out: 0.0 };
+    let mut at = Rest { volts: vec![], out: 0.0, turns: turns.into() };
     for (rate, ramp, rounds) in [(1.0, 40, 60), (1e-6, 1, 20)] {
         let mut s = crawl(w, turns, rate, &at.volts)?;
         for i in 0..rounds {
             for (k, x) in w.given.iter().enumerate() { s.input(k, 0, x * ((i + 1) as f64 / ramp as f64).min(1.0)) }
             s.process();
         }
-        at = Rest { volts: (0..w.capacitors.len()).map(|i| sound(s.charged(i, 0))).collect(), out: sound(s.output(0)[0]) };
+        at = Rest { volts: (0..w.capacitors.len()).map(|i| sound(s.charged(i, 0))).collect(), out: sound(s.output(0)[0]), turns: at.turns };
     }
     Some(at)
+}
+
+/// Whether it rests elsewhere when its knobs are. Takes some milliseconds.
+pub(crate) fn sways(w: &Wired) -> bool {
+    let [low, high] = [0.05, 1.0].map(|share| rest(w, &vec![share; w.pots.len()]));
+    !low.zip(high).is_some_and(|(low, high)| low.is_like(&high))
 }
 
 /// Builds the circuit of a list and tries it. `turns`: how much of each pot is left. `dearest`: how much it may take, as `Report::sums` counts it for one that goes by lists.
@@ -446,6 +471,10 @@ fn blamed(list: &List, changes: &[(String, Change)], fault: Fault) -> (Option<us
         Some(i) => (Some(i), doing(&changes[i].0, fault)),
         None => (None, fault),
     }
+}
+/// Whether the changes can be connected so, without trying how they play.
+pub(crate) fn looks(list: &List, changes: &[(String, Change)]) -> Result<(), Fault> {
+    list.wired(changes).map(|_| ()).map_err(|fault| blamed(list, changes, fault).1)
 }
 /// As much of a project's changes as can be played, and what is wrong with each of the others. It tries a limited number of times, whatever the changes are.
 pub(crate) fn as_many_as_play<const N: usize>(list: &List, mut changes: Vec<(String, Change)>, turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<(Built<N>, Vec<(String, Change)>, Vec<Fault>), Fault> {
@@ -529,6 +558,7 @@ fn assembled<const N: usize>(list: &List, changes: &[(String, Change)], turns: &
         capacitors: w.capacitors.iter().zip(&w.circuit.capacitors).map(|(name, c)| (number(name), c.2)).collect(),
         others: vec![],
         here: None,
+        sways: false,
         pots: w.pots.iter().map(|(_, which, ohms, turns_it)| turns_it.then_some((*which, *ohms))).collect(),
         level: 1.0,
         steady: [0.0; N],

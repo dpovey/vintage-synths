@@ -16,7 +16,7 @@ use synth_dsp::{
     matrix_tone::{Tone, ToneParts},
     trapezoid::{Times, Trapezoid},
 };
-use synth_dsp::unit::Secs;
+use synth_dsp::{matrix_filter, unit::Secs};
 use synth_plugin::{Board, Engine, NOTES, Note, READINGS, Score};
 
 // The rows, then the columns, numbered as in `JACKS`. A larger matrix adds to the end.
@@ -389,7 +389,7 @@ impl Voice {
         let volts = self.at(J::filter_freq);
         self.slew += (volts - self.slew) * if self.fresh { 1.0 } else { std::f32::consts::TAU * FILTER_SLEW_HZ / sr };
         let hz = k.filter[0] * (self.slew / FILTER_OCTAVE).clamp(-14.0, 14.0).exp2();
-        let hz = hz.clamp(1.0, 21_000.0);
+        let hz = hz.clamp(matrix_filter::HZ[0], matrix_filter::HZ[1]);
         // the original is never off
         if std::mem::take(&mut self.fresh) { self.filter.settle(hz, k.filter[1]) }
         // what comes back to it past the ring modulator or the envelope shaper is worked out from where the sounds of the filter and the ring modulator are about to be: with

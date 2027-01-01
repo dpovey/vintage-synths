@@ -1,62 +1,63 @@
 //! Made from `circuits.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
-    mark: 0xf58c97deba747d4,
-    order: &[(3, 2), (0, 0), (5, 6), (2, 3), (4, 1), (6, 7), (1, 4), (7, 5)],
+    mark: 0xd3f237be3fceaba,
+    order: &[(3, 2), (5, 6), (0, 0), (6, 4), (7, 7), (1, 1), (2, 3), (4, 5)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 116, bunches: 0, kinds: [0, 0, 0, 0, 0], side: Side { slope: 0, rest: 0, solved: 0, now: 0, next: 5, divisors: 10, end: 10 }, outputs: 1 };
 
 fn sample(r: &mut [[f64; 2]]) {
-    let r: &mut [[f64; 2]; 122] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 2]; 116] = r.first_chunk_mut().unwrap();
     let x10 = sub(r[2], r[1]);
     let x11 = sub(r[4], r[3]);
-    let x40 = more(r[0], r[39], r[38]);
-    let x45 = more(r[2], r[42], x10);
-    let x49 = more(x45, r[48], x11);
-    let x56 = more(r[3], r[51], x11);
-    let x62 = more(x40, r[58], r[1]);
-    let x67 = more(x56, r[64], r[1]);
-    let x72 = more(x62, r[69], x49);
-    let x77 = more(x67, r[74], x49);
-    let x81 = more(x77, r[79], x72);
-    let x83 = mul(x81, r[82]);
-    let x84 = less(x72, r[71], x83);
-    let x85 = mul(x84, r[78]);
-    let x86 = more(x49, r[43], x85);
-    let x87 = more(x86, r[47], x83);
-    let x89 = mul(x87, r[88]);
-    let x90 = more(r[1], r[14], x85);
-    let x91 = less(x90, r[16], x83);
-    let x93 = mul(x91, r[92]);
-    let x95 = less(x11, r[94], x83);
-    let x97 = more(x95, r[96], x89);
-    let x99 = mul(x97, r[98]);
-    let x100 = more(x10, r[18], x85);
-    let x101 = less(x100, r[22], x83);
-    let x102 = mul(x101, r[41]);
-    let x103 = sub(r[38], x93);
-    let x105 = mul(x103, r[104]);
-    let x5 = sub(x105, r[0]);
-    let x106 = add(x85, x83);
-    let x108 = mul(x106, r[107]);
-    let x109 = add(x108, r[1]);
-    let x6 = sub(r[110], x109);
-    let x111 = sub(x83, x102);
-    let x113 = mul(x111, r[112]);
-    let x7 = sub(x113, r[2]);
-    let x115 = mul(x89, r[114]);
-    let x116 = add(x115, r[3]);
-    let x8 = sub(r[117], x116);
-    let x119 = mul(x99, r[118]);
-    let x120 = add(x119, r[4]);
-    let x9 = sub(r[121], x120);
+    let x43 = more(r[2], r[40], x10);
+    let x45 = more(r[0], r[44], r[38]);
+    let x52 = more(x45, r[48], x43);
+    let x57 = less(r[1], r[53], x43);
+    let x62 = less(x52, r[59], r[3]);
+    let x68 = less(x11, r[64], r[3]);
+    let x74 = more(x68, r[70], x62);
+    let x79 = more(x57, r[76], x62);
+    let x83 = less(x79, r[81], x74);
+    let x85 = mul(x83, r[84]);
+    let x86 = less(x74, r[73], x85);
+    let x87 = mul(x86, r[80]);
+    let x88 = more(x62, r[61], x87);
+    let x89 = more(x88, r[51], x85);
+    let x90 = mul(x89, r[69]);
+    let x91 = less(r[3], r[29], x90);
+    let x92 = more(x91, r[34], x87);
+    let x93 = mul(x92, r[58]);
+    let x95 = more(x43, r[94], x87);
+    let x96 = more(x95, r[42], x85);
+    let x97 = mul(x96, r[46]);
+    let x98 = less(x10, r[18], x97);
+    let x99 = less(x98, r[22], x85);
+    let x100 = mul(x99, r[39]);
+    let x101 = add(r[38], x90);
+    let x103 = mul(x101, r[102]);
+    let x5 = sub(x103, r[0]);
+    let x104 = sub(x97, x85);
+    let x106 = mul(x104, r[105]);
+    let x6 = sub(x106, r[1]);
+    let x107 = sub(x85, x100);
+    let x109 = mul(x107, r[108]);
+    let x7 = sub(x109, r[2]);
+    let x111 = mul(x93, r[110]);
+    let x8 = sub(x111, r[3]);
+    let x113 = mul(x87, r[112]);
+    let x114 = add(x113, r[4]);
+    let x9 = sub(r[115], x114);
     r[5] = x5;
     r[6] = x6;
     r[7] = x7;
     r[8] = x8;
     r[9] = x9;
-    r[99] = x99;
+    r[87] = x87;
 }
 
 fn round(_: &mut [[f64; 2]]) {}
@@ -64,7 +65,7 @@ fn round(_: &mut [[f64; 2]]) {}
 fn end(_: &mut [[f64; 2]]) {}
 
 fn moved(r: &mut [[f64; 2]]) {
-    let r: &mut [[f64; 2]; 122] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 2]; 116] = r.first_chunk_mut().unwrap();
     let x14 = add(r[13], r[12]);
     let x16 = sub(r[15], r[12]);
     let x18 = sub(r[17], r[12]);
@@ -76,45 +77,53 @@ fn moved(r: &mut [[f64; 2]]) {
     let x31 = add(r[30], r[29]);
     let x33 = add(r[32], r[29]);
     let x35 = add(x33, r[34]);
-    let x41 = inverse(x24);
-    let x42 = mul(x28, x41);
-    let x43 = mul(x42, x18);
-    let x44 = less(x26, x42, x22);
-    let x47 = add(x44, r[46]);
-    let x51 = mul(r[34], r[50]);
-    let x53 = mul(x51, r[52]);
-    let x55 = more(x35, x51, r[54]);
-    let x58 = mul(x31, r[57]);
-    let x60 = less(r[59], x58, x14);
-    let x61 = mul(x58, x16);
-    let x64 = mul(r[29], r[63]);
-    let x65 = mul(x64, x14);
-    let x66 = more(x53, x64, x16);
-    let x69 = mul(r[29], r[68]);
-    let x70 = less(x60, x69, x43);
-    let x71 = less(x61, x69, x47);
-    let x74 = mul(x55, r[73]);
-    let x75 = more(x65, x74, x43);
-    let x76 = less(x66, x74, x47);
-    let x78 = inverse(x70);
-    let x79 = mul(x75, x78);
-    let x80 = more(x76, x79, x71);
-    let x82 = inverse(x80);
-    r[14] = x14;
-    r[16] = x16;
+    let x39 = inverse(x24);
+    let x40 = mul(x28, x39);
+    let x41 = mul(x40, x18);
+    let x42 = less(x26, x40, x22);
+    let x46 = inverse(x41);
+    let x48 = mul(r[47], x46);
+    let x50 = mul(x48, r[49]);
+    let x51 = mul(x48, x42);
+    let x53 = mul(x14, x46);
+    let x55 = mul(x53, r[54]);
+    let x56 = more(x16, x53, x42);
+    let x58 = inverse(x35);
+    let x59 = mul(r[29], x58);
+    let x60 = less(x31, x59, r[29]);
+    let x61 = less(x50, x59, r[34]);
+    let x64 = mul(r[63], x58);
+    let x65 = mul(x64, r[29]);
+    let x67 = more(r[66], x64, r[34]);
+    let x69 = inverse(x60);
+    let x70 = mul(x65, x69);
+    let x71 = less(x67, x70, x61);
+    let x73 = less(r[72], x70, x51);
+    let x76 = mul(r[75], x69);
+    let x77 = less(x55, x76, x61);
+    let x78 = less(x56, x76, x51);
+    let x80 = inverse(x71);
+    let x81 = mul(x77, x80);
+    let x82 = less(x78, x81, x73);
+    let x84 = inverse(x82);
     r[18] = x18;
     r[22] = x22;
-    r[41] = x41;
+    r[39] = x39;
+    r[40] = x40;
     r[42] = x42;
-    r[43] = x43;
-    r[47] = x47;
+    r[46] = x46;
+    r[48] = x48;
     r[51] = x51;
+    r[53] = x53;
     r[58] = x58;
+    r[59] = x59;
+    r[61] = x61;
     r[64] = x64;
     r[69] = x69;
-    r[71] = x71;
-    r[74] = x74;
-    r[78] = x78;
-    r[79] = x79;
-    r[82] = x82;
+    r[70] = x70;
+    r[73] = x73;
+    r[76] = x76;
+    r[80] = x80;
+    r[81] = x81;
+    r[84] = x84;
 }

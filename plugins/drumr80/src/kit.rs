@@ -910,9 +910,11 @@ impl Kit {
             toms: [LOW, MID, HIGH].map(|p| Tom::new(p, sr)), rim: Rim::new(sr), clap: Clap::new(sr), maracas: Maracas::new(sr), bell: Bell::new(sr),
             cymbal: Cymbal::new(sr), open: OpenHat::new(sr), closed: ClosedHat::new(sr),
         };
-        // the machine has been on for a while: the capacitors before the chopping transistors are charged
+        // the machine has been on for a while: the capacitors before the chopping transistors are charged. Every drum that is a circuit begins there, or a new one would differ from one
+        // that was reset, which goes back to where its circuit began
         let sound = Sound::default();
         for _ in 0..(0.15 * sr) as usize { kit.next(&sound, &[true; CHANNELS]); }
+        kit.bass.all.begins_here();
         kit.bell.all.begins_here();
         kit.cymbal.all.begins_here();
         kit.open.all.begins_here();

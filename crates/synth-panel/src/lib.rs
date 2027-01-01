@@ -11,6 +11,7 @@ mod boxed;
 mod buttons;
 mod cables;
 pub mod check;
+mod circuit;
 mod clock;
 mod deck;
 mod draw;
@@ -36,6 +37,7 @@ use synth_surface::{Shared, cables::Board};
 
 pub use boxed::Boxed;
 pub use buttons::Buttons;
+pub use circuit::{Circuit, Ready, Wiring};
 pub use deck::Membrane;
 pub use grid::Grid;
 pub use machines::{Case, Drum, Machine};
@@ -817,6 +819,8 @@ pub struct Editor<P: Params> {
     pub cables: Arc<Board>,
     /// The scale before a drawer opened, and with it open, if the screen had no room for the first.
     pub undrawn: Mutex<Option<(f32, f32)>>,
+    /// Its circuit, if the player may change it.
+    pub circuit: Option<Arc<Circuit>>,
 }
 
 impl<P: Params> Editor<P> {
@@ -980,6 +984,9 @@ enum Hit {
     Ribbon,
     /// A button of the `COMPACT` look that loads a file, or saves one.
     File(bool),
+    /// Opens the circuit; brings back the original one.
+    Circuit,
+    Stock,
     Corner,
 }
 
@@ -1235,6 +1242,7 @@ struct View {
     studio: studio::Desk,
     monitor: monitor::Desk,
     glow: glow::Glow,
+    circuit: circuit::Desk,
     /// The box that turns the glow on and off, while it is open.
     asks: Option<Rect>,
     over_asks: bool,
@@ -1373,6 +1381,10 @@ impl<P: Params> Canvas<P> {
         let Ok(mut view) = view.lock() else { return };
         frame(ctx, setter, &self.ed, &self.ps, &self.shapes, &self.deciders, &mut view);
     }
+    /// The size that it would like now, for whoever shows several panels in one window: a circuit needs more room than its pedal.
+    pub fn wants(&self) -> (u32, u32) {
+        if self.ed.circuit.as_ref().is_some_and(|c| c.is_open()) { circuit::SIZE } else { self.ed.panel.size }
+    }
 }
 
 pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::prelude::Editor>> {
@@ -1384,6 +1396,12 @@ pub fn create<P: Params + 'static>(ed: Editor<P>) -> Option<Box<dyn nih_plug::pr
 /// One look at the mouse, the keys and the parameters, and a new picture if that shows something else.
 fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, ps: &[P1], shapes: &[(u32, u32)], deciders: &[usize], view: &mut View) {
     surface_to_params(ed, setter, ps, &mut view.deck.edited);
+    if let Some(c) = ed.circuit.as_ref().filter(|c| c.is_open()) {
+        // the panel is drawn afresh when it comes back
+        view.drawn.clear();
+        (view.drag, view.hover, view.under) = (None, None, None);
+        return circuit::frame(ctx, setter, ed, ps, c, &mut view.circuit);
+    }
     let by = ed.surface.take_patch_steps();
     if by != 0 { step_preset(setter, ed, ps, by, None) }
     let full = ctx.screen_rect();
@@ -1412,7 +1430,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     if let Some(s) = view.tip.wait(time).into_iter().chain(view.lit.wait(time)).min_by(f64::total_cmp) { ctx.request_repaint_after(std::time::Duration::from_secs_f64(s)) }
     let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
     now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-    let number = |h: Option<Hit>| match h { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::File(save)) => 1014 + save as u32, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Machines(p)) => 1800 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
+    let number = |h: Option<Hit>| match h { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::File(save)) => 1014 + save as u32, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Machines(p)) => 1800 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, Some(Hit::Circuit) => 1016, Some(Hit::Stock) => 1017, _ => 999 };
     let keys = sh.sounding();
     now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
     now.extend([
@@ -1454,6 +1472,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     cables::digest(&ed.cables, view, &mut now);
     view.lit.digest(&mut now);
     now.push(view.pin as u32);
+    now.push(ed.circuit.as_ref().is_some_and(|c| c.bench.is_changed()) as u32);
     view.glow.digest(&mut now);
     now.extend(view.asks.iter().flat_map(|r| [r.min.x.to_bits(), r.min.y.to_bits(), view.over_asks as u32]));
     now.push(Arc::as_ptr(&presets) as usize as u32);
@@ -1465,6 +1484,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     if screen { view.monitor.look(sh) }
     ctx.request_repaint();
     draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, ps, sh, view, &preset, &ed.library, &ed.cables);
+    if let Some(c) = &ed.circuit { draw::circuit(ctx, scale, &ed.panel, circuit::places(c), c.bench.is_changed(), view.hover) }
     if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
     if let Some(r) = view.asks { draw::question(ctx, scale, &ed.panel, r, view.glow.on, view.over_asks) }
 }
@@ -1606,6 +1626,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     let mut hit = l.hit(ed.panel.style.look, v.effects, at);
     if let (None, Look::Studio(st)) = (hit, ed.panel.style.look) { hit = studio::at(st, &ed.cables, l, &v.studio, at).map(Hit::Studio) }
     if let (None, Look::Monitor(_)) = (hit, ed.panel.style.look) { hit = monitor::at(&v.monitor, at).map(Hit::Monitor) }
+    if let (None | Some(Hit::Control(_)), Some(c)) = (hit, &ed.circuit) { hit = circuit::hit(c, at).or(hit) }
     if v.over_asks { hit = None }
     v.under = hit;
     v.over_item = None;
@@ -1774,7 +1795,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Studio(part) => if let Look::Studio(st) = ed.panel.style.look { studio::press(s, ed, st, ps, v, part, at) }
             Hit::Monitor(part) => if let Look::Monitor(m) = ed.panel.style.look { monitor::press(s, ed, m, ps, &mut v.monitor, part, at) }
             Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { value = menu::press(s, ed, m, ps, l, v, part) }
-            Hit::Corner | Hit::Board => {}
+            Hit::Stock => if let Some(c) = &ed.circuit { circuit::stock(s, ps, c) },
+            // it opens when the button comes up, so that the mouse isn't held over what comes
+            Hit::Circuit | Hit::Corner | Hit::Board => {}
         }
         v.drag = Some(Drag { hit: h, from: at, value, bend: value, moved: false, fine, up });
         return scrolled;
@@ -1863,7 +1886,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
             Hit::Monitor(part) => if let Look::Monitor(m) = ed.panel.style.look { monitor::drag(s, ed, m, ps, &mut v.monitor, part, at) },
             Hit::Studio(part) => if studio::drag(&ed.cables, sh, &mut v.studio, part, at) { cables::changed(s, ps) },
-            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::File(_) => {}
+            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::File(_) | Hit::Circuit | Hit::Stock => {}
         }
         return scrolled;
     }
@@ -1894,7 +1917,8 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
         Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { menu::release(s, m, ps, &mut v.menu, part) },
         Hit::Ribbon => sh.touch_ribbon(None),
-        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::File(_) | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
+        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::File(_) | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Stock => {}
+        Hit::Circuit => if let Some(c) = ed.circuit.as_ref().filter(|_| hit == Some(Hit::Circuit)) { c.show(&ed.size, ed.panel.size) },
         Hit::Studio(_) => v.studio.roll.let_go(),
         Hit::Monitor(part) => monitor::release(sh, s, ps, &mut v.monitor, part),
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },

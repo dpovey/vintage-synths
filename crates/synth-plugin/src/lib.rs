@@ -807,6 +807,7 @@ impl<I: Instrument> Synth<I> {
             surface: self.shared.clone(),
             cables: self.params.cables.0.clone(),
             undrawn: Default::default(),
+            circuit: None,
         }
     }
 
