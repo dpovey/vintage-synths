@@ -25,6 +25,11 @@ const FULL_V: f32 = 1.0;
 /// Nothing louder goes in, so that what a broken plug-in before it sends doesn't get far.
 const MOST: f32 = 10.0;
 
+/// Which button is down, from 0.
+fn mode(v: &[f32]) -> usize {
+    v[0].round().clamp(0.0, 3.0) as usize
+}
+
 struct Dimension {
     /// One way up, as the pedal has one input, and two down.
     rate: [Doubled; 2],
@@ -43,7 +48,7 @@ impl Dimension {
 
 impl Effect for Dimension {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
-        let (mode, stereo) = (v[0].round().clamp(0.0, 3.0) as usize, v[1] < 0.5);
+        let (mode, stereo) = (mode(v), v[1] < 0.5);
         for (l, r) in left.iter_mut().zip(right) {
             // half the clock periods that there are stages, in this time
             let clocks = self.modulator.step(mode).map(|s| 512.0 / s);
@@ -55,6 +60,13 @@ impl Effect for Dimension {
             } else { self.sound.process(x, clocks, stereo) };
             [*l, *r] = y.map(|y| y / FULL_V);
         }
+    }
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        let mode = mode(v);
+        for _ in 0..samples { self.modulator.step(mode); }
+    }
+    fn wake(&mut self) {
+        self.sound.wake();
     }
     /// The circuit has the dry sound in it.
     fn levels(&self, _: &[f32]) -> [f32; 2] {

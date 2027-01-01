@@ -90,8 +90,8 @@ fn gain_after(from: f64, to: f64, turns: &[f64]) -> Vec<f64> {
     let mut now = 0;
     turns.iter().map(|t| { let to_go = (t * 0.1 * RATE) as usize; play(&mut e, to, to_go - now); now = to_go; db(e.gain() as f64) }).collect()
 }
-/// AND8159, figure 9: steps of 10, 20 and 30 dB either way, by time constants. The curves are slower than the note's own formula, which has the gain at -8.2 dB one time constant
-/// after a fall of 30 where they have it at -4.0; with a capacitor 1.4 times as large they are ours. Figures 10 and 11, below, go with the capacitor as it is.
+/// AND8159, figure 9: steps of 10, 20 and 30 dB either way, by time constants. The curves are slower than the formula on page 3 of the data sheet, which has the gain at -8.2 dB
+/// one time constant after a fall of 30 where they have it at -4.0; with a capacitor 1.4 times as large they are ours. Figures 10 and 11, below, go with the capacitor as it is.
 #[test]
 fn the_gain_follows_in_time() {
     let turns = [1.0, 2.0, 3.0, 5.0, 7.0, 10.0].map(|t| t / 1.4);
