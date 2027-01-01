@@ -164,6 +164,7 @@ impl Instrument for DrumR83 {
         Ix::bd_level as usize, Ix::sd_level as usize, Ix::lt_level as usize, Ix::mt_level as usize, Ix::ht_level as usize,
         Ix::cp_level as usize, Ix::hh_level as usize, Ix::cr_level as usize, Ix::volume as usize,
     ];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[
         Ix::bd_tune as usize, Ix::bd_attack as usize, Ix::bd_decay as usize, Ix::sd_tone as usize, Ix::sd_snappy as usize,
         Ix::ch_decay as usize, Ix::oh_decay as usize, Ix::accent as usize,

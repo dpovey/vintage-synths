@@ -63,9 +63,13 @@ fn after_a_reset_it_is_as_a_new_one() {
             run(&mut s, true, &moved, &x[..7001]);
             run(&mut s, true, &v, &x[..3001]);
             if rests {
-                for _ in 0..40 { if s.sounding() { run(&mut s, true, &v, &[0.0; 24_000]); } }
-                run(&mut s, true, &v, &[0.0; 11_111]);
+                // as long as it may be silent within a sound, after up to 20 s in which the sound dies away
+                let gap = (info.make)(SR).gap_s(&v);
+                let mut waited = 0.0;
+                while s.sounding() && waited < gap + 20.0 { run(&mut s, true, &v, &[0.0; 4_800]); waited += 4_800.0 / SR; }
                 assert!(!s.sounding(), "{} doesn't rest", info.name);
+                println!("{} rests after {waited:.1} s, its gap is {gap:.1} s", info.name);
+                run(&mut s, true, &v, &[0.0; 11_111]);
             }
             s.clear();
             let again = run(&mut s, true, &v, x);

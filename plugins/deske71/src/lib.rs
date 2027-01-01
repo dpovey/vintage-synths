@@ -30,6 +30,7 @@ impl Instrument for DeskE71 {
         at(settings::OUT, 0, 3), at(settings::OUT, 1, 3), at(settings::OUT, 2, 3), at(settings::OUT, 3, 3), at(settings::OUT, 4, 3),
         at(settings::OUT, 5, 3), at(settings::OUT, 6, 3), at(settings::OUT, 7, 3), at(settings::REVERB, 0, 1),
     ];
+    const RUN: Option<usize> = Some(settings::RUN);
     const KNOBS: &'static [usize] = &[
         at(settings::OSC, 0, 0), at(settings::OSC, 1, 0), at(settings::OSC7, 0, 0), at(settings::LOW, 0, 0), at(settings::LOW, 0, 1),
         at(settings::ENV, 0, 2), at(settings::ENV, 0, 4), at(settings::REVERB, 0, 0),
