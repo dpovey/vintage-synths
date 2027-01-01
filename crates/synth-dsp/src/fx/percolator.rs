@@ -45,24 +45,35 @@ fn audio(turned: f64) -> f64 {
 
 /// HARMONICS, BALANCE, the diodes and the pickup.
 type Hands = [f32; 4];
-impl Plays for Path {
+/// One of the two sets of values, with the diodes or without, as loud as it comes out. The diodes are a switch between two circuits and not a part that moves: half connected, they
+/// would hold the sound back less than what makes up for them lifts it, which was a burst of up to 11 dB.
+struct Way {
+    path: Path,
+    diodes: bool,
+}
+impl Plays for Way {
     type Hands = Hands;
     fn turn(&mut self, hands: Hands) {
-        let [harmonics, _, diodes, pickup] = hands.map(|x| x as f64);
-        Path::turn(self, audio(harmonics), diodes, pickup);
+        let [harmonics, _, _, pickup] = hands.map(|x| x as f64);
+        self.path.turn(audio(harmonics), self.diodes as u8 as f64, pickup);
     }
     #[inline]
     fn play(&mut self, volts: [f64; 2]) -> [f64; 2] {
-        self.process(volts)
+        self.path.process(volts).map(|y| y * UP[self.diodes as usize])
     }
     fn clear(&mut self) {
-        Path::clear(self);
+        self.path.clear();
     }
+}
+const WAYS: usize = 2 * CIRCUITS;
+/// Where in `paths` this one is.
+fn way(circuit: usize, diodes: bool) -> usize {
+    2 * circuit + !diodes as usize
 }
 
 struct Percolator {
     rate: Raised,
-    paths: Switched<Path, CIRCUITS>,
+    paths: Switched<Way, WAYS>,
     /// Where the knobs are on their way to.
     hands: Option<Hands>,
     glide: f32,
@@ -76,7 +87,7 @@ impl Percolator {
     }
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
-        Self { paths: Switched::new(sr, std::array::from_fn(|i| Path::at(i, rate.hertz()))), rate, hands: None, glide: pole(HAND_HZ, sr), sr, asleep: 0 }
+        Self { paths: Switched::new(sr, std::array::from_fn(|i| Way { path: Path::at(i / 2, rate.hertz()), diodes: i % 2 == 0 })), rate, hands: None, glide: pole(HAND_HZ, sr), sr, asleep: 0 }
     }
 }
 
@@ -86,10 +97,12 @@ impl Effect for Percolator {
         for i in [2, 3] { to[i] = to[i].round() }
         let fresh = self.hands.is_none();
         let mut hands = *self.hands.get_or_insert(to);
-        let circuit = (v[4].round().max(0.0) as usize).min(CIRCUITS - 1);
-        if fresh { self.paths.begin(circuit, hands) }
+        // the diodes change with the circuit, and have no way to go
+        hands[2] = to[2];
+        let way = way((v[4].round().max(0.0) as usize).min(CIRCUITS - 1), to[2] > 0.5);
+        if fresh { self.paths.begin(way, hands) }
         for (l, r) in left.iter_mut().zip(right) {
-            self.paths.to(circuit, hands);
+            self.paths.to(way, hands);
             if hands != to {
                 for (hand, to) in hands.iter_mut().zip(to) {
                     *hand += (to - *hand) * self.glide;
@@ -98,8 +111,7 @@ impl Effect for Percolator {
                 self.paths.turn(hands);
             }
             let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
-            let up = UP[0] + (UP[1] - UP[0]) * hands[2] as f64;
-            let y = self.paths.through(&mut self.rate, x, |x| (x * FULL_V) as f64, |y| (y * up) as f32);
+            let y = self.paths.through(&mut self.rate, x, |x| (x * FULL_V) as f64, |y| y as f32);
             [*l, *r] = y.map(|y| y * audio(hands[1] as f64) as f32 / FULL_V);
         }
         self.hands = Some(hands);

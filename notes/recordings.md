@@ -39,7 +39,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | Fuzz-Da66 (Fuzz Face, Rangemaster) | nothing: [only copies and an emulation](fuzz-da66.md#recordings) | — | nothing | everything; its circuits agree with another simulation of the same drawings: F-1360 |
 | Fuzz-Se73 (FY-2) | nothing: [none with a licence found](fuzz-se73.md#recordings) | — | nothing | everything; its circuit agrees with another simulation of the same redraw: F-1630 |
 | Fuzz-Ty75 (Octavia) | nothing: [only copies, without the dry sound](fuzz-ty75.md#recordings) | — | nothing | everything; its circuit agrees with another simulation of the maker's drawing: F-1626 |
-| Fuzz-If75 (Harmonic Percolator) | nothing: [none with its dry sound found](fuzz-if75.md#recordings) | — | nothing | everything; its circuit agrees with ngspice and with the volts of two copies: F-1936, F-1939 |
+| Fuzz-If75 (Harmonic Percolator) | nothing: [none with its dry sound found](fuzz-if75.md#recordings) | — | nothing | everything; its circuit agrees with ngspice and with the volts of two copies: F-1941, F-1939 |
 | [Filter-Ma74](filter-ma74.md#what-was-checked) (Maestro FSH-1) | nothing: no recording with its dry sound found | — | nothing | everything; its circuit agrees with ngspice: F-1200 |
 | [Filter-Mu72](filter-mu72.md#what-was-checked) (Mu-Tron III) | nothing: no recording with its dry sound found | — | nothing | everything, first of all how fast its light sensors are; its circuit agrees with ngspice: F-1204 |
 | [Phase-Mu75](phase-mu75.md#what-was-checked) (Mu-Tron Bi-Phase) | nothing: no recording that we may use found | — | nothing | everything, first of all its light sensors; its circuit agrees with ngspice: F-1821 |

@@ -187,8 +187,8 @@ fn nothing_throws_it_off() {
             r.run(&with(v, c), &mut x, &mut y);
             assert!(x.iter().chain(&y).all(|x| x.abs() < 12.0));
         }
-        println!("circuit {c}: strayed and missed: {:?}", r.paths.paths[c].troubles());
-        assert_eq!(r.paths.paths[c].troubles()[1], 0);
+        println!("circuit {c}: strayed and missed: {:?}", r.paths.paths[way(c, true)].path.troubles());
+        for p in &r.paths.paths { assert_eq!(p.path.troubles()[1], 0) }
         r.clear();
         let rest = most(&through(&mut r, c, ALL_UP, &[0.0; 9600]));
         println!("at rest {rest:.1e}");
@@ -218,6 +218,28 @@ fn the_knobs_neither_click_nor_zip() {
             assert!(silent < 1e-5 && quick(&stepped[4800..]) < 1.15 * quick(&smooth[4800..]));
         }
     }
+}
+/// DIODES and PICKUP in the middle of a note: what comes on the way is hardly louder than the louder end. Nothing is turned up or down with PICKUP, so its 2 dB are the circuit's.
+#[test]
+fn a_switch_makes_no_burst() {
+    let mut far = 0;
+    for (c, which) in [(0, 2), (USUAL, 2), (0, 3), (USUAL, 3)] {
+        for (hz, loud) in [(110.0, 0.03), (330.0, 0.003), (330.0, 0.03), (330.0, 1.0), (1000.0, 0.03), (1000.0, 0.1)] {
+            let (mut r, tone) = (Percolator::new(48e3), sine(48e3, hz, loud, 4.0));
+            let peaks: Vec<[f32; 2]> = tone.chunks(48_000).enumerate().map(|(i, x)| {
+                let mut v = ALL_UP;
+                v[which] = (i % 2) as f32;
+                let y = through(&mut r, c, v, x);
+                [most(&y[..14_400]), most(&y[33_600..])]
+            }).collect();
+            for (w, way) in peaks.windows(2).zip(["on", "off", "on"]) {
+                let over = db((w[1][0] / w[0][1].max(w[1][1])) as f64);
+                println!("circuit {c}, switch {which} {way}, {hz} Hz at {loud}: {over:+.1} dB over the louder end");
+                far += (over > if which == 2 { 1.0 } else { 2.5 }) as usize;
+            }
+        }
+    }
+    assert_eq!(far, 0);
 }
 /// A knob that moves while nothing plays is there when the next note comes, and so is the other circuit.
 #[test]
@@ -299,7 +321,7 @@ fn the_other_circuit_comes_without_a_click() {
                 z.extend(through(&mut silent, to, v, &[0.0; 9600]));
                 println!("harmonics {harmonics}, {loud} V, {from} to {to}: corner {:.4}, by themselves {corners:.4?}; peak {:.3}, by themselves {peaks:.3?}; half a second on {:.1} dB from one that began then; in silence {:.1e}", quick(&y[4800..]), most(&y), rms(&ends) - rms(&fresh[24_000..]), most(&z));
                 assert!(quick(&y[4800..]) < 1.05 * corners[0].max(corners[1]) && most(&y) < 1.05 * peaks[0].max(peaks[1]) && most(&z) < 1e-6);
-                assert!(r.paths.now == to && r.paths.next.is_none() && rms(&ends) - rms(&fresh[24_000..]) < -60.0);
+                assert!(r.paths.now == way(to, true) && r.paths.next.is_none() && rms(&ends) - rms(&fresh[24_000..]) < -60.0);
             }
         }
     }
@@ -322,8 +344,43 @@ fn the_other_circuit_forgets_the_last_time() {
             if wakes { r.wake() }
             let off = apart(&through(&mut r, c, v, &soft), &fresh);
             println!("circuit {c}, after a rest {wakes}: {off:.1} dB from a fresh one");
-            assert!(off < -60.0 && r.paths.now == c);
+            assert!(off < -60.0 && r.paths.now == way(c, true));
         }
+    }
+}
+/// HARMONICS that turns as the switches do: until the other circuit has run in, the one that played is heard as if nothing came, to the bit, and the other follows the knob too.
+#[test]
+fn a_knob_may_turn_through_the_change() {
+    let tone = sine(48e3, 330.0, 0.1, 1.0);
+    // a short way is at its end before the change is, and then nothing would put right what was missed
+    for (from, to) in [(0.7, 0.7), (0.7, 0.75), (0.4, 0.9)] {
+        // the set of values and DIODES, before and after
+        for ((c, d), (next, e)) in [((0, 1.0), (1, 1.0)), ((1, 1.0), (0, 1.0)), ((0, 1.0), (0, 0.0)), ((1, 0.0), (1, 1.0)), ((0, 1.0), (1, 0.0))] {
+            let begun = |c, d| { let mut r = Percolator::new(48e3); through(&mut r, c, [from, 1.0, d, 1.0], &[0.0]); r };
+            let (mut r, mut stays, mut alone) = (begun(c, d), begun(c, d), begun(next, e));
+            let y = through(&mut r, next, [to, 1.0, e, 1.0], &tone);
+            let (stays, alone) = (through(&mut stays, c, [to, 1.0, d, 1.0], &tone), through(&mut alone, next, [to, 1.0, e, 1.0], &tone));
+            let along = (switched::ALONG_S * 48e3) as usize;
+            println!("circuit {c}, diodes {d} to {next}, {e}, harmonics {from} to {to}: {:.1} dB from one that played alone", apart(&y, &alone));
+            assert!(y[..along] == stays[..along] && y[..4800] != stays[..4800] && apart(&y, &alone) < -60.0);
+        }
+    }
+}
+/// After a short rest it is where it was, to the bit, and after a long one it is as new.
+#[test]
+fn only_a_long_rest_brings_it_to_rest() {
+    let note = sine(48e3, 330.0, 0.05, 0.5);
+    for c in 0..CIRCUITS {
+        let after = |seconds: f32| {
+            let mut r = Percolator::new(48e3);
+            through(&mut r, c, ALL_UP, &sine(48e3, 440.0, 1.0, 1.0));
+            if seconds > 0.0 { r.rest(&[], (seconds * 48e3) as usize); r.wake() }
+            through(&mut r, c, ALL_UP, &note)
+        };
+        let fresh = through(&mut Percolator::new(48e3), c, ALL_UP, &note);
+        let (at_once, short, long) = (after(0.0), after(20.0), after(40.0));
+        println!("circuit {c}: from a fresh one, {:.1} dB after 20 s and {:.1} after 40", apart(&short, &fresh), apart(&long, &fresh));
+        assert!(short == at_once && apart(&short, &fresh) > -50.0 && apart(&long, &fresh) < -60.0);
     }
 }
 /// The switch jumps about with the knobs and noise far too loud, also before a change is done: it always finds an answer, and ends at the one asked for.
@@ -336,7 +393,7 @@ fn the_switch_may_be_flicked() {
         assert!(most(&through(&mut r, (noise.next() > 0.0) as usize, v, &x)) < 12.0);
     }
     through(&mut r, USUAL, ALL_UP, &[0.0; 9600]);
-    assert!(r.paths.now == USUAL && r.paths.next.is_none() && r.paths.paths.iter().all(|p| p.troubles()[1] == 0));
+    assert!(r.paths.now == way(USUAL, true) && r.paths.next.is_none() && r.paths.paths.iter().all(|p| p.path.troubles()[1] == 0));
 }
 #[test]
 fn a_copy_is_as_one_by_itself() {
@@ -397,16 +454,16 @@ fn it_runs_at_the_rates_that_hosts_have() {
             for v in [ALL_UP, [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 0.0, 1.0]] { assert!(through(&mut r, c, v, &x).iter().all(|y| y.abs() < 10.0)) }
             let y = through(&mut r, c, ALL_UP, &sine(sr, 220.0, 0.1, 2.0));
             let level = rms(&y[y.len() / 2..]);
-            println!("circuit {c} at {sr}: {level:.2} dB, {:?}", r.paths.paths[c].troubles());
-            assert!(r.paths.paths[c].troubles()[1] == 0 && (-20.0..0.0).contains(&level));
+            println!("circuit {c} at {sr}: {level:.2} dB, {:?}", r.paths.paths[way(c, true)].path.troubles());
+            assert!(r.paths.paths[way(c, true)].path.troubles()[1] == 0 && (-20.0..0.0).contains(&level));
         }
     }
 }
-/// After a loud sound the output can pass through nothing on its way back. Once it has been silent for as long as `AWAKE_S`, it has nothing more to say.
+/// After a loud sound the output can pass through nothing on its way back. Once it has been silent for as long as `gap_s` says, it has nothing more to say.
 #[test]
 fn once_silent_it_stays_so() {
     for c in 0..CIRCUITS {
-        for (hz, loud, harmonics, diodes) in [(110.0, 0.1, 1.0, 1.0), (110.0, 1.0, 1.0, 1.0), (440.0, 3.0, 1.0, 1.0), (440.0, 1.0, 1.0, 0.0), (110.0, 1.0, 0.5, 1.0)] {
+        for (hz, loud, harmonics, diodes) in [(110.0, 0.1, 1.0, 1.0), (110.0, 1.0, 1.0, 1.0), (440.0, 3.0, 1.0, 1.0), (440.0, 1.0, 1.0, 0.0), (110.0, 1.0, 0.5, 1.0), (440.0, 1.4, 1.0, 1.0), (440.0, 10.0, 1.0, 1.0), (440.0, 10.0, 1.0, 0.0)] {
             let mut r = Percolator::new(48e3);
             let v = [harmonics, 1.0, diodes, 1.0];
             through(&mut r, c, v, &sine(48e3, hz, loud, 0.5));
@@ -414,7 +471,7 @@ fn once_silent_it_stays_so() {
             let (mut quiet, mut longest) = (0, 0);
             for x in &y { if x.abs() < HUSH { quiet += 1 } else { (longest, quiet) = (longest.max(quiet), 0) } }
             println!("circuit {c}: {hz} Hz at {loud}, harmonics {harmonics}, diodes {diodes}: silent for good after {:.1} s, before that for {:.2} s at most", 25.0 - quiet as f32 / 48e3, longest as f32 / 48e3);
-            assert!((longest as f32) < 0.5 * AWAKE_S * 48e3);
+            assert!((longest as f32) < 0.5 * r.gap_s(&[]) * 48e3);
         }
     }
 }
