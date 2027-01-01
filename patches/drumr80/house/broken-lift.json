@@ -2,8 +2,8 @@
   "name": "Broken Lift",
   "demo": "24:7.22:.05",
   "values": {
-    "volume": 0.91, "bd_decay": 0.45, "bd_tone": 0.6, "sd_snappy": 0.7, "cb_level": 0.55, "accent": 0.7,
-    "ch_level": 0.55, "tempo": 132, "every": 4, "vary": 1, "ac_1": 9289, "bd_1": 1097, "sd_1": 36880, "ch_1": 21845,
+    "volume": 0.91, "bd_level": 0.85, "bd_decay": 0.45, "bd_tone": 0.6, "sd_snappy": 0.7, "cb_level": 0.58, "accent": 0.7,
+    "ch_level": 0.5, "tempo": 132, "every": 4, "vary": 1, "ac_1": 9289, "bd_1": 1097, "sd_1": 36880, "ch_1": 21845,
     "cb_1": 18724, "ac_2": 9289, "bd_2": 9289, "sd_2": 53264, "ch_2": 21845, "cb_2": 37449, "sd_3": 62537,
     "lt_3": 146, "bd_3": 257
   }
