@@ -1,7 +1,7 @@
 # Chorus-R82
 
 The Juno-60's chorus for any track, mono or stereo. On a mono track, choose the mono to stereo version: the width comes from
-the two sides sweeping in opposite directions.
+the two sides sweeping in opposite directions, at I and at II.
 
 ![Chorus-R82's panel](../../demo/chorusr82.png)
 
