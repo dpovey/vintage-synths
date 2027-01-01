@@ -1,5 +1,5 @@
 {
- "made_from": "6a737cec2af3116f",
+ "made_from": "74c8760e7f4a0c15",
  "trigger": {
   "plain": 4.2687,
   "least": 4.2172,
@@ -9,29 +9,32 @@
   "db": 10.218
  },
  "bass": {
-  "plain": 3.7682,
-  "accent": 11.806,
-  "decay": 307.5,
-  "accentDecay": 262.5,
-  "held": 5.375,
-  "start": 116.75,
-  "drop": 60.125,
-  "early": 56.383,
-  "late": 49.386,
-  "hardEarly": 53.739,
-  "softEarly": 50.227,
+  "plain": 3.786,
+  "accent": 11.829,
+  "decay": 330,
+  "accentDecay": 285,
+  "held": 5.3854,
+  "start": 116.66,
+  "drop": 60.168,
+  "early": 56.404,
+  "late": 49.397,
+  "hardEarly": 54.031,
+  "softEarly": 50.496,
   "firstDown": 3.8542
  },
  "bassDecay": {
   "least": 52.5,
+  "most": 1245
+ },
+ "r170": {
   "most": 900
  },
  "sigh": {
-  "plain": 0.98496,
-  "hard": 2.1204,
-  "plainCut": -0.0016733,
-  "hardCut": 1.8867,
-  "hardOff": 0.12481
+  "plain": 1.0773,
+  "hard": 1.9757,
+  "plainCut": 0.010905,
+  "hardCut": 1.2604,
+  "hardOff": 0.12357
  },
  "snare": {
   "low": 172.69,

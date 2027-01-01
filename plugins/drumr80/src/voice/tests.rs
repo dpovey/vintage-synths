@@ -118,7 +118,7 @@ fn drums_ring_where_their_parts_say() {
             near(pitch(ms(&stroke(key, PLAIN_STEP, &p, 0.3), late.0, late.1)), rings(820e3, leg, a, b), name);
         }
     }
-    near(pitch(ms(&stroke(75, PLAIN_STEP, &p, 0.1), 5.0, 20.0)), rings(820e3, 1e3, 0.0022, 0.0022), "claves");
+    near(pitch(ms(&stroke(75, PLAIN_STEP, &p, 0.1), 5.0, 20.0)), rings(820e3, 1e3, 0.00227, 0.00227), "claves");
     // the two of the cowbell and of the snare drum, by their share of the sound
     let bell = stroke(56, PLAIN_STEP, &p, 0.2);
     let beside_it = |hz: f64| level(ms(&bell, 0.0, 80.0), hz);

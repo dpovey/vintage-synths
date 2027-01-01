@@ -6,14 +6,14 @@ How to cut a circuit up and what the solver can and can't do is in [Circuits fro
 
 | Step | Ready to use | Done when |
 |---|---|---|
-| 1. Collect the sources | [the list's links](next-effects.md#pedals), [the rules for them](next-effects.md#rules-for-these-sources), `fxmatch.py fetch` for notes of EGFxSet | each part has a value, and each conflict between sources is written down |
-| 2. Type the drawing as a netlist | `scripts/spice.py`; copy the head of `scripts/vibe_circuit.py` | ngspice gives what was measured on a real one, or it is known why not |
+| 1. Collect the sources | [the list's links](next-effects.md#pedals), [the rules for them](next-effects.md#rules-for-these-sources), `fxmatch.py fetch` for notes of EGFxSet, `fxmatch.py sheet` to read a scan | each part has a value, and each conflict between sources is written down |
+| 2. Write the drawing's parts as [a list](../circuits/README.md), and type it as a netlist | `scripts/spice.py`; copy the head of `scripts/vibe_circuit.py`; `fxmatch.py readings` where two people typed it | ngspice gives what was measured on a real one, or it is known why not |
 | 3. Build the circuit for the solver | `Circuit`, `Steps::at_rest` | the plug-in's circuit runs and rests |
 | 4. Compare the two | `Circuit::netlist`, `bench::hand_over`, `spice.compare`; `fxmatch.py curve` | only parts that are meant to differ do, and small sounds are as loud in both |
 | 5. Compare loud sounds | `fxmatch.py drive`, `bench::harmonics` | a test holds ngspice's numbers |
 | 6. Make it quick | `bench::code_is_current`, `Steps::by` | the cost is known at rest, with a chord and with loud noise |
 | 7. Fit what no drawing says | `fxmatch.py fit` for what shows in a curve; `lamp.rs` for lamps and light sensors | what wasn't fitted agrees too |
-| 8. Make the plug-in | Phase-Se68's crate, `plugins/phasese68`; `fxmatch.py pair` and `movement` against recordings | `scripts/check.sh` passes, and someone else has read the drawing against the code |
+| 8. Make the plug-in | Phase-Se68's crate, `plugins/phasese68`; `fxmatch.py pair` and `movement` against recordings, `hit` for a drum or a single note | `scripts/check.sh` passes, and someone else has read the drawing against the code |
 
 ## 1. The sources
 
@@ -92,7 +92,7 @@ the parts differ:
 - Diodes and transistors are compared by IS, N and gain. Give the drawing's `.model` the ones that the solver has.
 - **What it doesn't see:** op-amps, field-effect transistors and transistor pairs, and equal parts exchanged between like nodes, such as two inputs that lead to the same kind of transistor. The levels show some of it, but only for small sounds, and only of the first input. Loud tones at every input, in step 5, are the real test.
 - Where a circuit is solved in pieces, only the piece is compared, and the rest is listed as missing.
-- **It can't tell whether the drawing was read right,** if both were typed by the same reader. A reviewer who starts from the drawing can: in the ring modulators of Desk-E71 that found trimmers left in the middle.
+- **It can't tell whether the drawing was read right,** if both were typed by the same reader. A second reader can, whose netlist `fxmatch.py readings` compares part by part, or a reviewer who starts from the drawing: in the ring modulators of Desk-E71 that found trimmers left in the middle.
 
 **Then the curve,** at each setting of the knobs, and against the points of a paper's figure if there is one:
 
@@ -155,7 +155,7 @@ What may move is any argument of `net`. It says which of them the points don't s
 
 Where there is a recording of a real one, hold it against that before its manual says how near it is: `fxmatch.py pair` for what differs by band, level and time, and `movement` for what moves by itself.
 
-A pedal in a box can take the panel style `STOMP`: give it a colour, up to four knobs, a foot switch and, if it has one, a small switch with two positions.
+A pedal in a box can take the panel style `STOMP`: give it a colour, up to four knobs, a foot switch and, if it has one, a small switch with two positions or a row of push buttons.
 
 **A delay chip** needs no circuit: [`bucket.rs`](bucket-brigade.md) has four, by their data sheets. What is round it is a circuit, and it gets the chip's output as a source.
 

@@ -1,7 +1,7 @@
 # Vintage choruses: what each one can be matched to
 
 For building effect plug-ins based on classic choruses. Checked on 28 Dec 2026, the CE-1 on 30 Dec. Only the Juno-60's and the
-Solina's have been matched to recordings.
+Solina's have been matched to recordings. The Dimension D is built from its circuit: [Chorus-R79](chorus-r79.md).
 
 | Based on | Delays | Sweep | Can be matched to |
 |---|---|---|---|
@@ -27,7 +27,7 @@ version misreads mode 1 as starting at 5 ms.
 - Each side has a 1024-stage MN3007 delay chip between the halves of an NE570 compander, with filters before and after.
 - Each side's delayed signal also goes to the other side. In mode 4 more of a negative copy is added; this is what sets it
   apart from mode 3.
-- Still to work out from the schematic: the filters, and the level and polarity of each path.
+- The filters, and the level and polarity of each path: [Chorus-R79](chorus-r79.md#which-way-up).
 
 ## CE-1
 
