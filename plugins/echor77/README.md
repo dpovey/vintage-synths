@@ -48,7 +48,7 @@ Not tried in Logic yet.
 - **The same song gives the same sound each time.** The tape's wavering starts from the same place whenever playback starts.
 - **A short time sounds brighter than a long one,** as the tape runs faster.
 - **Repeats don't simply get darker.** Bass dies first. At 210 ms the highest tones last longest, at 500 ms those round 2 kHz, which at INTENSITY 45 % hardly die.
-- It takes 5 to 7 % of one core of an M5 Pro, also in silence, because the tape keeps running.
+- It takes 5 to 8 % of one core of an M5 Pro, 11 to 18 at a sample rate of 192 kHz, and next to nothing a few seconds after the last sound has died. With WEAR up, or INTENSITY so high that an echo may have no end, it never rests.
 
 ## What differs from the original
 

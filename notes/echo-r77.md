@@ -143,10 +143,11 @@ By the tests in `crates/synth-dsp/src/tape_echo/tests.rs` and `tape_loop_tests.r
 - **The motor:** 3.9 s from the shortest time to the longest and 2.2 s back; measured on an RE-201: 3.8 and 2.1. A tone recorded before a slide plays at 923.7 Hz where the speeds say 923.9.
 - **The same each time:** blocks of 1, 17, 64, 1000 and 1024 samples, and a new start after something else, give the same sound to the last bit at 44.1, 48 and 96 kHz. So do two runs in the test host, live and ahead of time.
 - **Rates** from 44.1 to 192 kHz: each of four repeats as loud within 0.3 dB.
+- **Rest:** the sound after a rest is the same to −100 dB as that of a machine that never rests, with a start inside a block and for blocks of 17 and 1024 samples.
 - **Gaps:** six repeats 720 ms apart come on time and aren't cut, also when the sound starts inside a block of 1024. A soft note after 14 s of digital silence is as loud as at the start, within 0.05 dB.
 - **Runaway:** it settles within a minute and stays there, at −9 to −1 dB rms below full scale with VOLUME full, by MODE and REPEAT TIME. Its peaks reach +4.4 dBFS with MODE at 6.
 - **What could throw it off:** noise 30 times over full scale with all knobs jumping, and input that is no number. It stays finite and recovers.
 - **A microvolt** more at the input changes the output by less than −130 dB. **Folding** of a loud 7.1 kHz tone: below −100 dB.
-- **Cost:** 4.8 % of one core of an M5 Pro at rest, 5.0 with a guitar as it starts, 5.6 with everything on, 6.2 with loud noise. A second run gave 5.6 to 5.9 as it starts and 6.2 to 6.6 with everything on, and the silence after a sound cost no more than the sound. The slowest of 600 blocks of 256 samples took 7.7 % of its time.
+- **Cost,** in percent of one core of an M5 Pro, over two runs by two people: 5 to 8 at 48 and 96 kHz, and 11 to 18 at 192. The slowest block of 256 samples took 12 % of its time at 48 and 96 kHz, and 37 at 192, on a busy Mac. At rest: 0.1 and 0.2.
 
 **Not done:** it wasn't compared with a real RE-301, nobody has heard it, and it wasn't tried in Logic.
