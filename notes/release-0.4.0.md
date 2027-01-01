@@ -13,7 +13,7 @@ New in 0.4.0 are three synths, eleven effects and a hands-on guide to circuits. 
 
 ### Before you install it over an older version
 
-- **Your own patches and projects with these synths will sound different:** Grid-E71, Mono-K78, String-A74, Desk-E71, Drum-R80 and Bass-R81. What to set again is below, under [Settings to change in your own projects](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.4.0.md#settings-to-change-in-your-own-projects). To finish a project as it is, stay on [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) until then. We haven't tried going back to it from this version. If you come from 0.2.x, [0.3.0's changes](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.3.0.md) to Desk-E71 and Phase-Cm74 come on top. **Turn Grid-E71's output channels down before you play an old project:** they are much louder at low settings.
+- **Your own patches and projects with these synths will sound different:** Grid-E71, Mono-K78, String-A74, Desk-E71, Drum-R80 and Bass-R81, and a little so with Hybrid-R87. What to set again is below, under [Settings to change in your own projects](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.4.0.md#settings-to-change-in-your-own-projects). To finish a project as it is, stay on [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) until then. We haven't tried going back to it from this version. If you come from 0.2.x, [0.3.0's changes](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.3.0.md) to Desk-E71 and Phase-Cm74 come on top. **Turn Grid-E71's output channels down before you play an old project:** they are much louder at low settings.
 - **There is no CLAP version any more.** Bitwig, REAPER, FL Studio and the others that took it take the VST® 3. Installing this version removes the old CLAPs, if you install the same way as before, for everyone or only for you: on a Mac those of the synths you install as VST 3, on Windows all. **If a project uses a CLAP, stay on 0.3.0 until it is finished,** or write down its settings: the project won't find the synth, and the VST 3 can't read what the CLAP saved.
 - **Then close your music software and run the installer.** Choose the same as last time, for everyone or only for you: otherwise both versions are on the Mac, and MainStage may not list the synths.
 
@@ -80,7 +80,7 @@ The patches that come with these synths are set again where they needed it. Your
 
 **[Drum-R80](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr80/README.md)** plays its hand clap, rim shot, bass drum, cow bell, cymbal and hi-hats from the TR-808's circuits, and its claves fade as a recorded TR-808's do. The clap lasts about twice as long, with a tail. The cymbal is about a quarter shorter and the open hi-hat up to a fifth.
 
-- **For the balance you had,** turn the bass drum up by about 0.09 and the rim shot by 0.13; turn the clap down by 0.08, and cymbal and hi-hats by 0.06. The claves are 5 to 6 dB quieter; the rim shot's LEVEL is theirs too.
+- **For the balance you had:** your own kits come out up to 4 dB quieter as a whole. Turn the bass drum up by about 0.09 and the rim shot by 0.13; turn the clap down by 0.08, and cymbal and hi-hats by 0.06. The claves are 5 to 6 dB quieter; the rim shot's LEVEL is theirs too.
 
 **[Bass-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/bassr81/README.md)** plays from the whole of the TB-303's circuit: envelopes, accent, oscillator, filter and amplifier. It takes about 6 % of one core of an M5 Pro, where it took 1.
 
@@ -89,6 +89,7 @@ The patches that come with these synths are set again where they needed it. Your
 
 ### Smaller changes
 
+- **[Hybrid-R87](https://github.com/dpovey/vintage-synths/blob/main/plugins/hybridr87/README.md)'s Chorus 1, Chorus 2, Dimension and Tremolo** sweep as a recorded D-550's do, and a pulse goes on narrowing up to a width of 56, where it slowed down from 40. Your own patches with these sound a little different, and change by about 1 dB at most; the patches that come with it are set again where they needed it.
 - **[Drum-K79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk79/README.md) stops as the KR-55 does:** about 0.12 s after STOP, what the rhythm struck falls silent; drums played by keys ring on. The congas' slap is up to about half a dB louder.
 - **Choruses go on through rests.** The chorus in every synth's effects, Chorus-R82 and Ensemble-A74 no longer stop turning while nothing plays, as the originals never do. After a pause, notes meet another point of the sweep than before.
 - **The effects in every synth have an upper limit.** With everything up, the EQ and the compressor could raise a sound by 36 dB; what leaves the effects now stops at 15.6 dB over full scale. Below 12 dB over, nothing changes.
