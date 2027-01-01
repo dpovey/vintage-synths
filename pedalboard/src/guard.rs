@@ -77,8 +77,9 @@ const NO_REST: Patience = patience(4000, 2000, 6000, 32_000);
 /// dB: how far it has to rise in those looks, and how far to fall in the test.
 const RISE: f32 = 6.0;
 const FALL: f32 = 10.0;
-/// How much less than the look before is still on its way down: a room takes its time. A string that is held loses less.
-const FALLING: f32 = 1.0;
+/// How much less than the look before is still on its way down. Whatever falls as fast all the time has fallen far enough when the test is over, so that a
+/// player loses nothing by it; a room is given the time it needs.
+const FALLING: f32 = 1.7;
 /// And how little it may fall while the output is at its loudest.
 const EVEN: f32 = 0.5;
 /// A new note: how much louder than two looks before.
@@ -739,12 +740,14 @@ mod tests {
             let silent = (0..180).filter(|_| { hear(&mut g, 0.02, 0.1, held); is_silent(&g) }).count() as f32 * LOOK;
             assert!((silent - want).abs() < 0.021, "{samples} samples: {silent} s");
         }
-        // it has only just begun to fall when the test would be over
-        let mut g = Guard::new(RATE);
-        hear(&mut g, 0.1, 0.1, held);
-        g.test(-23.0);
-        hear(&mut g, 0.3, 0.1, |t| 0.1 * 10.0_f32.powf(-15.0 * (t - 0.09).clamp(0.0, 0.1)));
-        assert!(matches!(g.state, State::Waiting { .. }), "{:?}", g.state);
+        // it has only just begun to fall when the test would be over: at once, or by 2.5 dB a look as in a room
+        for (begins, tenfold) in [(0.09, 15.0), (0.06, 6.25)] {
+            let mut g = Guard::new(RATE);
+            hear(&mut g, 0.1, 0.1, held);
+            g.test(-23.0);
+            hear(&mut g, 0.4, 0.1, |t| 0.1 * 10.0_f32.powf(-tenfold * (t - begins).clamp(0.0, 0.2)));
+            assert!(matches!(g.state, State::Waiting { .. }), "{begins}: {:?}", g.state);
+        }
     }
 
     #[test]
