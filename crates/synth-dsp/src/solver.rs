@@ -86,15 +86,17 @@ impl Circuit {
             self.bend(Curve::Limit(volts), (a, b), vec![flow], amperes)
         })
     }
+    /// Farads inside an `op_amp`.
+    pub const INSIDE: f64 = 30e-12;
     /// An op-amp that isn't ideal: it amplifies up to `hertz`, moves by no more than `slew` volts a second, and stops at `rail` volts either way. Inside, a
-    /// pair of transistors charges a capacitor.
-    pub fn op_amp(&mut self, plus: Node, minus: Node, out: Node, hertz: f64, slew: f64, rail: f64) {
-        const FARADS: f64 = 30e-12;
+    /// pair of transistors charges a capacitor. Gives that pair: its size is `slew` times `Self::INSIDE`, and both speeds go with it.
+    pub fn op_amp(&mut self, plus: Node, minus: Node, out: Node, hertz: f64, slew: f64, rail: f64) -> Which {
         let inside = self.node();
-        self.capacitor(inside, GROUND, FARADS);
-        self.pair(plus, minus, &[(GROUND, inside, 1.0)], slew * FARADS, slew / (std::f64::consts::TAU * hertz));
-        self.limited(inside, rail, slew * FARADS);
+        self.capacitor(inside, GROUND, Self::INSIDE);
+        let pair = self.pair(plus, minus, &[(GROUND, inside, 1.0)], slew * Self::INSIDE, slew / (std::f64::consts::TAU * hertz));
+        self.limited(inside, rail, slew * Self::INSIDE);
         self.amplifier(inside, out, out);
+        pair
     }
     /// `amperes`: its saturation current. `volts`: for each factor e.
     pub fn diode(&mut self, anode: Node, cathode: Node, amperes: f64, volts: f64) -> Which {
