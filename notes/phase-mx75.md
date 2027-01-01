@@ -146,7 +146,7 @@ By the tests in `crates/synth-dsp/src/fx/fortyfive_tests.rs`, `scripts/phase45_c
 - **What could throw it off:** noise far over full scale with the knob jumping. Every sample was solved.
 - **Sample rates:** as loud within 0.01 dB at 44.1 to 192 kHz.
 - **Loudness** with pink noise: 0.1 dB quieter than what comes in.
-- **Cost:** 1.9 to 2.4 % of one core of an M5 Pro for a chord in stereo, 2.4 to 3.2 % for white noise at full scale.
+- **Cost:** about 2 % of one core of an M5 Pro for a guitar, 3 % for white noise at full scale and 0.2 % at rest (F-1032), on a busy Mac.
 - **Rests:** about 0.1 s after the sound ends the sound path is no longer worked out, and only the oscillator goes on, for less than 0.1 % of a core. Notes of 0.2 s with silence between them are the same within -47 dB as when a hiss keeps everything running.
 - **The speed as heard:** the notch passes a tone of 700 Hz twice a turn, at the slowest and the fastest SPEED.
 
