@@ -98,7 +98,7 @@ Tests, which run now, then all three installers unsigned, which are still to be 
 | `tests-1` to `tests-3` | the crates' tests | Linux |
 | `windows` | everything compiles for Windows; no GPL code | Linux |
 | `fxmatch` | the tool that compares effects with their circuits | Linux |
-| `learn-NAME`, one for each article | its drawings, figures, and the solver against ngspice | Linux, ARM |
+| `learn-NAME`, one for each article | its drawings, figures, and the solver against ngspice. The TR-808's figures have three parts of their own | Linux, ARM |
 | `mac-1` to `mac-3` | the plug-ins: built, their panels, their sound, CLAP against VST3 | Mac |
 | `mac-tests` | the crates whose tests need a Mac | Mac |
 | `app` | the app and every synth's panel in it | Mac |

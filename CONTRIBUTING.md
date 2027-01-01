@@ -108,7 +108,9 @@ git config synth.privateWords /WHERE/YOUR/LIST/IS   # one word or phrase on each
 scripts/public.py
 ```
 
-To have git do it at each push, copy `scripts/hooks/pre-push` into the folder that `git rev-parse --git-path hooks` names.
+It can miss things: text in compressed files or pictures, secrets in base64, a new picture beside similar ones, `10.x` addresses, `.local` names, and an address that begins with `git@`. Look at the diff yourself as well.
+
+To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` into the folder that `git rev-parse --git-path hooks` names.
 
 ## Layers
 

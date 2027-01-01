@@ -1920,6 +1920,8 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+- **F-1400** (2027-01-01, measured) GitHub's computers run all of `scripts/check.sh`, in parts side by side: @WALL@. The full check of the same state took 2,176 s on our Mac beside other builds. Evidence: `.github/workflows/tests.yml`, `scripts/parts.py`. Affects: no full check is
+  needed on our Mac before a merge.
 - **F-1401** (2027-01-01, measured) The same check can give other digits on another computer. `claims.json` of all articles comes out byte for byte the same on GitHub's M1 Macs with node 24 as on ours; on Linux with an ARM processor one value of
   Mono-K78 differs in its last digit, on Linux x64 several do. So the claims run on Macs and the articles' other checks on Linux. `a_sound_is_made_in_a_moment` needs more than its 60 ms of processor time on GitHub's Linux x64; its crate is tested
   on a Mac, with the limit as it was. Ubuntu 24.04's ngspice 45.2 takes `x**3` for |x|³ and fails two tests of `fxmatch`; Homebrew's 47 passes on Linux too. Evidence: `scripts/parts.py` (`MAC_KINDS`, `MAC_TESTS`), GitHub's runs 53055818044 and 53056606682.
@@ -1929,6 +1931,25 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   plug-ins as well, which now open a slow panel where they ended the host before.
 - **F-1405** (2027-01-01, measured) cargo 1.100 puts what it makes for each crate into a folder of its own, `build/CRATE/HASH`. `scripts/choose.py --audit` looked in the old places, read no file, and passed. It knows both now, and fails if it has read nothing.
   Affects: the Mac, as soon as its Rust is newer than 1.99.
+- **F-1403** (2027-01-01, measured) @FAULTS@
+- **F-1404** (2027-01-01, measured) One full run of 9,490 s of processor time on GitHub's computers (run 53062081495) went to:
+
+  | Job of `scripts/check.sh` | Processor time | Most of it |
+  |---|---|---|
+  | `learn`, the articles | 2,999 s | the TR-808 article's figures, about 1,300 s |
+  | `units`, the crates' tests | 1,978 s | `frankensynth26`, 680 s, and `synth-dsp`, 580 s, in an earlier run |
+  | `compile_plugins` | 1,537 s | four Macs compile each its own share |
+  | the plug-ins' own checks | about 1,700 s | `deske71`, `samplef83`, `monok78` and `frankensynth26`, 144 to 163 s each |
+  | `compile_tests` | 1,024 s | |
+  | `fxmatch` | 179 s | |
+
+  Done: a passed check of an article isn't repeated on the same files (F-1407); libraries from elsewhere are kept between runs, which cut the compilers on Linux from about 100 to 65 s; on our Mac the articles and the tools' tests start beside the compilers.
+  Not done: the ten longest tests, `frankensynth26`'s cables first; our own crates are compiled again in each part. Evidence: the list at the end of each part's output. Affects: where faster tests pay.
+- **F-1406** (2027-01-01, measured) The checks that Ensemble-A74 and Pitch-Ev75 sound wide also passed with a width of 0.0000: the pattern went on into the next number of the line. A fault planted in Ensemble-A74 showed it. Both now read only the width. Evidence:
+  `plugins/ensemblea74/checks.sh`, `plugins/pitchev75/checks.sh`. Affects: patterns with `*` in other checks: let them end at the next word.
+- **F-1407** (2027-01-01, measured) A passed check of an article is remembered by the content of all it reads: the article's files, `learn/engine`, `learn/checks`, `learn/build.mjs`, the job in `check.sh`, node, ngspice and the kind of computer. One other byte in any of those files
+  and it runs again. In the job itself, for Mono-K78: 1 s with nothing changed, and every check again after a change to one value in a drawing, to the engine, and to a check. Evidence: `scripts/articles.py`, `scripts/articles_tests.py`. Affects: an article that reads a file outside `learn` is
+  never left out.
 - **F-1408** (2027-01-01, sourced) GitHub tests a pull request as a trial merge with `main` at that moment. It makes no new one when `main` moves, and running it again takes the old one. A job that was skipped counts as passed for a required check. Merge queues, which
   would test each merge in turn, are only for organisations' repositories, not for a person's like this one. Evidence:
   [merge queues](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue),
