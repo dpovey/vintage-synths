@@ -69,7 +69,7 @@ else {
     const box = f.el.getBoundingClientRect(), r = el.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight; let x = r.right + 14; if (x + w > innerWidth - 12) x = Math.max(12, r.left - w - 14);
     const y = Math.min(Math.max(r.top - 20, 12), Math.max(12, innerHeight - h - 12)); card.style.left = `${x - box.left}px`; card.style.top = `${y - box.top}px`;
   }
-  const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'inverter', N: 'NAND gate', W: 'switch' };
+  const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'inverter', N: 'NAND gate', L: 'bucket-brigade delay line', W: 'switch' };
   function open(f, id, keep) {
     const { p } = parts.get(id), el = $(`[data-part="${id}"]`, f.el); if (!keep) opener = () => $(`[data-part="${id}"]`, f.el); $$('.on').forEach(e => e.classList.remove('on')); el.classList.add('on');
     const v = shown(p, state.values), kind = p.xor ? 'exclusive-or gate' : p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : p.t === 'I' && p.up !== p.down ? 'Schmitt trigger' : KIND[p.t];

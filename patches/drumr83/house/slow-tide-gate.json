@@ -1,0 +1,12 @@
+{
+  "name": "Slow Tide Gate",
+  "basis": "our own",
+  "demo": "24:13.28:.05",
+  "values": {
+    "scale": 2, "vary": 1, "every": 4, "bd_tune": 0.1, "bd_attack": 0.2, "bd_decay": 0.95, "sd_tune": 0.1,
+    "sd_tone": 0.2, "sd_snappy": 0.45, "oh_decay": 0.8, "ch_decay": 0.5, "cr_level": 0.4, "cr_tune": 0, "flam": 7,
+    "a_bd": 1025, "a_sd": 256, "a_ch": 17476, "a_ac": 257, "b_bd": 1281, "b_sd": 256, "b_ch": 1092, "b_oh": 16384,
+    "b_ac": 257, "b_fl": 256, "f_cr": 1, "f_bd": 1025, "f_sd": 20736, "f_ac": 257, "f_fl": 4352, "tempo": 72,
+    "volume": 0.97
+  }
+}

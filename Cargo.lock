@@ -824,6 +824,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumr83"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "duoa78"
 version = "0.3.0"
 dependencies = [
@@ -1025,6 +1036,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
+]
+
+[[package]]
+name = "filterma74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -2434,6 +2457,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
@@ -2977,7 +3011,6 @@ version = "0.3.0"
 dependencies = [
  "atomic_refcell",
  "bassr81",
- "clap-sys",
  "cpal",
  "crossbeam-queue",
  "deske71",
@@ -2987,6 +3020,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "eframe",
  "frankensynth26",
@@ -3010,17 +3044,34 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-host",
  "synth-plugin",
  "tablep82",
  "twiny77",
  "winapi",
- "winit",
  "wireom75",
 ]
 
 [[package]]
 name = "synth-dsp"
 version = "0.3.0"
+
+[[package]]
+name = "synth-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "eframe",
+ "midir",
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "raw-window-handle 0.6.2",
+ "serde_json",
+ "synth-plugin",
+ "winapi",
+ "winit",
+]
 
 [[package]]
 name = "synth-kit"
@@ -3571,6 +3622,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "frankensynth26",
  "gride71",
@@ -3603,6 +3655,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "egui_glow",
  "frankensynth26",

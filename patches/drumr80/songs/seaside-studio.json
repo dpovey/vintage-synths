@@ -8,8 +8,8 @@
   "notes": "Mike Butcher, who recorded it: \"The first time I heard the song it was literally just the TR-808, which had been programmed already\", and Gaye would \"put the side-stick on a beat, which a drummer wouldn't do\". The machine and that habit are documented; no setting is, so the knobs are ours. Not compared with the record. The stored pattern is ours, not the song's: press START/STOP or hold C0 to play it.",
   "demo": "24:10.16:.05",
   "values": {
-    "volume": 1, "lt_sound": 1, "mt_sound": 1, "ht_sound": 1, "bd_decay": 0.6, "bd_tone": 0.35, "sd_level": 0.6,
-    "sd_snappy": 0.4, "cp_level": 0.52, "rs_level": 0.79, "ch_level": 0.55, "tempo": 94, "every": 4, "vary": 1,
+    "volume": 1, "lt_sound": 1, "mt_sound": 1, "ht_sound": 1, "bd_level": 0.85, "bd_decay": 0.6, "bd_tone": 0.35, "sd_level": 0.6,
+    "sd_snappy": 0.4, "cp_level": 0.52, "rs_level": 0.79, "ch_level": 0.5, "tempo": 94, "every": 4, "vary": 1,
     "ac_1": 4097, "bd_1": 577, "sd_1": 4112, "rs_1": 2180, "ch_1": 21845, "ht_1": 16384, "lt_1": 32768, "ac_2": 4097,
     "bd_2": 577, "sd_2": 4112, "rs_2": 16516, "cp_2": 4112, "ch_2": 21845, "mt_2": 2056, "ac_3": 4097, "bd_3": 65,
     "sd_3": 4112, "ht_3": 1280, "mt_3": 2048, "lt_3": 49152, "rs_3": 132
