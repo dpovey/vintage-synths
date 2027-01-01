@@ -359,7 +359,7 @@ fn it_is_at_rest_when_its_tail_ends() {
         assert!(left(TAIL_S) < 1e-5 * loud as f32);
     }
 }
-/// What a host's meters show, and how loud a tone may be before an op-amp is at its end.
+/// What a host's meters show.
 #[test]
 fn how_loud_it_is() {
     let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
@@ -369,13 +369,54 @@ fn how_loud_it_is() {
         println!("pink noise at {:.1} dB, place {place}: {:+.1} dB, peaks {:.2} and {:.2}", rms(&x), rms(&y) - rms(&x), most(&x), most(&y));
         assert!((rms(&y) - rms(&x)).abs() < 3.0);
     }
-    for back in [0.0, 1.0] { for hz in [200.0, 1000.0, 3000.0] {
-        let least = (1..20).map(|i| 0.1 * i as f64).find(|loud| [1e4, 2e4, 4e4, 6e4].iter().any(|ohms| {
-            let mut path = held(*ohms, back, RATE);
-            let [a, b, c]: [f64; 3] = bench::harmonics(RATE, hz, *loud, 0.3, |x| { path.process([x; 2]); path.wet() });
-            b.hypot(c) > 0.01 * a
-        }));
-        println!("feedback {back}, {hz} Hz: 1 % of other harmonics at the last stage from {least:?} V");
+}
+/// How loud a tone may be before an op-amp comes to its end, wherever the sweep is: 97 places from 12 to 160 k. Below that all is straight lines, so a quiet tone tells.
+#[test]
+fn how_loud_a_tone_may_be() {
+    const LOUD: f64 = 0.01;
+    for (back, hz, least) in [(0.0, 200.0, 1.69), (0.0, 1000.0, 1.67), (0.0, 3000.0, 1.67), (1.0, 200.0, 0.55), (1.0, 1000.0, 0.42), (1.0, 2000.0, 0.35), (1.0, 3000.0, 0.35), (1.0, 4000.0, 0.35)] {
+        let furthest = |ohms: f64, loud: f64| {
+            let mut path = held(ohms, back, RATE);
+            (0..38_400).fold(0.0f64, |m, i| { path.process([loud * (TAU * hz * i as f64 / RATE).sin(); 2]); if i < 19_200 { 0.0 } else { m.max(path.furthest()) } })
+        };
+        let (most, ohms) = (0..97).map(|i| 12e3 * (160.0f64 / 12.0).powf(i as f64 / 96.0)).map(|ohms| (furthest(ohms, LOUD), ohms)).fold((0.0, 0.0), |a, b| if b.0 > a.0 { b } else { a });
+        let got = LOUD / most;
+        let mut path = held(ohms, back, RATE);
+        let [a, others @ ..]: [f64; 5] = bench::harmonics(RATE, hz, 1.0, 0.3, |x| path.process([x; 2])[0]);
+        println!("feedback {back}, {hz} Hz: an op-amp is at its end from {got:.3} V, with a sensor at {ohms:.0} ohms; harmonics at 1 V {:.1} dB", db(others.iter().map(|x| x * x).sum::<f64>().sqrt() / a));
+        assert!((got / least - 1.0).abs() < 0.03 && furthest(ohms, 0.97 * got) < 0.99 && furthest(ohms, 1.02 * got) > 0.999);
+    }
+}
+/// Some builds sing by themselves with feedback. This one never does, wherever its sensors are: what goes round comes back weaker.
+#[test]
+fn it_never_sings() {
+    for i in 0..25 {
+        let mut path = held(1e3 * 10f64.powf(i as f64 / 8.0), 1.0, RATE);
+        for i in 0..1920 { path.process([if i < 192 { 1.0 } else { 0.0 }; 2]); }
+        let early = (0..9600).fold(0.0f64, |m, _| { path.process([0.0; 2]); m.max(path.furthest()) });
+        for _ in 0..96_000 { path.process([0.0; 2]); }
+        let late = (0..9600).fold(0.0f64, |m, _| { path.process([0.0; 2]); m.max(path.furthest()) });
+        assert!(late < 1e-3 * early, "{late} after {early}, place {i}");
+    }
+}
+/// The whole effect's sweep, as the host's samples go by: it takes the time that SPEED says, and the light moves a little with every sample, not in steps.
+#[test]
+fn the_sweep_keeps_time_and_is_smooth() {
+    for sr in [8e3, 44.1e3, 48e3, 96e3, 192e3] { for hz in [1.0, super::SPEED[1]] {
+        let mut p = Hundred::new(sr);
+        let v = [hz, 0.0];
+        for _ in 0..(2.0 * sr) as usize { p.turn(&v, 1); }
+        let light: Vec<f64> = (0..(5.5 / hz * sr) as usize).map(|_| { p.turn(&v, 1); p.siemens as f64 }).collect();
+        let (low, high) = light.iter().fold((f64::MAX, 0.0f64), |(a, b), x| (a.min(*x), b.max(*x)));
+        let middle = 0.5 * (low + high);
+        let ups: Vec<f64> = (1..light.len()).filter(|i| light[i - 1] < middle && light[*i] >= middle).map(|i| i as f64 - (light[i] - middle) / (light[i] - light[i - 1])).collect();
+        let got = sr as f64 * (ups.len() - 1) as f64 / (ups[ups.len() - 1] - ups[0]);
+        // what one sample adds, against what each of those within the sweep's step adds on average
+        let n = p.every;
+        let step = light.windows(2).fold(0.0f64, |m, w| m.max((w[1] - w[0]).abs()));
+        let usual = light.windows(n + 1).fold(0.0f64, |m, w| m.max((w[n] - w[0]).abs())) / n as f64;
+        println!("{sr} a second, {hz} Hz: {got:.4}; a sample moves the light by at most {:.2} times its share", step / usual);
+        assert!((got / hz as f64 - 1.0).abs() < 0.005 && step < 1.1 * usual);
     } }
 }
 #[test]

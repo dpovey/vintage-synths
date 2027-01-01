@@ -5,7 +5,7 @@
 `sound` is its path with the light sensors held, `sweep` what lights them.
 Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/phase100_circuit.py NAME...   trims, centres, lights, turns, curves; `tested` and `swept` for the rows in hundred_tests.rs; `wiring` for whether the lists of parts make the same circuits
+  uv run scripts/phase100_circuit.py NAME...   trims, centres, draws, lights, turns, curves; `tested` and `swept` for the rows in hundred_tests.rs; `wiring` for whether the lists of parts make the same circuits
 """
 import sys
 import numpy as np
@@ -129,6 +129,13 @@ def centres():
             ma = np.interp([3.664, 5.336], d[:, 0], d[:, 2]) * 50
             ohms = 1e6 / (10 + conducts(ma)); said.append(f"{ma[0]:.3f} to {ma[1]:.3f} mA, {ohms[0]/1e3:.1f} to {ohms[1]/1e3:.1f} k, {ohms[0]/ohms[1]:.2f} times")
         print(f"{centre:.2f}  wide " + "; narrow ".join(said))
+def draws():
+    """What the whole pedal takes from its battery in a slow wide sweep, by where CENTER stands. Effects Database lists 1.6 mA."""
+    # six packages by the TL022's data sheet; what makes half the supply; and the oscillator's two dividers, about
+    others = 6 * .13 + 9 / 94 + .04
+    for centre in np.arange(.1, 1, .1):
+        d = run(f"* x\n{LIMIT}Vp vp 0 9\nVc c 0 0\n" + driver(0, centre), "dc Vc 3.664 5.336 .01", "i(Vp)")
+        print(f"{centre:.1f}: {others - 1e3 * d[:, 1].mean():.2f} mA")
 def turns():
     def one(pot, narrow):
         t = 3.5 * (pot + 5e3) * 2 * .7 * 15e-6
