@@ -76,6 +76,8 @@ fn pedal() -> (Circuit, Vec<In>, [Out; 1], Moves, Node) {
     c.resistor(emitter, loop_, 1e3);
     c.capacitor(loop_, wiper, 100e-6);
     let boost = c.swept(wiper, GROUND, 0.5 * BOOST.0);
+    // the solver needs a way for a steady current that isn't a pot or a switch
+    for n in [wiper, other] { c.resistor(n, GROUND, 1e9) }
     c.resistor(loop_, collector, 47e3);
     c.pnp(first, supply, second, MPS6519.amperes, MPS6519.gain, REVERSE);
     c.resistor(second, GROUND, 22e3);

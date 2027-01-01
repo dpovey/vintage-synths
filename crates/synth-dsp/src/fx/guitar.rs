@@ -41,6 +41,8 @@ pub(super) fn guitar_with_tone(c: &mut Circuit) -> (Vec<In>, Node, [Which; 3]) {
     let end = c.node();
     let tone = c.swept(live, end, 0.5 * TONE.0);
     c.capacitor(end, GROUND, TONE.1);
+    // the solver needs a way for a steady current that isn't a pot
+    c.resistor(end, GROUND, 1e9);
     (inputs, jack, [top, rest, tone])
 }
 /// What the halves of a pot conduct whose wiper is at this share.
