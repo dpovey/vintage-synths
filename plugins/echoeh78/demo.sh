@@ -18,7 +18,13 @@ keep $W/echoeh.wav echoeh78-settings
 # played: the echoes run away by themselves, DELAY slides up and down while they do, and FEEDBACK lets them die
 host Echo-Eh78 aufx:Ee78 set Level=0.394 set Blend=0.27 set "$(ms 300)" set Feedback=0.6 feed target/sounds/guitar.wav run 2.5 set Feedback=1 run 4 \
   set "$(ms 480)" run 3 set "$(ms 90)" run 3 set "$(ms 300)" set Feedback=0.3 run 3.5 wav $W/machine.wav
-keep $W/machine.wav echoeh78-runaway
+# as with the track's fader 7 dB down: a runaway is that much louder than the other demos
+python3 - $W/machine.wav $W/machine-soft.wav <<'P'
+import sys, wave, array
+with wave.open(sys.argv[1]) as r: p, x = r.getparams(), array.array("h", r.readframes(10**9))
+with wave.open(sys.argv[2], "wb") as w: w.setparams(p); w.writeframes(array.array("h", (round(.4467 * v) for v in x)).tobytes())
+P
+keep $W/machine-soft.wav echoeh78-runaway
 # the guitar: before the amplifier, as on the floor. Echoes under the chords; for the lead shorter ones
 host Echo-Eh78 aufx:Ee78 set Outputs=0 set Blend=0.4 set "$(ms 350)" set Feedback=0.6 set Depth=0.3 feed demo/guitar-chords.wav run 8 wav $W/echoeh-chords.wav
 host Echo-Eh78 aufx:Ee78 set Blend=0.35 set "$(ms 420)" set Feedback=0.65 feed demo/guitar-lead.wav run 8 wav $W/echoeh-lead.wav

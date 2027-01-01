@@ -1,26 +1,28 @@
 //! What moves the two chips' clock: the DELAY knob, and a slow triangle that a diode turns into a few picofarads. The oscillator itself runs far too fast to be solved here, so this
 //! goes through what `scripts/chip_echo_circuit.py clock` makes of it in ngspice. `notes/echo-eh78.md` has the sources.
 
-/// Microseconds of the chips' clock, by the ohms of DELAY and the 5.6 k before it: with no volts at the diode's capacitor, more for each volt, and for each volt squared. They go
+/// Microseconds of the chips' clock, by the ohms of DELAY and the 5.6 k before it, which end at 105.6 k. The last row lies past that: DEPTH shortens the delay, and only a slower clock
+/// than the original's keeps the longest ones in the middle of the swing. With no volts at the diode's capacitor, more for each volt, and for each volt squared. They go
 /// within 0.4 % through ngspice's. Its timing capacitor is the one fitted value of this echo: 280 pF, where the drawing has 240.
-const PERIODS: [(f64, [f64; 3]); 6] = [
+const PERIODS: [(f64, [f64; 3]); 7] = [
     (5.6e3, [9.912, -0.2853, -0.0120]), (10e3, [16.350, -0.5462, -0.0039]), (20e3, [29.288, -1.0337, -0.0062]),
     (40e3, [52.460, -2.3146, -0.0055]), (70e3, [87.452, -6.0046, 0.1911]), (105.6e3, [131.842, -11.0105, 0.3281]),
+    (130e3, [161.969, -14.1186, 0.3703]),
 ];
 const LEAST: f64 = PERIODS[0].0;
-const MOST: f64 = PERIODS[5].0;
+const MOST: f64 = PERIODS[6].0;
 /// Seconds of one period.
 pub fn period(ohms: f64, volts: f64) -> f64 {
-    let i = PERIODS.iter().rposition(|(o, _)| *o <= ohms).unwrap_or(0).min(4);
+    let i = PERIODS.iter().rposition(|(o, _)| *o <= ohms).unwrap_or(0).min(PERIODS.len() - 2);
     let ((from, a), (to, b)) = (PERIODS[i], PERIODS[i + 1]);
     let t = (ohms - from) / (to - from);
     let at = |c: &[f64; 3]| c[0] + volts * (c[1] + volts * c[2]);
     1e-6 * (at(&a) * (1.0 - t) + at(&b) * t)
 }
-/// The ohms with which one period takes so many `seconds`, as far as the knob goes.
+/// The ohms with which one period takes so many `seconds`, as far as the rows go.
 pub fn ohms(seconds: f64, volts: f64) -> f64 {
     // in each part it is a straight line
-    let i = PERIODS[1..5].iter().take_while(|(o, _)| period(*o, volts) < seconds).count();
+    let i = PERIODS[1..6].iter().take_while(|(o, _)| period(*o, volts) < seconds).count();
     let (from, to) = (PERIODS[i].0, PERIODS[i + 1].0);
     let (a, b) = (period(from, volts), period(to, volts));
     (from + (to - from) * (seconds - a) / (b - a)).clamp(LEAST, MOST)

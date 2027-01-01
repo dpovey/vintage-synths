@@ -16,7 +16,7 @@ Nobody has compared it by ear with a real one, and it hasn't been tried in Logic
 - **FEEDBACK:** how many echoes. From about 90 % they no longer die but grow by themselves, up to what the circuit can hold. Turn it down to stop them.
 - **DELAY:** 40 to 520 ms. Type a number for an exact time. The echoes that are still on their way bend in pitch while you turn it.
 - **SYNC:** sets the time from the song's tempo instead. A note that is too long or too short is halved or doubled until it fits.
-- **DEPTH:** how far the echoes' pitch moves. **CHORUS** is slow, once in 1.4 seconds; **VIBRATO** is quick, 4.3 times a second. The longer the delay, the further the pitch moves.
+- **DEPTH:** how far the echoes' pitch moves. **CHORUS** is slow, once in 1.4 seconds; **VIBRATO** is quick, 4.3 times a second. CHORUS moves the pitch further the longer the delay is. VIBRATO doesn't: one of its rounds takes 232 ms, so the first echo's pitch moves most with DELAY near 116 or 350 ms and hardly at all near 232 or 464.
 - **OUTPUTS:** MIX is the same on both sides. DRY / MIX gives the original's two sockets: the dry sound on the left, and what BLEND has on the right.
 - **ON** is the foot switch. Off, you hear the dry sound alone, and still through LEVEL. The echoes go on unheard.
 
@@ -32,7 +32,7 @@ Nobody has compared it by ear with a real one, and it hasn't been tried in Logic
 
 ## Things to know
 
-- **A runaway is loud:** with BLEND all the way up its peaks reach +4 dBFS. Keep BLEND or your track's fader down.
+- **A runaway is loud:** with BLEND all the way up its peaks reach +4 dBFS. Keep BLEND or your track's fader down. **It also starts by itself:** with FEEDBACK at 100 % a stopped song, or one just loaded, begins to howl again within a second or two, without any sound going in.
 - **It is one machine with one input, so left and right are added together.** To keep a stereo track wide, put it on a send with BLEND at 100 %.
 - **Longer delays sound darker,** as the chips then take fewer samples of the sound. At 520 ms nothing above 3.9 kHz gets through cleanly.
 - **The first note after a silence** comes back with a harder attack: the chip that keeps the noise down needs a moment to follow, as in the original.
@@ -41,7 +41,7 @@ Nobody has compared it by ear with a real one, and it hasn't been tried in Logic
 
 The sound goes through the original's circuit, calculated from its parts.
 
-- The times in milliseconds, SYNC and LEVEL in dB are ours. On the original, more DEPTH also shortens the delay a little; here DELAY stays the middle of the swing.
+- The times in milliseconds, SYNC and LEVEL in dB are ours. On the original, more DEPTH also shortens the delay a little; here DELAY stays the middle of the swing. So with DEPTH up and DELAY near its top the clock goes slower than the original's can, and those echoes are a little darker.
 - It doesn't hiss, and none of the chips' clock is in the sound.
 - The circuit drawn is that of 1978 with its clock amplifier (a CD4049), which the maker left out after 15 December of that year. Later issues differ.
 - It uses 3 to 4 % of one core of an M5 Pro while something plays, up to 7 % for loud noise, and next to nothing at rest.

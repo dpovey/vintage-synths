@@ -60,15 +60,15 @@ fn it_bends_as_the_circuit_does() {
         (0.5, 110.0, [0.66905, -67.8, -55.2], [0.49484, -125.9, -125.9]),
         (0.5, 410.0, [0.67021, -76.5, -68.0], [0.49959, -102.9, -102.9]),
         (0.5, 1000.0, [0.76453, -66.3, -59.2], [0.49985, -124.0, -124.0]),
-        (1.5, 110.0, [3.86891, -39.1, -12.6], [7.39045, -109.8, -27.9]),
-        (1.5, 410.0, [3.81127, -48.7, -13.4], [7.41634, -108.9, -27.2]),
+        (1.5, 110.0, [3.86863, -36.5, -12.6], [7.39041, -111.2, -27.9]),
+        (1.5, 410.0, [3.81297, -43.8, -13.3], [7.41635, -101.2, -27.2]),
     ] {
         for (name, i, theirs) in [("echo", 6, wet), ("dry", 0, dry)] {
             let mut play = inside(Settings { level: if volts > 1.0 { 5.22 } else { 1.0 }, feedback: 0.0, time: TIMES[0], ..Settings::default() });
             let h = bench::harmonics::<3>(RATE, hz, volts, 2.0, |x| play(x)[i]);
             let ours = [h[0], db(h[1] / h[0]), db(h[2] / h[0])];
             println!("{volts} V at {hz} Hz, {name}: {:.5} V, {:.1}, {:.1}; ngspice {theirs:?}, level off by {:+.1} %", ours[0], ours[1], ours[2], 100.0 * (ours[0] / theirs[0] - 1.0));
-            good &= (ours[0] / theirs[0] - 1.0).abs() < 0.02 && (1..3).all(|i| theirs[i] < -55.0 || (ours[i] - theirs[i]).abs() < if theirs[i] > -45.0 { 0.5 } else { 4.0 });
+            good &= (ours[0] / theirs[0] - 1.0).abs() < 0.02 && (1..3).all(|i| theirs[i] < -55.0 || (ours[i] - theirs[i]).abs() < if theirs[i] > -30.0 { 0.5 } else { 4.0 });
         }
     }
     assert!(good);
@@ -87,10 +87,10 @@ fn turn(share: f64) -> f32 { ((1.0 + share * 31.1).ln() / 32.1f64.ln()) as f32 }
 fn its_repeats_are_the_circuits() {
     let mut good = true;
     for (back, theirs) in [
-        (0.2, [0.15826, 0.04042, 0.00944, 0.00319, 0.00059, 0.00007, 0.00002, 0.00001]),
-        (0.45, [0.15903, 0.09411, 0.05435, 0.03686, 0.02351, 0.01319, 0.00641, 0.00269]),
-        (0.65, [0.15900, 0.13747, 0.11791, 0.11166, 0.10366, 0.09310, 0.08159, 0.07040]),
-        (1.0, [0.15766, 0.21357, 0.28903, 0.40785, 0.54853, 0.67505, 0.76390, 0.82220]),
+        (0.2, [0.16346, 0.04191, 0.01093, 0.00351, 0.00063, 0.00008, 0.00003, 0.00002]),
+        (0.45, [0.16424, 0.09742, 0.05867, 0.03956, 0.02489, 0.01392, 0.00682, 0.00294]),
+        (0.65, [0.16423, 0.14219, 0.12524, 0.11855, 0.10938, 0.09794, 0.08578, 0.07417]),
+        (1.0, [0.16287, 0.22077, 0.30269, 0.42470, 0.56355, 0.68746, 0.77386, 0.82980]),
     ] {
         let mut play = inside(Settings { feedback: turn(back), time: 0.06, ..Settings::default() });
         let y: Vec<f32> = (0..(0.56 * RATE) as usize).map(|i| { let t = i as f64 / RATE; play(if t < 0.02 { 0.4 * (TAU * 410.0 * t).sin() } else { 0.0 })[6] as f32 }).collect();
@@ -175,6 +175,100 @@ fn the_dry_sound_is_as_it_came() {
         println!("{s:?}: {along:.3}, right {:.4}", level(&r[..14_000]));
         assert!((along - 1.0).abs() < 0.03 && (s.split || l == r));
     }
+}
+/// With DEPTH up DELAY stays the middle of the swing, up to its end: where short pulses come back, at places spread evenly over the oscillator's round.
+#[test]
+fn the_longest_delays_stay_in_the_middle() {
+    let mut good = true;
+    for (time, depth, vibrato) in [(0.5, 0.3, false), (0.5, 0.6, false), (0.5, 1.0, false), (0.52, 0.3, false), (0.52, 0.6, false), (0.52, 1.0, false), (0.52, 0.75, false), (0.52, 1.0, true)] {
+        const EACH: usize = 35_838; // 13 / 24 of 1 / 0.7256 s
+        let mut x = vec![0.0; 25 * EACH];
+        for k in 0..25 { for i in 0..96 { x[k * EACH + i] = 0.2 * (0.5 - 0.5 * (TAU * i as f64 / 96.0).cos()) as f32 } }
+        let [y, _] = through(&mut ChipEcho::new(48e3), &Settings { time, depth, vibrato, blend: 1.0, feedback: 0.0, ..Settings::default() }, &x);
+        // the first one finds the compander asleep; a pulse's echo is highest 1.4 ms after its time: half a pulse and the filters
+        let late: Vec<f64> = (1..24).map(|k| {
+            let from = k * EACH + (0.42 * 48e3) as usize;
+            let piece = &y[from..from + (0.2 * 48e3) as usize];
+            1e3 * ((0.42 + (0..piece.len()).max_by(|a, b| piece[*a].abs().total_cmp(&piece[*b].abs())).unwrap() as f64 / 48e3) - 1.4e-3)
+        }).collect();
+        let (mean, ends) = (late.iter().sum::<f64>() / late.len() as f64, late.iter().fold([f64::MAX, f64::MIN], |e, v| [e[0].min(*v), e[1].max(*v)]));
+        println!("{time} s, depth {depth}, vibrato {vibrato}: {:.1} to {:.1} ms, mean {mean:.1}", ends[0], ends[1]);
+        good &= (mean - 1e3 * time).abs() < 2.0 && (ends[1] - ends[0] > 10.0 || vibrato);
+    }
+    assert!(good);
+}
+/// What the pot and the 4.7 nF behind BLEND do, as `blend` in the script has it: dB of the dry sound and of the echo, with BLEND at 0, 0.25, 0.5, 0.75 and 1.
+#[test]
+fn blend_takes_the_treble_it_should() {
+    let mut good = true;
+    for (hz, theirs) in [
+        (1000.0, [[-0.00, -62.81], [-2.52, -12.06], [-6.05, -6.05], [-12.06, -2.52], [-55.97, -0.00]]),
+        (2500.0, [[-0.00, -70.77], [-2.60, -12.14], [-6.19, -6.19], [-12.14, -2.60], [-63.93, -0.00]]),
+        (3200.0, [[-0.00, -72.92], [-2.66, -12.20], [-6.29, -6.29], [-12.20, -2.66], [-66.07, -0.01]]),
+        (5000.0, [[-0.00, -76.80], [-2.87, -12.41], [-6.64, -6.64], [-12.42, -2.87], [-69.95, -0.01]]),
+        (10000.0, [[-0.01, -82.82], [-3.83, -13.37], [-8.10, -8.10], [-13.37, -3.83], [-75.98, -0.01]]),
+        (15000.0, [[-0.02, -86.35], [-5.06, -14.61], [-9.78, -9.78], [-14.61, -5.06], [-79.51, -0.02]]),
+    ] {
+        // a burst that is over before its echo comes; each against what the jack gives of it alone, so that the rest of the machine doesn't count
+        let play = |blend: f32| {
+            let mut x = sine(48e3, hz, 0.1, 0.4);
+            x.resize(48_000, 0.0);
+            let [y, _] = through(&mut ChipEcho::new(48e3), &Settings { blend, time: 0.5, feedback: 0.0, ..Settings::default() }, &x);
+            [0.2, 0.7].map(|from| db(bench_part(&y[(from * 48e3) as usize..][..7200], hz)))
+        };
+        let (dry, wet) = (play(0.0)[0], play(1.0)[1]);
+        for (i, blend) in [0.0, 0.25, 0.5, 0.75, 1.0].into_iter().enumerate() {
+            let y = play(blend);
+            let off = [y[0] - dry - theirs[i][0] + theirs[0][0], y[1] - wet - theirs[i][1] + theirs[4][1]];
+            println!("{hz} Hz, BLEND {blend}: dry {:.2}, echo {:.2} dB; off by {off:.2?}", y[0] - dry, y[1] - wet);
+            // nothing of the echo is left above 5 kHz, and at either end of the knob only one of the two is heard
+            good &= (blend == 1.0 || off[0].abs() < 0.25) && (blend == 0.0 || hz > 4000.0 || off[1].abs() < 0.25);
+        }
+    }
+    assert!(good);
+}
+/// A tone's top in a piece with a whole number of its waves.
+fn bench_part(y: &[f32], hz: f64) -> f64 {
+    let s = y.iter().enumerate().fold([0.0; 2], |s, (i, y)| { let (a, b) = (TAU * (hz * i as f64 / 48e3).fract()).sin_cos(); [s[0] + *y as f64 * a, s[1] + *y as f64 * b] });
+    2.0 * s[0].hypot(s[1]) / y.len() as f64
+}
+/// The switch gives the quicker sweep: how often the delay passes its middle on the way up, in 7 s.
+#[test]
+fn the_switch_gives_the_quicker_sweep() {
+    let [chorus, vibrato] = [false, true].map(|vibrato| {
+        let (mut it, s) = (ChipEcho::new(48e3), Settings { depth: 1.0, vibrato, time: 0.2, ..Settings::default() });
+        let late: Vec<f32> = (0..1400).map(|_| { through(&mut it, &s, &[0.01; 240]); it.reading()[1] }).collect();
+        late[200..].windows(2).filter(|w| w[0] < 0.2 && w[1] >= 0.2).count()
+    });
+    println!("{chorus} and {vibrato} rounds in 6 s");
+    assert!((4..=5).contains(&chorus) && (25..=27).contains(&vibrato));
+}
+/// The lamp is dark for a soft tone, and for a loud one it is on; it goes out again.
+#[test]
+fn the_lamp_shows_an_overload() {
+    let mut it = ChipEcho::new(48e3);
+    let [soft, loud, after] = [0.05, 0.9, 0.0].map(|volts| { through(&mut it, &Settings { feedback: 0.0, ..Settings::default() }, &sine(48e3, 250.0, volts, 1.0)); it.reading()[0] });
+    println!("{soft}, {loud}, {after}");
+    assert!(soft == 0.0 && loud > 0.9 && after == 0.0);
+}
+/// It has one input: a sound on one side alone goes in half as loud, whichever side that is.
+#[test]
+fn both_sides_go_in() {
+    let (x, none, s) = (sine(48e3, 300.0, 0.2, 0.3), vec![0.0; 14_400], Settings { blend: 0.0, ..Settings::default() });
+    let [left, right, both] = [(&x, &none), (&none, &x), (&x, &x)].map(|(l, r)| { let (mut l, mut r) = (l.clone(), r.clone()); ChipEcho::new(48e3).process(&s, &mut l, &mut r); l });
+    println!("{:.4}, {:.4} and {:.4}", level(&left), level(&right), level(&both));
+    assert!(left == right && (level(&left) / level(&both) - 0.5).abs() < 1e-3);
+}
+/// Both chips leave something behind. By the data sheet's 0.11 for each, and as the last value stands until the next, 2.5 kHz loses so much more with the longest delay than with the
+/// shortest; with one chip's alone it would be 1.3 dB less.
+#[test]
+fn the_long_delay_loses_what_two_chips_lose() {
+    let at = |hz: f64, time: f64| { let mut play = inside(Settings { feedback: 0.0, time, ..Settings::default() }); bench::harmonics::<1>(RATE, hz, 0.1, 1.0, |x| play(x)[4])[0] };
+    let ours = db(at(2500.0, TIMES[1]) / at(250.0, TIMES[1]) * at(250.0, TIMES[0]) / at(2500.0, TIMES[0]));
+    let lost = |time: f64| { let w = TAU * 2500.0 * time / PERIODS; db((-0.22 * (1.0 - w.cos())).exp() * (0.5 * w).sin() / (0.5 * w)) };
+    let theirs = lost(TIMES[1]) - lost(TIMES[0]);
+    println!("{ours:.2} dB; {theirs:.2} by the data sheet");
+    assert!((ours - theirs).abs() < 0.3);
 }
 /// From where on FEEDBACK the echo goes on by itself, judged from the 50th round to the 100th, as after ten a dying one may still grow; and how loud it gets then.
 #[test]

@@ -10,7 +10,7 @@ use crate::{
     oversample::Doubled,
     taper::audio_taper,
 };
-use circuits::{BESIDE, Input, LOUDER, RAIL, SPREAD, SQUEEZE};
+use circuits::{BESIDE, Input, Jack, LOUDER, RAIL, SPREAD, SQUEEZE};
 use clock::Slow;
 
 mod circuits;
@@ -104,6 +104,7 @@ pub struct ChipEcho {
     expander: Expander,
     back: Filter<1, 1>,
     last: Filter<1, 1>,
+    jack: Jack,
     slow: Slow,
     now: Now,
     /// How much of BLEND's sound and of both jacks apart is heard.
@@ -143,6 +144,7 @@ impl ChipEcho {
             expander: Expander::new(&SPREAD, rate),
             back: circuits::back(rate),
             last: circuits::last(rate),
+            jack: Jack::default(),
             slow: Slow::new(0.0),
             now: Now { level: 1.0, blend: 0.5, back: 0.0, ohms: 50e3, depth: 0.0 },
             fades: [1.0, 0.0],
@@ -165,6 +167,7 @@ impl ChipEcho {
         self.sharp.clear();
         (self.wiper, self.held) = (0.0, 0.0);
         self.input = Input::default();
+        self.jack = Jack::default();
         self.joined.reset();
         for f in [&mut self.squeezed, &mut self.before, &mut self.after, &mut self.back, &mut self.last] { f.reset() }
         self.compressor.clear();
@@ -179,7 +182,7 @@ impl ChipEcho {
             level: s.level.clamp(Input::GAINS[0], Input::GAINS[1]),
             blend: s.blend.clamp(0.0, 1.0),
             back: circuits::wiper(audio_taper(s.feedback)),
-            ohms: clock::ohms(s.time / PERIODS, clock::middle(depth)),
+            ohms: clock::ohms(s.time.clamp(TIMES[0], TIMES[1]) / PERIODS, clock::middle(depth)),
             depth,
         }
     }
@@ -229,25 +232,29 @@ impl ChipEcho {
         let back = [0.5 * (self.wiper + wiper), wiper];
         self.wiper = wiper;
         let dry = self.sharp.up(volts).map(|x| self.input.next(x, level, seconds));
-        let [mut x, mut small, mut into] = [0.0; 3];
+        let mut into = 0.0;
         for (dry, back) in dry.into_iter().zip(back) {
             let [up] = self.joined.process([dry, back]);
-            [x] = self.squeezed.process([up.clamp(-RAIL, RAIL)]);
-            small = self.compressor.process(BESIDE * x);
+            let [x] = self.squeezed.process([up.clamp(-RAIL, RAIL)]);
+            let small = self.compressor.process(BESIDE * x);
             [into] = self.before.process([small]);
             self.peak = self.peak.max(small.abs());
+            #[cfg(test)]
+            { (self.seen[1], self.seen[2]) = (x, small) }
         }
         let dry = self.sharp.down(dry);
         // the first chip, and the amplifier between both that turns the sound over; `put` has the second
         self.chips.put([-ONE.bend(into)]);
 
         #[cfg(test)]
-        { self.seen = [dry, x, small, into, late, big, wet] }
+        { self.seen = [dry, self.seen[1], self.seen[2], into, late, big, wet] }
 
         self.quiet = if volts.abs().max(dry.abs()).max(wet.abs()) > HUSH { 0 } else { self.quiet + 1 };
         for (x, on) in self.fades.iter_mut().zip([self.settings.on, self.settings.split]) { *x = (*x + if on { fade } else { -fade }).clamp(0.0, 1.0) }
         let [on, split] = self.fades;
-        let main = -(dry + on * self.now.blend * (wet - dry));
+        // off, the foot switch has the dry sound here in place of the wiper
+        let blend = on * self.now.blend;
+        let main = -self.jack.next(dry + blend * (wet - dry), blend, self.rate as f32);
         [main + split * (-dry - main), main]
     }
 

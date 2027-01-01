@@ -5,7 +5,7 @@
 notes/echo-eh78.md has the sources. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/chip_echo_circuit.py            all the tables
-  uv run scripts/chip_echo_circuit.py NAME...    only these: clock, doubts, slow, small, tones, repeats
+  uv run scripts/chip_echo_circuit.py NAME...    only these: clock, doubts, slow, small, tones, repeats, blend
 """
 import sys
 import numpy as np
@@ -57,7 +57,8 @@ def period(ohms, volts, **parts):
     i = (t >= ups[0]) & (t <= ups[n])
     return 1e6 * (ups[n] - ups[0]) / (n / 2), 1e6 * np.trapezoid(y[i, 2], t[i]) / (ups[n] - ups[0])
 VOLTS = (0, .4, .8, 1.2, 1.7, 2.3, 3.0, 3.6)
-OHMS = (5.6e3, 10e3, 20e3, 40e3, 70e3, 105.6e3)
+# DELAY's pot ends at 105.6 k; ours goes on for the longest delays with much DEPTH
+OHMS = (5.6e3, 10e3, 20e3, 40e3, 70e3, 105.6e3, 130e3)
 def clock():
     """What crates/synth-dsp/src/chip_echo/clock.rs has: for each of `OHMS`, microseconds of the chips' clock and microamperes, by the volts at the 2.2 uF."""
     found = iter(together(period, [(o, v) for o in OHMS for v in VOLTS]))
@@ -134,7 +135,7 @@ R8 d mc 68k
 R9 small e 68k
 R10 e mc 68k
 C7 e 0 10u
-{amplifier("c", "mc", "small", 9.0, 4.6)}
+{amplifier("c", "mc", "small", 8.96, 3.74)}
 R11 small f 24k
 R12 f 0 51k
 C8 f g 2.7n
@@ -179,7 +180,7 @@ R28 m6 m6a 39k
 C19 m6a 0 5u
 {half("x", "aa", "mx", rectifier=1e-6, offset=offset, start=start[1], input=4.7e-6)}
 R29 big mx 27.5k
-{amplifier("x", "mx", "big", 7.0, 6.7)}
+{amplifier("x", "mx", "big", 6.95, 5.75)}
 C20 big fb1 470n
 R30 fb1 fb2 1k
 C21 fb2 0 47n
@@ -225,7 +226,31 @@ def repeats():
             return np.sqrt(np.mean((v - np.polyval(np.polyfit(t, v, 3), t)) ** 2))
         return [loud(k) for k in range(1, 9)]
     for back, row in zip((.2, .45, .65, 1.0), together(one, [(b,) for b in (.2, .45, .65, 1.0)])): print(f"({back}, [" + ", ".join(f"{x:.5f}" for x in row) + "]),", flush=True)
+def blend():
+    """By hertz and BLEND: how many dB the jack gives of the dry sound and of the echo, each alone. The jack carries no load."""
+    def one(hz, turn):
+        found = []
+        for dry, wet in ((1, 0), (0, 1)):
+            net = f"""* from both amplifiers to the jack
+Vd dry 0 SIN(0 {dry} {hz})
+Vw wet 0 SIN(0 {wet} {hz})
+C1 dry top 22u
+R1 top 0 47k
+C2 wet low 10u
+R2 top wiper {max(10e3 * turn, .01)}
+R3 wiper low {max(10e3 * (1 - turn), .01)}
+R4 wiper jack 150
+C3 jack 0 4.7n
+"""
+            n, turns = 400, 20
+            y = run(net, f"tran {1 / hz / n} {2 * turns / hz} {turns / hz} {1 / hz / n}", "v(jack)")
+            t = np.arange(turns * n) / (n * hz) + turns / hz
+            found.append(db(part(np.interp(t, y[:, 0], y[:, 1]), hz, n * hz)))
+        return found
+    jobs = [(hz, turn) for hz in (1000, 2500, 3200, 5000, 10000, 15000) for turn in (0, .25, .5, .75, 1)]
+    found = iter(together(one, jobs))
+    for hz in (1000, 2500, 3200, 5000, 10000, 15000): print(f"({hz}.0, [" + ", ".join("[{:.2f}, {:.2f}]".format(*next(found)) for _ in range(5)) + "]),", flush=True)
 
 if __name__ == "__main__":
-    tables = dict(clock=clock, doubts=doubts, slow=slow, small=small, tones=tones, repeats=repeats)
+    tables = dict(clock=clock, doubts=doubts, slow=slow, small=small, tones=tones, repeats=repeats, blend=blend)
     for name in sys.argv[1:] or tables: tables[name]()

@@ -4,9 +4,10 @@ use crate::{circuit::{Circuit, Filter, GROUND, Node}, compander::Parts};
 
 /// A 4558 stops a volt from either end of the 15.7 V, in whose middle it rests: an assumption, as no data sheet gives it for this load.
 pub const RAIL: f32 = 6.85;
-/// The two halves of the NE570. Its compressor rests at 9 V of the supply and its expander at 7; both stop a volt or two from the ends.
-pub const SQUEEZE: Parts = Parts { rectifier: 1e-6, input: 5e-6, rest: [68e3, 10e-6], offset: 0.9e-3, rails: [-9.0, 4.6] };
-pub const SPREAD: Parts = Parts { rectifier: 1e-6, input: 4.7e-6, rest: [10e3, 10e-6], offset: 0.9e-3, rails: [-7.0 / LOUDER, 6.7 / LOUDER] };
+/// The two halves of the NE570. By its data sheet's 1.8 V and 30 k the compressor rests at 9.96 V of the supply and the expander at 7.95; both stop a volt from the lower end and two
+/// from the upper.
+pub const SQUEEZE: Parts = Parts { rectifier: 1e-6, input: 5e-6, rest: [68e3, 10e-6], offset: 0.9e-3, rails: [-8.96, 3.74] };
+pub const SPREAD: Parts = Parts { rectifier: 1e-6, input: 4.7e-6, rest: [10e3, 10e-6], offset: 0.9e-3, rails: [-6.95 / LOUDER, 5.75 / LOUDER] };
 /// 7.5 k in series with the expander's own 20 k on the way back.
 pub const LOUDER: f32 = 27.5 / 20.0;
 /// 68 k beside the 20 k at the compressor's input.
@@ -77,6 +78,21 @@ pub fn wiper(share: f32) -> f32 {
 }
 /// 10 uF before BLEND's 10 k.
 pub const TO_BLEND_S: f64 = 0.1;
+/// From BLEND's wiper to the jack: 150 ohms and 4.7 nF to ground. The pot's own ohms are in the way too, most of them in its middle.
+#[derive(Clone, Copy, Default)]
+pub struct Jack(f32);
+impl Jack {
+    #[inline]
+    pub fn next(&mut self, volts: f32, blend: f32, rate: f32) -> f32 {
+        // tan(pi/8) / (pi/8): right at an eighth of the rate, which is 12 kHz for a host at 48
+        let ohms = 150.0 + POT as f32 * blend * (1.0 - blend);
+        let share = 1.0548 / (2.0 * 4.7e-9 * rate * ohms);
+        let more = (volts - self.0) * share / (1.0 + share);
+        let out = self.0 + more;
+        self.0 = out + more;
+        out
+    }
+}
 /// The second amplifier: the dry sound, with more treble, and what comes back.
 pub fn joined(rate: f64) -> Filter<2, 1> {
     let mut c = Circuit::default();
