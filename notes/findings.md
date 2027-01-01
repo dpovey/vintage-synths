@@ -677,6 +677,10 @@ Sources and decisions are in `notes/digi-c84.md`.
 - **F-1106** (2027-01-01, measured) Digi-C84 costs 1.6 to 1.7 % of one core of an M5 Pro with all eight lines sounding, 1.9 to 2.1 % with CLEAN on and 0.2 % at rest. Evidence: `notes/digi-c84.md`.
 - **F-1107** (2027-01-01, measured) In Digi-C84 an attack from silence at a rate of 26 to 36 stays more than 20 dB under its peak for 2 to 3.4 s, because the chip's loudness rises in even steps of dB. By MAME's model, whose bits ours gives, the CZ-101 does the same. Our two slow pads start with a quick step to a level near 60. Affects: patches with slow attacks.
 - **F-1108** (2027-01-01, measured) The CZ-101's program, read in a disassembly: a ninth key takes the next voice in turn, also with portamento; LINE SELECT, SOLO and a loaded tone damp all lines and let go of every key; the saw-down vibrato starts at its highest; the pitch envelope loses half a semitone of room with each key from MIDI's 113, and has none from 120. Digi-C84 does the same. Evidence: `notes/digi-c84.md` and the tests in `plugins/digic84/src/voice/tests.rs`.
+  That Digi-C84 did the same held only in part: F-1412 (2027-01-01).
+- **F-1412** (2027-01-01, measured) The original's LINE SELECT button loads the patch again, which lets go of every key, whichever way it moves. Digi-C84 let go only when the lines a voice takes changed, not
+  between 1 and 2 or 1+2' and 1+1'; now it does on every change. A tone chosen on the panel still keeps the held keys unless it changes LINE SELECT or SOLO, where the original lets go. Evidence: ajxs's disassembly
+  (`input_line_select_23c0` to `all_notes_off_and_silence_voices_41d8`), `a_switch_while_a_note_sounds_makes_no_click`. Affects: Digi-C84.
 
 ### Hybrid-R87 (based on the Roland D-50)
 
