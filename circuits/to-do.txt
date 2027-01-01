@@ -73,6 +73,7 @@ drawing stringa74/sweeps
 drawing stringa74/tabs
 drawing stringa74/trigger
 
+typed crates/synth-dsp/src/chip_echo/circuits.rs 48
 typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55

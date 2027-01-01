@@ -17,7 +17,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Da | Dallas Arbiter | Fuzz-Da66 |
 | Du | Dunlop | Wah-Du82 |
 | E | EMS | Desk-E71, Grid-E71, Talk-E76, Talk-E77 |
-| Eh | Electro-Harmonix | Flange-Eh78, Fuzz-Eh70, Phase-Eh74 |
+| Eh | Electro-Harmonix | Echo-Eh78, Flange-Eh78, Fuzz-Eh70, Phase-Eh74 |
 | Et | EMT | Plate-Et57 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |

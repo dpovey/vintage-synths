@@ -7,6 +7,7 @@ pub mod board;
 pub mod breadboard;
 pub mod bucket;
 pub mod cascade;
+pub mod chip_echo;
 pub mod chorus;
 pub mod chop;
 pub mod circuit;

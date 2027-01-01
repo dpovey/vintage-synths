@@ -512,7 +512,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Sheet => sheet::panel(&p, def, l, ps, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
-        Look::Stomp => stomp::panel(&p, def, l, ps, v),
+        Look::Stomp => stomp::panel(&p, def, l, ps, sh, v),
         Look::Framed => framed::panel(&p, def, l, ps, v),
         Look::Sloped => sloped::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),

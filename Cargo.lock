@@ -902,6 +902,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "echoeh78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "echor77"
 version = "0.4.0"
 dependencies = [
