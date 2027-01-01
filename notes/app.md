@@ -6,7 +6,7 @@ For whoever changes the app or takes it to Windows. How to use it: [using the sy
 ## Decision
 
 The app links the synth crates and runs each one through nih-plug's own CLAP interface, inside the process. It is a small
-CLAP host (`app/src/clap.rs`) whose plug-ins are compiled in. Checked 28 Dec 2026 against nih-plug `de42101`:
+CLAP host (`crates/synth-host/src/clap.rs`) whose plug-ins are compiled in. Checked 28 Dec 2026 against nih-plug `de42101`:
 
 | Option | Real-time safety | Panel | Devices and synths | Verdict |
 |---|---|---|---|---|
@@ -22,14 +22,22 @@ Because the host side is plain CLAP, loading synths from files later would chang
 | File in `app/src` | Does |
 |---|---|
 | `synths.rs` | the list of synths, with their types |
-| `clap.rs` | hosts one synth: `Synth` belongs to the audio thread, `Face` to the main thread |
 | `audio.rs` | the sound output, and the player it calls |
-| `midi.rs`, `keys.rs` | MIDI keyboards, and the computer's keys |
+| `keys.rs` | the computer's keys |
 | `rack.rs` | which synth is on; saves |
 | `settings.rs` | the files |
 | `window.rs` | the first page and the bar |
 | `menu.rs` | the menu of synths; differs by system |
+
+What another program of ours needs too is in a crate of its own, `synth-host`:
+
+| File in `crates/synth-host/src` | Does |
+|---|---|
+| `clap.rs` | hosts one plug-in: `Synth` belongs to the audio thread, `Face` to the main thread |
+| `midi.rs` | MIDI keyboards |
 | `embed.rs` | the place in the window for the panel; differs by system |
+| `files.rs` | writes a file whole or not at all |
+| `trials.rs` | damaged settings and wrong values, for the tests of every program that hosts plug-ins |
 
 - **Changing synth:** the audio thread fades the old synth out over 480 samples and hands it back through a queue. The
   main thread saves and drops it, then sends the next. Notes played in between go to the next synth.

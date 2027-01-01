@@ -1028,6 +1028,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "filterma74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2988,7 +3000,6 @@ version = "0.3.0"
 dependencies = [
  "atomic_refcell",
  "bassr81",
- "clap-sys",
  "cpal",
  "crossbeam-queue",
  "deske71",
@@ -3021,17 +3032,34 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-host",
  "synth-plugin",
  "tablep82",
  "twiny77",
  "winapi",
- "winit",
  "wireom75",
 ]
 
 [[package]]
 name = "synth-dsp"
 version = "0.3.0"
+
+[[package]]
+name = "synth-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "eframe",
+ "midir",
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "raw-window-handle 0.6.2",
+ "serde_json",
+ "synth-plugin",
+ "winapi",
+ "winit",
+]
 
 [[package]]
 name = "synth-kit"
