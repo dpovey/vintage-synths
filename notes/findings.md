@@ -1725,8 +1725,11 @@ How it is made: `notes/rotor-le63.md`.
   Evidence: cycles of 8 s less those of 2 s in `auhost`, the least of three, as % of 4.5 GHz. Affects: Rotor-Le63.
 - **F-1897** (2027-01-02, measured) What Rotor-Le63's growl folds back has to be measured against the tone as the cabinet gives it back, which at 13 kHz is some 30 dB softer than it went in. With the amplifier at twice 44.1 kHz the worst of seven tones was 16 dB below its tone at DRIVE 40 % and a peak of 0.5, and 12 dB above it at 100 % and full scale. At four times it is 47 and 9 dB below.
   Evidence: the same tests (little_folds_back_from_the_amplifier). Affects: Rotor-Le63; any effect that clips before a cabinet or a filter that takes the treble away: measure a fold against what comes out.
+  Superseded by F-1899 (2027-01-02): higher tones fold more than the seven measured.
 - **F-1898** (2027-01-02, measured) A gain that makes up for a drive belongs before the echoes, not after them. After them, a soft sound dropped by 2 dB while DRIVE went up: the walls' echoes of the quieter sound got the later, lower gain.
   Evidence: the same tests (a_drive_that_moves_gets_there). Affects: Rotor-Le63, and effects with a make-up gain behind a delay.
+- **F-1899** (2027-01-02, measured) Rotor-Le63's growl folds most with the highest tones: 16,007 Hz at 44.1 kHz, 10,007 Hz at 48. Of ten tones from 3 to 16 kHz the worst folds to 38 dB below the tone as the cabinet gives it back at 44.1 kHz, DRIVE 40 % and a peak of 0.5, to 47 dB at 100 % and 0.25, and to 1 dB at 100 % and full scale; at 48 kHz to 49, 49 and 10. So a choice of seven tones up to 15 kHz made it look 9 dB better than it is.
+  Evidence: the same tests (little_folds_back_from_the_amplifier). Affects: Rotor-Le63; for a test of folding, sweep the tones up to the top of hearing.
 
 ### Organ-Vo66 (based on the Vox Continental)
 
