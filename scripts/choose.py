@@ -298,6 +298,8 @@ def audit():
         if crate := by_file.get(d.stem.rpartition("-")[0]):
             read += 1
             text = d.read_text()
+            # clippy names its own settings beside what the crate reads
+            if "# env-dep:CLIPPY_ARGS" in text: text = re.sub(r"^(Cargo|clippy)\.toml:$", "", text, flags=re.M)
             how = "crate" if re.search(r"^\S+\.(rlib|dylib):", text, re.M) else "tests"
             for file in re.findall(r"^(\S.*):$", text, re.M):
                 saw(crate, HERE / file, how)
