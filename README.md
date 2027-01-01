@@ -30,6 +30,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 | [<img src="demo/small/monok78.png" width="200" alt="Mono-K78">](plugins/monok78/README.md) | [Mono-K78](plugins/monok78/README.md) | Korg MS-20 | one note at a time; two filters, and cables you drag between its jacks. A guitar or drums can play it; that is not yet tried in Logic |
 | [<img src="demo/small/polys78.png" width="200" alt="Poly-S78">](plugins/polys78/README.md) | [Poly-S78](plugins/polys78/README.md) | Sequential Circuits Prophet-5 | five or ten voices; modulation between the oscillators |
 | [<img src="demo/small/quadr78.png" width="200" alt="Quad-R78">](plugins/quadr78/README.md) | [Quad-R78](plugins/quadr78/README.md) | Roland Jupiter-4 | four voices; arpeggiator and ensemble |
+| [<img src="demo/small/drumr78.png" width="200" alt="Drum-R78">](plugins/drumr78/README.md) | [Drum-R78](plugins/drumr78/README.md) | Roland CR-78 | a rhythm box whose fourteen voices play from their circuits: 34 rhythms of our own with variations and fills, and four programs you write; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/drumk79.png" width="200" alt="Drum-K79">](plugins/drumk79/README.md) | [Drum-K79](plugins/drumk79/README.md) | Korg KR-55 | a rhythm box: ten drum sounds, and 48 rhythms of our own with intros, fills and swing |
 | [<img src="demo/small/drumob80.png" width="200" alt="Drum-Ob80">](plugins/drumob80/README.md) | [Drum-Ob80](plugins/drumob80/README.md) | Oberheim DMX | 23 drums from twenty samples on ten cards, from keys and pads or a sixteen-step pattern |
 | [<img src="demo/small/drumr80.png" width="200" alt="Drum-R80">](plugins/drumr80/README.md) | [Drum-R80](plugins/drumr80/README.md) | Roland TR-808 | sixteen drum sounds, from keys and pads or a sixteen-step pattern |
@@ -78,7 +79,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K79, Drum-R80, Drum-R83, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Phase-Mx75, Fuzz-Eh70, Wah-Du82, Drive-Pc79, Drive-Ib79, Flange-Eh78 and Comp-Te62 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-R78, Drum-K79, Drum-R80, Drum-R83, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Phase-Mx75, Fuzz-Eh70, Wah-Du82, Drive-Pc79, Drive-Ib79, Flange-Eh78 and Comp-Te62 have been
 [checked against recordings of the originals](notes/recordings.md), and the drums of Drum-Ob80 and Drum-L82 fitted to measurements of the originals' sounds. The rest have not been compared with an original, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 

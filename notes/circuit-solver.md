@@ -69,6 +69,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 740 (8 %) | 762 (8 %) | 762 (9 %) |
 | Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
 | Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,964 (41 %) | 52 (0.4 %) |
+| Drum-R78 | | | 627 (5 %) | 2,757 (22 %) | 109 (0.7 %) |
 | Drum-R83 | | | 86 (0.6 %) | 2,946 (30 %) | 84 (0.6 %) |
 
 "Before" and "between" are for music. Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: for Drum-R80 3,187 before, 4,511 between. The sweeps of the phasers and the flanger go on at rest.

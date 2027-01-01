@@ -104,6 +104,14 @@ typed crates/synth-dsp/src/transconductance.rs 1
 typed plugins/deske71/src/circuits/high_pass.rs 22
 typed plugins/digic84/src/output.rs 12
 typed plugins/drumk79/src/kit.rs 99
+typed plugins/drumr78/src/kit/amp.rs 23
+typed plugins/drumr78/src/kit/bells.rs 8
+typed plugins/drumr78/src/kit/drawn.rs 5
+typed plugins/drumr78/src/kit/gates.rs 21
+typed plugins/drumr78/src/kit/scrape.rs 18
+typed plugins/drumr78/src/kit/struck.rs 47
+typed plugins/drumr78/src/kit/swell.rs 13
+typed plugins/drumr78/src/kit/tones.rs 21
 typed plugins/drumr80/src/kit.rs 91
 typed plugins/drumr80/src/kit/drawn.rs 118
 typed plugins/drumr80/src/kit/snare.rs 2
