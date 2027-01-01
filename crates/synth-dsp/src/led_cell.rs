@@ -1,5 +1,6 @@
 //! An LED and the light sensors in one case with it, for effects that are moved by light. Unlike the bulb in `lamp`, an LED shines at once as its current says, so all that lags is the
 //! sensor. In the light it gains charges in step with the current, until it conducts what it does in the long run. In the dark they find each other, ever more slowly as they get fewer.
+//! This is a Vactec one; `lamp::Coupled` is a Hamamatsu one, with the law of the bulb's sensors.
 
 /// A type of sensor and its LED, by its data sheet or a measurement.
 pub struct Kind {
