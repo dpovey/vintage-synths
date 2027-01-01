@@ -32,6 +32,6 @@ The sound goes through the original's circuit, calculated from its parts, and th
 - The original was adjusted inside by hand, one by one. Ours is set as its maker's instructions of 1979 say.
 - The lamp is ours.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It uses 2 to 4 % of one core of an M5 Pro while something plays, most where the delay is shortest.
+- It takes about 2 % of one core of an M5 Pro for a guitar, and up to 4 % where the delay is shortest.
 
 [Where each value is from, and how well it fits](../../notes/flange-eh78.md).

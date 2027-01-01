@@ -102,9 +102,9 @@ A second netlist, typed by another reader of the notes, agrees on every part and
 
 | Nothing sounding | Usual beat (bass drum, clap, hi-hats) | The same, FINE | Beat with snare and toms | Every drum on every step |
 |---|---|---|---|---|
-| 0.4 | 3.5 | 5.9 | 9.0 | 24 |
+| 0.4 | 2.8 | 4.8 | 5.6 | 15 |
 
-One drum on every step takes 0.7 to 0.8 for hi-hats and cymbals, 1.7 for the clap, 3.0 for the rim shot, 3.5 for the bass drum, 4.4 for the snare and 4.8 to 5.0 for each tom.
+One drum on every step takes 0.8 for hi-hats and cymbals, 1.5 for the clap, 1.8 for the rim shot, 2.3 for the bass drum, 2.7 for the snare and 3.4 to 3.5 for each tom. On a busy Mac, whose cores run at about 2.3 GHz, the patterns that come with it take 5 to 12 % (F-1032).
 Only a pattern with nearly everything on nearly every step passes 10 %. The circuits after the oscillators of toms and snare take most of that, at every step of 96 kHz; solving fewer of their parts together would make it cheaper.
 
 **In a browser** (`web/test.mjs` in Chrome) it opens, a key is heard, and START/STOP starts and stops the pattern. The metal sounds are made one after another there, because a browser has no threads.
