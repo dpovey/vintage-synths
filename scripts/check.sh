@@ -72,7 +72,7 @@ turn() { local r=0 n=1 t; [[ $1 != <-> ]] || { n=$1; shift; }
   "$@" || r=$?; print -nu 6 $t; return $r; }
 # for what starts several of its own: a quarter of the turns
 cores=${SYNTH_CORES:-16} one=(); [[ -z ${SYNTH_CORES:-} ]] || one=(env SYNTH_CORES=1)
-early=$(( cores / 4 )) some_turns=$(( cores < 8 ? 1 : cores / 4 )); some_turns=($some_turns env SYNTH_CORES=$some_turns)
+early=$(( cores / 4 )) a_few=$(( cores < 8 ? 1 : cores / 4 ))
 host() { turn target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 # Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run.
 expect() {
@@ -282,8 +282,10 @@ learn() {
   (( ! bad )) || exit 1
 }
 about() {
-  local script=learn/checks/$2.mjs on=($1) out; [[ $2 != claims ]] || script=learn/$1/claims.mjs on=()   # with a name it works out only that number
-  out=$(turn $some_turns node $script $on 2>&1) && echo "ok   $1: $2" || { echo "$out"; echo "FAIL $1: $2"; return 1; }
+  local script=learn/checks/$2.mjs on=($1) out n=$a_few; [[ $2 != claims ]] || script=learn/$1/claims.mjs on=()   # with a name it works out only that number
+  # ngspice is the longest by far: alone with one article it has half the cores
+  [[ $2 != *ngspice* ]] || (( $#articles > 1 || cores < 4 )) || n=$(( cores / 2 ))
+  out=$(turn $n env SYNTH_CORES=$n node $script $on 2>&1) && echo "ok   $1: $2" || { echo "$out"; echo "FAIL $1: $2"; return 1; }
   scripts/articles.py keep $1 $2
 }
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here

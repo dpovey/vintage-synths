@@ -52,8 +52,9 @@ def key(name, kind):
     if (some := files(name)) is None:
         return None
     check = (ROOT / "scripts/check.sh").read_text()
-    job = re.search(r"^learn\(\) \{\n.*?^\}", check, re.M | re.S)
-    h = hashlib.sha256(json.dumps([name, kind, programs(), job[0], Path(__file__).read_text()]).encode())
+    job = re.findall(r"^(?:learn|about)\(\) \{\n.*?^\}", check, re.M | re.S)
+    assert len(job) == 2
+    h = hashlib.sha256(json.dumps([name, kind, programs(), job, Path(__file__).read_text()]).encode())
     for f in some:
         what = f.read_bytes()
         h.update(f"\0{f.relative_to(ROOT)}\0{len(what)}\0".encode() + what)
