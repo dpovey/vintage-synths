@@ -23,10 +23,18 @@ const FET: (f64, f64) = (7e-3, 3.0);
 const REACH: (f64, f64) = (7.0, 7.5);
 const TAKES: f64 = 1.0 / 250.0;
 
-/// `[first chip, second chip]`
-fn sound_path() -> (Circuit, [In; 3], [Out; 2], [Which; 2]) {
+/// The range pot, and what its wiper drives the envelope follower's op-amp through.
+const RANGE: f64 = 100e3;
+const INTO: f64 = 22e3;
+/// Either end of the pot, in ohms, for a knob from 0 to 1.
+fn ends(range: f64) -> [f64; 2] {
+    [1.0 - range, range].map(|x| (RANGE * x).max(1.0))
+}
+
+/// The chips, first and second; the range pot, live end to wiper and wiper to ground
+fn sound_path() -> (Circuit, [In; 4], [Out; 2], [Which; 2], [Which; 2]) {
     let mut c = Circuit::default();
-    let (input, plus, minus) = (c.source(), c.source(), c.source());
+    let (input, plus, minus, follower) = (c.source(), c.source(), c.source(), c.source());
 
     // the follower at the input
     let [jack, base, emitter, sound] = std::array::from_fn(|_| c.node());
@@ -36,8 +44,10 @@ fn sound_path() -> (Circuit, [In; 3], [Out; 2], [Which; 2]) {
     c.npn_follower(base, plus, emitter, 1e-14, 200.0);
     c.resistor(emitter, minus, 22e3);
     c.capacitor(emitter, sound, 150e-9);
-    // the range pot; what its wiper drives goes by `Mover`
-    c.resistor(sound, GROUND, 100e3);
+    // the range pot. The follower's op-amp holds the other end of 22 k at ground while it can, so that turned up, the pot takes much of the bass; `Mover` has the rest
+    let wiper = c.node();
+    let pot = [c.swept(sound, wiper, 0.5 * RANGE), c.swept(wiper, GROUND, 0.5 * RANGE)];
+    c.resistor(wiper, follower, INTO);
 
     // two chips that each charge a capacitor, in a ring: the first takes the sound, the second turns the first's round
     let [first, one, band, second, two] = std::array::from_fn(|_| c.node());
@@ -60,9 +70,9 @@ fn sound_path() -> (Circuit, [In; 3], [Out; 2], [Which; 2]) {
     c.resistor(band, last, 3.3e3);
     c.capacitor(last, out, 150e-9);
     c.resistor(out, GROUND, 100e3);
-    (c, [In::Volts(input), In::Volts(plus), In::Volts(minus)], [Out::Volts(out, GROUND), Out::Volts(sound, GROUND)], chips)
+    (c, [In::Volts(input), In::Volts(plus), In::Volts(minus), In::Volts(follower)], [Out::Volts(out, GROUND), Out::Volts(wiper, GROUND)], chips, pot)
 }
-const GIVEN: [f64; 3] = [0.0, SUPPLY_V, -SUPPLY_V];
+const GIVEN: [f64; 4] = [0.0, SUPPLY_V, -SUPPLY_V, 0.0];
 
 /// Where the filter's peak is with so many amperes in each chip.
 pub(super) fn peak_hz(amperes: f64) -> f64 {
@@ -74,14 +84,20 @@ pub(super) fn peak_hz(amperes: f64) -> f64 {
 pub(super) struct Path {
     pub(super) steps: Steps<2>,
     chips: [Which; 2],
+    pot: [Which; 2],
     per_hertz: f64,
 }
 impl Path {
     pub(super) fn new(sample_rate: f64) -> Self {
-        let (c, inputs, outputs, chips) = sound_path();
-        // the chips' currents move none of the volts at rest
+        let (c, inputs, outputs, chips, pot) = sound_path();
+        // neither the chips' currents nor the pot move none of the volts at rest
         let steps = Steps::at_rest(Some(written::WRITTEN), &c, &inputs, &outputs, sample_rate, &GIVEN).expect("every node has a way through fixed parts");
-        Self { steps, chips, per_hertz: std::f64::consts::PI / sample_rate }
+        Self { steps, chips, pot, per_hertz: std::f64::consts::PI / sample_rate }
+    }
+    /// How far RANGE is up, from 0 to 1.
+    #[inline]
+    pub(super) fn range(&mut self, range: f64) {
+        for (which, x) in self.pot.into_iter().zip(ends(range)) { for l in 0..2 { self.steps.size(which, l, 1.0 / x) } }
     }
     /// Amperes in each chip. Steps of this length would leave the peak a little low, so they get as much more as that takes.
     #[inline]
@@ -92,10 +108,10 @@ impl Path {
         let more = 1.0 + q * (1.0 / 3.0 + q * (2.0 / 15.0 + q * (17.0 / 315.0 + q * 0.035)));
         for which in self.chips { for l in 0..2 { self.steps.size(which, l, amperes * more) } }
     }
-    /// Volts at the jack, left and right; what comes out, and what the range pot gets.
+    /// Volts at the jack, left and right, and at the follower's op-amp; what comes out, and what is at the range pot's wiper.
     #[inline]
-    pub(super) fn process(&mut self, volts: [f64; 2]) -> [[f64; 2]; 2] {
-        for (l, x) in volts.into_iter().enumerate() { self.steps.input(0, l, x) }
+    pub(super) fn process(&mut self, volts: [f64; 2], follower: [f64; 2]) -> [[f64; 2]; 2] {
+        for (l, x) in volts.into_iter().enumerate() { self.steps.input(0, l, x); self.steps.input(3, l, follower[l]) }
         self.steps.process();
         [self.steps.output(0), self.steps.output(1)]
     }
@@ -103,8 +119,9 @@ impl Path {
         self.steps.reset();
     }
     #[cfg(test)]
-    pub(super) fn netlist(amperes: f64) -> String {
-        let (mut c, inputs, outputs, chips) = sound_path();
+    pub(super) fn netlist(amperes: f64, range: f64) -> String {
+        let (mut c, inputs, outputs, chips, pot) = sound_path();
+        for (which, x) in pot.into_iter().zip(ends(range)) { c.resize(which, 1.0 / x) }
         for which in chips { c.resize(which, amperes) }
         c.netlist(&inputs, &outputs, &GIVEN)
     }
@@ -123,7 +140,6 @@ const FOLLOWER: follower::Parts =
 const CLOCK: clocked::Parts = clocked::Parts { farads: 150e-9, quick: 3.3e3, diode: DIODE, rail: RAIL_V, turns: 47.0 / 69.0 };
 /// The speed pot, and what is always in series.
 const SPEED: (f32, f32) = (2e6, 330e3);
-const RANGE: f32 = 100e3;
 const TRIM: (f32, f32) = (10e3, 100e3);
 /// The switch when it is on, from the transistor above: the slope of its curve at no volts across it.
 const ON_OHMS: f32 = (FET.1 / (2.0 * FET.0)) as f32;
@@ -133,6 +149,7 @@ const EMITTER: (f32, f32, f32) = (1.41e-15, 180.0 / 181.0, 18.7);
 
 /// What each chip gets when nothing has played for long.
 pub(super) const REST: f32 = 3.1318e-6;
+const EMPTY_V: f32 = 0.4438;
 
 /// What moves the filter.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -144,7 +161,6 @@ pub(super) enum By {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Knobs {
     pub by: By,
-    pub range: f32,
     pub speed: f32,
     /// The two trimmers inside: how much noise there is, and where the middle is.
     pub noise: f32,
@@ -177,15 +193,15 @@ impl Mover {
     }
     /// What it comes to when nothing has played for long, in volts: 1 M gives the transistor a little, and what follows the envelope takes some of that.
     pub(super) fn clear(&mut self) {
-        self.follower.clear(0.4438);
+        self.follower.clear(EMPTY_V);
         self.clock.clear();
         self.held.clear();
         (self.emitter, self.collector, self.source, self.amperes) = (0.5512, -7.3243, 2.2, REST);
     }
-    /// One step. `sound`: volts at the range pot. `noise`: volts out of the noise's amplifier. `told`: whether the clock goes now, if something else runs it.
+    /// One step. `wiper`: volts at the range pot's. `noise`: volts out of the noise's amplifier. `told`: whether the clock goes now, if something else runs it.
     /// Gives amperes for each chip.
     #[inline]
-    pub(super) fn next(&mut self, k: &Knobs, sound: f32, noise: f32, told: Option<bool>) -> f32 {
+    pub(super) fn next(&mut self, k: &Knobs, wiper: f32, noise: f32, told: Option<bool>) -> f32 {
         // the wiper as a source of its own, for whatever hangs on it
         let ohms = |of: f32, at: f32| of * at * (1.0 - at);
         let up = self.clock.next(SPEED.1 + SPEED.0 * (1.0 - k.speed), told, self.seconds) * self.seconds;
@@ -216,7 +232,7 @@ impl Mover {
         }
         let current = leaks * (self.emitter / VT as f32).min(35.0).exp() * EMITTER.1;
         let load = if k.by == By::Playing { (self.follower.volts() - self.emitter) / 22e3 } else { 0.0 };
-        self.follower.next(sound * k.range, 22e3 + ohms(RANGE, k.range), load, self.seconds);
+        self.follower.next(wiper, INTO as f32, load, self.seconds);
 
         // each chip's bias pin is a transistor's base and collector, one step above the negative supply
         let pin = VT as f32 * (self.amperes.max(1e-9) / 2e-16).ln() - SUPPLY_V as f32;
@@ -225,6 +241,15 @@ impl Mover {
         // it can't lift its collector over its emitter
         self.collector = self.collector.min(self.emitter);
         self.amperes
+    }
+    /// Whether the envelope's capacitor is as empty as it gets. In S/H nothing gives it anything.
+    pub(super) fn rests(&self, by: By) -> bool {
+        (self.follower.volts() - if by == By::Playing { EMPTY_V } else { 0.0 }).abs() < 1e-3
+    }
+    /// Volts at the follower's op-amp with so many at the wiper: none, but for when it is out of supply. The sound hears that, so it is asked at every step of the circuit.
+    #[inline]
+    pub(super) fn ground(&self, wiper: f64) -> f64 {
+        wiper - INTO * self.follower.takes(wiper as f32, INTO as f32) as f64
     }
 }
 #[cfg(test)]

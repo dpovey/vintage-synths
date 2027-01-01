@@ -37,10 +37,12 @@ pub struct Follower {
     /// What the op-amp's side of the resistor has got to, and what flowed through the diode.
     behind: f32,
     through: f32,
+    /// How far that could get.
+    most: f32,
 }
 impl Follower {
     pub fn new(parts: Parts) -> Self {
-        Self { parts, volts: 0.0, behind: 0.0, through: 0.0 }
+        Self { parts, volts: 0.0, behind: 0.0, through: 0.0, most: parts.rail }
     }
     /// One step of `seconds`. `volts` come in by `ohms`, and the capacitor also gives `load` amperes to what follows. Gives the capacitor's volts: a wave's lower half raises them.
     #[inline]
@@ -50,6 +52,7 @@ impl Follower {
         let idle = self.volts * p.back / (p.back + p.into);
         let gain = p.back / ohms;
         let most = p.rail - p.diode.volts(self.through) - p.output * self.through;
+        self.most = most;
         let to = (-volts * gain).min(most);
         if to > idle {
             // the more it amplifies, the slower it is; and it first has to get over both diodes
@@ -71,7 +74,7 @@ impl Follower {
     /// `back` lets through flows. So a loud wave charges such a capacitor by its upper half and doesn't empty it by its lower, and the envelope stays up.
     #[inline]
     pub fn takes(&self, volts: f32, ohms: f32) -> f32 {
-        (volts / ohms).max(((volts - self.behind) / (ohms + self.parts.back)).min(0.0))
+        (volts / ohms).max(((volts - self.most) / (ohms + self.parts.back)).min(0.0))
     }
     /// With so many volts on its capacitor, as what follows may leave there.
     pub fn clear(&mut self, volts: f32) {

@@ -13,7 +13,7 @@ Not tried in Logic yet.
 - **MODE:**
   - **FILTER:** the filter follows how loud you play. It opens within a few hundredths of a second and falls back in about a tenth.
   - **S/H,** sample and hold: the filter jumps to a new place at each beat, and stays there until the next.
-- **FILTER RANGE:** how far your playing opens the filter. Turn it down for a loud track, up for a soft one. It does nothing in S/H.
+- **FILTER RANGE:** how far your playing opens the filter. Turn it down for a loud track, up for a soft one. Turned far up it also takes some of the lowest bass, as on the original; in S/H that is all it does.
 - **S/H SPEED:** from 1.7 to 12 jumps a second.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
@@ -29,6 +29,7 @@ Below the box is what the original has inside or not at all:
 - **Little is left of a sound outside the filter's peak.** Low notes get thin when it opens far. For more body, mix it with the dry track: put it on a send.
 - **How loud the track is decides everything in FILTER.** Set FILTER RANGE first. A compressor before it makes all notes open it alike.
 - **A note that the peak stands on gets up to 19 dB louder.** Turn LEVEL down if it clips.
+- **FILTER listens to left and right added together.** What is opposite on the two sides, as some wide synth sounds are, cancels there and doesn't open it.
 - **On a synth,** S/H suits long bright chords, which give it something to choose from, and FILTER a dry, short bass.
 
 ## What differs from the original
@@ -40,6 +41,6 @@ The sound goes through the original's circuit, calculated part by part, and so d
 - SONG SYNC and LEVEL are ours.
 - It doesn't hiss by itself, and the clock can't be heard.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes about 3 % of one core of an M5 Pro while something plays. At rest it takes nothing.
+- It takes about 4 % of one core of an M5 Pro while something plays. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/filter-ma74.md).
