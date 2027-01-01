@@ -120,6 +120,9 @@ typed plugins/drumr83/src/kit/metal.rs 7
 typed plugins/drumr83/src/kit/rim.rs 33
 typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
+typed plugins/organvo66/src/circuits/card.rs 39
+typed plugins/organvo66/src/circuits/preamp.rs 23
+typed plugins/organvo66/src/circuits/vibrato.rs 14
 typed plugins/stringa74/src/voicing.rs 66
 
 kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value

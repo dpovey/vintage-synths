@@ -36,9 +36,10 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | S | Sequential Circuits | Poly-S78 |
 | Se | Shin-ei | Phase-Se68 |
 | Te | Teletronix | Comp-Te62 |
+| Vo | Vox | Organ-Vo66 |
 | Y | Yamaha | Twin-Y77, Digi-Y83 |
 
-Kept for makers that may come: Ak Akai, Bu Buchla, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, N New England Digital, Rh Rhodes, Si Simmons, Vx Vox, W Wurlitzer, Wd Waldorf.
+Kept for makers that may come: Ak Akai, Bu Buchla, Em E-mu, En Ensoniq, Fa Farfisa, H Hammond, Ho Hohner, Kw Kawai, Kz Kurzweil, Lx Lexicon, Me Mellotron, N New England Digital, Rh Rhodes, Si Simmons, W Wurlitzer, Wd Waldorf.
 
 ## What a new name must not change
 

@@ -1564,6 +1564,22 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-299** (2026-12-29, measured) No patch goes over full scale with its demo phrase: the highest true peak of 360 is −0.5 dBTP, Rain Gauge on Bass-81. All but two are below −13.8 LUFS; those two, on Mono-78, use
   the volume as part of their tone. When the volumes were evened out, 49 patches were changed. Eight keys struck together at velocity 127 take 103 patches over full scale, by up to 8.8 dB. Evidence: `notes/levels.md`, `scripts/levels.py`.
 
+### Organ-Vo66 (based on the Vox Continental)
+
+How it is made, and every source: `notes/organ-vo66.md`.
+
+- **F-1290** (2027-01-01, measured) A generator card of the V301H, an oscillator with a coil and six flip-flops, solves in one piece with 14 transistors at 8 million steps a second, if the transistors hold charge: without any, F sharp's flip-flops skip pulses, in ngspice too. ngspice, from a netlist typed from the sheets, agrees on all twelve cards: 64 cycles of the oscillator in one of the lowest flip-flop, the same pitch within 0.9 cents, the first eight harmonics of the lower six outputs within 0.5 dB and of the highest within 0.8.
+  Evidence: `plugins/organvo66/src/circuits/card.rs` and `ngspice.rs`, `scripts/organ_circuit.py waves`.
+- **F-1291** (2027-01-01, measured) The type of transistor hardly matters to a card's sound: with half the current gain, or ten times slower, the A card's pitch moves by at most 5 cents and the harmonics of its lower six outputs by 0.6 dB, those of the highest, where weak, by up to 8. It matters to whether the card counts: with charge as small transistors hold it F sharp counts 64 up to 10 V, without it not even at 7.5. Fixed capacitors of 100 pF from base to emitter and 6 pF to the collector do the same. Evidence: `scripts/organ_circuit.py doubts`, `scripts/organ_charge.py`.
+- **F-1292** (2027-01-01, estimate) The sheet's figures for L1, 300 and 200, are ohms: others measured 345 and 225 on the two kinds, and in tune the coils have 146 to 203 mH. Its table's 0.0015 uF for B's C5 and C6 is a misprint for 0.0056. Evidence: `plugins/organvo66/src/circuits/coils.rs`.
+- **F-1293** (2027-01-01, measured) The vibrato moves the twelve cards by different amounts, 12 to 17 cents either way, at 5.2 to 9.6 turns a second over its trimmer, with 56 kohm for each card on its wire. With solved cards there instead, ngspice gives 11.5 cents on A and 16.2 on D sharp, where ours has 12.5 and 14.7. The sheet marks R23 and R26 "TAILORING", so real ones differed. It needs the coil's halves closely joined: at 0.9 in place of 0.99, which is assumed, a leak between them bends some cards up at either sign.
+  Evidence: `scripts/organ_circuit.py pull`, `vibrato` and `loaded`.
+- **F-1294** (2027-01-01, measured) The drawbars' preamplifiers agree with ngspice within 0.1 dB from 50 Hz to 3 kHz at six settings, and within 0.3 % in level and 0.7 dB in harmonics 2 to 4 for seven tones up to 2 V. Under a loud tone the coupling capacitors take more than a second to settle; half a second in ngspice was 3 to 5 % off. Evidence: `plugins/organvo66/src/circuits/preamp_tests.rs`.
+- **F-1295** (2027-01-01, unverified) No source gives the resistors at the organ's key contacts, taken as 100 kohm, or when a key's four contacts close, taken as within 6 ms. Between 47 and 220 kohm a wave's harmonics change by at most 2.4 dB, but how much reaches the preamplifier changes too, and so how soon chords bend it. Evidence: `scripts/organ_circuit.py doubts`.
+- **F-1296** (2027-01-01, negative) The one recording found under a usable licence (Wikimedia Commons, CC BY-SA 4.0, version not said) has no passage to measure the organ by: where a low A seems held alone, 196, 262, 294 and 370 Hz sound too, and its third harmonic reads -19 to -1 dB with the window. Affects: Organ-Vo66 is compared with no real organ.
+- **F-1297** (2027-01-01, measured) Organ-Vo66 takes 3.5 % of one core of an M5 Pro for ten keys with all drawbars out and the vibrato on, 4.6 % for 61 keys, and 5.1 % for 61 struck again and again, whose slowest 32 samples take 14 % of their time; at 192 kHz 5.7, 9.4 and 10.7 %, and 33 %. Evidence: the test `what_it_costs` in `plugins/organvo66/src/voice/tests.rs`, in processor time, on a busy machine.
+- **F-1298** (2027-01-01, sourced) The V301H was first built in 1966, by combo-organ.com and the Powerhouse Museum; JMI's Continental is of 1962. Evidence: `notes/organ-vo66.md`.
+
 ### Wire-Om75 (based on the ondes Martenot)
 
 Sources:
