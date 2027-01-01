@@ -142,8 +142,11 @@ impl Metal {
             let fall = *phase - self.duty;
             x += (*phase < self.duty) as u8 as f64 + round_edge(*phase, dt) - round_edge(if fall < 0.0 { fall + 1.0 } else { fall }, dt);
         }
-        self.bands.process([(x * self.adds) as f32]).map(|y| y as f64)
+        self.filtered(x * self.adds)
     }
+    /// What both bands make of these volts at the sum.
+    #[inline]
+    pub fn filtered(&mut self, x: f64) -> [f64; 2] { self.bands.process([x as f32]).map(|y| y as f64) }
     #[cfg(test)]
     pub fn pitches(&self) -> [f64; 6] { self.hz }
 }

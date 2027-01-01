@@ -105,7 +105,7 @@ RVR4a spot sw {(1-up)*50k+1}
 RVR4b sw 0 {up*50k+1}
 R102 sw mix 10k
 """,
-"toms": gate("lt", "dlt", "ltp", 203, 306, 307, 308, 303, 304, 329) + gate("ht", "dht", "htp", 301, 302, 304, 305, 301, 302, 330) + """R312 ltp ltq 10k
+"toms": gate("lt", "dlt", "ltp", 303, 306, 307, 308, 303, 304, 329) + gate("ht", "dht", "htp", 301, 302, 304, 305, 301, 302, 330) + """R312 ltp ltq 10k
 R311 ltq 0 1k
 C301 ltq lin 4.7n
 R322 v15 tb1 10k
@@ -361,7 +361,10 @@ Rx x o 50
 # its blocks, its data line, and the hertz of the tone in place of hiss or metal
 VOICES = {"bass": ("bass", "dbd", None), "snare": ("snare", "dsd", ("white", 2500)), "low": ("toms", "dlt", ("white", 150)), "high": ("toms", "dht", ("white", 150)),
           "cymbal": ("cymbal", "dcy", ("metal", 5000)), "open": ("hats", "doh", ("metal", 7000)), "closed": ("hats", "dch", ("metal", 7000))}
-USUAL = dict(accent=0, level=.5, up=.5, volume=.5, length=1.17e-3)
+# VOLUME at three quarters, where its audio taper leaves this much
+KNOB = .75
+SHARE = (32.1 ** KNOB - 1) / 31.1
+USUAL = dict(accent=0, level=.5, up=.5, volume=SHARE, length=1.17e-3)
 def net(names, tone=True, white=None, metal=None, models=MODELS, strokes=None, clock="0", **how):
     t = {**USUAL, **how}; length = t.pop("length")
     strokes = strokes or {n: [0] for n in names}
@@ -371,9 +374,10 @@ def net(names, tone=True, white=None, metal=None, models=MODELS, strokes=None, c
     for kind, hz in kinds:
         if kind == "white": white = white or f"SIN(7.5 0.1 {hz})"
         else: metal = metal or f"SIN(0 1.3 {hz})"
-    text = "\n".join(BLOCKS[b] for b in ["trigger", *dict.fromkeys(VOICES[n][0] for n in names), "metal", "output"])
+    # all five hang on the mixer, whatever is struck
+    text = "\n".join(BLOCKS[b] for b in ["trigger", *dict.fromkeys(v[0] for v in VOICES.values()), "metal", "output"])
     text = text.replace("{pulse}", "PWL(0 0 " + " ".join(f"{T0+a-2e-6} 0 {T0+a} 5 {T0+a+length} 5 {T0+a+length+2e-6} 0" for a in all_) + ")").replace("{metal}", metal or "0").replace("{clock}", clock)
-    data = "".join(f"V{d} {d} 0 {wave(n)}\n" for n, (b, d, _) in VOICES.items() if b in {VOICES[m][0] for m in names})
+    data = "".join(f"V{d} {d} 0 {wave(n)}\n" for n, (_, d, _) in VOICES.items())
     return f"* {' '.join(names)}\n{models}.param " + " ".join(f"{k}={v}" for k, v in t.items()) + f"\n{text}{data}V15 v15 0 15\nVwhite white 0 {white or 7.5}\n.options method=trap rshunt=1e12 reltol=1e-4 abstol=1e-12 vntol=1e-6\n"
 def drawn(names, ms, node="v(jack)", step="2u", **how):
     """Volts from the stroke on, at RATE, without what it has at rest."""
@@ -391,8 +395,32 @@ def drawing(names):
         hz = [.5 * RATE / np.diff(z[(z > a) & (z < b)]).mean() if ((z > a) & (z < b)).sum() > 2 else np.nan for a, b in [at((3, 30)), at((60, 200))]]
         print(f"{v:8} {np.abs(y).max():.3f} V at {k / RATE * 1e3:5.1f} ms, {hz[0]:7.1f} Hz and later {hz[1]:7.1f}; dB", *(f"{x:6.1f}" for x in levels), flush=True)
 
+# the drums in the plug-in's order, and what stands in for hiss or metal there: volts at the noise's output, or at the sum of the six
+DRUMS = {"bass": 0, "snare": 1, "low": 2, "high": 3, "cymbal": 4, "open": 5, "closed": 6}
+def size(voice): return {None: 0, "white": .1, "metal": 1.3 / 26}[(VOICES[voice][2] or (None,))[0]]
+class Unit: plays = ("drumr81", "kit::tests::plays_for_a_script")
+def ours(jobs):
+    """The same from the plug-in's own code. Each job: voice, ms, and what differs from a plain stroke."""
+    asked = []
+    for voice, ms, how in jobs:
+        before, n = int(T0 * RATE), int(ms * RATE / 1e3); hz = (VOICES[voice][2] or (0, 0))[1]
+        knobs = dict(voice=DRUMS[voice], before=before, accent=how.get("accent", 0), own=how.get("own", 0), ticks=how.get("ticks", 0), up=how.get("up", .5), volume=how.get("knob", KNOB))
+        asked.append(({k: float(v) for k, v in knobs.items()}, size(voice) * np.sin(2 * np.pi * hz * np.arange(before + n) / RATE), RATE))
+    return [y[int(T0 * RATE):] for y in spice.played(Unit(), asked)]
+def far(a, b):
+    """What differs, how much louder ours is, and how much its middle third, in dB against the drawing `a`; of that third only what is less than 40 dB below the whole counts."""
+    third = lambda y: np.sum(y[len(y) // 3:2 * len(y) // 3] ** 2) + 1e-4 * np.sum(a ** 2)
+    return [10 * np.log10(x) for x in (np.sum((a - b) ** 2) / np.sum(a ** 2), np.sum(b ** 2) / np.sum(a ** 2), third(b) / third(a))]
+MS = {"bass": 250, "snare": 150, "low": 300, "high": 250, "cymbal": 500, "open": 500, "closed": 100}
+def compare(names):
+    names = names or list(VOICES); jobs = [(v, a) for v in names for a in (0, 1)]
+    got = ours([(v, MS[v], dict(accent=a)) for v, a in jobs])
+    for (v, a), x, y in zip(jobs, spice.together(lambda v, a: drawn(v, MS[v], accent=a), jobs), got):
+        d, louder, middle = far(x, y)
+        print(f"{v:7} {'accent' if a else 'plain ':6} what differs is {d:6.1f} dB, louder by {louder:+.2f} dB, in the middle third by {middle:+.2f}; peaks {np.abs(x).max():.3f} and {np.abs(y).max():.3f} V", flush=True)
+
 if __name__ == "__main__":
     does = {"drawing": drawing}
     names = sys.argv[1:]
-    if not names or names[0] not in does: sys.exit(__doc__)
-    does[names[0]](names[1:])
+    if names[:1] and names[0] in does: does[names[0]](names[1:])
+    else: compare(names)

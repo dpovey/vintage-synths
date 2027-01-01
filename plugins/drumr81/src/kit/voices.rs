@@ -5,6 +5,8 @@ use synth_dsp::{board::Board, parts::{LeftOut, Parts}, solver::In};
 
 /// A data line's volts while a step has its drum.
 pub const DATA: f64 = 5.0;
+/// What the noise's amplifier has at its output at rest, half the supply: the toms' low-pass stands on it.
+pub const NOISE_RESTS: f64 = 7.5;
 
 /// Nets that come in from elsewhere, with what they have at rest.
 fn given(list: &Parts, b: &mut Board, edges: &[(&str, f64)]) -> Vec<(In, f64)> { edges.iter().map(|(e, rest)| (In::Volts(b.source(list.edge(e))), *rest)).collect() }
@@ -16,6 +18,7 @@ pub fn trigger(sr: f64) -> Drawn<1> {
     let inputs = given(&list, &mut b, &[("PI2", 0.0), ("AC", 0.0)]);
     let (accent, ohms) = list.track(&mut b, "VR2", "B falls");
     assert!(ohms == ACCENT);
+    b.leak("vr2", "gnd", 1e9);
     b.c.goes(accent, [track(ohms, 0.0), track(ohms, 1.0)]);
     list.place(&mut b, &[]);
     Drawn::new(b, code::trigger::WRITTEN, &inputs, &["trigger"], [(accent, track(ohms, 0.5))], sr)
@@ -49,7 +52,7 @@ pub fn snare(sr: f64) -> Drawn<2> {
 pub fn swell(sr: f64) -> Drawn<0> {
     let list = listed("swell");
     let mut b = list.board();
-    let inputs = given(&list, &mut b, &[("LT-STRUCK", 0.0), ("HT-STRUCK", 0.0), ("WN", 0.0)]);
+    let inputs = given(&list, &mut b, &[("LT-STRUCK", 0.0), ("HT-STRUCK", 0.0), ("WN", NOISE_RESTS)]);
     let toms = listed("toms");
     for (q, from, across, base) in [("Q307", "R317", "R319", "low-base"), ("Q308", "R331", "R332", "high-base")] {
         b.r(list.edge("SWELL"), base, toms.part(from).number());

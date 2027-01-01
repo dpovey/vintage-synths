@@ -8,7 +8,7 @@ mod voices;
 use drawn::{Drawn, at, listed, track, volume};
 use mixer::{Hiss, Loads, Metal, VOICES};
 use synth_dsp::made::Made;
-use voices::{ACCENT, DATA};
+use voices::{ACCENT, DATA, NOISE_RESTS};
 
 pub const DRUMS: usize = 7;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -97,7 +97,7 @@ pub struct Kit {
     awake: bool,
     quiet: u32,
     life: [Life; VOICES],
-    /// Volts in place of the noise and of both bands.
+    /// Volts in place of the noise and of the oscillators' sum.
     #[cfg(test)]
     tone: Option<f64>,
 }
@@ -126,7 +126,7 @@ impl Kit {
         for _ in 0..(0.15 * rate) as usize {
             let (white, [high, low]) = (kit.hiss.next(), kit.metal.next());
             let [_] = kit.snare.next([0.0, 0.0, white]);
-            let [_, _] = kit.swell.next([0.0, 0.0, white]);
+            let [_, _] = kit.swell.next([0.0, 0.0, NOISE_RESTS + white]);
             let [_] = kit.cymbal.next([0.0, 0.0, high, low]);
             let [_, _] = kit.hats.next([0.0, 0.0, 0.0, high, 0.0]);
         }
@@ -177,13 +177,12 @@ impl Kit {
             let pulses = l.left.each_mut().map(|left| { let on = *left > 0.5 * dt; *left = (*left - dt).max(0.0); on });
             *x = [pulses[0] as u8 as f64 * DATA, pulses[1] as u8 as f64 * DATA, if pulses[0] || pulses[1] { l.volts } else { 0.0 }];
         }
-        #[allow(unused_mut)]
-        let mut white = if on(Of::Snare, &self.life) || on(Of::Toms, &self.life) { self.hiss.next() } else { 0.0 };
-        #[allow(unused_mut)]
-        let mut bands = if on(Of::Cymbal, &self.life) || on(Of::Hats, &self.life) { self.metal.next() } else { [0.0; 2] };
         #[cfg(test)]
-        if let Some(x) = self.tone { (white, bands) = (x, [x; 2]) }
-        let [high, low] = bands;
+        let tone = self.tone;
+        #[cfg(not(test))]
+        let tone = None;
+        let white = if on(Of::Snare, &self.life) || on(Of::Toms, &self.life) { tone.unwrap_or_else(|| self.hiss.next()) } else { 0.0 };
+        let [high, low] = if on(Of::Cymbal, &self.life) || on(Of::Hats, &self.life) { match tone { Some(x) => self.metal.filtered(x), None => self.metal.next() } } else { [0.0; 2] };
         let mut volts = [0.0; VOICES];
         if on(Of::Bass, &self.life) {
             let [data, _, trigger] = lines[Of::Bass as usize];
@@ -197,7 +196,7 @@ impl Kit {
         }
         if on(Of::Toms, &self.life) {
             let [low, high, trigger] = lines[Of::Toms as usize];
-            let [swell, room] = self.swell.next([self.struck[0], self.struck[1], white]);
+            let [swell, room] = self.swell.next([self.struck[0], self.struck[1], NOISE_RESTS + white]);
             self.toms.turn(set.levels[Of::Toms as usize]);
             [volts[2], self.struck[0], self.struck[1]] = self.toms.next([low, high, trigger, swell, room]);
         }
