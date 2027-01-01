@@ -74,7 +74,7 @@ These say whether we have built the circuit. Whether it is a KR-55 is judged aga
 |---|---|---|
 | Which way the switch between toms and congas works | closed, which shortens and sharpens, for congas; the drawing labels it the other way round | Only so do all four recorded drums fit, each pair with one trimmer setting. As labelled, the high tom would be 24 Hz flat at 200 ms and the high conga 80 Hz flat at the start |
 | The toms' trimmers | legs of 240 and 196 Ω, of 100 to 300 | Both toms are then within 2 Hz of the recording throughout |
-| White noise's level, a trimmer | 0.6 V; the congas' low noise is [set to the recording](#what-we-set-to-the-recording) | The snare is then within 3 dB of the recording above 2.9 kHz |
+| White noise's level, a trimmer | 0.6 V; the congas' own trimmer is [set to the recording](#what-we-set-to-the-recording) | The snare is then within 3 dB of the recording above 2.9 kHz |
 | The op-amps' speed, and how alike the claves' two filters are | 1 MHz; the second one's capacitors 5 % larger | At 2.4 kHz the claves need a gain near 1000, which such a part barely has. Tuned alike, the first filter would keep the second at its limits for twice as long as recorded. Both numbers are fitted, to one recording |
 | How far an op-amp's output goes | 1.3 to 13.7 V of 15 | Usual for such parts. It sets the rim shot's level |
 | C116, printed ".0081" | .0018 µF | Only that gives the 8529 Hz printed beside it |
@@ -90,11 +90,10 @@ that one unit, not read off the drawing:
 | The ring's six oscillators, Hz | 272, 8529, 633, 9073, 1458, 13500 | 281.5, 8998, 661, 9610, 1439, 14398 | the lines of the cymbal. The hi-hats have the same oscillators, and the open one's eight strongest lines are then within 0.1 % of the recorded ones |
 | Cymbal, high part: the capacitor that lets it fade | 0.015 µF | 0.0177 µF | five strokes from the loops and the single hit. Before, ours were 4 dB too weak above 7 kHz after 200 ms, and as drawn 1.5 |
 | Cymbal, low part: the same capacitor, and its resistor into the balance knob | 0.039 µF, 15k | 0.0585 µF, 23k | the same strokes. As drawn, 300 Hz to 1.3 kHz was 7 dB too loud for the first 150 ms |
-| Congas: the low noise | no level given; we had taken 0.3 V | 0.12 V | the slap's evenness, in ten strokes of the low conga. Louder noise is bent by its transistor into spikes one way: its skew was −0.6 and as drawn −0.5, where the recording's is −0.2 |
+| Congas: trimmer VR10, how much of its 20 kΩ is before the low noise | not given | 12 kΩ, which lets a quarter through of what it would at 0 | the slap's level and evenness, in ten strokes of the low conga. Louder noise is bent by its transistor into spikes one way: with VR10 at 3.7 kΩ its skew is −0.6, where the recording's is −0.2 |
 | Congas: the slap's transistor, gain backwards | not given; 4 elsewhere | 12 | the slap's level beside the tone |
-| Congas: the slap's capacitor | 0.22 µF | 0.264 µF | the slap's fade |
 
-With them the cymbal is 2.3 dB from the recording, over seventeen bands and to 450 ms, where it was 3.2; the congas 2.7 where they were 3.9. The pack has one stroke of the high conga by itself, so the low one's ten decide the
+With them the cymbal is 2.3 dB from the recording, over seventeen bands and to 450 ms, where it was 3.2. Between 290 Hz and 4.5 kHz, from 6 to 210 ms, the low conga is 1.8 dB from it and the high one 2.6, and on average within 0.4. The pack has one stroke of the high conga by itself, so the low one's ten decide the
 values that the two share. The single cymbal is faded out by its editor from 350 ms on; the loops show that it rings on.
 
 Two tests hold what level and times don't show: `the_congas_slap_is_the_recorded_ones` and `the_ring_has_the_recorded_pitches`.
@@ -113,8 +112,8 @@ oscillator pitches, and for the congas and the cymbal with the values set to the
 | High tom | −0.1 | 0.1 % | 54, 110, 168, 226 (54, 110, 168, 226) | nothing |
 | Rim shot | −0.9 | 0.1 % | 8, 13, 16, 20 (8, 13, 16, 20) | nothing |
 | Claves | −0.2 | 0.1 % | 9, 11, 12, **17** (9, 11, 13, 20) | the last time, by 3 ms. The first 11 ms are within 0.3 dB; what comes after is 30 dB down |
-| Low conga | 0.0 | 0.7 % | 80, 188, 310, 396 (76, 176, 313, 400) | nothing |
-| High conga | 0.0 | **1.2 %** at 50 ms | **78**, 245, 355, 428 (92, 240, 350, 424) | by chance: other draws of 16 strokes move the drawn first time between 67 and 106 ms and its pitch by 3 %. With the same noise on both sides every octave from 90 Hz to 11 kHz is within 0.4 dB (compared once; no script is kept) |
+| Low conga | 0.0 | 0.8 % | 80, 188, 300, 364 (76, 176, 300, 360) | nothing |
+| High conga | +0.1 | **1.2 %** at 50 ms | **80**, 236, 318, 378 (94, 226, 324, 378) | by chance: other draws of 16 strokes move the drawn first time between 67 and 106 ms and its pitch by 3 %. With the same noise on both sides every octave from 90 Hz to 11 kHz is within 0.4 dB (compared once; no script is kept) |
 | Snare drum | +0.6 | 0.1 % | 42, 81, 102, 122 (38, 78, 102, 120) | nothing. With the same noise on both sides, octaves up to 11 kHz are within 0.4 dB, and the one above 0.5 |
 | Cow bell | +0.3 | as printed | 48, 94, 123, **158** (50, 96, 126, 142) | the end fades slower, 40 dB down |
 | Closed hi-hat | +0.7 | as recorded | **34**, 68, **99, 113** (44, 72, 88, 98) | up to 2.5 dB strong at first, so 10 dB below that comes sooner. The recorded unit takes 33 ms |
@@ -146,7 +145,7 @@ These are not read off the drawing, over and above [those it doesn't settle](#wh
 
 ## Balance
 
-All six channels meet at one capacitor before the mixer's amplifier, so each knob also changes how much bass the others keep. The bass drum loses about 1 dB, and its attack sounds higher, when the cymbal's knob is turned down.
+All six channels meet at one capacitor before the mixer's amplifier, so each knob also changes how much bass the others keep. When the cymbal's knob is turned down, the bass drum's first swing loses about 2 dB and what follows about 4, so its attack sounds higher.
 Drum-K79 keeps that.
 
 The hits don't say how loud a drum is beside another, but drums struck together do. Snare, rim shot, low tom and claves stand to each other as the drawing says, within 3 dB, with all knobs full. Hi-hats, cow bell and
@@ -168,7 +167,7 @@ Measured on loops of all 48 rhythms at three tempos and three swing settings, by
 | 5/4 | intro and fill are the same pattern | the same |
 | Two groups at once | with a waltz or a ballad, another rhythm loses beat 3 of each bar and goes in three; with 5/4 it is bar 1 and the first beat of bar 2 | TIME, a switch on the lid: OWN, 3/4, 12/8, 5/4 |
 | Tempo | 38 to 380 beats a minute by the parts | 40 to 300, or the song's |
-| Stop | ends the open hi-hat | the same; the other drums ring out |
+| Stop | ends the open hi-hat. Some 0.12 s later a switch shorts the mixer's amplifier, so nothing rings on | the same for what the rhythm struck; what keys struck rings out |
 | Open hi-hat struck twice | the second does nothing until a closed one has come between | it starts again |
 | Open and closed on one step | the closed one stops it | the same |
 
