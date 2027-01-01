@@ -8,7 +8,7 @@ done
 SUB=aufx11:Ro63; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Ro63
 host tone 440 .3 run .1 info | grep -qx 'tail 1.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
-host set Speed=2 set Drive=.9 set 'Mic Distance=.2' set 'Mic Width=1' set Balance=.7 set Level=-6 tone 440 .3 run .1 state
+host set Speed=2 set Drive=.9 set 'Mic Distance=.2' set 'Mic Width=1' set Balance=.7 set Level=.3 tone 440 .3 run .1 state
 # the same to the last bit each time, and for a bounce, also while it speeds up
 d=target/check/$j; mkdir -p $d
 plays() { host $1 $2 tone 220 .3 run .2 set Speed=2 run .5 set Speed=1 run .5 raw $d/$3 > /dev/null; }

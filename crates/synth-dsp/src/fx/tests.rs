@@ -181,7 +181,7 @@ fn the_reverb_is_as_strong_at_any_setting() {
 }
 
 /// The sharpest corner in the sound: what a click has and a low sine has not.
-fn corner(x: &[f32]) -> f32 {
+pub(super) fn corner(x: &[f32]) -> f32 {
     assert!(x.iter().all(|x| x.abs() < 4.0), "it blew up");
     x.windows(3).map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).fold(0.0, f32::max)
 }
