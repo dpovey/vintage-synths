@@ -17,11 +17,12 @@ HERE = Path.cwd()
 CHECK = "scripts/check.sh"
 OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
-ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "learn", "reads")
+ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "parts", "learn", "reads")
 
 # Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same.
 READS = [
     (r"patches/(\w+)/.*", r"\1", "crate"),
+    (r"circuits/(\w+)/.*\.txt", r"\1", "crate"),
     (r"demo/small/(\w+)\.png", "synth-app", "crate"),   # only a synth's: see readers()
     (r"docs/vst-compatible\.png|THIRD-PARTY\.txt", "synth-app", "crate"),
     (r"README\.md", "synth-app", "tests"),
@@ -33,7 +34,7 @@ READS = [
     (r"plugins/(drumob80|druml82)/(sounds/.*|src/sounds\.rs)", "synth-kit", "tests"),
 ]
 # What no crate reads and no job runs, but for the documents and the website, which are always checked. (Scripts that no job runs belong here too: see place().)
-QUIET = r"(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
+QUIET = r"circuits/[^/]*|(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
 
 
 def sh(*words):
@@ -172,6 +173,11 @@ class Choice:
         crates, tests = {}, {}   # each with the first file that says so
         for f in files:
             self.place(f, base, crates, tests)
+            # it reads all of these, and takes no time
+            if re.match(r"circuits/|learn/|(plugins/\w+|crates/synth-dsp)/src/.*\.rs$", f):
+                self.run.add("parts")
+            if re.match(r"circuits/\w+/", f):   # the article's drawing is held to it
+                self.run.add("learn")
         reached = self.crates.reached(crates)
         for c, f in crates.items():
             if len(more := self.crates.reached([c]) & self.crates.members) > 1:

@@ -52,8 +52,16 @@ class Chosen(unittest.TestCase):
 
     def test_a_script_brings_the_job_that_runs_it(self):
         self.assertEqual(after("scripts/fxmatch.py").run, {"fxmatch"})
-        self.assertEqual(after("learn/engine/solver.js").run, {"learn"})
+        self.assertEqual(after("learn/engine/solver.js").run, {"learn", "parts"})
         self.assertTrue(after("scripts/auhost.m").why_all)
+
+    def test_a_circuits_parts_bring_the_plug_in_and_the_article(self):
+        c = after("circuits/drumr80/bass.txt")
+        self.assertIn("drumr80", c.compiled)
+        self.assertLessEqual({"drumr80", "learn", "parts"}, c.run)
+        self.assertFalse(c.why_all)
+        self.assertEqual(after("circuits/to-do.txt").run, {"parts"})
+        self.assertIn("parts", after("plugins/wahdu82/src/lib.rs").run)
 
     def test_a_plug_ins_own_checks_run_when_they_change(self):
         self.assertEqual(after("plugins/monor82/checks-midi.sh").run, {"monor82-midi"})

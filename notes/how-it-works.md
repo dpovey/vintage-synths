@@ -24,6 +24,7 @@ No scans, pictures or passages from a manual: facts and our own drawings only.
 
 ## What keeps it true
 
+- **The plug-in's circuit.** Parts, values and connections are written once, in [`circuits`](../circuits/README.md). The plug-in's sound is made from that list, and `learn/checks/parts.mjs` holds the drawing to it. Circuits from before this rule are in [its to-do list](../circuits/to-do.txt); write the list first for a new one.
 - **The drawing is the netlist.** Connections follow from where wires touch, so what is seen is what is calculated. `learn/checks/faults.mjs` finds loose ends, shorts and words on top of each other.
 - **Two simulators.** The page's own solver is compared with ngspice (`learn/checks/against_ngspice.mjs`), and the TR-808's drums at the page's own steps with finer ones.
 - **The manual's test points.** The manual says what a technician should measure. The drawing must give that. A figure that a trimmer sets proves nothing.

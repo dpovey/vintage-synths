@@ -155,6 +155,8 @@
 <p>Werner, Abel and Smith calculate 49.5 Hz,[^bdpaper] Roland’s table has 56,[^notes p. 14] and Kikumoto speaks of a fundamental at 60.[^cdm] In our calculation a plain stroke is at {bass.drop:0} Hz just after the attack, {bass.early:0} after 20 ms, and settles at {bass.late:1}.[^bench] Three recorded machines settle at 50.[^findings F-420]</p></article>
 <article><h4>Does only an accented bass drum start high?</h4><p class="state">No, every one. Likely</p>
 <p>Roland’s text says that the filter’s time constant is halved “when ACCENT is present”, for 4 ms, and that the pitch is then doubled.[^notes p. 5] In the drawing nothing asks for the accent: a plain pulse of {trigger.plain:1} V is enough to turn Q41 on. We get a start at {bass.start:0} Hz for a plain stroke, and {bass.held:1} ms.[^bench] Werner, Abel and Smith have about 6 ms.[^bdpaper]</p></article>
+<article><h4>R170 in the bass drum: 470 kΩ?</h4><p class="state">A little less, about 465 kΩ. Likely</p>
+<p>The schematic prints 470 kΩ.[^notes p. 9] What R170 sends back is nearly all that the T loses, so at the end of DECAY the ring hangs on it: 1 % less makes it about a third longer. With the printed value it is too short, {r170.most:-1} ms to a tenth. With 465 it is {bassDecay.most:-1}, and fades as in a recorded machine.[^bench][^findings F-892] That is well within what a 5 % resistor may be off.</p><p><button type="button" data-try='{"fig":"bass","values":{"R170":470000},"at":{"BASS DECAY":1}}'>Try the printed value</button></p></article>
 <article><h4>What makes the bass drum sigh?</h4><p class="state">Q43, helped by R161</p>
 <p>The same authors put it down to leakage through R161, which lets the T’s swing reach Q43.[^bdpaper] For a plain stroke we find the same: without R161 the sigh is gone. For an accented one it isn’t: {sigh.hardCut:1} of its {sigh.hard:1} semitones remain. With Q43 held off, {sigh.hardOff:1} remain.[^bench]</p></article>
 <article><h4>Snare drum: 238 and 476 Hz, or lower?</h4><p class="state">Both: early and late machines. Likely</p>
@@ -189,7 +191,6 @@
 <h2 id="ours">How Drum-R80 differs</h2>
 <p>Our plug-in calculates its drums from these circuits too, with the transistors and diodes in them. What differs from the drawings here:</p>
 <ul>
-<li><strong>Bass drum:</strong> R170 is 465 kΩ for the printed 470. The long ring hangs on it: 1 % less makes it about a third longer. With 465 it fades as in a recorded machine.[^findings F-892]</li>
 <li><strong>Hand clap:</strong> the moments at which the saw falls are a table of times taken from this drawing, not comparators, and two diodes lose a fixed voltage.[^findings F-747]</li>
 <li><strong>Snare’s wires:</strong> fitted to a recorded machine. C51 is 0.6 µF for the printed 0.47, and there is some loss before and across it.[^findings F-620]</li>
 </ul>

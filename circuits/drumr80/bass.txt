@@ -1,0 +1,51 @@
+# The TR-808's bass drum: page 9 of Roland's service notes. How to read this: circuits/README.md
+# The pulse, as a short blow
+C40 capacitor 15n pulse plus
+R163 resistor 100k pulse plus
+R162 resistor 4.7k plus ground
+D53 diode small ground plus
+# the op-amp with a bridged T in its feedback, which rings
+IC12a op-amp 3M plus minus out
+R167 resistor 1M minus out
+C41 capacitor 15n minus mid
+C42 capacitor 15n mid out
+# what shorts most of the T's leg at first, and the second blow
+R157 resistor 8.2k pulse b41
+R158 resistor 2.7k b41 ground
+Q41 npn small b41 c38 ground
+R156 resistor 1M +15 c38
+C38 capacitor 100n c38 ground
+Q42 npn small c38 c42 ground
+R160 resistor 22k +15 c42
+R159 resistor 100k c42 b43
+Q43 npn small b43 leg ground
+C39 capacitor 33n c42 again
+D52 diode small again ground
+R161 resistor 1M again mid
+R166 resistor 6.8k mid leg
+R165 resistor 47k leg ground
+# the decay amplifier. R170 gives back nearly all that the T loses, so at the end of DECAY one percent of it is a third of the drum's length: 465k rings as long there
+# as a recorded unit, 1.6 dB less every tenth of a second, where 470k takes 2.2 (F-892)
+R170 resistor 465k back mid printed 470k
+IC12b op-amp 3M offset m12 back
+R168 resistor 22k offset ground
+R164 resistor 47k out m12
+R169 resistor 47k m12 back
+C43 capacitor 33u m12 vr6
+VR6 pot 500k vr6 back
+# tone and level
+R171 resistor 220 out r171
+VR5 pot 10k r171 c45
+R172 resistor 10k r171 c45
+C45 capacitor 100n c45 ground
+C47 capacitor 470n c45 vr4
+VR4 pot 100k vr4 wiper ground
+C49 capacitor 470n wiper r177
+R177 resistor 82k r177 b44
+R176 resistor 100k b44 ground
+Q44 npn small b44 +15 e44
+R173 resistor 6.8k e44 -15
+C48 capacitor 220p e44 ground
+C50 capacitor 1u e44 jack
+R174 resistor 100k jack ground
+R175 resistor 1k jack socket

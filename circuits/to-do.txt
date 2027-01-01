@@ -1,0 +1,99 @@
+# What was made before each circuit had its list (1 January 2027). It only gets shorter: README.md has the rule.
+#
+# drawing: an article's circuit without a list.
+# typed: a file with so many resistors and capacitors typed into it, with their values.
+
+drawing bassr81/amplifier
+drawing bassr81/control
+drawing bassr81/filter
+drawing bassr81/oscillator
+drawing bassr81/pitch
+drawing drumk79/bass
+drawing drumk79/bell
+drawing drumk79/cymbal
+drawing drumk79/hats
+drawing drumk79/mixer
+drawing drumk79/noise
+drawing drumk79/rim
+drawing drumk79/ring
+drawing drumk79/snare
+drawing drumk79/tom
+drawing drumr80/bell
+drawing drumr80/clap
+drawing drumr80/cymbal
+drawing drumr80/hats
+drawing drumr80/maracas
+drawing drumr80/metal
+drawing drumr80/mixer
+drawing drumr80/noise
+drawing drumr80/rim
+drawing drumr80/snare
+drawing drumr80/tom
+drawing drumr80/trigger
+drawing gride71/amplifier
+drawing gride71/board
+drawing gride71/channel
+drawing gride71/ladder
+drawing gride71/noise
+drawing gride71/one
+drawing gride71/reverb
+drawing gride71/ring
+drawing gride71/shaper
+drawing gride71/sine
+drawing gride71/trapezoid
+drawing gride71/two
+drawing monok78/amplifier
+drawing monok78/follower
+drawing monok78/generator
+drawing monok78/high
+drawing monok78/hold
+drawing monok78/lateHigh
+drawing monok78/lateLow
+drawing monok78/low
+drawing monok78/oscillator
+drawing monok78/pitch
+drawing monok78/ring
+drawing monok78/tracker
+drawing stringa74/amplifier
+drawing stringa74/bass
+drawing stringa74/brass
+drawing stringa74/key
+drawing stringa74/line
+drawing stringa74/lowest
+drawing stringa74/output
+drawing stringa74/sweeps
+drawing stringa74/tabs
+drawing stringa74/trigger
+typed crates/synth-dsp/src/bass_filter.rs 21
+typed crates/synth-dsp/src/fx/face_circuit.rs 16
+typed crates/synth-dsp/src/fx/flange_circuit.rs 26
+typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 27
+typed crates/synth-dsp/src/fx/hold_circuit.rs 10
+typed crates/synth-dsp/src/fx/leveler_circuit.rs 35
+typed crates/synth-dsp/src/fx/muff_circuit.rs 2
+typed crates/synth-dsp/src/fx/ninety_circuit.rs 14
+typed crates/synth-dsp/src/fx/ninety_oscillator.rs 4
+typed crates/synth-dsp/src/fx/overdrive_circuit.rs 5
+typed crates/synth-dsp/src/fx/rat_circuit.rs 16
+typed crates/synth-dsp/src/fx/throb_circuit.rs 28
+typed crates/synth-dsp/src/fx/throb_oscillator.rs 15
+typed crates/synth-dsp/src/fx/wah_circuit.rs 22
+typed crates/synth-dsp/src/matrix_filter.rs 21
+typed crates/synth-dsp/src/matrix_ring.rs 23
+typed crates/synth-dsp/src/solver/valves.rs 1
+typed plugins/bassr81/src/circuits/amplifier.rs 21
+typed plugins/bassr81/src/circuits/control.rs 36
+typed plugins/bassr81/src/circuits/oscillator.rs 10
+typed plugins/deske71/src/circuits/high_pass.rs 13
+typed plugins/digic84/src/output.rs 7
+typed plugins/drumk79/src/kit.rs 74
+typed plugins/drumr80/src/kit.rs 49
+typed plugins/drumr80/src/kit/drawn.rs 81
+typed plugins/drumr80/src/kit/snare.rs 1
+typed plugins/drumr83/src/kit/bass.rs 63
+typed plugins/drumr83/src/kit/clap.rs 16
+typed plugins/drumr83/src/kit/metal.rs 3
+typed plugins/drumr83/src/kit/rim.rs 20
+typed plugins/drumr83/src/kit/snare.rs 42
+typed plugins/drumr83/src/kit/toms.rs 43
+typed plugins/stringa74/src/voicing.rs 53
