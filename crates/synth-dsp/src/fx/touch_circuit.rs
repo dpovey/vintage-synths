@@ -189,6 +189,14 @@ impl Mover {
     fn light(amperes: f32) -> f32 {
         Sensor::light_for(1e6 * lit(amperes))
     }
+    /// Whether the light is what it is after long silence, within half a semitone of the filter's peak.
+    pub(super) fn rests(&self, down: bool, ohms: f32) -> bool {
+        let empty = -BATTERY_V * FOLLOWER.into / (FOLLOWER.into + PULLS);
+        let amperes = if down { (DOWN_V - empty).min(RAIL_V - LAMP.volts(self.amperes)) / ohms } else { 0.0 };
+        let goes = if amperes > 0.0 { lit(amperes) } else { 0.0 } + 1e-6 * FORGETS.dark;
+        let beside = 1.0 / BESIDE as f32;
+        (self.follower.volts() - empty).abs() < 3e-3 && ((1.0 / self.sensor.ohms() + beside) / (goes + beside) - 1.0).abs() < 0.03
+    }
     /// As after long silence.
     pub(super) fn clear(&mut self, down: bool, ohms: f32) {
         *self = Self::new(1.0 / self.seconds);

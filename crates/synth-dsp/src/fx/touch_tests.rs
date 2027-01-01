@@ -361,3 +361,30 @@ fn how_loud_it_is() {
     }
     assert!(off < 3.0);
 }
+/// After a loud note and silence, a soft note meets the filter where it would be: silence to the last bit is no other than one with a trace of hiss.
+#[test]
+fn it_goes_on_moving_in_silence() {
+    for drive in [1.0, 0.0] {
+        for gap in [0.2, 1.0, 4.0] {
+            let soft = |hiss: f32| {
+                let mut s = Slot::new(&INFO, 48e3);
+                let v = with(PLAYING, &[(4, drive)]);
+                let mut play = |x: Vec<f32>| { let (mut l, mut r) = (x.clone(), x); for (l, r) in l.chunks_mut(256).zip(r.chunks_mut(256)) { s.process(true, &v, l, r) } l };
+                play(sine(48e3, 220.0, 0.3, 0.5));
+                play((0..(gap * 48e3) as usize).map(|i| if i % 2 == 0 { hiss } else { -hiss }).collect());
+                rms(&play(sine(48e3, 300.0, 0.0003, 0.3))[240..1200])
+            };
+            let (silence, hiss) = (soft(0.0), soft(3e-6));
+            println!("DRIVE {drive}, {gap} s: a soft note starts at {silence:.1} dB, after hiss at {hiss:.1}");
+            assert!((silence - hiss).abs() < 0.5);
+        }
+    }
+    for drive in [1.0, 0.0] {
+        let mut s = Slot::new(&INFO, 48e3);
+        let v = with(PLAYING, &[(4, drive)]);
+        s.process(true, &v, &mut sine(48e3, 220.0, 0.3, 0.5), &mut sine(48e3, 220.0, 0.3, 0.5));
+        let rests = (0..40).position(|_| { s.process(true, &v, &mut [0.0; 24_000], &mut [0.0; 24_000]); !s.sounding() });
+        println!("DRIVE {drive}: rests after {:?} half seconds", rests);
+        assert!(rests.is_some());
+    }
+}

@@ -120,8 +120,9 @@ impl Effect for Touch {
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
     }
-    fn gap_s(&self, _: &[f32]) -> f32 {
-        0.0
+    /// The filter goes on moving after the sound has ended: stopped before, it would still be where the last note left it when the next one comes.
+    fn gap_s(&self, v: &[f32]) -> f32 {
+        if self.mover.rests(v[4] < 0.5, under_lamp(v[5].clamp(0.0, 1.0))) { 0.0 } else { 20.0 }
     }
     fn clear(&mut self) {
         self.rate.clear();
