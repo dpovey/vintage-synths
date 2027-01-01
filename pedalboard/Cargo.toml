@@ -29,6 +29,7 @@ rotorle63 = { path = "../plugins/rotorle63" }
 phasecm74 = { path = "../plugins/phasecm74" }
 pitchev75 = { path = "../plugins/pitchev75" }
 filtermu72 = { path = "../plugins/filtermu72" }
+filtersy75 = { path = "../plugins/filtersy75" }
 phaseeh74 = { path = "../plugins/phaseeh74" }
 chorusbo79 = { path = "../plugins/chorusbo79" }
 chorusbo85 = { path = "../plugins/chorusbo85" }
@@ -39,6 +40,7 @@ echoeh78 = { path = "../plugins/echoeh78" }
 echobo81 = { path = "../plugins/echobo81" }
 fuzzse73 = { path = "../plugins/fuzzse73" }
 fuzzty75 = { path = "../plugins/fuzzty75" }
+fuzzif75 = { path = "../plugins/fuzzif75" }
 compad72 = { path = "../plugins/compad72" }
 tape70 = { path = "../plugins/tape70" }
 crossbeam-queue = "0.3"

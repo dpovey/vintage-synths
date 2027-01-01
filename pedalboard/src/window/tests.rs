@@ -164,13 +164,20 @@ fn from_the_first_start_to_a_board_that_plays() {
     assert!(d.find("−12 dB").is_some() || d.find("-12 dB").is_some(), "it starts quiet");
     d.click_on("Add a pedal");
     d.wait(15);
-    d.click_on("Drive-Pc79");
+    d.click_on("Wah-Du82");
     // the drawer is wider than the window; an ordinary mouse wheel moves it
     assert!(d.find("Chorus-R79").is_none());
     let card = d.find("Fuzz-Da66").unwrap();
     d.point(card);
-    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -1650.0), modifiers: Modifiers::NONE }]);
-    d.wait(30);
+    // until it is there, and a turn more, so that it isn't half behind the edge
+    let mut turns = 0;
+    while turns < 40 {
+        let there = d.find("Chorus-R79").is_some();
+        d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -150.0), modifiers: Modifiers::NONE }]);
+        d.wait(30);
+        turns += 1;
+        if there { break }
+    }
     d.click_on("Chorus-R79");
     d.wait(30);
     let on = d.order();
