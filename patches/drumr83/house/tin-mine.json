@@ -1,0 +1,11 @@
+{
+  "name": "Tin Mine",
+  "basis": "our own",
+  "demo": "24:7.45:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_decay": 0.45, "bd_attack": 0.6, "sd_snappy": 0.6, "ch_decay": 0.25, "oh_decay": 0.45,
+    "shuffle": 1, "a_bd": 4369, "a_cp": 4112, "a_oh": 17476, "a_ch": 48059, "a_ac": 17476, "b_bd": 37137, "b_cp": 4112,
+    "b_oh": 17476, "b_ch": 48059, "b_rs": 18504, "b_ac": 17476, "f_bd": 273, "f_sd": 62736, "f_oh": 68, "f_ch": 187,
+    "f_ac": 36864, "tempo": 128, "volume": 0.89
+  }
+}

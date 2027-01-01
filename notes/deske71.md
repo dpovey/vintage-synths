@@ -76,6 +76,7 @@ Filters 1 to 4 play from their parts, solved together for every sample by [`Step
 - **The lower half of the knob does a little after all.** The transistor's gate is a diode too, and conducts there, which opens the transistor further, and that takes a little more of the feedback away. The plug-in takes 6 dB off, so the pass band is at 0 dB near 4.5 and 3 dB up at 0.
 - **Low notes sing differently:** at 100 Hz a filter is 44 cents higher against its dial than at 1 kHz, and 7 % quieter, because the amplifier takes its base currents from the ladder, which has little to give there.
 - **The output stops a little past 8 V** either way.
+- **With the cutoff below some 17 Hz a filter swings by itself,** slowly, even with RESPONSE at 0 and nothing at its input: at 5 Hz with the dial at 1. That isn't a fault of the plug-in. In ngspice the same parts begin to at 19 Hz. None of the patches goes there.
 - **A fast sweep from a very low frequency thumps,** with nothing played: 0.7 V from 20 Hz to 1 kHz in 20 ms, because the ladder's capacitors rest at other volts for each frequency. A filter that comes in, or plays after silence, starts at rest where its dial and its column put it.
 
 The ladder's columns share one current, so only their difference is calculated. Its input pair has enough gain in the loop to turn over between two samples; it charges its capacitor with the mean over the sample (`Circuit::switched`), or high notes would lock to whole samples. [Grid-E71's filter](gride71.md) is the same code with other values.
@@ -185,7 +186,7 @@ for that again.
 | one in every column, so that all modules run | 32 | 6 |
 | every hole | 36 | 15 |
 
-The targets are from before the filters and ring modulators were solved part by part, which takes about 4 for each of filters 1 to 4 that is heard, 2 to 4 for each of 5 to 8, 7 to 8 with loud noise, and 2 to 5 for each ring modulator, 8 with the noise generators and 27 with noise of 5 V at both inputs; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
+The figures are from before the solver's rounds got cheaper (F-1021); [what the whole plug-in takes now](circuit-solver.md#what-it-costs). The targets are from before the filters and ring modulators were solved part by part, which takes about 4 for each of filters 1 to 4 that is heard, 2 to 4 for each of 5 to 8, 7 to 8 with loud noise, and 2 to 5 for each ring modulator, 8 with the noise generators and 27 with noise of 5 V at both inputs; that is accepted for being the circuit. Of the patches made for it, Long Playing takes 9 with the whole plug-in around it. `cargo test --release -p deske71 cost -- --ignored --nocapture` measures it again.
 
 The open window adds about 15 while the console's meters move, much as Grid-E71's does. Each change of a display draws the whole page, so displays are looked at 25 times a second and no more
 (`EVERY` in `crates/synth-panel/src/studio.rs`), and the small matrices are stripes, not 5,488 dots.

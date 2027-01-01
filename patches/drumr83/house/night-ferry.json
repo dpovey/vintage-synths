@@ -1,0 +1,12 @@
+{
+  "name": "Night Ferry",
+  "basis": "our own",
+  "demo": "24:8.09:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_tune": 0.35, "bd_attack": 0.25, "bd_decay": 0.6, "sd_level": 0.55, "sd_tone": 0.3,
+    "sd_snappy": 0.4, "lt_tune": 0.4, "mt_tune": 0.45, "ht_tune": 0.5, "lt_decay": 0.6, "mt_decay": 0.6,
+    "ht_decay": 0.5, "shuffle": 3, "a_bd": 4369, "a_sd": 4112, "a_ch": 56797, "a_lt": 16448, "a_mt": 8, "a_ht": 9216,
+    "a_ac": 4112, "b_bd": 20753, "b_sd": 4112, "b_ch": 56797, "b_oh": 1028, "b_lt": 32832, "b_ht": 9224, "b_ac": 4112,
+    "f_bd": 4369, "f_ht": 9, "f_mt": 144, "f_lt": 55552, "f_ac": 37137, "f_cr": 1, "tempo": 118, "volume": 0.91
+  }
+}

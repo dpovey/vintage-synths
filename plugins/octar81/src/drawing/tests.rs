@@ -134,7 +134,7 @@ fn twice_as_much_round_rings_by_itself() {
         let more = share(number, by) / share(number, 1.0);
         assert!((1.95..2.05).contains(&more), "{number}: {more}");
         let late = |back: f64| {
-            let mut f = JetFilter::<1>::new(96e3);
+            let mut f = JetFilter::new(96e3);
             (0..96_000).map(|i| { f.set(0, if i < 40 { 1.0 } else { 0.0 }, 0.5, 1000.0, back); f.process()[1][0].abs() }).skip(90_000).fold(0.0, f64::max)
         };
         let back = RESONANCE as f64;
@@ -147,7 +147,7 @@ fn twice_as_much_round_rings_by_itself() {
 fn the_synth_does_the_same_with_quiet_sounds() {
     const SR: f64 = 96e3;
     for (c, at) in [(case(1000.0, 0.0, 3.0), 500.0), (case(1000.0, 3.74, 3.0), 980.0), (case(1000.0, 3.74, 3.0), 100.0), (case(2500.0, 2.0, 600.0), 700.0)] {
-        let mut f = JetFilter::<1>::new(SR);
+        let mut f = JetFilter::new(SR);
         let n = SR as usize;
         let mut sums = [[0.0; 2]; 2];
         for i in 0..2 * n {

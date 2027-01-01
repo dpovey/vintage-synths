@@ -9,6 +9,7 @@ pub mod outboard;
 mod remote;
 #[cfg(doctest)]
 mod mistakes;
+pub mod rates;
 pub mod settings;
 
 use nih_plug::prelude::*;
@@ -706,7 +707,7 @@ impl<I: Instrument> Synth<I> {
 
     /// What starts a synth's pattern or sequence: its second step is forward.
     fn run() -> Option<usize> {
-        I::IDS.iter().position(|x| *x == "run")
+        I::IDS.iter().position(|x| matches!(*x, "run" | "seq_run"))
     }
 
     /// Default bindings, then the project's own on top. `alone`: channel volume, which a keyboard's volume slider sends, is the synth's volume, or for one without

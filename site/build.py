@@ -7,7 +7,7 @@
 
 What comes from where: notes/website.md. What is only for the site is in site.json.
 """
-import hashlib, html, json, math, os, re, runpy, shutil, subprocess, sys, urllib.request
+import hashlib, html, json, math, os, re, runpy, shutil, subprocess, sys, tempfile, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from string import Template
@@ -197,6 +197,55 @@ def parts(id):
     return out
 
 
+# ---- the guide and the articles on the originals ----
+
+# where each page of learn/ goes; what site/site.json doesn't name isn't published
+LEARN = {p: f"learn/{p}/" for p in SITE["learn"]["guide"]} | {a: f"{a}/how-it-works/" for a in SITE["learn"]["articles"]}
+
+
+def words(text):
+    """A page of learn/ without its program."""
+    return text.partition('<script id="engine">')[0]
+
+
+def learned():
+    """Each page that learn/build.mjs makes, by its folder, with the site's head and the way back to it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        links = Path(tmp, "links.json")
+        links.write_text(json.dumps({name: f"../../{folder}" for name, folder in LEARN.items()}))
+        env = {k: v for k, v in os.environ.items() if k != "CHECK"} | {"LINKS": str(links)}
+
+        def make(name):
+            to = Path(tmp, name + ".html")
+            r = subprocess.run(["node", "learn/build.mjs", f"guide/{name}" if name in SITE["learn"]["guide"] else name, to], env=env, capture_output=True, text=True)
+            need(r.returncode == 0, f"learn/build.mjs {name}: {r.stderr[-800:]}")
+            return to.read_text()
+        with ThreadPoolExecutor(min(4, AT_ONCE)) as pool:
+            made = dict(zip(LEARN, pool.map(make, LEARN)))
+    out = {}
+    for name, text in made.items():
+        folder, own = LEARN[name], Path("plugins", name).exists()
+        title, about = (need(re.search(p, text), f"learn's {name} has no {what}")[1] for p, what in ((r"<title>(.*?)</title>", "title"), (r'<meta name="description" content="([^"]*)">', "description")))
+        text = re.sub(r'<meta name="claude:search"[^>]*>\n', "", text).replace(f'href="{SITE["address"]}', 'href="../../')
+        head = (f'<meta name="color-scheme" content="light dark">\n<link rel="canonical" href="{SITE["address"]}{folder}">\n<link rel="icon" href="../../icon.svg" type="image/svg+xml">\n'
+                f'<meta property="og:type" content="article">\n<meta property="og:title" content="{title}">\n<meta property="og:description" content="{about}">\n'
+                f'<meta property="og:url" content="{SITE["address"]}{folder}">\n<meta property="og:image" content="{SITE["address"]}preview.jpg">\n'
+                "<style>.home { margin: 0 0 1.1rem; } .home img { display: block; width: 11rem; height: auto; } .contents .home a { padding: .28rem 0; }</style>\n")
+        back = ('<div class="home"><a href="../../"><picture><source srcset="../../logo-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="../../logo-on-light.svg" width="626" height="76" alt="Vintage Synths"></picture></a>'
+                + (f'<a href="../../{name}/">{next(i["name"] for i in instruments()[0] if i["id"] == name)}, our plug-in after it</a><a href="../../{LEARN["sound"]}">New to circuits? Start here</a>' if own else "") + "</div>")
+        for mark, there in (("</head>", head + "</head>"), ('<nav class="contents"', None)):
+            need(words(text).count(mark) == 1, f"learn's {name} doesn't have {mark} once")
+            text = text.replace(mark, there, 1) if there else re.sub(r'<nav class="contents"[^>]*>', lambda m: m[0] + back, text, count=1)
+        said = words(text)
+        # our own drawings, sums and links only: no recordings, and nothing of the computer it was written on
+        inside = re.sub(r'href="https?:[^"]*"', "", text)   # a source may be a recording elsewhere
+        need(not (bad := re.search(r"<audio|<video|<iframe|data:(?:audio|video)|\.(?:m4a|mp3|wav|ogg)\b|/Users/|claude\.ai", inside) or re.search(r"claude\.ai", text)), f"learn's {name} has {bad and bad[0]}, which the site doesn't publish")
+        for to in re.findall(r'href="([^"]+)"', said):
+            need(re.match(r"https?:|#|\.\./\.\./", to), f"learn's {name} links to {to}, which isn't in `learn` in site/site.json")
+        out[folder] = text
+    return out
+
+
 # ---- the page ----
 
 def picture(i, sizes, widths=WIDTHS, lazy=True, up=""):
@@ -228,9 +277,10 @@ def based(i):
 def article(i):
     what = i["what"][0].upper() + i["what"][1:]
     more = "Manual" if i["kind"] == "Effects" else "Play it yourself, and its manual"
+    how = f' <a href="{LEARN[i["id"]]}">How the original works<span class="hidden">: {i["name"]}</span></a>' if i["id"] in LEARN else ""
     return (f'<article id="{i["id"]}"><a href="{i["id"]}/">{picture(i, "(min-width: 1000px) 480px, (min-width: 700px) 46vw, 94vw")}</a>{player(i)}'
             f'<div><h4><a href="{i["id"]}/">{i["name"]}</a></h4><p class="based">{esc(based(i))}</p><p>{esc(what)}.</p>'
-            f'<p><a href="{i["id"]}/">{more}<span class="hidden">: {i["name"]}</span></a></p>'
+            f'<p><a href="{i["id"]}/">{more}<span class="hidden">: {i["name"]}</span></a>{how}</p>'
             f'<noscript><p><a href="clips/{i["id"]}-{i["clips"][0]["slug"]}.m4a">Hear {i["name"]}: {esc(i["clips"][0]["name"])}</a></p></noscript></div></article>')
 
 
@@ -323,7 +373,7 @@ def downloads():
     return out, f"Version {r['version']}" + (", a beta" if r["beta"] else "") + (" for Mac and Windows" if windows else " for Mac")
 
 
-def page(all_, kinds):
+def page(all_, kinds, learnt):
     said, state = downloads()
     readme = section("README.md", "How close to the originals")
     signing = markdown(section("README.md", "Code signing policy"), "README.md")
@@ -331,17 +381,25 @@ def page(all_, kinds):
     hero = next(i for i in all_ if i["id"] == SITE["hero"]["synth"])
     synths = sum(i["kind"] != "Effects" for i in all_)
     menu, body = groups(all_, kinds)
+    named = lambda a: original(learnt[LEARN[a]])
+    articles = "".join(f'<li><a href="{LEARN[a]}">{named(a)}</a></li>' for a in SITE["learn"]["articles"]) if learnt else ""
+    lessons = sum(words(learnt[LEARN[p]]).count("<section id=") for p in SITE["learn"]["guide"]) if learnt else 0
     videos = "".join(f'<li><a href="{esc(v["address"])}"><img src="pictures/{Path(v["picture"]).stem}.webp" alt="" loading="lazy">{esc(v["title"])}</a></li>' for v in SITE["videos"])
     return Template(Path("site/page.html").read_text()).substitute(
         said, signing=signing, style=Path("site/style.css").read_text(), script=Path("site/page.js").read_text(), address=SITE["address"], repo=REPO,
-        synths=synths, effects=len(all_) - synths, menu=menu, groups=body,
+        synths=synths, effects=len(all_) - synths, menu=menu, groups=body, guide=LEARN["sound"], lessons=lessons, articles=articles,
         hero_page=hero["id"] + "/", hero_picture=picture(hero, "(min-width: 700px) 92vw, 220vw", HERO_WIDTHS, False), hero_player=player(hero, True), hero_name=hero["name"], hero_based=esc(based(hero))[0].lower() + esc(based(hero))[1:],
         keys=keys(), closeness=closeness(all_), state=state,
         videos=f'<section id="videos" aria-labelledby="videos-h"><h2 id="videos-h">Recreating the sounds of …</h2><ul class="videos">{videos}</ul></section>' if videos else "",
         owners=inline(" ".join(owners.split()), "README.md"), licences=markdown(section("README.md", "Licences"), "README.md"))
 
 
-def manual(i):
+def original(text):
+    """What an article is about, from its title."""
+    return need(re.search(r"<title>(.*?): how it works</title>", text), "an article's title doesn't end with “: how it works”")[1]
+
+
+def manual(i, learnt):
     """A synth's own page: its manual, with the panel to play in the place of the picture."""
     file = f"plugins/{i['id']}/README.md"
     # GitHub's reader is sent here to play it, or to a recording of every patch; this page has the panel, and a player without the song patches
@@ -393,20 +451,28 @@ def manual(i):
     stage = (f'<div id="play" data-name="{i["name"]}" data-inside="../play/?inside#{i["id"]}" style="--shape: {shape}">{shot}' + (f'<a href="../play/#{i["id"]}"><span class="cap">Play it here</span></a>' if synth else "") + "</div>"
              + ('<p id="hint" hidden>Click its keys, or play A W S E D F… on your computer’s keyboard; Z and X change octave. A MIDI keyboard works too, except in Safari. '
                 f'Your changes are gone when you leave the page. <a href="../play/#{i["id"]}">Give it the whole window</a></p>' if synth else ""))
+    folder = LEARN.get(i["id"])
+    how = f'<p class="how"><a href="../{folder}">How the {original(learnt[folder])} works</a>: its circuits, with parts you can change and hear</p>' if learnt and folder else ""
     text = Template(Path("site/manual.html").read_text()).substitute(
-        id=i["id"], name=i["name"], title=esc(based(i)), about=esc(" ".join(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lead).replace("*", "").split())), address=SITE["address"], source=f"{REPO}/blob/main/{file}",
+        how=how, id=i["id"], name=i["name"], title=esc(based(i)), about=esc(" ".join(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lead).replace("*", "").split())), address=SITE["address"], source=f"{REPO}/blob/main/{file}",
         style=Path("site/style.css").read_text().replace("url(fonts/", "url(../fonts/"), script=Path("site/page.js").read_text(),
         lead=markdown(lead, file, here), stage=stage, player=player(i, up="../"), body=body("\n\n".join(rest)) + "\n".join(map(section, sections)))
     return text
 
 
-def linked(text, up=""):
-    """Every link of the page to itself, to a synth's page or to a file of the repository leads somewhere."""
+def linked(text, learnt, up="", front=""):
+    """Every link of the page to itself, to another page here or to a file of the repository leads somewhere. Without node there is no `learnt` to look at."""
+    text = words(text)
     ids = re.findall(r'\sid="([^"]+)"', text)
     need(len(ids) == len(set(ids)), f"an id is there twice: {sorted(x for x in set(ids) if ids.count(x) > 1)}")
     for to in re.findall(r'href="([^"]+)"', text):
         if to.startswith("#"):
             need(to[1:] in ids, f"nothing on the page is {to}")
+        elif front and (m := re.fullmatch(re.escape(up) + r"(?:#(.+))?", to)):
+            need(not m[1] or f'id="{m[1]}"' in front, f"the front page has no #{m[1]}")
+        elif m := re.fullmatch(re.escape(up) + r"(\w+/[\w-]+/)(?:#(.+))?", to):
+            need(m[1] in LEARN.values(), f"there is no page {to}: see `learn` in site/site.json")
+            need(not learnt or not m[2] or f'id="{m[2]}"' in words(learnt[m[1]]), f"{m[1]} has no heading #{m[2]}")
         elif m := re.fullmatch(re.escape(up) + r"(\w+)/(?:#(.+))?", to):
             need(m[1] == "play" or Path("plugins", m[1], "README.md").exists(), f"there is no page {to}")
             need(m[1] == "play" or not m[2] or m[2] in anchors(Path("plugins", m[1], "README.md")), f"{m[1]} has no heading #{m[2]}")
@@ -488,7 +554,7 @@ def playable(all_):
     (OUT / "play/index.html").write_text(text)
 
 
-def build(all_, text, manuals):
+def build(all_, text, manuals, learnt):
     shutil.rmtree(OUT, ignore_errors=True)
     for d in ("clips", "pictures", "fonts"):
         (OUT / d).mkdir(parents=True)
@@ -514,10 +580,11 @@ def build(all_, text, manuals):
         shutil.copy(f, OUT / "fonts")
     for f in LOGO[1:]:
         shutil.copy(f, OUT)
-    for folder, t in {"": text, **manuals}.items():
-        (OUT / folder).mkdir(exist_ok=True)
+    for folder, t in {"": text, **manuals, **learnt}.items():
+        (OUT / folder).mkdir(parents=True, exist_ok=True)
         (OUT / folder / "index.html").write_text(t)
-        for f in re.findall(r'(?:src|href|value)="((?:\.\./)?[\w-][^":#?]*\.\w+)"', t) + re.findall(r"([\w./-]+\.webp) \d+w", t) + re.findall(r'srcset="([\w./-]+\.svg)"', t):
+        t = words(t)
+        for f in re.findall(r'(?:src|href|value)="((?:\.\./)*[\w-][^":#?]*\.\w+)"', t) + re.findall(r"([\w./-]+\.webp) \d+w", t) + re.findall(r'srcset="([\w./-]+\.svg)"', t):
             need((OUT / folder / f).exists(), f"the page {folder} wants {f}, which wasn't made")
     files = [f for f in OUT.rglob("*") if f.is_file()]
     print(f"ok site: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {OUT}; {quiet} clips stay quieter than the rest, held by their peaks")
@@ -530,14 +597,18 @@ if __name__ == "__main__":
     all_, kinds = instruments()
     for i in all_:
         i["clips"] = parts(i["id"]) if i["id"] in SITE["effects"] else clips(i["id"])
-    text = page(all_, kinds)
-    linked(text)
-    manuals = {i["id"]: manual(i) for i in all_}
+    learnt = learned() if shutil.which("node") else {}
+    need(learnt or "--check" in sys.argv[1:], "no node, which makes the guide and the articles: brew install node")
+    text = page(all_, kinds, learnt)
+    linked(text, learnt)
+    manuals = {i["id"]: manual(i, learnt) for i in all_}
     for t in manuals.values():
-        linked(t, "../")
+        linked(t, learnt, "../", text)
+    for t in learnt.values():
+        linked(t, learnt, "../../", text)
     for f in LOGO:
         need(Path(f).exists(), f"no {f}")
     if "--check" in sys.argv[1:]:
-        print(f"ok site: {len(all_)} synths and effects, {sum(len(i['clips']) for i in all_)} clips")
+        print(f"ok site: {len(all_)} synths and effects, {sum(len(i['clips']) for i in all_)} clips, " + (f"{len(learnt)} pages of learn/" if learnt else "without learn/'s pages: brew install node"))
     else:
-        build(all_, text, manuals)
+        build(all_, text, manuals, learnt)

@@ -60,6 +60,14 @@ mod tests {
         assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
         for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { assert!(MatrixFilter::code(&PARTS, 2.0 * sr).1, "{sr} Hz") }
     }
+    /// Written code says which divisor to take next, and one that is good in the whole circuit may be next to nothing when a part is out.
+    #[test]
+    fn a_part_taken_out_is_solved_as_well_as_without_the_code() {
+        for resistor in [8, 9, 12] {
+            let (missed, off) = MatrixFilter::without(&PARTS, resistor, 96e3);
+            assert!(missed[0] <= missed[1] && off < 1e-5, "resistor {resistor}: {missed:?} missed, off by {off} V");
+        }
+    }
     /// It starts where it stays.
     #[test]
     fn it_settles_at_rest() {

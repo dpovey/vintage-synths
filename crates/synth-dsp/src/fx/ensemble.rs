@@ -24,6 +24,10 @@ impl Effect for Section {
     fn gap_s(&self, _: &[f32]) -> f32 {
         Ensemble::TAIL_S
     }
+    fn rest(&mut self, _: &[f32], samples: usize) {
+        // one by one, or it would round otherwise than while it plays
+        for _ in 0..samples { self.0.rest(1, &Sweeps::CLASSIC) }
+    }
     fn clear(&mut self) {
         self.0.clear();
     }

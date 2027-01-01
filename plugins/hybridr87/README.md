@@ -40,8 +40,8 @@ A note too many takes the place of the oldest.
 
 ![Hybrid-R87 with its editor open: both partials of the upper tone, their envelopes drawn, and the tone's and patch's settings](../../demo/hybridr87-editor.png)
 
-**In the drawer:** EDITOR opens it under the keys, with every value of one tone and of the patch. UPPER and LOWER change the tone. Drag a box up or
-down; double-click it for its default.
+**In the drawer:** EDITOR opens it under the keys, with every value of one tone and of the patch that the stick and the panel's fader and switches don't
+set. UPPER and LOWER change the tone. Drag a box up or down; double-click it for its default.
 
 **On the panel**, as on the original:
 
@@ -66,7 +66,7 @@ takes some of its modulation from partial 1.
 
 ## Patch files
 
-Press DATA TRANSFER and then 1 to load one of the original's SysEx files (`.syx`), or 2 to save the card as one. From a shell: `scripts/synth load FILE.syx`.
+Press DATA TRANSFER and then 1 to load one of the original's SysEx files (`.syx`), or 2 to save the card as one. From a shell: `scripts/synth load FILE.syx`. On Windows, loading, saving and `scripts/synth` don't work yet.
 
 - A file with one patch is played. A file with more, up to 64, replaces the whole card. The card is saved with the project.
 - A file that is cut short, has a wrong checksum or lacks part of a patch is refused whole.

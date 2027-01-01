@@ -117,6 +117,11 @@ impl Chorus {
         }
     }
 
+    /// Moves the sweep on over silence, as it never stops in the originals.
+    pub fn rest(&mut self, samples: usize, hz: f32) {
+        self.hz = hz;
+        self.phase = (self.phase + samples as f32 * hz / self.sr).fract();
+    }
     /// Forgets all sound.
     pub fn clear(&mut self) {
         for s in &mut self.sides {

@@ -1,0 +1,11 @@
+{
+  "name": "Freight Lift",
+  "basis": "our own",
+  "demo": "24:7.01:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_tune": 0.15, "bd_attack": 0.8, "bd_decay": 0.9, "bd_level": 0.9, "accent": 0.8,
+    "hh_level": 0.7, "oh_decay": 0.2, "cp_level": 0.75, "a_bd": 4369, "a_oh": 17476, "a_ac": 4369, "a_lt": 9252,
+    "b_bd": 4369, "b_oh": 17476, "b_cp": 4112, "b_lt": 42020, "b_ac": 4369, "f_bd": 61713, "f_cp": 53392, "f_ac": 20753,
+    "lt_tune": 0.1, "lt_decay": 0.3, "lt_level": 0.6, "tempo": 136, "volume": 0.89
+  }
+}

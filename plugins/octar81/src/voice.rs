@@ -114,7 +114,7 @@ const WANDER: f32 = 0.5;
 const OVER: f32 = 0.018;
 /// One oscillator all the way up, through the open filter, comes to this.
 const OUTPUT: f32 = 0.6 / 2.27;
-const LANES: usize = VOICES / 2;
+const LANES: usize = synth_dsp::jet_filter::VOICES;
 
 struct Voice {
     osc: [Vco; 2],
@@ -196,7 +196,7 @@ pub struct Poly {
     keys: Keys,
     voices: [Voice; VOICES],
     /// The filters of the first four voices and of the others.
-    filters: [JetFilter<LANES>; 2],
+    filters: [JetFilter; 2],
     boards: [Board; 2],
     noise: Noise,
     pink: Pink,
