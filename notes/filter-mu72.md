@@ -63,11 +63,11 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 - **How fast the sensors are.** Nobody was found who measured a pedal's. What their maker prints leaves a range at the light of a loud note:
   - The P873-13's own sheet has 4 ms to get light and 6 ms to get dark, at 20 mA and 2 kΩ, twelve times our current. By the law of Phase-Se68's sensors that is 57 and 86 ms at 26 kΩ.
   - The 1991 catalogue doesn't time the P873-13. The P1109, a bare pair of cells that Whirl-A Sound takes for the one in early pedals, has 40 and 10 ms at 10 lux, which is 15 to 45 kΩ. Most others have 10 to 40 ms to get dark.
-  - Ours is the middle, by ratio: 47 and 30 ms at 26 kΩ. So each way has a speed of its own, and in less light both are slower, as such cells are.
+  - Ours is the middle, by ratio: 47 and 30 ms at 26 kΩ. Where the sheet was measured, at 20 mA and 2 kΩ, that comes to 3.3 ms to get light and 2.1 to get dark, against its 4 and 6. So each way has a speed of its own, and in less light both are slower, as such cells are.
 - **The lamp's resistor.** 3.9 k has support but isn't proven: a unit dated to about 1979 [had that value in it](http://liquitone.blogspot.com/2014/02/on-workbench-mu-tron-iii-envelope-filter.html), but its light sensors had been changed before, and it only sounded right with another. With 3.9 k and the data sheet's curve a sensor comes to 13.4 kΩ in the brightest light. [Whirl-A Sound](https://www.whirl-asound.com/blog/mu-tron-3-opto-information) gives about 10 k, 15 k for early ones, and shows one marked "13K".
 - **Both sensors alike.** In a real one they may differ; a tenth more in one of the two integrators puts the peak 0.8 of a semitone lower, and as high.
 - **The lamp:** a red LED with 1.8 V at 10 mA.
-- **The 4558:** 3 MHz, 1 V a microsecond, and it stops at 8 V. Its input current is left out.
+- **The 4558:** 3 MHz, 1 V a microsecond, and it stops at 8 V. Its input current is left out. The drawing names no maker, and the makers' typical speeds differ: [Raytheon](https://nuedc.org/opamp/rc4558-1994.pdf) 0.8 V a microsecond, [NJR](https://www.nisshinbo-microdevices.co.jp/en/pdf/datasheet/NJM4558_E.pdf) 1, Texas Instruments [1.7](https://aionfx.com/app/files/datasheets/texas-instruments-rc4558.pdf) and [now 2.2](https://www.ti.com/lit/ds/symlink/rc4558.pdf). Ours is NJR's, which lies between. It decides where the original would [howl](#the-howl).
 
 What these change, by ngspice, for a loud note of 110 Hz with RANGE at LOW:
 
@@ -87,6 +87,21 @@ The times after the note count from when the filter has come down by a semitone.
 
 `scripts/touch_circuit.py doubts` has what other chips and capacitors would change in the filter.
 
+## The howl
+
+With RANGE at HIGH and SWEEP above 0.6 the filter's peak goes past 14 kHz. There a 4558 is too slow for a loud sound, and the filter can go on howling by itself after it, as loud as the chips go. By ngspice (`scripts/touch_circuit.py loud_howl`), with PEAK full:
+
+| The chip | After a click of 1 V it howls with the peak from | at |
+|---|---|---|
+| 0.8 V a microsecond | 18 kHz | 16.5 kHz |
+| 1, as ours | 22 kHz | 20.5 kHz |
+| 1.7 | 32 kHz | 31.5 kHz |
+
+- **Ours was worse,** and that was the solver's fault. It looks at the chips only at the end of each step, of which there are two a sample, so a howl locked to whole steps: it began with the peak from 15.5 kHz up and sounded at 11 to 19 kHz, at 8 to 10 times full scale. At 3 MHz steps ours begins where ngspice does. Asking for a higher peak, as the steps need, took another 1 to 2 kHz off at 44.1 and 48 kHz.
+- **The exact cure costs too much.** Chips that charge by the mean of a step (`Circuit::switched`) brought it back to 20 kHz, but the solver then missed samples, and loud noise with GAIN and PEAK full took three cores.
+- **So we depart from the circuit,** as the howl could hurt ears and loudspeakers: the three chips get faster as the peak rises. PEAK keeps all its range. At twice their speed some settings still howl from 23 kHz up; at 2.5 times none does. We take three.
+- **What it costs,** by ngspice: with PEAK full the peak is less high, by 1.5 dB at 16 kHz, 4 at 20 and 5 at 24. With PEAK at 15 k it is less than 1 dB. Below 14 kHz nothing changes, to the last bit.
+
 ## Decisions
 
 | Question | Choice | Why |
@@ -98,7 +113,8 @@ The times after the note count from when the filter has come down by a semitone.
 | LEVEL | ours, −36 to +12 dB | the filter's output goes up to 8 V |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions): what a loud pickup gives at its peaks |
 | The foot switch | off is the sound as it came, and the filter starts from rest when it is switched on | the original's still has the amplifier in, so that GAIN sets how loud it is, and its lamp goes on following. To do that, a plug-in that is off would have to work out the amplifier too; it makes a difference for 0.03 s after it is switched on under a held note in UP, and for some tenths of a second in DOWN, which starts open |
-| How high may the peak go? | 36 kHz as the solver's circuit has it | its steps put a high peak too low, and we make up for that by asking for more. But a 4558 lags: by ngspice, above about 43 kHz with PEAK full, the filter howls by itself. With SWEEP and PEAK near full, 44.1 and 48 kHz asked for that much. With the limit the peak stays at 25 kHz there, and nothing below changes |
+| How high may the peak go? | the solver is asked for 36 kHz at most, with RANGE at HIGH | its steps put a high peak too low, and we make up for that by asking for more. With the limit the peak stops at 25.4 kHz at 44.1 kHz and 26.4 at 48, where nobody hears it. Asking for all that a peak of 32 kHz takes would make HP 11 dB too soft at 44.1 kHz |
+| What of the howl after something loud? | **a departure from the circuit:** with the peak above 14 kHz the filter's three chips get faster, twice as fast at 17 kHz and three times from 20 kHz up | see [The howl](#the-howl) |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
 
 ## What was checked
@@ -106,11 +122,12 @@ The times after the note count from when the filter has come down by a semitone.
 By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit.py` and the checks in `plugins/filtermu72/checks.sh`:
 
 - **ngspice,** a simulator that shares no code with ours, with the same models of the chips:
-  - **The sound path:** small sounds are within 0.2 dB from 30 Hz to 3 kHz and 0.45 dB at 8 kHz, in five settings of the pots and sensors. With the peak at 19 kHz, which only SWEEP turned far up reaches, HP is 2.4 dB low: putting the peak right at so coarse a step multiplies each sensor's current by tan(x)/x, x being π times the peak over the circuit's rate, and HP falls with its square. Of seven tones from 0.1 to 1 V, five are within 0.02 dB, and two that HP leaves at a tenth of a volt or less within 0.33 dB, for the same reason. Harmonics 2 to 5 that are above −50 dB are within 0.1 dB.
+  - **The sound path:** small sounds are within 0.2 dB from 30 Hz to 3 kHz and 0.45 dB at 8 kHz, in five settings of the pots and sensors. With the peak above 12 kHz, which only SWEEP turned far up reaches, HP and BP are softer than in ngspice, because putting the peak right at so coarse a step multiplies each sensor's current by tan(x)/x, x being π times the peak over the circuit's rate, and HP falls with its square. At 44.1 and 48 kHz the most is 6 dB in HP and 4.5 in BP, with the peak at 25 kHz; HP is 1 dB low at 12 kHz, 2 at 16 and 3 to 4 at 20. At 96 kHz it is under 2 dB but near the peak. Of seven tones from 0.1 to 1 V, five are within 0.02 dB, and two that HP leaves at a tenth of a volt or less within 0.33 dB, for the same reason. Harmonics 2 to 5 that are above −50 dB are within 0.1 dB.
   - **The light,** from the first chip's output to a sensor's resistance: eight tones of 0.3 s, and the silence after them. At nine moments the sensor puts the filter within 27 cents of ngspice's place, in UP and in DOWN. Both have our law for the sensors, so this says nothing about that law.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places. Ours has 10 Ω for the closed RANGE switch.
 - **Silence:** after a loud note and 0.2 to 4 s of digital silence, a soft note starts within 0.4 dB of where it starts after a trace of hiss. While nothing sounds, only the envelope and the sensors go on, until the filter is within a semitone of its rest, 3 s in UP; then nothing does.
-- **Howling:** with the lamp as bright as it gets and PEAK full, a click dies away at 44.1 to 192 kHz with SWEEP at 33, 80, 90 and 100 %.
+- **Howling:** after a full-scale click, a burst of 5 V and noise at three times full scale, each followed by silence and by hiss at −90 dB, with GAIN full, in UP and DOWN, at 44.1, 48, 88.2, 96 and 192 kHz, over 12 places of SWEEP and 6 of PEAK: nothing howls. The loudest left is 0.02 of full scale, which is the hiss. With chips of the original's speed, 19 to 32 of the 150 cases that the tests try at each rate howl. After a soft click the filter dies away too.
+- **A constant voltage** of half to one volt and then silence: a soft note 1 to 3 s later is within 1 dB of where it is after a trace of hiss.
 - **Both sides** move together: a loud right side moves the left side's filter.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
 - **Rates** from 44.1 to 192 kHz: as loud in each twentieth of a second within 0.3 dB.
@@ -118,7 +135,7 @@ By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit
 - **What could throw it off:** noise ten times over full scale with all knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **A microvolt** more or less at the input changes a loud tone by less than a tenth of a millivolt at full GAIN.
 - **Loudness** with pink noise and the knobs where they start: within 1 dB of what goes in, in BP and HP, and 2 dB louder in LP.
-- **Cost:** about 3 % of one core of an M5 Pro for a guitar or a chord in stereo, 5.4 % for a chord at full scale with GAIN full up. For white noise 4 to 5 %, and 10 % at the loudest. While the filter falls back in silence 0.1 %.
+- **Cost:** about 3 % of one core of an M5 Pro for a guitar or a chord in stereo, 6 % for a chord at full scale with GAIN full up. For white noise 4 to 5 %, and 10 % at the loudest. While the filter falls back in silence 0.1 %.
 - **Tail:** 2 s, by when it has long been silent. What a constant voltage at the input leaves in GAIN's capacitor takes up to half a minute to go, so it is faded out then.
 
 **Not done:** no recording of a real one with its dry sound was found, so nothing here says how near it is to one. Nobody has heard it, or tried it in Logic.

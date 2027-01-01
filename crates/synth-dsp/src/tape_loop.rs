@@ -278,6 +278,7 @@ pub struct Heads<const H: usize> {
     started: bool,
 }
 impl<const H: usize> Heads<H> {
+    /// Needs a rate at which the nearest head lies further off than it reads ahead: for the one in the example above from some 4 kHz on. A host's own rate may be lower.
     pub fn new(head: &Head, path: &Path, distances: [f64; H], rate: f64) -> Self {
         let (half, ahead) = (half_taps(rate), head.ahead(path, rate));
         let nearest = distances.iter().fold(f64::MAX, |a, b| a.min(*b));
@@ -382,17 +383,18 @@ impl<const H: usize> Heads<H> {
 
 /// A filter of this length, the same both ways in time, that loses what the head's gap and spacing lose at a speed.
 fn filter(head: &Head, speed: f64, rate: f64, taps: &mut [f32]) {
-    const PARTS: usize = 1024;
     let half = taps.len() / 2;
-    let left: [f64; PARTS] = std::array::from_fn(|i| head.gap_and_spacing(PI * rate * (i as f64 + 0.5) / PARTS as f64 / speed));
+    // from 341 kHz on it takes more, or its far ends would come round again
+    let parts = (2 * half).max(1024);
+    let left: Vec<f64> = (0..parts).map(|i| head.gap_and_spacing(PI * rate * (i as f64 + 0.5) / parts as f64 / speed)).collect();
     let one: Vec<f64> = (0..=half).map(|n| {
-        let sum: f64 = left.iter().enumerate().map(|(i, h)| h * (PI * (i as f64 + 0.5) / PARTS as f64 * n as f64).cos()).sum();
+        let sum: f64 = left.iter().enumerate().map(|(i, h)| h * (PI * (i as f64 + 0.5) / parts as f64 * n as f64).cos()).sum();
         // its far ends fade out
         let end = ((2.0 * n as f64 / half as f64 - 1.0).max(0.0) * PI / 2.0).cos();
         sum * end * end
     }).collect();
     // as loud as the laws say above the lowest notes, not at 0 Hz: there the filter is too short
-    for (i, t) in taps.iter_mut().enumerate() { *t = (one[i.abs_diff(half)] / PARTS as f64) as f32 }
+    for (i, t) in taps.iter_mut().enumerate() { *t = (one[i.abs_diff(half)] / parts as f64) as f32 }
 }
 
 #[cfg(test)]

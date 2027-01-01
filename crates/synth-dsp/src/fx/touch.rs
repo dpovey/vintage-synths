@@ -49,6 +49,8 @@ struct Touch {
     siemens: f32,
     /// What the first chip gave in the last sample, the mean of both sides.
     sound: f32,
+    /// The same when it went to rest: a voltage that stood at the input and is still in the first chip's capacitor.
+    stood: f32,
     /// Where the hands are: GAIN, PEAK, low, band, high, SWEEP, level; and the RANGE switch.
     hands: Option<[f32; 7]>,
     /// Nothing has played since it was made or cleared: the light is yet to be what it is at rest, which DRIVE decides.
@@ -69,7 +71,7 @@ impl Touch {
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
         Self {
-            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, low: 0.0,
+            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, stood: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, low: 0.0,
             glide: pole(HAND_HZ, sr), switch: pole(SWITCH_HZ, sr),
         }
     }
@@ -123,11 +125,15 @@ impl Effect for Touch {
     fn wake(&mut self) {
         self.hands = None;
         // what was left in the circuit could no longer be heard
-        if self.open < 1.0 { self.path.clear(); self.rate.clear() }
+        if self.open < 1.0 { self.path.clear(); self.rate.clear() } else { self.mover.shift(self.stood); self.sound += self.stood }
+        self.stood = 0.0;
         (self.silent, self.open) = (0, 1.0);
     }
     /// The filter goes on moving after the sound has ended: stopped, it would still be where the last note left it when the next one comes.
     fn rest(&mut self, v: &[f32], samples: usize) {
+        // it would fade over seconds, which the envelope doesn't hear; gone at once, it would be a loud note
+        self.mover.shift(-self.sound);
+        self.stood += std::mem::take(&mut self.sound);
         let (down, ohms) = (v[4] < 0.5, under_lamp(v[5].clamp(0.0, 1.0)));
         if self.fresh || self.mover.rests(down, ohms) { return }
         for _ in 0..samples { self.mover.next(0.0, down, ohms); }
@@ -142,7 +148,7 @@ impl Effect for Touch {
     fn clear(&mut self) {
         self.rate.clear();
         self.path.clear();
-        (self.siemens, self.sound, self.hands, self.fresh, self.silent, self.open) = (0.0, 0.0, None, true, 0, 1.0);
+        (self.siemens, self.sound, self.stood, self.hands, self.fresh, self.silent, self.open) = (0.0, 0.0, 0.0, None, true, 0, 1.0);
     }
 }
 

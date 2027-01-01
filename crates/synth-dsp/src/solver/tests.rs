@@ -42,6 +42,34 @@ fn a_diode_takes_the_current_that_its_equation_says() {
     }
 }
 
+/// Well open it is the resistor that the square law says, the same for both signs, and where it shuts it still lets a little through.
+#[test]
+fn a_soft_channel_is_a_resistor_that_its_gate_sets() {
+    let (amperes, shut, ohms) = (1.25e-3, 2.0, 1000.0);
+    let mut c = Circuit::default();
+    let (input, gate, x) = (c.source(), c.source(), c.node());
+    c.resistor(input, x, ohms);
+    c.soft_p_channel(gate, x, GROUND, amperes, shut);
+    let mut m = Module::<0, 2, 2, 0, 1>::new(&c, [In::Volts(input), In::Volts(gate)], [], [Out::Volts(x, GROUND)], SR);
+    let mut siemens = |volts: f64, gate: f64| { let [x] = m.process([volts, gate]); (volts - x) / ohms / x };
+    for gate in [0.0, 0.5, 1.0, 1.5] {
+        let says = 2.0 * amperes * (shut - gate);
+        for volts in [1e-3, -1e-3] { let is = siemens(volts, gate); assert!((is / says - 1.0).abs() < 2e-3, "gate at {gate}: {is:.3e} for {says:.3e}") }
+    }
+    let (at, above) = (siemens(1e-3, shut), siemens(1e-3, shut + 1.0));
+    assert!(at > 1e-5 && at < 2e-4 && above < 1e-9, "{at:.2e} {above:.2e}");
+}
+#[test]
+fn a_zener_holds_its_volts() {
+    let mut c = Circuit::default();
+    let (input, x) = (c.source(), c.node());
+    c.resistor(input, x, 1000.0);
+    c.zener(x, GROUND, 6.8, 5e-3);
+    let mut m = Module::<0, 1, 1, 0, 1>::new(&c, [In::Volts(input)], [], [Out::Volts(x, GROUND)], SR);
+    // at its own 5 mA it stands at its volts, and below them nothing flows
+    for (volts, want) in [(11.8, 6.8), (3.0, 3.0), (-3.0, -3.0)] { let [x] = m.process([volts]); assert!((x - want).abs() < 1e-3, "{x} for {want}") }
+}
+
 /// A pulse that fills a capacitor through a diode in 2 us, a fifth of a sample: the trapezoidal rule goes past the pulse's top and the diode keeps it, unless
 /// the capacitor is `emptied` (F-746).
 #[test]

@@ -1,0 +1,16 @@
+{
+  "name": "Night Bus Bossa",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 13,
+    "version": 1,
+    "variation": 1,
+    "measure": 2,
+    "tempo": 116,
+    "balance": 0.55,
+    "guiro": 0.4,
+    "accent": 0.35,
+    "volume": 1
+  }
+}

@@ -1,5 +1,5 @@
 //! Every part there is. To add one, add its line at the end of its list, and its id to the test that holds them: patches save a part
-//! by its place here.
+//! by its place here. Frankensynth-26 is released with these lists, and one more line moves the others for its hosts' automation: see "To add a part" in notes/modular.md.
 use super::*;
 use synth_dsp::osc::Sub::{Oct1, Oct2, Oct2Pulse};
 
@@ -49,7 +49,6 @@ pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "monok78late", from: "Mono-K78 Late", make: filter::monok78_late, has: () },
     Info { id: "twiny77", from: "Twin-Y77", make: filter::made::<filter::TwinY77>, has: () },
     Info { id: "gride71", from: "Grid-E71", make: filter::made::<filter::GridE71>, has: () },
-    Info { id: "monoob74", from: "Mono-Ob74", make: filter::monoob74, has: () },
 ];
 
 /// Mono-R82's is also in Poly-S78 and Duo-A78; Quad-R78's differs from Poly-R82's by less than 2 % of its level.
