@@ -10,8 +10,8 @@ This is the plan for that, and the state of it: the engine is built and measured
 |---|---|---|
 | Does a change click? | It makes no jump, and silence stays silent. Some changes add a soft thump to a loud note, where the new circuit needs another balance; the worst is one diode out, 1 V | [below](#what-is-heard-of-a-change) |
 | Is it the right circuit afterwards? | Yes: within 0.001 dB in level and 0.05 dB in harmonics | 13 changed circuits against ngspice, two tones each |
-| How long does a change take? | 7 to 21 ms to build and try, away from the sound; then 25 ms to fade over | [below](#what-it-costs) |
-| What does it cost to play? | Drive-Pc79's circuit in stereo, for a chord: 10 % of one core with another value or type or a part out, 22 to 25 % with a part added | [below](#what-it-costs) |
+| How long does a change take? | mostly 12 to 43 ms to build and try on a busy Mac, away from the sound; then 25 ms to fade over | [below](#what-it-costs) |
+| What does it cost to play? | Drive-Pc79's circuit in stereo, for a chord: 10 to 12 % of one core with another value or type or a part out, 22 to 26 % with a part added | [below](#what-it-costs) |
 | Can it be broken? | Not by 336 changes by chance: nothing louder than 7.5 V came out, and the stock circuit was itself again afterwards | F-1046 |
 
 Nobody has listened to it yet.
@@ -19,7 +19,7 @@ Nobody has listened to it yet.
 ## The circuit is a list
 
 A `List` holds parts: a name, a kind with its value or type, and the net at each end. Nets have names too. Drive-Pc79's own circuit is now such a list ([`rat_circuit.rs`](../crates/synth-dsp/src/fx/rat_circuit.rs)), and plays the same to the bit as before.
-Sound, drawing and page are made from it:
+The sound is made from it, and the drawings are held against it:
 
 - **Sound:** `List::wired` makes the solver's circuit. It adds the board's leakage, 1 GΩ, to a net that nothing else holds, without which the solver has no answer.
 - **The plug-in's drawing:** a table beside the list with a place for each part, by name, and the wires. A test makes sure that the drawn wires join what the list joins.
@@ -91,7 +91,7 @@ Three measures, because each misses something: how quickly the output bends, for
 | is silent, or sings by itself | it plays, because that is its true answer. The editor says so, with the pitch, and undo is one click |
 | is much louder | what leaves the circuit stops at 20 V, and VOLUME comes after it. A switch brings every change to the stock circuit's loudness, so that louder isn't taken for better |
 
-Refusals are rare. Of 200 with up to four parts added by chance, some between supplies, the trial refused three, and six were refused by looking because a junction would lie straight across a supply.
+Without that limit, refusals are rare. Of 200 with up to four parts added by chance, some between supplies, the trial refused three, and six were refused by looking because a junction would lie straight across a supply.
 
 Not covered: a part that gets too hot. Only a junction straight across a supply is refused; with a resistor of 1 Ω before it, it plays. The editor could show watts beside each part, as a later step.
 
@@ -155,7 +155,7 @@ Both give the same answer: for two tones through the TB-303's filter they are 98
 - **What a figure carries from one circuit to the next goes by name.** `state` and `resume` now go by position, which a new part would shift. `Player` already does it by name.
 - **The guide's oscillators stay with the page's solver.** `timed` finds the moment at which an inverter turns over; ours has no inverter, NAND gate, comparator or switch as a part of a list, and no pot with a wiper. Those kinds come when a page needs them.
 - **No article's number moves,** because `solver.js` isn't touched: `claims.mjs`, `against_ngspice.mjs` and `guide.mjs` run as they are. One check is added, which plays the same parts through both solvers and ngspice.
-- **The sound thread doesn't build.** It has 2.7 ms for a block, and building takes 2.4 ms there without the trial and 10 to 33 with it. So the page builds and tries in a worker, and sends the finished lists as bytes, which the sound thread only has to unpack. That packing is to be written.
+- **The sound thread doesn't build.** It has 2.7 ms for a block, and on a busy Mac building took 13 ms there without the trial and 37 to 119 with it. So the page builds and tries in a worker, and sends the finished lists as bytes, which the sound thread only has to unpack. That packing is to be written.
 - **A slow computer goes at 4 steps** instead of 8, which halves the cost and lets more fold back: at worst 50 dB below the tone instead of 62 (F-812).
 
 | Instead | Why not |
@@ -171,21 +171,21 @@ Percent of one core of an M5 Pro for Drive-Pc79's circuit in stereo at 48 kHz: t
 
 | | At rest | A chord | White noise at full scale |
 |---|---|---|---|
-| Written code, 8 steps a sample: stock, or a value, a type, a part out or bridged | 8 | 10 to 11 | 26 to 32 |
-| Lists, 8 steps: a part added or an end moved | 16 to 20 | 18 to 25 | 45 to 65 |
-| Lists, 4 steps | 8 to 9 | 12 to 15 | 28 to 39 |
+| Written code, 8 steps a sample: stock, or a value, a type, a part out or bridged | 8 to 10 | 10 to 12 | 31 to 35 |
+| Lists, 8 steps: a part added or an end moved | 18 to 21 | 22 to 26 | 50 to 68 |
+| Lists, 4 steps | 9 to 11 | 12 to 15 | 31 to 43 |
 
-**Lists take about twice as long as the written code here,** not four times as with other circuits. While one circuit fades into the other both are solved, so for 25 ms it is the sum of two lines: 35 % at most for a chord.
+**Lists take about twice as long as the written code here,** not four times as with other circuits. While one circuit fades into the other both are solved, so for 25 ms it is the sum of two lines: under 40 % for a chord.
 
 **That is affordable at 8 steps,** and nothing has to change for it. If a circuit grows too dear, in this order:
 
-1. **A limit.** The trial counts a circuit's sums: 215 a step for the Rat, 238 with another diode. Up to 450 are allowed, about 45 % of a core for a chord, and above that the part is refused by name. While it plays twice that is allowed, for loud and bright sound. Rounds that the solver has to go the slow way count for what they take, 3 sums for each pair of bending parts.
+1. **A limit.** The trial counts a circuit's sums: 215 a step for the Rat, 238 with another diode. Up to 450 are allowed, about half a core for a chord, and above that the part is refused by name. While it plays twice that is allowed, for loud and bright sound. Rounds that the solver has to go the slow way count for what they take, 3 sums for each pair of bending parts.
 2. **4 steps a sample,** as a choice in the editor for a slow computer.
 3. **Code written for the ready-made changes** that add a part. The test that writes the stock circuit's code can write theirs.
 
 Machine code made while the plug-in runs would be faster still, but hosts and systems may forbid it, and a browser would need a second kind.
 
-Building takes 7 to 21 ms, nearly all of it the trial; lists and resting point take 0.6 to 2.3. Taking the circuit over costs the sound thread about 1 µs. On a loaded computer single builds took up to 49 ms, which delays the change and not the sound.
+Building and trying took 12 to 43 ms, half of the time, on a Mac with far more work than cores, and up to 126 now and then. That delays the change and not the sound. Without the trial it was 1 to 5 ms. On an idle Mac it isn't measured. Taking the circuit over costs the sound thread about 1 µs.
 
 ## Order
 

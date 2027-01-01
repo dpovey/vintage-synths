@@ -49,8 +49,9 @@ fn main() {
     let chord: Vec<f64> = (0..n).map(|i| [110.0, 164.8, 220.0, 277.2].iter().map(|hz| ((hz * i as f64 / HOST).fract() - 0.5) * 0.2).sum()).collect();
     let mut hiss = Noise::new(3);
     let noise: Vec<f64> = (0..n).map(|_| hiss.next() as f64).collect();
+    let only_builds = std::env::args().any(|a| a == "builds");
     println!("% of a core for a stereo pair, at a quarter of the blocks, half and 99 %");
-    for (what, changes) in CHANGES {
+    for (what, changes) in CHANGES.into_iter().filter(|_| !only_builds) {
         for (how, by_code, steps) in [("code, 8 steps", true, 8), ("lists, 8 steps", false, 8), ("lists, 4 steps", false, 4)] {
             let (mut board, mut player) = board(steps, by_code);
             let report = board.set(read_changes(changes, board.stock()).0).unwrap();
@@ -60,17 +61,17 @@ fn main() {
             println!("{what:18} {how:15} rest {} | chord {} | loud noise {} | {:.0} sums a step, {:.1} rounds", all[0], all[1], all[2], report.sums, report.rounds);
         }
     }
-    println!("\nms to build and try out");
+    println!("\nms to build and try out, at a quarter of 40 builds, half and nearly all; and without the trial");
     for (what, changes) in CHANGES {
-        let (mut board, _player) = board(8, true);
-        let changes = read_changes(changes, board.stock()).0;
-        let mut times: Vec<f64> = (0..9).map(|_| { let start = Instant::now(); black_box(board.set(changes.clone())).unwrap(); 1e3 * start.elapsed().as_secs_f64() }).collect();
-        times.sort_by(f64::total_cmp);
-        // at so low a rate the trial is next to nothing: what is left are the lists and the resting point
-        let (mut slow, _player, _) = Board::<2>::new(rat::parts(), vec![], &HALF, 4000.0, Some(rat::WRITTEN), false).unwrap();
-        let start = Instant::now();
-        for _ in 0..9 { black_box(slow.set(changes.clone())).ok(); }
-        println!("{what:18} {:.1}, at most {:.1}; without the trial {:.1}", times[4], times[8], 1e3 * start.elapsed().as_secs_f64() / 9.0);
+        // at so low a rate the trial is next to nothing: what is left are the lists, the resting points and the search for slow oscillations
+        let [all, bare] = [HOST * 8.0, 4000.0].map(|rate| {
+            let (mut board, _player, _) = Board::<2>::new(rat::parts(), vec![], &HALF, rate, Some(rat::WRITTEN), false).unwrap();
+            let changes = read_changes(changes, board.stock()).0;
+            let mut times: Vec<f64> = (0..40).map(|_| { let start = Instant::now(); black_box(board.set(changes.clone())).ok(); 1e3 * start.elapsed().as_secs_f64() }).collect();
+            times.sort_by(f64::total_cmp);
+            [10, 20, 38].map(|i| times[i])
+        });
+        println!("{what:18} {:5.1} {:5.1} {:5.1}; {:5.1}", all[0], all[1], all[2], bare[0]);
     }
     // while one circuit fades into the other both are solved, and the first block also takes over the volts
     let (mut board, mut player) = board(8, true);
