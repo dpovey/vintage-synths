@@ -4,7 +4,7 @@
 //! in at first, sinks all the way, until the filter sings from about 6.
 
 use crate::filter_code;
-use synth_dsp::matrix_filter::{MatrixFilter, Parts};
+use synth_dsp::{made::Made, matrix_filter::{MatrixFilter, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 9.0,
@@ -36,7 +36,8 @@ impl Filter {
     pub const PIN: f32 = 10.2 / 12.9;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixFilter::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixFilter> = Made::new();
+        Self(MADE.at(sample_rate, || MatrixFilter::new(&PARTS, sample_rate)))
     }
     /// As it is after it has been left alone with these settings.
     pub fn settle(&mut self, hz: f32, knob: f32) {
@@ -55,6 +56,14 @@ mod tests {
     use std::f64::consts::TAU;
     const SR: f32 = 96000.0;
 
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| Filter(MatrixFilter::new(&PARTS, sr)), Filter::new, |f| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        });
+    }
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_circuits() {

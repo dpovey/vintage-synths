@@ -672,3 +672,23 @@ fn cost() {
         println!("{name}: {:.2} %", 100.0 * best);
     }
 }
+
+/// Its circuits are made once for each rate and copied: an engine plays as the first did, whatever that has played since, and two at once don't hear each other.
+/// Nothing is made as it plays, nor for a reset.
+#[test]
+fn an_engine_is_as_new_after_another_has_played() {
+    let p = patch(&[("filter1_freq", 900.0), ("filter5_freq", 300.0), ("osc2_sine", 0.8)]);
+    let new = || with("noise1 > filter1_in, filter1 > filter5_in, filter5 > ring1_a, osc2_sine > ring1_b, ring1 > ch1, filter1 > ch2, filter5 > ch3");
+    let mut first = new();
+    let (mut beside, made) = (new(), synth_dsp::made::asked());
+    let mut play = |v: &mut Desk| {
+        v.note_on(48, 1.0, &p);
+        render(v, &p, 0.3)
+    };
+    let want = play(&mut first);
+    assert!(rms(&want) > 1e-3 && play(&mut first) != want);
+    first.reset();
+    play(&mut first);
+    assert_eq!(synth_dsp::made::asked(), made);
+    assert!(play(&mut beside) == want && play(&mut new()) == want);
+}

@@ -27,6 +27,25 @@ pub fn code_is_current<const N: usize>(file: &str, from: &str, make: impl Fn(f64
     for rate in HOSTS { assert!(make(2.0 * rate).is_written(), "{rate} Hz goes by the slow lists") }
 }
 
+/// Checks a part that `made` hands out as copies: at each rate, and whatever became of the copies before it, each plays what one plays that came to rest by
+/// itself, to the bit. `play` gives a part its input and returns its samples; the longer the more of its noise and its free-running oscillators is compared.
+#[track_caller]
+pub fn copies_are_fresh<T: Send>(rates: &[f32], alone: impl Fn(f32) -> T, copy: impl Fn(f32) -> T + Sync, play: impl Fn(&mut T) -> Vec<f32> + Sync) {
+    for rate in rates {
+        let (want, play) = (play(&mut alone(*rate)), |part: &mut T| play(part).into_iter().map(f32::to_bits).collect::<Vec<_>>());
+        let want: Vec<u32> = want.into_iter().map(f32::to_bits).collect();
+        assert!(want.iter().any(|x| f32::from_bits(*x) != 0.0), "silence shows nothing");
+        let (mut first, mut second) = (copy(*rate), copy(*rate));
+        assert!(play(&mut first) == want, "{rate} Hz: the first copy");
+        assert!(play(&mut first) != want, "{rate} Hz: it doesn't show whether a part has played before");
+        assert!(play(&mut copy(*rate)) == want, "{rate} Hz: one made after another has played");
+        assert!(play(&mut second) == want, "{rate} Hz: one that waited while another played");
+        std::thread::scope(|s| {
+            for both in [0, 1].map(|_| s.spawn(|| play(&mut copy(*rate)))) { assert!(both.join().unwrap() == want, "{rate} Hz: two at once") }
+        });
+    }
+}
+
 /// Volts of the first harmonics that a sine of `volts` comes out with, over half a second after `settle` seconds. `hz` has to be a multiple of 2.
 pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mut next: impl FnMut(f64) -> f64) -> [f64; M] {
     let (from, to) = ((settle * rate) as usize, ((settle + 0.5) * rate) as usize);

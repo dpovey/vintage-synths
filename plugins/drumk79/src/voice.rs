@@ -2,7 +2,7 @@
 
 use crate::beat::{Bar, Leader, Part, Score, Time, VARIATIONS, groups, has};
 use crate::kit::{DRUMS, Drum, GROUPS, Kit, Sound, mixer_seconds};
-use synth_dsp::{Smooth, taper::audio_taper, arp::Transport, stepped::{Machine, Stepped}};
+use synth_dsp::{Smooth, taper::audio_taper, arp::Transport, made::Made, stepped::{Machine, Stepped}};
 use synth_plugin::{BLOCK, Engine, READINGS};
 
 /// Own steps: patterns A and B and the fill.
@@ -152,7 +152,10 @@ struct Strip {
 }
 
 impl Machine for Kit {
-    fn new(sr: f32) -> Self { Kit::new(sr) }
+    fn new(sr: f32) -> Self {
+        static MADE: Made<Kit> = Made::new();
+        MADE.at(sr, || Kit::new(sr))
+    }
     fn settle(&mut self) { Kit::settle(self) }
 }
 

@@ -659,3 +659,23 @@ fn another_engine_plays_what_the_one_before_recorded() {
     face.turn(ix("sequencer"), 1.0);
     assert!(run(&mut face, &mut e, 400) > 0.01);
 }
+
+/// Its circuits are made once for each rate and copied: an engine plays as the first did, whatever that has played since, and two at once don't hear each other.
+/// Nothing is made as it plays, nor for a reset.
+#[test]
+fn an_engine_is_as_new_after_another_has_played() {
+    let p = Patch { filter_freq: 6.0, response: 0.5, ..plain() };
+    let new = || with("noise > filter_in, filter > ring_a red, osc2 > ring_b red, ring > ch1 red, filter > ch2 red");
+    let mut first = new();
+    let (mut beside, made) = (new(), synth_dsp::made::asked());
+    let mut play = |v: &mut Voice| {
+        v.note_on(48, 1.0, &p);
+        render(v, &p, 0.3)
+    };
+    let want = play(&mut first);
+    assert!(rms(&want) > 1e-3 && play(&mut first) != want);
+    first.reset();
+    play(&mut first);
+    assert_eq!(synth_dsp::made::asked(), made);
+    assert!(play(&mut beside) == want && play(&mut new()) == want);
+}

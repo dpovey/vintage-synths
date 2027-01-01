@@ -225,3 +225,18 @@ fn what_is_not_a_number_changes_nothing() {
         }
     }
 }
+
+/// What takes long to make is made on the main thread, as a synth is made, loaded or given a rate: none waits for that, or for another synth's, as it plays.
+#[test]
+fn nothing_slow_is_made_on_the_audio_thread() {
+    for e in synths::ALL {
+        let mut s = Synth::new(&e.synth);
+        s.activate(48000.0);
+        let made = synth_dsp::made::asked();
+        plays(&mut s);
+        call!(s.plugin, reset);
+        plays(&mut s);
+        assert_eq!(synth_dsp::made::asked(), made, "{}", e.id);
+    }
+    assert!(synth_dsp::made::asked() > 0);
+}

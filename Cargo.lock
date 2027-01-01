@@ -3010,6 +3010,7 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-dsp",
  "synth-plugin",
  "tablep82",
  "twiny77",

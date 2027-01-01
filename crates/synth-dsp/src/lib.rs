@@ -26,6 +26,7 @@ pub mod jet_filter;
 pub mod ladder;
 pub mod lamp;
 pub mod lfo;
+pub mod made;
 pub mod matrix_filter;
 pub mod matrix_ring;
 pub mod matrix_tone;

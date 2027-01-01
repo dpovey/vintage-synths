@@ -4,7 +4,7 @@
 //! it balanced to some 3 V.
 
 use crate::ring_code;
-use synth_dsp::matrix_ring::{MatrixRing, Parts};
+use synth_dsp::{made::Made, matrix_ring::{MatrixRing, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 9.0,
@@ -27,7 +27,8 @@ impl Ring {
     pub const PIN: f32 = 10.0 / 12.7;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixRing::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixRing> = Made::new();
+        Self(MADE.at(sample_rate, || MatrixRing::new(&PARTS, sample_rate)))
     }
     /// As it is after a while with nothing at its inputs.
     pub fn settle(&mut self) {
@@ -43,6 +44,14 @@ impl Ring {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| Ring(MatrixRing::new(&PARTS, sr)), Ring::new, |r| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| r.next([5.0 * noise.next(), (0.05 * i as f32).sin()])).collect()
+        });
+    }
     /// For `vcs3_ring_circuit.py wiring`.
     #[test]
     fn netlist() {

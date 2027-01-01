@@ -10,6 +10,7 @@ use super::high_pass_code;
 use std::f64::consts::{PI, TAU};
 use synth_dsp::{
     circuit::{Circuit, GROUND, Node},
+    made::Made,
     solver::{In, Module, Out, Which},
     steps::Steps,
 };
@@ -99,6 +100,10 @@ impl HighPass {
     pub const TUNE: f32 = 1.0 / 0.9164;
 
     pub fn new(sample_rate: f32) -> Self {
+        static MADE: Made<HighPass> = Made::new();
+        MADE.at(sample_rate, || Self::at_rest(sample_rate))
+    }
+    fn at_rest(sample_rate: f32) -> Self {
         let (c, inputs, high, frequency) = drawn();
         let across = |i| { let (a, b) = c.ends(i); Out::Volts(a, b) };
         let make = |c: &Circuit, rate: f64| Steps::by(high_pass_code::WRITTEN, c, &inputs, &[Out::Volts(high, GROUND), across(0)], rate).expect("every node is held");
@@ -146,6 +151,14 @@ impl HighPass {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| HighPass::at_rest(sr), HighPass::new, |f| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        });
+    }
     /// For `synthi_highpass_circuit.py wiring`.
     #[test]
     fn netlist() {

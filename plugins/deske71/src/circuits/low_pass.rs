@@ -5,7 +5,7 @@
 //! transistor takes a bit more of the feedback away. From the middle on the pass band sinks, and a little past the middle the filter sings.
 
 use super::low_pass_code;
-use synth_dsp::matrix_filter::{MatrixFilter, Parts};
+use synth_dsp::{made::Made, matrix_filter::{MatrixFilter, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 12.0,
@@ -37,7 +37,8 @@ impl LowPass {
     pub const TUNE: f32 = 1.0 / 0.9389;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixFilter::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixFilter> = Made::new();
+        Self(MADE.at(sample_rate, || MatrixFilter::new(&PARTS, sample_rate)))
     }
     pub fn settle(&mut self, hz: f32, knob: f32) {
         self.0.settle(hz, knob);
@@ -51,6 +52,14 @@ impl LowPass {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| LowPass(MatrixFilter::new(&PARTS, sr)), LowPass::new, |f| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        });
+    }
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_circuits() {

@@ -4,7 +4,7 @@
 //! hardly above. Past some 2 V at B it conducts straight through, and B itself comes out.
 
 use super::ring_code;
-use synth_dsp::matrix_ring::{MatrixRing, Parts};
+use synth_dsp::{made::Made, matrix_ring::{MatrixRing, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 12.0,
@@ -28,7 +28,8 @@ impl Ring {
     pub const LOUD: f32 = 0.188;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixRing::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixRing> = Made::new();
+        Self(MADE.at(sample_rate, || MatrixRing::new(&PARTS, sample_rate)))
     }
     /// As it is after a while with nothing at its inputs.
     pub fn settle(&mut self) {
@@ -44,6 +45,14 @@ impl Ring {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| Ring(MatrixRing::new(&PARTS, sr)), Ring::new, |r| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| r.next([5.0 * noise.next(), (0.05 * i as f32).sin()])).collect()
+        });
+    }
     /// For `synthi_ring_circuit.py wiring`.
     #[test]
     fn netlist() {
