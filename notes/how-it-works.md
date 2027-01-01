@@ -68,7 +68,7 @@ Sizes are relative to the trial, which was an L because it included the engine: 
 
 ## Where it goes
 
-Each article gets a page on the website beside the synth's own, linked from it as "How it works". It goes up with a release, like all else there. The page is one file of about 300 KB that needs no server. `site/build.py` doesn't know about it yet.
+Each article gets a page on the website beside the synth's own, linked from it as "How it works". It goes up with a release, like all else there. The page is one file of about 300 KB that needs no server. It is at `<id>/how-it-works/` once `articles` under `learn` in `site/site.json` names it; the guide's parts are beside it there, at `learn/<part>/`.
 
 ## Not decided
 

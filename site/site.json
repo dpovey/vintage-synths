@@ -12,6 +12,7 @@
     "display": [1960, 20, 502, 57]
   },
   "first": { "gride71": "Spring Garden" },
+  "learn": { "guide": ["sound", "volts"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74"] },
   "effects": {
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
     "drivepc79": [["drivepc79-guitar", ["Guitar chords, off", "Distortion 15 %", "Guitar lead, off", "Distortion 75 %"]], ["drivepc79-settings", ["String, off", "Distortion 10 %", "40 %", "100 %", "100 %, dark", "Chords, off", "Chords, 10 %"]]],
