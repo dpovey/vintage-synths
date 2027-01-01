@@ -50,11 +50,12 @@ By the tests in `crates/synth-dsp/src/fx/turning_tests.rs` and the checks in `pl
 | Horn and drum 1.5 s after FAST, with a sound, in silence and switched off | the same speeds, and places within 0.002 of a turn |
 | Host rates of 32 to 384 kHz against 48 kHz | within 0.04 dB at 100, 500 and 2000 Hz |
 | Loud noise with every knob jumping, at 8 and 48 kHz | every sample solved; silent 0.13 s after it stops. The host is told 1 s |
+| Folding at 48 kHz: what a growling 15 kHz tone leaves at 3 kHz, at DRIVE 100 % | 59 dB below the tone |
 | Swing of a 3 kHz tone at FAST | 22 dB from 0.3 m, 7 dB from 3 m |
 | Render and bounce in the plug-in, while the speed changes | the same bits |
 | The demos' loudness | −18.6 to −20.0 LUFS for a guitar of −19.2; −15.7 for a chord of −16.0 |
 | One core of an M5 Pro at 48 kHz, by cycles at 4.5 GHz | in silence 0.1 %; a guitar 1.8 % at DRIVE 40 % and 2.2 at 100 %; full-scale noise 6.0 and 8.3 % |
-| Planted faults | @FAULTS@ |
+| Planted faults | 18 put into the effect one at a time; the tests notice each |
 
 **Against recordings:** only how the horn and the drum speed up and slow down, as they were fitted to one (F-1647). We found no recording of a cabinet together with the dry sound that went into it, so the tone, the depth of the tremolo and the growl are unchecked.
 
