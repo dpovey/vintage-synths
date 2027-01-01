@@ -312,6 +312,27 @@ fn sound_comes_back_without_a_thump() {
         assert!(far < 2e-3 && most(&quiet[48_000 * 8..]) == 0.0);
     }
 }
+/// A rest begins and ends at the host's blocks. The sound after it doesn't depend on them: a tone again and again, with pauses that are long, and one in which it rests in small blocks and plays on in big ones.
+#[test]
+fn a_pause_sounds_the_same_in_any_blocks() {
+    let mut apart = 0;
+    for sr in [48e3, 96e3] { for v in [[1.0, 0.5, 1.0, 0.3, 0.5, 0.0], [0.5, 0.3, 0.5, 3.0, 1.0, 1.0], [1.0, 0.2, 0.3, 1.0, 1.0, 0.0]] {
+        let go = |slot: &mut Slot, x: &[f32], size: usize| { let (mut l, mut r) = (x.to_vec(), x.to_vec()); for (l, r) in l.chunks_mut(size).zip(r.chunks_mut(size)) { slot.process(true, &v, l, r) } l };
+        let tone = sine(sr, 1500.0, 0.3, 0.3);
+        // how long it takes until it rests, when it is asked at every sample; in big blocks it then plays on for a while
+        let (mut slot, mut soon) = (Slot::new(&INFO, sr as f32), 0);
+        go(&mut slot, &tone, 1);
+        while slot.sounding() { go(&mut slot, &[0.0], 1); soon += 1 }
+        let x = [soon + 3, (3.0141 * sr) as usize, (5.2718 * sr) as usize].iter().flat_map(|pause| [tone.clone(), vec![0.0; *pause]].concat()).chain(tone.clone()).collect::<Vec<f32>>();
+        let (mut late, one) = (Slot::new(&INFO, sr as f32), go(&mut Slot::new(&INFO, sr as f32), &x, 1));
+        go(&mut late, &x[..tone.len() + soon + 2], 4096);
+        apart += late.sounding() as usize;
+        let far = [37, 64, 100, 512, 4096].map(|size| go(&mut Slot::new(&INFO, sr as f32), &x, size).iter().zip(&one).fold(0.0f32, |m, (a, b)| m.max((a - b).abs())));
+        println!("{sr} Hz, {v:?}, rests after {:.3} s: {:.0?} dB", soon as f64 / sr, far.map(|x| db(x as f64)));
+        assert!(far.iter().all(|x| *x < 1e-6));
+    } }
+    assert!(apart >= 3, "the first pause is to end while the one rests and the other plays");
+}
 /// Each side has its own sound and its own threshold, as if it were alone.
 #[test]
 fn left_and_right_are_two_pedals() {

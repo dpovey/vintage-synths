@@ -148,6 +148,8 @@ pub struct Buckets<const C: usize> {
     lacks: [[f32; C]; TAPS],
     at: usize,
     now: [f32; C],
+    /// What the newer of two rows gave at the last tick: at the next it is the older one.
+    newer: [f32; C],
     /// The part of the sound that follows slowly.
     slow: [f32; C],
     /// The chip's volts at rest, off its best bias, and what comes out of that.
@@ -174,6 +176,7 @@ impl<const C: usize> Buckets<C> {
             lacks: [[0.0; C]; TAPS],
             at: 0,
             now: [0.0; C],
+            newer: [0.0; C],
             slow: [0.0; C],
             bias: 0.0,
             rest: 0.0,
@@ -227,8 +230,13 @@ impl<const C: usize> Buckets<C> {
                     let newest = self.ahead.count.wrapping_add(half as u32 / 2 + 1).wrapping_sub(self.chip.stages as u32 / 2) as usize;
                     let row = |newest: usize, every: usize, c: usize| share.iter().enumerate().map(|(k, s)| s * self.held[newest.wrapping_sub(every * k) & mask][c]).sum::<f32>();
                     for (c, goal) in goal.iter_mut().enumerate() {
-                        // of two rows, the one whose turn it is, and the other still as it was
-                        *goal = self.leak + if self.chip.twin { 0.5 * (row(newest, 2, c) + row(newest.wrapping_sub(1), 2, c)) } else { row(newest, 1, c) };
+                        *goal = self.leak + if self.chip.twin {
+                            // of two rows, the one whose turn it is, and the other still as it was, which has to be worked out anew only when the shares go by the clock
+                            let now = row(newest, 2, c);
+                            let was = if self.chip.spill[1] == 0.0 { self.newer[c] } else { row(newest.wrapping_sub(1), 2, c) };
+                            self.newer[c] = now;
+                            0.5 * (now + was)
+                        } else { row(newest, 1, c) };
                     }
                     self.high = self.leak != 0.0;
                 } else if self.high {
@@ -290,12 +298,20 @@ impl<const C: usize> Buckets<C> {
         let whole = to.floor();
         self.behind = Ticks { phase: to - whole, count: self.behind.count.wrapping_add(whole as u32) };
     }
+    /// A sample in which nobody listens: only the clock goes on, as in `out` and `put`. `clear` has to come before the next of those.
+    pub fn idle(&mut self, clock: f64) {
+        let on = |t: Ticks, by: f64| { let to = t.phase + by; Ticks { phase: to - to.floor(), count: t.count.wrapping_add(to.floor() as u32) } };
+        self.periods[self.at] = (clock / self.rate).max(1e-6).min(self.fastest);
+        self.ahead = on(self.ahead, self.periods[self.at]);
+        self.at = (self.at + 1) % TAPS;
+        self.behind = on(self.behind, self.periods[self.at]);
+    }
     /// Forgets all sound. The clock goes on.
     pub fn clear(&mut self) {
         self.held.fill([0.0; C]);
         self.came = [[0.0; C]; 2 * TAPS];
         self.lacks = [[0.0; C]; TAPS];
-        (self.now, self.slow, self.high) = ([0.0; C], [0.0; C], false);
+        (self.now, self.newer, self.slow, self.high) = ([0.0; C], [0.0; C], [0.0; C], false);
     }
     /// As a new one with the same bias, noise and leak, without taking memory.
     pub fn renew(&mut self) {

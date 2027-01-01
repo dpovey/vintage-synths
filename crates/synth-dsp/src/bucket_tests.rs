@@ -252,3 +252,39 @@ fn what_it_costs() {
         }
     }
 }
+
+/// Of two rows, one sum serves two ticks. A chip that loses next to nothing more by its clock works every one out anew: the same bits, also after `clear` and `renew`.
+#[test]
+fn a_row_is_the_same_a_tick_later() {
+    for leak in [0.0, 0.01] {
+        let play = |by_clock: f32| {
+            let (mut b, mut noise) = (Buckets::<2>::new(&Chip { spill: [Chip::MN3010.spill[0], by_clock], ..Chip::MN3010 }, 96e3), crate::Noise::new(11));
+            b.leak(leak);
+            (0..60_000).map(|i| {
+                if i == 20_000 { b.clear() }
+                if i == 40_000 { b.renew() }
+                let y = b.out(20e3 * 80f64.powf(0.5 - 0.5 * (i as f64 * 7e-4).cos()));
+                b.put([noise.next(), if i % 9000 < 3000 { 0.0 } else { 0.3 * noise.next() }]);
+                y
+            }).collect::<Vec<_>>()
+        };
+        assert!(play(0.0) == play(1e-30));
+    }
+}
+/// After a rest the clock stands where it would have without one, and `clear` leaves nothing of before.
+#[test]
+fn the_clock_goes_on_in_a_rest() {
+    let clock = |i: usize| 20e3 * 80f64.powf(0.5 - 0.5 * (i as f64 * 7e-4).cos());
+    let play = |rests: std::ops::Range<usize>| {
+        let (mut b, mut noise) = (Buckets::<1>::new(&Chip::MN3010, 96e3), crate::Noise::new(11));
+        (0..60_000).map(|i| {
+            if rests.contains(&i) { b.idle(clock(i)); return [0.0] }
+            if i == 30_000 { b.clear() }
+            let y = b.out(clock(i));
+            b.put([if (10_000..30_000).contains(&i) { 0.0 } else { noise.next() }]);
+            y
+        }).collect::<Vec<_>>()
+    };
+    let whole = play(0..0);
+    for from in [12_345, 29_999] { assert!(play(from..30_000)[30_000..] == whole[30_000..]) }
+}

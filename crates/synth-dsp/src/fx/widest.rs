@@ -54,6 +54,8 @@ struct Widest {
     quick: bool,
     sweep: Sweep,
     chip: Buckets<2>,
+    /// How many of the chip's samples are in one of the host's.
+    times: usize,
     /// What the first op-amp gave last, for the threshold.
     first: [f64; 2],
     /// ENHANCE's wiper and HARMONICS' contact on their way.
@@ -65,7 +67,7 @@ impl Widest {
     fn new(sr: f32) -> Self {
         let (raised, quick) = (Raised::new(sr, 2), sr < 40e3);
         Self {
-            path: Path::new(raised.hertz()), gate: Gate::new(if quick { raised.hertz() } else { sr as f64 }), quick, sweep: Sweep::new(sr as f64), chip: Buckets::new(&Chip::MN3010, raised.hertz()), raised,
+            path: Path::new(raised.hertz()), gate: Gate::new(if quick { raised.hertz() } else { sr as f64 }), quick, sweep: Sweep::new(sr as f64), chip: Buckets::new(&Chip::MN3010, raised.hertz()), times: (raised.hertz() / sr as f64).round() as usize, raised,
             first: [0.0; 2], at: None, glide: pole(HAND_HZ, sr), over: 1.0 / (OVER_S * sr),
         }
     }
@@ -100,11 +102,18 @@ impl Effect for Widest {
             });
         }
     }
+    /// The sweep goes on, and the chip's clock with it. When a rest begins and ends is up to the host's blocks, and where the clock then stands mustn't be.
     fn rest(&mut self, v: &[f32], samples: usize) {
-        for _ in 0..samples { self.sweep.step(v[3] as f64, v[1].clamp(0.0, 1.0) as f64, v[2].clamp(0.0, 1.0) as f64); }
+        for _ in 0..samples {
+            let clock = self.sweep.step(v[3] as f64, v[1].clamp(0.0, 1.0) as f64, v[2].clamp(0.0, 1.0) as f64);
+            for _ in 0..self.times { self.chip.idle(clock) }
+        }
     }
-    /// The knobs moved on while nothing played, and are there when the next note comes.
-    fn wake(&mut self) { self.at = None }
+    /// The chip begins empty. The circuits are left as they were, as the capacitor at the four diodes keeps its charge for long after a loud sound. The knobs moved on, and are there when the next note comes.
+    fn wake(&mut self) {
+        self.chip.clear();
+        self.at = None;
+    }
     /// The mixer is part of the circuit.
     fn levels(&self, _: &[f32]) -> [f32; 2] { [0.0, 1.0] }
     /// Until the threshold has shut: a rest leaves it where it is.
