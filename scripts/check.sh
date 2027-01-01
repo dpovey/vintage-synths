@@ -21,7 +21,7 @@ SECONDS=0
 put() { (( $2 < 1 )) || repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
-part=0 app=1 crates=() chosen=() left=() first=() some= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
+part=0 app=1 board=1 crates=() chosen=() left=() first=() some= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
 (( ! $# )) || { set_by=$(if [[ $1 == --part ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
 [[ ${1:-} == --(part|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
 # A plug-in whose checks are missing, empty or misnamed would pass
@@ -31,7 +31,8 @@ compile_tests() { scripts/tests.py --build $crates; }
 compile_plugins() {
   (( ! $#P )) || cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
   for p in $P; do scripts/bundle.sh $p --built || return 1; done
-  (( ! app )) || scripts/app.sh
+  (( ! app )) || scripts/app.sh || return 1
+  (( ! board )) || scripts/pedalboard.sh
 }
 compile_windows() {
   local some=($P $crates) which=(--workspace) features=(); (( whole )) || which=(-p${^${(u)some}})
@@ -40,9 +41,9 @@ compile_windows() {
 }
 # the libraries of the Mac's plug-ins, whatever computer this is
 no_gpl() {
-  local p tree which=(-p${^P}); (( ! app )) || which+=-psynth-app
+  local p tree which=(-p${^P}); (( ! app )) || which+=-psynth-app; (( ! board )) || which+=-psynth-pedalboard
   for p in $which; do
-    tree=$(cargo tree --target aarch64-apple-darwin $p ${${p:#-psynth-app}:+--features=plugin} -e normal --prefix none -f '{p} {l}') || { echo "FAIL cargo tree ${p#-p}"; exit 1; }
+    tree=$(cargo tree --target aarch64-apple-darwin $p ${${p:#-psynth-(app|pedalboard)}:+--features=plugin} -e normal --prefix none -f '{p} {l}') || { echo "FAIL cargo tree ${p#-p}"; exit 1; }
     ! grep -vE 'LGPL.* OR |MIT' <<< $tree | grep GPL || { echo "FAIL GPL code in ${p#-p}"; exit 1; }
   done
 }
@@ -50,7 +51,7 @@ documents() { scripts/docs.py; }
 if (( ! named )); then
 first=(documents)
 (( part && ! $#crates )) || first+=compile_tests
-(( part && ! $#P && ! app )) || first+=(compile_plugins no_gpl)
+(( part && ! $#P && ! app && ! board )) || first+=(compile_plugins no_gpl)
 # if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if (( $#first > 1 )); then [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 fi
@@ -270,6 +271,15 @@ answers
 [[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-S78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
 exec 8>&-; wait $pid
 }
+# its window, with devices that don't exist: no input is opened and nothing is heard. Its tests do the rest without a window
+pedalboard() {
+echo "-- the pedalboard"
+local B="target/Vintage Pedalboard.app" d=target/check/pedalboard said; rm -rf $d; mkdir -p $d
+plutil -extract NSMicrophoneUsageDescription raw "$B/Contents/Info.plist" > /dev/null && codesign -d --entitlements - --xml "$B" 2>/dev/null | grep -q com.apple.security.device.audio-input \
+  && echo "ok   it may ask for the guitar" || { echo "FAIL macOS wouldn't let it hear a guitar"; exit 1; }
+said=$("$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data $d/data --every --picture $d/board.png --for 4)
+[[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[3] > 0 && match[2] == match[3] && match[1] > 0 )) && [[ -s $d/board.png ]] && echo "ok   $said" || { echo "FAIL its window: $said"; exit 1; }
+}
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 units() { scripts/tests.py $crates; }
@@ -331,7 +341,7 @@ guide() {
 }
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here
 nothing_built=(tools site fxmatch parts learn guide)
-jobs=(glow effects formats order panels closing app units reads tools site fxmatch parts learn guide)
+jobs=(glow effects formats order panels closing app pedalboard units reads tools site fxmatch parts learn guide)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
 rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exec 6<>target/check/turns-jobs 5<>target/check/door-jobs; print -nu 5 +; export CHECK_TURNS=$PWD/target/check/turns-jobs   # scripts/tests.py takes its turns there too
