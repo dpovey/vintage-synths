@@ -101,6 +101,24 @@ fn the_compressor_shows_how_much_it_turns_down() {
     assert!((chain.shows()[0] - 30.0).abs() < 0.1, "{}", chain.shows()[0]);
 }
 
+/// Every level of the EQ and the compressor at its top would be 36 dB over full scale and more.
+#[test]
+fn no_setting_is_far_louder_than_full_scale_and_usual_sounds_pass_to_the_bit() {
+    let loud = values(&[("fx_eq", 1.0), ("fx_eq_bass", 12.0), ("fx_eq_treble", 12.0), ("fx_eq_level", 6.0), ("fx_comp", 1.0), ("fx_comp_ratio", 0.0), ("fx_comp_level", 20.0)]);
+    let peak = |x: &[f32]| x.iter().fold(0.0, |m: f32, x| if x.is_finite() { m.max(x.abs()) } else { f32::INFINITY });
+    let got = peak(&beep(&loud, 0.1, |_| 120.0).0);
+    assert!(got > CLEAN && got <= SUPPLY, "{got}");
+
+    // the compressor at 1:1 and 0 dB is a wire, so what differs is the bound
+    let wire = values(&[("fx_comp", 1.0), ("fx_comp_ratio", 0.0), ("fx_comp_level", 0.0)]);
+    for (v, height, same) in [(&wire, 3.99, true), (&wire, 4.5, false), (&values(&[]), 20.0, true)] {
+        let x: Vec<f32> = (0..4800).map(|i| height * (i as f32 * 0.05).sin()).collect();
+        let (mut l, mut r) = (x.clone(), x.clone());
+        Chain::new(SR).process(v, 120.0, &mut l, &mut r);
+        assert!(l == r && (l == x) == same, "{height}");
+    }
+}
+
 #[test]
 fn ratios_read_as_on_the_unit_and_can_be_typed() {
     for (s, text) in [(0.0, "1.0:1"), (0.5, "2.0:1"), (0.75, "4.0:1"), (0.95, "20:1"), (1.0, "∞:1")] {

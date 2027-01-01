@@ -42,7 +42,7 @@ The chips' insides aren't drawn either. Each amplifier in the filter is taken as
 | **Slope** | within 0.2 dB of four equal stages, and of two at the 12 dB output | `jet_filter/tests.rs` |
 | **Drive** | one oscillator, 10 V from top to bottom, changes the filter by less than 0.05 dB at 100 Hz | the same |
 | **What folds back** with cross-modulation and sync | about the same at twice the host's rate as at 16 times | F-644 |
-| **Cost** on an M5 Pro, not idle | 12 % of a core for eight voices, 3.5 % for one; 18 to 20 % in a browser's engine | F-645 |
+| **Cost** on an M5 Pro, not idle | about 11 % of a core for eight keys held and 5.5 % for a phrase, on a busy Mac; in a browser's engine not measured since its filter goes by written code | F-1025 |
 
 ## Ranges
 

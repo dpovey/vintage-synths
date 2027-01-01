@@ -107,6 +107,18 @@ impl Throb {
             left: 0, every, set: None, glide: pole(16.0, sr),
         }
     }
+    /// Moves the light on by so many samples, no more than are left until its next step.
+    #[inline]
+    fn turn(&mut self, v: &[f32], intensity: f32, samples: usize) {
+        if self.left == 0 {
+            self.light.step(v[0], intensity, v[4] > 0.5);
+            let to = Self::conducted(self.light.ohms());
+            self.slope = std::array::from_fn(|i| (to[i] - self.siemens[i]) / self.every as f64);
+            self.left = self.every;
+        }
+        self.left -= samples;
+        for (c, s) in self.siemens.iter_mut().zip(self.slope) { *c += s * samples as f64 }
+    }
     fn conducted(ohms: [f32; 4]) -> [f64; 4] {
         ohms.map(|r| 1.0 / (r as f64 + SERIES))
     }
@@ -116,18 +128,11 @@ impl Effect for Throb {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         const BACK: f32 = 1.0 / (FULL_V * THROUGH as f32 * EVEN);
         let goal = [v[1], v[2], if v[3] < 0.5 { 0.0 } else { 1.0 }];
-        let set = self.set.get_or_insert(goal);
+        let mut set = self.set.unwrap_or(goal);
         for (l, r) in left.iter_mut().zip(right) {
             for (now, goal) in set.iter_mut().zip(goal) { *now += (goal - *now) * self.glide }
-            let [intensity, volume, vibrato] = *set;
-            if self.left == 0 {
-                self.light.step(v[0], intensity, v[4] > 0.5);
-                let to = Self::conducted(self.light.ohms());
-                self.slope = std::array::from_fn(|i| (to[i] - self.siemens[i]) / self.every as f64);
-                self.left = self.every;
-            }
-            self.left -= 1;
-            for (c, s) in self.siemens.iter_mut().zip(self.slope) { *c += s }
+            let [intensity, volume, vibrato] = set;
+            self.turn(v, intensity, 1);
             self.path.sensors(self.siemens);
             self.path.switch(vibrato as f64);
             // both sides are in the same light, so the picture stays where it was
@@ -138,6 +143,16 @@ impl Effect for Throb {
                 for i in 0..2 { out[i][k] = ((1.0 - vibrato) * c[i] as f32 + vibrato * v[i] as f32) * volume * BACK }
             }
             (*l, *r) = (self.rate[0].down(out[0]), self.rate[1].down(out[1]));
+        }
+        self.set = Some(set);
+    }
+    fn rest(&mut self, v: &[f32], mut samples: usize) {
+        // the knobs are where they are by the time there is sound again
+        self.set = None;
+        while samples > 0 {
+            let some = samples.min(if self.left == 0 { self.every } else { self.left });
+            self.turn(v, v[1], some);
+            samples -= some;
         }
     }
     /// The mixer is part of it, and the dry sound has to go through the same filters as the wet.
