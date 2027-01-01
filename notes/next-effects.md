@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Fourteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Plate-Et57](plate-et57.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Fifteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Plate-Et57](plate-et57.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -21,7 +21,7 @@ Fourteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive
 | 5, built | Roland Dimension D | the DC-2's larger original, in stereo throughout | S-M | its chips' gates are fitted to the printed delays |
 | 5, next | the other flangers, the choruses and the chip echoes | [the same chip block](bucket-brigade.md#what-other-units-need) serves about eight more pedals | S each | the CE-1's and the Memory Man's supplies and bias aren't looked up yet |
 | 6, built | Maestro FSH-1 | a filter that moves by itself; suits synths as much as guitars | S | all its drawings are of one family; a photograph of its board settles two values |
-| 6, next | Musitronics Mu-Tron III | the same | S | its light sensor has no measurements |
+| 6, built | Musitronics Mu-Tron III | the same | S | how fast its light sensors are: catalogues of their maker give a range, and nobody has measured a pedal's |
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
 | 8 | Roland RE-201 | the tape echo that dub is known for (from memory); its loop then serves the Echoplex and the Echorec | L | tape, motor, three heads and a spring in one |
 | 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
@@ -53,7 +53,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | EMS Synthi Hi-Fli | [David Gilmour, 1972 and 1973](https://soundgas.com/blogs/news/ems-synthi-hifli) | seen: [EMS's circuits and test notes](http://jbemond.free.fr/SDIY/EMS/EMS_Hifli.pdf), 20 pages: every card's schematic, how each works, and the waveforms at its test points. The phase card's values are hard to read | L |
 | **Wahs and moving filters** | | | |
 | Dunlop Cry Baby, Vox V847 | [Jimi Hendrix, "Voodoo Child"; "Theme from Shaft"](https://en.wikipedia.org/wiki/Wah-wah_pedal), for wahs in general | seen: [paper with the main circuit's values and the measured curves](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2017/10/Holters-Z%C3%B6lzer-2011-Physical-Modelling-of-a-Wah-wah-Effect-Pedal-as-a-Case-Study-for-Application-of-the-Nodal-DK-Method-to-Circuit.pdf); [stage by stage](https://electrosmash.com/posts/crybaby-gcb-95-analysis/), which has the input stage that the paper leaves out, and puts the peak at 450 Hz to 1.6 kHz; [Vox redraw](https://generalguitargadgets.com/pdf/ggg_wah_vox847_sc.pdf), without the inductor's value | S |
-| Mu-Tron III | [Bootsy Collins](https://www.guitarworld.com/features/the-mu-tron-iii-without-it-there-aint-no-bootsy) | [patent](https://patents.google.com/patent/US3911776A/en); seen in part: [redraw](https://generalguitargadgets.com/pdf/ggg_neutron_sc.pdf) | S |
+| Mu-Tron III | [Bootsy Collins](https://www.guitarworld.com/features/the-mu-tron-iii-without-it-there-aint-no-bootsy) | seen: [the maker's drawing](https://www.pisotones.com/MuTron-III/imgs/mutron3.jpg), [patent](https://patents.google.com/patent/US3911776A/en), [redraw](https://generalguitargadgets.com/pdf/ggg_neutron_sc.pdf) | S |
 | Maestro FSH-1 | Frank Zappa (from memory) | [built](filter-ma74.md). Seen: [redraw with every value](https://generalguitargadgets.com/pdf/ggg_fsh_sc_orig.pdf), [a photograph of its board](https://www.matrixsynth.com/2022/04/vintage-tom-oberheim-designed-maestro.html) | S |
 | MXR Envelope Filter | a filter that opens with how hard you play; a clock switches its parts on and off to move it | seen: [redraw](https://generalguitargadgets.com/wp-content/uploads/mxr_envelope_filter_sc.gif) | S |
 | Systech Harmonic Energizer | [Frank Zappa, Adrian Belew](https://delicious-audio.com/interchange-noises-on-air/) | seen: [a clone's document with schematic](https://aionfx.com/app/files/docs/parsec_documentation.pdf): one filter, with its frequency, width and gain on knobs | S |
@@ -145,7 +145,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 | Part | First needed by | Then |
 |---|---|---|
-| A lamp and its light sensors, with their lag | Uni-Vibe: built, `lamp.rs` in `synth-dsp` | Mu-Tron III; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A lamp and its light sensors, with their lag | Uni-Vibe, Mu-Tron III: built, `lamp.rs` in `synth-dsp` | the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
 | A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |
 | Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
@@ -154,7 +154,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `guitar` in `fx/face_circuit.rs` | pedals with a low input: the Tone Bender, the Octavia |
 | A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender, the Harmonic Percolator |
 | A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
-| An envelope follower of an op-amp and two diodes | Maestro FSH-1: built, `follower.rs` | Mu-Tron III and other pedals that follow the playing |
+| An envelope follower of an op-amp and two diodes | Maestro FSH-1, Mu-Tron III: built, `follower.rs` | other pedals that follow the playing |
 | A clock of one op-amp, and a capacitor that keeps a voltage | Maestro FSH-1: built, `clocked.rs` | other sample-and-holds |
 | A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, DM-2, Memory Man; the filters and the feedback are each pedal's own |
 | A compander, the NE570's: a compressor before a noisy chip and an expander after it | Boss DC-2: built, [`compander.rs`](compander.md) in `synth-dsp` | the Dimension D, which has it too; the Memory Man, other chip echoes |

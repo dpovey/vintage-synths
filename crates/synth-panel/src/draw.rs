@@ -25,6 +25,7 @@ pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
 pub mod rack;
+mod sloped;
 pub mod sparse;
 pub mod spectrum;
 mod framed;
@@ -95,7 +96,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed | Look::Sloped => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -109,6 +110,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
         Look::Framed => framed::reach(k),
+        Look::Sloped => sloped::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
         Look::Faceplate => faceplate::reach(k),
@@ -163,6 +165,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Sheet, _) => sheet::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
+        (Look::Sloped, _) => sloped::pointed(c, at),
         (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
@@ -500,6 +503,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, v),
         Look::Framed => framed::panel(&p, def, l, ps, v),
+        Look::Sloped => sloped::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
         Look::Faceplate => faceplate::panel(&p, def, l, ps, sh, v),
