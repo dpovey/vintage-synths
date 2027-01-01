@@ -681,6 +681,8 @@ Sources and decisions are in `notes/digi-c84.md`.
 - **F-1412** (2027-01-01, measured) The original's LINE SELECT button loads the patch again, which lets go of every key, whichever way it moves. Digi-C84 let go only when the lines a voice takes changed, not
   between 1 and 2 or 1+2' and 1+1'; now it does on every change. A tone chosen on the panel still keeps the held keys unless it changes LINE SELECT or SOLO, where the original lets go. Evidence: ajxs's disassembly
   (`input_line_select_23c0` to `all_notes_off_and_silence_voices_41d8`), `a_switch_while_a_note_sounds_makes_no_click`. Affects: Digi-C84.
+- **F-1413** (2027-01-01, unverified) On Windows no patch file can be loaded or saved: the panels' file dialog runs `/usr/bin/osascript`, which only a Mac has, and live control, the other way in, is built for Unix alone. Read from
+  `crates/synth-panel/src/deck.rs` and `crates/synth-plugin/src/remote.rs`; not tried on a Windows PC. Affects: Digi-Y83, Digi-C84, Hybrid-R87.
 
 ### Hybrid-R87 (based on the Roland D-50)
 

@@ -76,6 +76,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 - **If you have an older version,** install this over it. [Desk-E71 and Phase-Cm74 sound different](notes/release-0.3.0.md), also in your saved projects.
 - **On a Mac it needs** macOS 15 or later, on Apple silicon or Intel. We have run it on macOS 27.2 with Apple silicon only, and the Intel half under Rosetta.
 - **Only tried briefly in Logic so far,** with 0.2.1's Bass-R81 and Wire-Om75, whose panels opened. Saving and reopening a project there is untried, and so are the others. All plug-ins pass Apple's validator.
+- **On Windows,** Digi-Y83 and Hybrid-R87 can't load or save patch files yet.
 - **It installs** every synth and effect as VST 3 and CLAP, on a Mac also as an Audio Unit, and the app. The installer lists them all, so you can untick what you don't want.
 - **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 

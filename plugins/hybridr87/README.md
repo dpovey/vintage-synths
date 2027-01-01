@@ -66,7 +66,7 @@ takes some of its modulation from partial 1.
 
 ## Patch files
 
-Press DATA TRANSFER and then 1 to load one of the original's SysEx files (`.syx`), or 2 to save the card as one. From a shell: `scripts/synth load FILE.syx`.
+Press DATA TRANSFER and then 1 to load one of the original's SysEx files (`.syx`), or 2 to save the card as one. From a shell: `scripts/synth load FILE.syx`. On Windows, loading, saving and `scripts/synth` don't work yet.
 
 - A file with one patch is played. A file with more, up to 64, replaces the whole card. The card is saved with the project.
 - A file that is cut short, has a wrong checksum or lacks part of a patch is refused whole.

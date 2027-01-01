@@ -42,4 +42,6 @@ Not released. What belongs in them so far; the rest follows [0.3.0's](release-0.
 
 **Under "Install",** both file names with `SHA-256 OF THE PKG` (Apple silicon) and `SHA-256 OF THE INTEL PKG`, and how to see which Mac you have: Apple menu > About This Mac says "Chip" for Apple silicon and "Processor" for Intel. If your music software runs under Rosetta, take the Intel one.
 
+**Add to the known limits:** on Windows, Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files: their LOAD and SAVE need a Mac, and `scripts/synth` doesn't work there.
+
 **On the page itself,** a section "Code signing policy" with the text from the [README](../README.md#code-signing-policy).
