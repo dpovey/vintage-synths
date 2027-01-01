@@ -90,8 +90,8 @@ fn level_and_times_are_the_drawn_circuits() {
         ("rim shot", Drum::Rim, false, 1, 0.957, [8.0, 13.0, 16.0, 20.0], [0.0; 4]),
         ("claves", Drum::Claves, false, 1, 2.582, [9.0, 11.0, 13.0, 20.0], [0.0; 4]),
         ("cow bell", Drum::Bell, false, 16, 0.325, [50.0, 96.0, 126.0, 142.0], [0.0, 0.0, 0.0, 18.0]),
-        ("closed hi-hat", Drum::Closed, false, 16, 0.721, [44.0, 72.0, 88.0, 98.0], [13.0, 0.0, 13.0, 18.0]),
-        ("open hi-hat", Drum::Open, false, 16, 0.778, [196.0, 240.0, 263.0, 277.0], [0.0; 4]),
+        ("closed hi-hat", Drum::Closed, false, 16, 1.070, [30.0, 64.0, 84.0, 95.0], [0.0, 0.0, 0.0, 15.0]),
+        ("open hi-hat", Drum::Open, false, 16, 0.956, [185.0, 234.0, 260.0, 275.0], [0.0; 4]),
         ("cymbal", Drum::Cymbal, false, 16, 1.396, [60.0, 180.0, 283.0, 499.0], [30.0, 25.0, 0.0, 70.0]),
     ];
     let mut wrong = 0;
@@ -102,9 +102,24 @@ fn level_and_times_are_the_drawn_circuits() {
         let ours = falls(&rows, 96000.0);
         let off = (0..4).any(|i| (ours[i] - drawn[i]).abs() > known[i].max(5.0).max(0.1 * drawn[i]));
         println!("{name}: {level:+.1} dB, {ours:.0?} for {drawn:.0?}{}", if off { "  <--" } else { "" });
-        wrong += (off || level.abs() > if d == Drum::Closed { 3.0 } else { 2.0 }) as usize;
+        wrong += (off || level.abs() > 2.0) as usize;
     }
     assert_eq!(wrong, 0);
+}
+
+/// Lines of the open hi-hat from 20 to 120 ms, in dB against that at 10.3 kHz, as ngspice has them. Steps that are too long for its amplifier take the treble off, and neither
+/// level nor times show it.
+#[test]
+fn the_hi_hats_treble_is_the_circuits() {
+    for sr in [88200.0, 96000.0, 192000.0] {
+        let rows = strokes(Drum::Open, &Sound::default(), sr, 16);
+        let loud = |hz: f64| 10.0 * rows.iter().map(|x| line(&x[(0.021 * sr) as usize..(0.121 * sr) as usize], hz, sr as f64).powi(2)).sum::<f64>().log10();
+        for (hz, drawn) in [(12960.0, 3.0), (15835.0, -1.6), (18715.0, -13.9)] {
+            let ours = loud(hz) - loud(10270.0);
+            println!("{hz} Hz at {sr}: {ours:+.1} dB for {drawn:+.1}");
+            assert!((ours - drawn).abs() < 1.5);
+        }
+    }
 }
 
 #[test]
