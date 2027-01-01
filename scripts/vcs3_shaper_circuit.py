@@ -11,6 +11,7 @@ ngspice shares no code with ours, only the parts' values and what is assumed abo
 import os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from spice import cut_short, number
 
 # Q45 shuts at 3.75 V (EMS: 3.5 to 4), Q48 at 2.75 (2.5 to 3); what Q48 conducts wide open; the volts at which Q40's emitter breaks down
 # R148 is 12 k on the sheet; EMS picked it from 10 to 18 k so that both times end
@@ -36,6 +37,7 @@ def spice(net, out, tran):
         made = path + ".data" if os.path.exists(path + ".data") else path
         if not os.path.exists(made): sys.exit(said.stdout[-1500:] + said.stderr[-1500:])
         y = np.loadtxt(made)
+        if why := cut_short(said.stdout + said.stderr, y[-1, 0], number(tran.split()[1])): sys.exit(f"ngspice stopped before its end: {why}")
     return y[:, 0], [y[:, i] for i in range(1, y.shape[1], 2)]
 
 def timer(attack, on, decay, off, cv=0, trim=.5, press=None):

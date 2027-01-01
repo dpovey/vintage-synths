@@ -33,7 +33,7 @@ It runs at double the host's rate up to 48 kHz, and at the host's own above 80.
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| The treble lift's capacitor | Metzger's drawing: 500 pF. The redraw: 300 pF. The sheet: "almost x2" at 3 kHz, which 300 pF would give (1.8; 500 gives 2.1) | 500 pF | the drawing and the measured curves are of the same pedal, and with COLOR up the curve fits better, 1.4 dB rms against 2.3, by a fit that isn't in the repository. With COLOR down they are nearly alike, 1.1 and 1.2 |
+| The treble lift's capacitor | Metzger's drawing: 500 pF. The redraw: 300 pF. The sheet: "almost x2" at 3 kHz, which 300 pF would give (1.8; 500 gives 2.1) | 500 pF | the drawing and the measured curves are of the same pedal, and with COLOR up the curve fits better, 1.4 dB rms against 2.3 ([`mistress_curves.py`](../scripts/mistress_curves.py)). With COLOR down they are nearly alike, 1.1 and 1.2 |
 | The gain trimmer | the sheet: as loud at the chip's output as before it, at 200 Hz | 7.7 k of 10 | set as the sheet says. The measured pedal fits best with the trimmer all the way up |
 | The feedback trimmer | the sheet: COLOR up makes 0.7 V from 0.2 V at 400 Hz | 18 k of 100 | the same. The measured pedal fits best at 19 k |
 | The slowest clock | the sheet: 35 kHz at FILTER MATRIX with RANGE up | 35 kHz | set as the sheet says |
@@ -103,7 +103,7 @@ They come out the same way up, so the notches lie at 1, 3, 5... times the freque
 - **The drawings of versions 1 to 3.** The 741 and half a 4558 turn the sound over before the two paths part, the chip doesn't, and both paths reach the same input of the mixer through 160 k.
 - **Metzger's curves,** with the sweep stopped: notches at about 205, 615 and 1025 Hz in version 2, and at odd multiples in version 5 too.
 - **The maker's sheet.** With COLOR up, 400 Hz is loudest with RANGE at about 2/3. In the circuit it is loudest at 0.34 and 0.70 if the two add, and at 0.52 and 0.88 if they cancel.
-- **The recording, by loudness alone.** A search for a sweep with peaks and notches where adding puts them finds the triangle in the table, and fits it far better there (0.110) than at any other moment (0.006). A search for cancelling finds an unrelated path (0.040). The search isn't in the repository.
+- **The recording, by loudness alone.** A search for a sweep with peaks and notches where adding puts them finds the triangle in the table, and fits it far better there (0.110) than at any other moment (0.006). A search for cancelling finds an unrelated path (0.040). The search is `mistress_recording.py --loudness`, which tells the two apart in made-up flangers too: 0.444 against 0.204 where they add, and 0.402 against 0.078 where they cancel.
 
 In all these recordings, and the Mooer's, the correlation of `mistress_recording.py` is negative along the sweep, as if the delayed sound were upside down. With made-up sweeps its sign is right. Why it isn't here is not known; the bass doesn't bear it out, as at the shortest delay 80 to 150 Hz change by 0.1 dB.
 

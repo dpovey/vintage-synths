@@ -217,7 +217,7 @@ Audio Unit with the last release's list, and `ids.py` does so again before a rel
 
 | Check | Mac | Windows |
 |---|---|---|
-| Unit tests, no GPL code, panel, clicks and pitch | `scripts/check.sh`, for every change | not run there |
+| Unit tests, no GPL code, panel, clicks and pitch | `scripts/check.sh`, for every change, [on GitHub](../CONTRIBUTING.md#checked-by-github) | compiled only |
 | Installer | `scripts/release/check-mac.sh` takes it apart and tests the files inside, without installing | `scripts/release/check-windows.sh` installs for one user, one synth alone, and for everyone, and uninstalls |
 | Audio Unit | `auval` | none |
 | VST3 | Steinberg's validator, [pluginval](https://github.com/Tracktion/pluginval) at its strictest level with panels | the same, on GitHub; not under Wine |

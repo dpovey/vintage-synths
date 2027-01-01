@@ -10,7 +10,8 @@ wrong, a recording of the original and its settings help most. Before a large ch
   typed in from a manual's printed sheet; ask before you add more;
 - no recordings or notation of songs; a patch's demo phrase is your own.
 
-Run `scripts/check.sh` before you send it. Its test windows stay out of sight behind the desktop picture, and it makes no sound.
+GitHub runs every check on your pull request: [what it tests and what a result means](#checked-by-github). To find faults sooner, run `scripts/check.sh --changed` first. Its test windows stay out of sight
+behind the desktop picture, and it makes no sound.
 
 ## Build and check
 
@@ -38,7 +39,7 @@ scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of ev
 
 **Part of the checks:** while you work, name your plug-in; before you send it, `--changed`. That follows cargo's own list of which crate is built from which, so a line in
 `synth-dsp` or `synth-panel` brings every plug-in with it, and a pedal only itself. `scripts/choose.py --changed` says what it would run, without running it. A part ends with
-a list of what it left out, and never says that all checks passed: a merge to `main` needs `scripts/check.sh` without a name. An effect's circuit and its tests are usually in `synth-dsp`, which the
+a list of what it left out, and never says that all checks passed: a merge to `main` needs all of them, [on GitHub](#checked-by-github) or with `scripts/check.sh` without a name. An effect's circuit and its tests are usually in `synth-dsp`, which the
 plug-in's name doesn't bring: `cargo test -p synth-dsp fx::wah` runs them.
 
 **Tests** run with `cargo test`, not `cargo test --release`: they already optimise every crate here that makes sound, and `--release` compiles everything a second time. Only a
@@ -63,11 +64,60 @@ Installers for Mac and Windows: [making a release](notes/releasing.md), and [why
 
 The website: `site/build.py` makes it from the documents, pictures and recordings here ([how, and what to do when its check fails](notes/website.md)).
 
+## Checked by GitHub
+
+[The workflow Tests](.github/workflows/tests.yml) runs all of `scripts/check.sh`, in parts side by side on GitHub's computers: on each pull request into `main`, on each push to `main`, and by hand. It publishes nothing and has no access to
+the signing keys.
+
+**To merge a branch:**
+
+1. Commit, then merge `main` into the branch: `git fetch && git merge origin/main`.
+2. Look for what mustn't become public: `scripts/public.py` ([below](#before-a-push)).
+3. Push the branch and open a pull request into `main`: `git push -u origin BRANCH`, then `gh pr create --draft`.
+4. Read the result on the pull request's page, or with `gh pr checks BRANCH`. **Tests passed** is the one that counts: it is green only if every part ran and passed. To repeat a part that failed by accident:
+   `gh run rerun RUN --failed`.
+5. Run `scripts/check.sh --mac` on our Mac. It checks what GitHub's computers can't. At present that is nothing, and it says so.
+6. Ask whether the green run still holds: `scripts/tested.py BRANCH`. It ends with `ok` only if GitHub tested the present branch together with the present `main`.
+   If only documents changed, it also wants a green run of `main` itself.
+7. Merge with a merge commit, not a squash, so that the branch's commits and the findings that name them stay: `gh pr ready BRANCH && gh pr merge BRANCH --merge --match-head-commit $(git rev-parse BRANCH)`. GitHub
+   then refuses if somebody has pushed to the branch since.
+
+**When `main` moves on after a green run,** the run stays green, but it tested the older `main`. GitHub starts no new run by itself, and repeating the old one tests the old commit again. Merge `main` into the branch and push: that starts a new
+run and ends any older one of the same pull request.
+
+**If no run starts,** the branch has a conflict with `main`: GitHub has nothing to test until you have merged `main` into it.
+
+**On `main`** one run goes at a time and is never stopped. Only the newest push waits, and those between are skipped.
+
+**If only documents changed** since the last green run, only the documents and the website's sources are checked.
+
+**A branch without a pull request:** `gh workflow run tests.yml --ref BRANCH`. That tests the branch as it is, not merged with `main`. With `-f intel=true` the Mac parts run on Macs with Intel.
+
+**The parts** are listed by `scripts/parts.py`, with the computer that each needs. New plug-ins, crates and articles find their part by themselves. Run one here with `scripts/check.sh --part NAME`. A job that GitHub can't do goes into `OURS`
+in that file, with the reason: then it runs with `--mac`, and leaves GitHub. `scripts/choose_tests.py` fails if a check is in neither.
+
+**The articles** in `learn` take the most processor time. A check of an article that has passed is left out while every file it reads and the programs that run it are the same, byte for byte; the output names what was skipped. A pull request
+goes only by what `main` has passed, and `main` always works out everything. `SYNTH_AGAIN=1 scripts/check.sh learn` does that here.
+
+### Before a push
+
+The repository is public, and a pushed commit stays readable even if a later one takes something out. `scripts/public.py` goes through every commit that `origin/main` lacks, message and author included. It looks for keys and passwords, email and
+network addresses, folders on somebody's computer, and your own list of private words. The list stays outside the repository; name it once:
+
+```sh
+git config synth.privateWords /WHERE/YOUR/LIST/IS   # one word or phrase on each line
+scripts/public.py
+```
+
+It can miss things: text in compressed files or pictures, secrets in base64, a password in a sentence or after the plain word `pass`, one without quotes that has no digit and stands after a colon, the keys of services it doesn't know, a new picture beside similar ones, `10.x` addresses, `.local` names, and an address that begins with `git@`. Look at the diff yourself as well.
+
+To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` into the folder that `git rev-parse --git-path hooks` names.
+
 ## Layers
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, a solver for circuits with parts that bend, in [linked modules](notes/circuit-solver.md), ring modulator, sample-and-hold, a sixteen-step pattern player, a drum machine's bars of patterns and fills, a transistor that chops an envelope, a light bulb with the light sensors round it, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, a cabinet with a horn and a drum that turn, with its valve amplifier, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), a hundred short calculated sounds, digital waves whose filter is part of the wave, five-stage envelopes, eight choruses and 32 reverb rooms for Hybrid-R87, resampling, effects (EQ, compressor, drive, phase, pitch shifter, chorus, echo, reverb), a vocoder in parts, with 16 bands or 22, a frequency shifter, a reader of a voice's pitch, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling with linear phase or, with less delay, through all-pass filters | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, a solver for circuits with parts that bend, a quicker one for valve amplifiers that stay near their rest, in [linked modules](notes/circuit-solver.md), ring modulator, sample-and-hold, a sixteen-step pattern player, a drum machine's bars of patterns and fills, a transistor that chops an envelope, a light bulb with the light sensors round it, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, a cabinet with a horn and a drum that turn, with its valve amplifier, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), a hundred short calculated sounds, digital waves whose filter is part of the wave, five-stage envelopes, eight choruses and 32 reverb rooms for Hybrid-R87, resampling, effects (EQ, compressor, drive, phase, pitch shifter, chorus, echo, reverb), a steel plate as the sum of its resonances, a vocoder in parts, with 16 bands or 22, a frequency shifter, a reader of a voice's pitch, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling with linear phase or, with less delay, through all-pass filters | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-samples` | 8-bit sounds of 16 KB for a sampler: reading WAV and AIFF, converting, drawing and calculating them, a bank of eight that is changed while it plays, and its text for a project | `synth-dsp` |
 | `crates/synth-schematic` | draws a circuit from the blocks that calculate it, checks the drawing, and makes an interactive page of it ([how](notes/schematics.md)); only tests and examples use it, no plug-in | `synth-dsp` |
@@ -77,6 +127,7 @@ The website: `site/build.py` makes it from the documents, pictures and recording
 | `web` | the synths in a browser ([how to build it](web/README.md), [design](notes/browser.md)) | every synth |
 | `crates/synth-host` | hosts our plug-ins in a program without a DAW: their CLAP side, a place for a panel, MIDI keyboards ([design](notes/app.md)) | `synth-plugin` |
 | `crates/synth-kit` | the voice of a sampled drum machine, from a list of its sounds and circuits; Drum-Ob80 and Drum-L82 are two such lists ([design](notes/sampled-drums.md)) | `synth-dsp`, `synth-plugin` |
+| `circuits/<synth>` | the parts of each circuit, written once: the plug-in's sound is made from them, and the article's drawing is held to them ([the rule](circuits/README.md)) | nothing |
 | `learn/<synth>` | an article on how the original works, with its circuits to try, and the program they share ([how](notes/how-it-works.md)) | nothing |
 | `patches/<synth>` | the patch library, built into the synth ([how patches work](patches/README.md)) | nothing |
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
@@ -89,6 +140,7 @@ implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
 An engine has to have a `reset`: after it the next note is a new engine's first, and nothing is heard of what came before. Switches the player set, such as RECORD, stay.
 What isn't a number is kept out by `crates/synth-dsp/src/door.rs`, so an engine or an effect needs no guard against it. `check_panel_and_presets` tests both.
+It also plays the plug-in at 18 rates from 1.2 to 768 kHz, and with `EVERY_PATCH=1` every patch at each. A filter whose corner stays high while the rate falls runs off: limit it, as in `hz.min(0.45 * sr)`.
 
 Parameters are declared once, in a `settings!` table with types for pitches, times and tunings: [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter),
 [add a filter](notes/typed-blocks.md#to-add-a-filter) or [convert a synth](notes/typed-blocks.md#to-convert-a-synth). Desk-E71, Hybrid-R87 and Sample-F83 have
@@ -105,6 +157,8 @@ is always an ordinary effect, named by `SECOND` and `SECOND_SUBTYPE` in `bundle.
 ## To add a synth or an effect
 
 For an effect whose circuit is known, start with [Building an effect from its circuit](notes/building-an-effect.md).
+
+**A circuit's parts are written once,** in [`circuits`](circuits/README.md), for the plug-in and its article. `scripts/check.sh` fails if a drawing differs from its list, or if values are typed into a program instead.
 
 - **Naming:** its kind, its maker's letter and its year, as in Drum-L82: [the letters](notes/names.md). Descriptions say "based on the Juno-60". The original's name never goes in the synth's own name, on its
   panel or in a logo.

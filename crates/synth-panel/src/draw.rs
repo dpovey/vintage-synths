@@ -1,6 +1,7 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
 pub mod bench;
+pub mod sheet;
 pub mod cabinet;
 mod cables;
 pub mod compact;
@@ -80,7 +81,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Reels | Look::Units | Look::Faceplate | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Reels | Look::Units | Look::Faceplate | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -105,6 +106,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
+        Look::Sheet => sheet::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
@@ -161,6 +163,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
+        (Look::Sheet, _) => sheet::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
         (Look::Stomp, _) => stomp::pointed(c, at),
@@ -496,6 +499,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
+        Look::Sheet => sheet::panel(&p, def, l, ps, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, v),
@@ -618,7 +622,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across | Kind::Paddle(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }

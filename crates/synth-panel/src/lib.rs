@@ -84,6 +84,8 @@ pub enum Kind {
     Pad(Color32),
     /// Buttons for one parameter that counts in bits: the first clears it, each other one switches its own bit.
     Set(&'static [&'static str]),
+    /// The same, but a press lets the other buttons out. With Shift or Command held they stay in, as when one holds several down at once. Only the outboard look has it.
+    Latch(&'static [&'static str]),
     /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
     /// A box with the value in it: drag it, or click it if it has only a few. For the drawers of `digital`, `plated`, `keyed` and `sparse`.
@@ -175,6 +177,7 @@ enum Look {
     Outboard,
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
+    Sheet,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
@@ -369,6 +372,11 @@ pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 /// controls, which it knows by their kind: `Knob`, `Silver` for the large one, `Tuning` for the small one and a `Switch`.
 pub const BENCH: Style = Style {
     top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
+};
+/// Grey enamel with black print, for the plate reverb's own plug-in, of 640 by 340. Its window at the left shows the plate from the edge, and the damper as near as its
+/// one `Dial` says; the section's accent is that one's colour. Also `Knob`, and a `Switch` that is a row of keys.
+pub const SHEET: Style = Style {
+    top: Color32::from_rgb(0xa9, 0xb1, 0xac), bottom: Color32::from_rgb(0x8c, 0x95, 0x90), ink: Color32::from_rgb(0x14, 0x18, 0x17), look: Look::Sheet,
 };
 /// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
@@ -815,7 +823,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -825,7 +833,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -875,7 +883,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
     }
 }
 
@@ -1649,6 +1657,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if let Some(Kind::Ring(by)) = kind(i).map(|c| c.kind) {
                     (v.force, v.pressed) = (None, Some(Instant::now()));
                     value = ring(s, sh, p, &ps[by], at, v);
+                } else if let Some(v) = kind(i).filter(|_| fine).and_then(|c| draw::outboard::beside(c, p.value(), at)) {
+                    value = v;
+                    p.set(s, value);
                 } else if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
                     if let (Look::Plated(w), Some(Kind::Column(_))) = (ed.panel.style.look, kind(i).map(|c| c.kind)) { writer::cell(s, w, ps, i, value, v) }
                     value = v;

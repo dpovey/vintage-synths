@@ -14,13 +14,14 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 | `Links` | the same | joins modules, with the same answer as one circuit |
 | `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
 | `Board` | `crates/synth-dsp/src/board.rs` | a circuit written down by the names of its nodes, then switched on and brought to rest, for `Steps`: Bass-R81, and Drum-R80's bass drum and metal |
+| `Parts` | `crates/synth-dsp/src/parts.rs` | reads a circuit's list of parts and puts it on a `Board` |
 | `Linked`, `Whole`, `Together` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, the same in one piece to test them against, and as `Steps`; `Loaded` is what Bass-R81 plays |
 | `Circuit::inductor` | `circuit.rs` | a coil, without its wire's resistance and without a core that saturates |
 | `Circuit::netlist`, `code_is_current`, `harmonics` | `crates/synth-dsp/src/bench.rs` | for tests: the circuit for ngspice, whether its generated code is current, and a tone's harmonics |
 
 ## Give a circuit its parts
 
-1. **Get the drawing**, with values. Note where each is from, as in [schematics](schematics.md).
+1. **Get the drawing**, with values, and write its parts as a list in [`circuits`](../circuits/README.md), the one place for them. Note where each is from, as in [schematics](schematics.md). `Parts::place` puts the list on a `Board`, and the parts that the sound simplifies or leaves out are named in the code: see `bass` in [`drawn.rs`](../plugins/drumr80/src/kit/drawn.rs).
 2. **Cut it into modules** where few wires cross. After an op-amp's output, or a follower's that is hardly loaded, one link goes on. Where the next module loads this one, a second link
    takes the current back. A circuit that is the same on two sides needs only the difference: see the top of `bass_filter.rs`.
 3. **Make a knob's part move, not the circuit.** A current is the `size` of a pair, a resistance is `swept`. Building a `Module` allocates, so never while it plays.
@@ -146,6 +147,8 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 4 steps a sample | S | |
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |
+| done | Chorus-Bo85 | the sound path of the [Boss DC-2](chorus-bo85.md) round its two delay chips and its [compander](compander.md), both blocks of their own; the rest is linear | S | |
+| done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |

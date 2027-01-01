@@ -1,0 +1,207 @@
+{
+ "made_from": "b8ce04fa67b21e30",
+ "count": {
+  "sheets": 12,
+  "parts": 334
+ },
+ "column": {
+  "moves": 0.000078372,
+  "turns": -0.48095,
+  "each": -18.225
+ },
+ "ramp": {
+  "at5": 320.05,
+  "at0": 11.708,
+  "at10": 10145,
+  "at6": 620.21,
+  "at4": 165.56,
+  "perOctave": 0.49867,
+  "low": 0.5971,
+  "high": 6.8608,
+  "smaller": 1.9992
+ },
+ "slowly": {
+  "at5": 1.6011,
+  "at0": 0.054312,
+  "at10": 51.627
+ },
+ "sync": {
+  "top": 4.4163,
+  "own": 320.05,
+  "lower": 305.81,
+  "higher": 335.73,
+  "half": 322.5,
+  "far": 320.87
+ },
+ "steplow": {
+  "from": 306.63
+ },
+ "stephigh": {
+  "to": 335.38
+ },
+ "doublelow": {
+  "from": 611.56
+ },
+ "doublehigh": {
+  "to": 670.75
+ },
+ "triplelow": {
+  "from": 919.31
+ },
+ "triplehigh": {
+  "to": 1006
+ },
+ "halfsine": {
+  "pulls": 0
+ },
+ "highpass": {
+  "at5": 226.28,
+  "at6": 442.62,
+  "at7": 871.97,
+  "at3": 59.163,
+  "at10": 7477.2,
+  "octaves": 1.9462,
+  "volts": 11.949,
+  "perOctave": 0.50086
+ },
+ "begins": {
+  "at": 4.7969
+ },
+ "slopes": {
+  "hz": 442.62,
+  "pass": 0.74818,
+  "cutoff": 4.5416,
+  "first": 8.5308,
+  "second": 11.219,
+  "third": 11.856,
+  "peak": 15.558,
+  "low": 0.67459,
+  "bandAt": -3.9911,
+  "band1": 7.7101
+ },
+ "current": {
+  "at5": 3.3243,
+  "up": 6.6415,
+  "at0": 0.097416,
+  "at10": 110.18
+ },
+ "bank": {
+  "least": 6.9498,
+  "most": 8.2482,
+  "below": 15.1,
+  "belowMost": 17.14,
+  "above": 15.273,
+  "aboveMost": 17.358
+ },
+ "between": {
+  "both": 6.1195,
+  "unturned": -7.8287,
+  "one": 0.41061
+ },
+ "slew": {
+  "at0": 0.34926,
+  "at5": 77.216,
+  "at10": 5871.6,
+  "slowest": 2.8632,
+  "fastest": 0.17031,
+  "perTwice": 0.48953
+ },
+ "times": {
+  "low": -2.8164,
+  "high": 2.8192,
+  "rise0": 1.065,
+  "fall0": 1.095,
+  "stay0": 1.275,
+  "wait0": 1.188,
+  "rise5": 91.281,
+  "fall5": 92.688,
+  "stay5": 110.03
+ },
+ "longest": {
+  "rise": 20.213
+ },
+ "longfall": {
+  "fall": 20.213
+ },
+ "longdelay": {
+  "wait": 20.258
+ },
+ "longstay": {
+  "stay": 20.282
+ },
+ "pinned": {
+  "perTwice": 0.48978
+ },
+ "starts": {
+  "at": 0.98438
+ },
+ "printed": {
+  "at": 10.469
+ },
+ "free": {
+  "most": 231.99
+ },
+ "modulator": {
+  "at0": -28.91,
+  "at25": -12.843,
+  "at5": 0.30368,
+  "at75": 7.5743,
+  "at10": 10.171,
+  "knobLow": 2.3437,
+  "pinLow": 6.4417,
+  "pinHigh": 4.1629,
+  "cardLow": 13.535,
+  "cardHigh": 5.4862,
+  "bends": 3.5492,
+  "bendsLess": 0.85955,
+  "shut": -62.066
+ },
+ "follower": {
+  "at01": -3.1276,
+  "at1": 0.0038959,
+  "at2": 0.87284,
+  "each": 0.94266,
+  "loud": 0.86894,
+  "quiet": 1.1148,
+  "rest": -10.438,
+  "middle": 1.2627e-11,
+  "turned": -0.998,
+  "follows": 9.1667
+ },
+ "clock": {
+  "at10": 16.252,
+  "at5": 64.082,
+  "at1": 2.9931,
+  "at0": 9.9802,
+  "long": 978.34,
+  "short": 18.478,
+  "span": 52.947,
+  "longlow": 7.0385,
+  "shortlow": 33.534,
+  "wide": 209.89,
+  "stroke": 0.312,
+  "keyLow": -2.5417,
+  "keyHigh": 2.5484,
+  "low": -10.351,
+  "high": -2.2883
+ },
+ "wheel": {
+  "turns": 2144,
+  "low": -2.2724,
+  "high": 2.2658,
+  "least": 21.868,
+  "most": 31.875,
+  "round": 0.46643,
+  "creeps": 0.21784
+ },
+ "pair": {
+  "moves": 0.63976,
+  "spread": 0.1944,
+  "drifts": 0.077889
+ },
+ "steps": {
+  "oscillator": 0.00096606,
+  "filter": -0.44351,
+  "modulator": -0.000037945
+ }
+}
