@@ -701,6 +701,11 @@ impl<const N: usize> Steps<N> {
     pub fn charge(&mut self, i: usize, voice: usize, volts: f64) {
         self.r[self.states[i].0 as usize][voice] = self.rate[i] * volts;
     }
+    /// What `charge` would be given for it, if nothing flows into it.
+    #[cfg(test)]
+    pub(crate) fn charged(&self, i: usize, voice: usize) -> f64 {
+        self.r[self.states[i].0 as usize][voice] / self.rate[i]
+    }
     /// The first voice as it is now is how every voice starts from now on: for a circuit whose supply charges it.
     pub fn begins_here(&mut self) {
         let states = self.states.iter().map(|s| self.r[s.0 as usize][0]);
