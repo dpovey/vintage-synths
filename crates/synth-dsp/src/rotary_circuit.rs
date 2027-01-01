@@ -1,5 +1,9 @@
 //! The cabinet's amplifier, part by part, from Electro Music's drawing of the 122: two halves of a 12AU7 that both ends of the line drive, and two 6550s. Its parts are in
 //! `circuits/rotorle63/amplifier.txt`.
+//!
+//! The drawing's third half of a 12AU7, V1, is left out with its R4: it switches the relay between the motors. R4, 1 MOhm, hangs on the line before R3, where the organ's or a
+//! track's volts are given, so it changes nothing there. V1's cathode joins the 6550s', and what the relay draws goes through their R12 too. The drawing doesn't say how much that
+//! is, nor at which speed its 25 V there were read. So ours has one rest for both speeds.
 use crate::board::Board;
 use crate::parts::Parts;
 use crate::solver::{In, Out, Which};
@@ -23,11 +27,11 @@ fn parts() -> Drawn {
     let line = ["UP", "DOWN"].map(|end| list.edge(end));
     let inputs = [line[0], line[1], supplies[0].0, supplies[1].0, supplies[2].0].map(|net| In::Volts(b.source(net)));
     for net in ["a", "b", "grid-a", "grid-b", "cathodes", "cathodes-6550"] { b.at(net); }
-    let (volume, ohms) = list.track(&mut b, "R2", "B");
+    let (volume, ohms) = list.track(&mut b, "R2", "A");
     assert!(ohms == VOLUME);
     list.first(&mut b, "R1 R3 C6 C8 C7 R6 R12 C11");
     // the plates' winding is two halves that share their field, which are three coils, one of them of less than nothing. The loudspeakers are a load from plate to plate
-    let t = list.take("T1");
+    let t = list.take("T2");
     let [_, _, end_a, centre, end_b] = t.ends[..] else { unreachable!("a transformer has five ends") };
     let [star, tap] = ["star", centre].map(|n| b.at(n));
     let sides = [

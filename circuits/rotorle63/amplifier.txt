@@ -7,7 +7,7 @@ output speaker SPEAKERS
 R1 resistor 10k up a
 R3 resistor 10k down b
 # VOL. ADJ., a trimmer on the chassis, across the line: its wiper is tied to one end
-R2 pot 100k a b
+R2 pot 100kA a b
 C6 capacitor 0.015u a grid-a
 C8 capacitor 0.015u b grid-b
 C7 capacitor 0.001u grid-a grid-b
@@ -37,6 +37,6 @@ R15 resistor 390k back-b driven-b
 C15 capacitor 0.0047u end-b ground
 
 # The drawing names neither its turns nor its load. Its loudspeakers' winding comes first, then the plates', whose tap is at the supply
-T1 transformer 122 speaker ground end-a centre end-b printed nothing
+T2 transformer 122 speaker ground end-a centre end-b printed nothing
 # what the supply has in its way, for the solver: an ohm
 SUPPLY resistor 1 +420 centre printed nothing

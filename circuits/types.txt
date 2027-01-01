@@ -99,7 +99,7 @@ transformer octavia turns=3 henries=1 first=180 second=1600
 # Drive-Ib79's. Its usual numbers, with a gain of 300
 npn 2SC1815 is=1e-14 gain=300 reverse=4
 
-# Rotor-Le63's, and so Organ-H55's. Each valve is for the volts that it has there: 12 % from General Electric's sheet, and a twentieth from Tung-Sol's for the 6550. The output transformer isn't
+# Rotor-Le63's, and so Organ-H55's. Each valve is for the volts that it has there: the 12AU7 is a sixth from General Electric's sheet, and a third more or less below 1 mA; the 6550 a twentieth from Tung-Sol's. The output transformer isn't
 # described on the drawing: with 6.6 kOhm from plate to plate for 16 Ohm the pair gives the 40 W that the cabinet was sold for, and its henries and its wire are assumed, for 1 dB less at 30 Hz
 triode 12AU7 amperes=5.978e-4 gain=15.865 soft=1.6278 early=0 power=1.4642 grid=1000
 pentode 6550 amperes=3.02e-3 gain=8.3292 soft=6 early=0 power=1.4021 grid=1000 share=0.055 slope=6e-3 knee=31

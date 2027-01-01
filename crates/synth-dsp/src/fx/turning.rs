@@ -1,7 +1,7 @@
 //! An organ's rotating loudspeaker for any sound: a valve amplifier, a horn that turns above and a drum that turns below, and two microphones. All of it is `rotary`, which
 //! Organ-H55 plays through too; here are only its knobs, and how loud it is. `notes/rotor-le63.md` says what is the original's and what is ours.
 use super::*;
-use crate::oversample::Doubled;
+use crate::oversample::Raised;
 use crate::rotary::{Amplifier, Mics, Rotors, Turning};
 
 pub const INFO: Info = Info {
@@ -38,7 +38,9 @@ const USUAL: f32 = 0.126;
 const CABINET: f32 = 0.78;
 /// How fast a knob follows, in hertz.
 const HAND_HZ: f32 = 12.0;
-/// Samples between two places of the knobs.
+/// The amplifier runs at four times 44.1 or 48 kHz, and at twice a host's rate from 88.2 on: a growl of high notes folds back.
+const DOUBLINGS: usize = 2;
+/// Samples between two places of the knobs, however the host cuts its blocks.
 const LOOK: usize = 16;
 
 /// The microphones' distance from the axis, which goes by ratios.
@@ -65,13 +67,19 @@ fn made_up(drive: f32) -> f32 {
 
 struct Cabinet {
     amplifier: Amplifier,
-    rate: Doubled,
+    rate: Raised,
     rotors: Rotors,
     /// Where the knobs after the speed are on their way to.
     hands: Option<[f32; 5]>,
     glide: f32,
-    /// What comes out is multiplied by this, as it is and by how much it goes on.
+    /// What the amplifier gives is multiplied by this, as it is and by how much it goes on.
     gain: f32,
+    step: f32,
+    /// Where that gets to by the next look.
+    aim: f32,
+    mics: Mics,
+    /// Samples until the knobs are looked at again.
+    until: usize,
     /// As the switch last was.
     speed: Turning,
     /// From a new start both stand at the speed they are set to.
@@ -79,10 +87,33 @@ struct Cabinet {
 }
 impl Cabinet {
     fn new(sr: f32) -> Self {
+        let rate = Raised::new(sr, DOUBLINGS);
         Self {
-            amplifier: Amplifier::new(2.0 * sr as f64), rate: Doubled::default(), rotors: Rotors::new(sr), hands: None, glide: pole(HAND_HZ, sr / LOOK as f32), gain: 0.0,
-            speed: Turning::Slow, settled: false,
+            amplifier: Amplifier::new(rate.hertz()), rate, rotors: Rotors::new(sr), hands: None, glide: pole(HAND_HZ, sr / LOOK as f32), gain: 0.0, step: 0.0, aim: 0.0,
+            mics: Mics { metres: 1.0, apart: 0.0 }, until: 0, speed: Turning::Slow, settled: false,
         }
+    }
+    /// The knobs go on towards where they were put, for the next `LOOK` samples.
+    fn turn(&mut self, to: [f32; 5]) {
+        self.until = LOOK;
+        // exactly there: rounding doesn't add up
+        (self.gain, self.step) = (self.aim, 0.0);
+        let from = self.hands;
+        if from == Some(to) { return }
+        let hands = from.map_or(to, |h| std::array::from_fn(|i| {
+            let hand = h[i] + (to[i] - h[i]) * self.glide;
+            if (to[i] - hand).abs() < 1e-4 { to[i] } else { hand }
+        }));
+        self.amplifier.volume(trimmer(hands[0]));
+        self.rotors.balance(loud(hands[3]));
+        self.mics = Mics { metres: metres(hands[1]), apart: 0.5 * hands[2] };
+        self.aim = made_up(hands[0]) * 10f32.powf(hands[4] / 20.0);
+        if from.is_some() { self.step = (self.aim - self.gain) / LOOK as f32 } else { self.gain = self.aim }
+        self.hands = Some(hands);
+    }
+    /// What comes next has the knobs where they are then.
+    fn jump(&mut self) {
+        (self.hands, self.until) = (None, 0);
     }
     fn switch(&mut self, v: &[f32]) {
         self.speed = SPEEDS[v[0].round().clamp(0.0, 2.0) as usize];
@@ -94,31 +125,16 @@ impl Effect for Cabinet {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         self.switch(v);
         let to: [f32; 5] = std::array::from_fn(|i| v[i + 1].clamp(INFO.knobs[i + 1].min, INFO.knobs[i + 1].max));
-        let gain = |h: &[f32; 5]| made_up(h[0]) * 10f32.powf(h[4] / 20.0);
-        for (left, right) in left.chunks_mut(LOOK).zip(right.chunks_mut(LOOK)) {
-            let fresh = self.hands.is_none();
-            let mut hands = self.hands.unwrap_or(to);
-            if fresh { self.gain = gain(&hands) }
-            if fresh || hands != to {
-                for (hand, to) in hands.iter_mut().zip(to) {
-                    *hand += (to - *hand) * self.glide;
-                    if (to - *hand).abs() < 1e-4 { *hand = to }
-                }
-                self.amplifier.volume(trimmer(hands[0]));
-                self.rotors.balance(loud(hands[3]));
-            }
-            self.hands = Some(hands);
-            let mics = Mics { metres: metres(hands[1]), apart: 0.5 * hands[2] };
-            let step = (gain(&hands) - self.gain) / left.len() as f32;
-            for (l, r) in left.iter_mut().zip(right) {
-                // one amplifier, so both sides go in as one
-                let x = 0.5 * (l.clamp(-MOST, MOST) + r.clamp(-MOST, MOST));
-                let two = self.rate.up(x).map(|x| self.amplifier.process((x * FULL_V) as f64) as f32);
-                let y = self.rate.down(two);
-                self.gain += step;
-                [*l, *r] = self.rotors.process(y, self.speed, mics).map(|y| y * self.gain);
-            }
-            self.gain = gain(&hands);
+        for (l, r) in left.iter_mut().zip(right) {
+            if self.until == 0 { self.turn(to) }
+            self.until -= 1;
+            // one amplifier, so both sides go in as one
+            let x = 0.5 * (l.clamp(-MOST, MOST) + r.clamp(-MOST, MOST));
+            let amplifier = &mut self.amplifier;
+            let [y, _] = self.rate.through([x, 0.0], |[x, _]| [amplifier.process((x * FULL_V) as f64) as f32, 0.0]);
+            self.gain += self.step;
+            // before the air, whose echoes left with the gain of their own time
+            [*l, *r] = self.rotors.process(y * self.gain, self.speed, self.mics);
         }
     }
     /// The cabinet is all that is heard.
@@ -133,7 +149,7 @@ impl Effect for Cabinet {
         self.amplifier.clear();
         self.rate.clear();
         self.rotors.clear();
-        self.hands = None;
+        self.jump();
     }
     fn renew(&mut self) {
         self.clear();
@@ -142,7 +158,7 @@ impl Effect for Cabinet {
     }
     /// The knobs moved on while nothing played.
     fn wake(&mut self) {
-        self.hands = None;
+        self.jump();
     }
     /// The motors run whether anything sounds or not.
     fn rest(&mut self, v: &[f32], samples: usize) {

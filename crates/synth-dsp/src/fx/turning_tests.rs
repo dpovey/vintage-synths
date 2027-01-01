@@ -13,17 +13,20 @@ fn part(y: &[f32], hz: f32) -> f32 {
     (2.0 * a.hypot(b) / y.len() as f64) as f32
 }
 
-/// Pink noise and chords 18 dB below full scale, at any drive: the same loudness about, which the player's LEVEL is then for.
+/// Pink noise and a chord 18 dB below full scale keep their loudness at any drive. Softer ones get louder with it, and louder ones softer.
 #[test]
 fn the_drive_keeps_the_loudness() {
     for (which, x) in sounds(6.0).iter().enumerate() {
-        let to = USUAL / 10f32.powf(db(x) / 20.0);
-        let x: Vec<f32> = x.iter().map(|v| v * to).collect();
-        for drive in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0] {
-            let y = run(&mut slot(), true, &set(&INFO, &[("drive", drive), ("speed", 2.0)]), &x);
-            let rise = [0, 1].map(|i| db(&y[i][SR as usize..]) - db(&x[SR as usize..]));
-            println!("sound {which}, drive {drive}: {rise:.1?} dB, peak {:.2}", y.iter().flatten().fold(0.0f32, |m, y| m.max(y.abs())));
-            assert!(rise.iter().all(|r| r.abs() < 1.8), "sound {which} at {drive}: {rise:?} dB");
+        for (dbfs, speed, least, most) in [(-18.0, 2.0, -1.0, 1.2), (-18.0, 1.0, -1.3, 2.7), (-12.0, 2.0, -4.0, 0.3), (-24.0, 2.0, -1.0, 3.7)] {
+            let to = 10f32.powf((dbfs - db(x)) / 20.0);
+            let x: Vec<f32> = x.iter().map(|v| v * to).collect();
+            let rises: Vec<f32> = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].into_iter().flat_map(|drive| {
+                let y = run(&mut slot(), true, &set(&INFO, &[("drive", drive), ("speed", speed)]), &x);
+                [0, 1].map(|i| db(&y[i][SR as usize..]) - db(&x[SR as usize..]))
+            }).collect();
+            let [low, high] = [f32::min as fn(f32, f32) -> f32, f32::max].map(|f| rises.iter().copied().reduce(f).unwrap());
+            println!("sound {which} at {dbfs} dB, speed {speed}: {low:.1} to {high:.1} dB over the drive");
+            assert!(low > least && high < most, "sound {which} at {dbfs}, speed {speed}: {low} to {high}");
         }
     }
 }
@@ -182,14 +185,42 @@ fn the_microphones_and_the_level() {
     let up = play(&[("width", 0.0), ("level", 6.0)]);
     assert!((db(&up[0]) - db(&one[0]) - 6.0).abs() < 0.01);
 }
-/// The amplifier runs at twice the host's rate, and what it makes up there hardly folds back: the third harmonic of 15 kHz would be heard at 3, and 10 dB louder without the filter.
+/// How far the worst of a tone's folded harmonics lies below the tone as the cabinet gives it back, in dB; the harmonic and where it is heard.
+fn worst_fold(sr: f32, drive: f32, peak: f32, hz: f32) -> (f32, usize, f32) {
+    let n = sr as usize;
+    let mut l: Vec<f32> = (0..3 * n / 2).map(|i| peak * (std::f64::consts::TAU * (hz as f64 * i as f64 / sr as f64).fract()).sin() as f32).collect();
+    let mut r = l.clone();
+    Slot::new(&INFO, sr).process(true, &set(&INFO, &[("drive", drive), ("speed", 1.0)]), &mut l, &mut r);
+    let y = &l[n / 2..];
+    let loud = |hz: f32| {
+        let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| {
+            let (s, c) = (std::f64::consts::TAU * (hz as f64 * i as f64 / sr as f64).fract()).sin_cos();
+            // what stands beside it doesn't count
+            let w = (1.0 - (std::f64::consts::TAU * i as f64 / n as f64).cos()) * *y as f64;
+            (a + w * s, b + w * c)
+        });
+        a.hypot(b) as f32
+    };
+    let tone = loud(hz);
+    (2..40).filter_map(|k| {
+        let made = k as f32 * hz;
+        let at = made.rem_euclid(sr).min(sr - made.rem_euclid(sr));
+        let apart = (1..8).all(|h| (at - h as f32 * hz).abs() > 30.0);
+        (made > 0.5 * sr && at > 100.0 && apart).then(|| (20.0 * (tone / loud(at)).log10(), k, at))
+    }).fold((f32::MAX, 0, 0.0), |m, x| if x.0 < m.0 { x } else { m })
+}
+/// What the amplifier makes above half of its own rate folds back. Against the tone as it comes out, which the horn has by then made much softer.
 #[test]
-fn nothing_folds_back_from_the_amplifier() {
-    let x: Vec<f32> = sine(15_000.0, 1.0).iter().map(|x| 0.5 * x).collect();
-    let y = &run(&mut slot(), true, &set(&INFO, &[("drive", 1.0), ("speed", 1.0)]), &x)[0][24_000..];
-    let folded = 20.0 * (part(y, 3000.0) / 0.5).log10();
-    println!("3 kHz from a growling 15 kHz: {folded:.0} dB against what went in");
-    assert!(folded < -55.0);
+fn little_folds_back_from_the_amplifier() {
+    let mut bad = vec![];
+    for sr in [44_100.0, 48_000.0, 96_000.0] {
+        for (drive, peak, least) in [(0.4, 0.5, 42.0), (1.0, 0.25, 50.0), (1.0, 1.0, 7.0)] {
+            let worst = [3137.0, 5937.0, 7411.0, 9173.0, 11_027.0, 13_009.0, 15_013.0].map(|hz| (worst_fold(sr, drive, peak, hz), hz)).into_iter().fold(((f32::MAX, 0, 0.0), 0.0), |m, x| if x.0.0 < m.0.0 { x } else { m });
+            println!("{sr}, drive {drive}, peak {peak}: the worst of seven tones is {} Hz, whose harmonic {} is heard at {:.0} Hz, {:.1} dB below it", worst.1, worst.0.1, worst.0.2, worst.0.0);
+            if worst.0.0 < least { bad.push((sr, drive, peak)) }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }
 /// A level that jumps gets there in small steps, sample by sample.
 #[test]
@@ -198,5 +229,86 @@ fn the_level_glides() {
     let mut play = |level: f32| run(&mut s, true, &set(&INFO, &[("drive", 0.0), ("speed", 1.0), ("level", level)]), &x)[0].clone();
     let y = [play(-12.0), play(12.0), play(-12.0)].concat();
     println!("the sharpest corner is {:.5}, {:.5} without a jump", corner(&y[24_000..]), corner(&y[12_000..24_000]));
-    assert!(corner(&y[20_000..]) < 3e-3);
+    assert!(corner(&y[20_000..]) < 5e-4);
+}
+/// However the host cuts its blocks, and also with one sample at a time, knobs that move go the same way at the same time.
+#[test]
+fn the_size_of_a_block_changes_nothing() {
+    let x: Vec<f32> = sounds(0.8)[1].iter().map(|x| 0.3 * x).collect();
+    let (low, high): (Vec<f32>, Vec<f32>) = INFO.knobs.iter().map(|k| (k.min, k.max)).unzip();
+    let play = |n: usize| {
+        let (mut s, mut l, mut r) = (slot(), x.clone(), x.clone());
+        // one of these is no multiple of anything
+        for (from, to, v) in [(0, 9600, &low), (9600, 20_011, &high), (20_011, x.len(), &low)] {
+            for (l, r) in l[from..to].chunks_mut(n).zip(r[from..to].chunks_mut(n)) { s.process(true, v, l, r) }
+        }
+        [l, r].concat()
+    };
+    let want = play(480);
+    for n in [1, 7, 33, 4800] {
+        let off = play(n).iter().zip(&want).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        println!("blocks of {n}: {off:e} from blocks of 480");
+        assert!(off < 1e-5, "{n}: {off}");
+    }
+}
+/// A drive that is turned up while a sound plays ends where one that always stood there is, and on its way a soft sound neither drops out nor jumps.
+#[test]
+fn a_drive_that_moves_gets_there() {
+    let x: Vec<f32> = sine(200.0, 2.0).iter().map(|x| 0.3 * x).collect();
+    let knobs = |drive: f32| set(&INFO, &[("drive", drive), ("speed", 1.0)]);
+    let mut s = slot();
+    let moved = [run(&mut s, true, &knobs(0.0), &x[..24_000])[0].clone(), run(&mut s, true, &knobs(1.0), &x[24_000..])[0].clone()].concat();
+    let stood = &run(&mut slot(), true, &knobs(1.0), &x)[0];
+    let off = moved[80_000..].iter().zip(&stood[80_000..]).map(|(a, b)| a - b).collect::<Vec<_>>();
+    println!("{:.0} dB apart at the end", db(&off) - db(&stood[80_000..]));
+    assert!(db(&off) < db(&stood[80_000..]) - 60.0);
+
+    let soft: Vec<f32> = x.iter().map(|x| 0.05 * x).collect();
+    let mut s = slot();
+    let y = [run(&mut s, true, &knobs(0.0), &soft[..24_000])[0].clone(), run(&mut s, true, &knobs(1.0), &soft[24_000..])[0].clone()].concat();
+    // whole turns, 5 ms each
+    let way: Vec<f32> = y[12_000..].chunks_exact(240).map(db).collect();
+    let (from, to) = (way[0], *way.last().unwrap());
+    let (low, high) = way.iter().fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
+    println!("a soft sound goes from {from:.1} to {to:.1} dB, and is between {low:.1} and {high:.1} on the way");
+    assert!(to > from + 2.0 && low > from - 0.5 && high < to + 0.5);
+}
+/// After a pause the knobs are at once where they were put in it.
+#[test]
+fn a_sound_after_a_pause_has_todays_knobs() {
+    let knobs = |level: f32| set(&INFO, &[("speed", 1.0), ("level", level)]);
+    let x: Vec<f32> = sine(200.0, 0.1).iter().map(|x| 0.1 * x).collect();
+    let mut s = slot();
+    run(&mut s, true, &knobs(-24.0), &x);
+    run(&mut s, true, &knobs(-24.0), &vec![0.0; 2 * SR as usize]);
+    assert!(!s.sounding());
+    run(&mut s, true, &knobs(6.0), &[0.0; 480]);
+    let (late, fresh) = (run(&mut s, true, &knobs(6.0), &x), run(&mut slot(), true, &knobs(6.0), &x));
+    let off = late[0].iter().zip(&fresh[0]).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+    println!("{off:e} from a new one");
+    assert!(off < 2e-3, "{off}");
+}
+/// Nothing of the last sound is left in the air after a host's reset; and without one all of its tail is heard, to the end.
+#[test]
+fn the_tail_is_whole_and_a_reset_ends_it() {
+    let v = set(&INFO, &[("distance", 1.0), ("speed", 1.0), ("drive", 1.0)]);
+    let noise: Vec<f32> = sounds(0.5)[0].clone();
+    let silence = vec![0.0; 2 * SR as usize];
+    let (mut s, mut bare) = (slot(), Cabinet::new(SR));
+    run(&mut s, true, &v, &noise);
+    let (mut l, mut r) = (noise.clone(), noise.clone());
+    bare.run(&v, &mut l, &mut r);
+    let tail = run(&mut s, true, &v, &silence)[0].clone();
+    let (mut l, mut r) = (silence.clone(), silence.clone());
+    bare.run(&v, &mut l, &mut r);
+    let off = tail.iter().zip(&l).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+    let last = l.iter().rposition(|y| y.abs() > 1e-5).unwrap() as f32 / SR;
+    println!("the tail is {off:e} off; the last above -100 dB comes after {last:.3} s");
+    assert!(off < 1e-6 && last > 0.07, "{off}, {last}");
+
+    run(&mut s, true, &v, &noise);
+    s.clear();
+    let left = run(&mut s, true, &v, &[0.0; 4800]).iter().flatten().fold(0.0f32, |m, y| m.max(y.abs()));
+    println!("{left:e} after a reset");
+    assert!(left < 1e-6);
 }
