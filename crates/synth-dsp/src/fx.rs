@@ -107,6 +107,8 @@ pub trait Effect: Send {
     fn off(&mut self) { self.clear() }
     /// It is off, and this goes past it. For what goes on following in the original; the sound hasn't been through the door.
     fn pass(&mut self, _values: &[f32], _left: &[f32], _right: &[f32]) {}
+    /// Whether `pass` listens. Switched on in the middle of a sound, such an effect gets all of it at once, or what it follows would sink while the sound fades in; what is heard of it still fades.
+    fn follows(&self) -> bool { false }
     /// As a new one, for a host's reset: also what goes on when there is no sound, such as a sweep. As cheap.
     fn renew(&mut self) { self.clear() }
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
@@ -149,7 +151,7 @@ pub struct Slot {
     /// The knobs, but while it fades out those when it was last on.
     values: [f32; MAX_KNOBS],
     now: [f32; 2],
-    /// How much of the input reaches the effect: rises from 0 when it is switched on in the middle of a sound.
+    /// How much of the input reaches the effect: rises from 0 when it is switched on in the middle of a sound, unless it has been following it.
     feed: f32,
     /// Smoothing per sample: 10 ms.
     k: f32,
@@ -171,7 +173,7 @@ impl Slot {
     pub fn with(info: &Info, effect: Box<dyn Effect>, sample_rate: f32) -> Self {
         assert!(info.knobs.len() <= MAX_KNOBS);
         Self {
-            effect, knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0], feed: 0.0,
+            feed: if effect.follows() { 1.0 } else { 0.0 }, effect, knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0],
             k: 1.0 - (-1.0 / (0.01 * sample_rate)).exp(), sr: sample_rate, quiet: 0, running: false, cut: false, fresh: true,
         }
     }
@@ -206,7 +208,7 @@ impl Slot {
     }
     fn stop(&mut self) {
         self.effect.off();
-        (self.now, self.feed, self.quiet, self.running, self.cut) = ([1.0, 0.0], 0.0, 0, false, false);
+        (self.now, self.feed, self.quiet, self.running, self.cut) = ([1.0, 0.0], if self.effect.follows() { 1.0 } else { 0.0 }, 0, false, false);
     }
     /// Ends the tail as switching it off does, for a panic button. If it is on it then starts afresh.
     pub fn cut(&mut self) {

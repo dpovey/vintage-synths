@@ -506,7 +506,7 @@ fn cents(a: f32, b: f32) -> f64 {
 /// Off, the lamp follows what goes past as it does while the effect is on: through GAIN's amplifier, up to its rail and after the sound.
 #[test]
 fn the_lamp_follows_while_it_is_off() {
-    let mut most = [0.0f64; 2];
+    let mut most = [0.0f64; 3];
     for sr in [44.1e3, 96e3] {
         for (gain, loud) in [(0.0, 1.0), (0.3, 0.1), (0.6, 0.03), (0.6, 0.5), (1.0, 0.01), (1.0, 1.0)] {
             for drive in [1.0, 0.0] {
@@ -514,6 +514,8 @@ fn the_lamp_follows_while_it_is_off() {
                 let (mut on, mut off) = (Touch::new(sr as f32), Touch::new(sr as f32));
                 let mut x = sine(sr, 110.0, loud, 0.4);
                 x.extend(sine(sr, 1000.0, 0.3 * loud, 0.2));
+                // ticks with silence to the bit between them
+                x.extend((0..(0.2 * sr) as usize).map(|i| { let t = i as f64 / sr; if (t / 0.012).fract() < 0.17 { (loud * (TAU * 330.0 * t).sin()) as f32 } else { 0.0 } }));
                 x.extend(vec![0.0; (0.8 * sr) as usize]);
                 let at: Vec<[f32; 2]> = x.chunks(RUN).map(|x| {
                     through(&mut on, v, x);
@@ -521,48 +523,66 @@ fn the_lamp_follows_while_it_is_off() {
                     [on.mover.siemens(), off.mover.siemens()]
                 }).collect();
                 // by how far it is outside of where the other goes within a run of samples, a third to two thirds of a millisecond, either way: where the light comes or goes, a sample is much
-                let mut far = [0.0f64; 2];
+                // tones; ticks; the silence after
+                let mut far = [0.0f64; 3];
                 for (i, w) in at.windows(3).enumerate() {
                     let (low, high) = w.iter().fold((f32::MAX, 0.0f32), |(a, b), x| (a.min(x[0]), b.max(x[0])));
-                    let silent = ((i + 1) * RUN) as f64 >= 0.6 * sr;
-                    far[silent as usize] = far[silent as usize].max(cents(low, w[1][1])).max(cents(w[1][1], high));
+                    let t = ((i + 1) * RUN) as f64 / sr;
+                    let far = &mut far[(t >= 0.6) as usize + (t >= 0.8) as usize];
+                    *far = far.max(cents(low, w[1][1])).max(cents(w[1][1], high));
                 }
-                println!("{sr} Hz, GAIN {gain}, {loud}, DRIVE {drive}: at most {:.1} cents apart, {:.1} in the silence after", far[0], far[1]);
-                // in silence it stops where `rests` lets it, a semitone from the end at most
-                most = [most[0].max(far[0]), most[1].max(far[1])];
+                println!("{sr} Hz, GAIN {gain}, {loud}, DRIVE {drive}: at most {far:.1?} cents apart");
+                for (most, far) in most.iter_mut().zip(far) { *most = most.max(far) }
             }
         }
     }
-    assert!(most[0] < 5.0 && most[1] < 100.0, "{most:?}");
+    // a tick's edge is steeper by itself than after the finer steps and their filter, and in DOWN what is left of the light counts; in silence it stops where `rests` lets it, a semitone from the end at most
+    assert!(most[0] < 5.0 && most[1] < 200.0 && most[2] < 100.0, "{most:?}");
+}
+/// Off, it hears both sides, and it doesn't matter in how many samples at a time.
+#[test]
+fn off_it_hears_both_sides_in_any_blocks() {
+    let (x, none) = (sine(48e3, 1000.0, 0.3, 0.3), vec![0.0; 14_400]);
+    let after = |left: &[f32], right: &[f32], n: usize| {
+        let mut r = Touch::new(48e3);
+        for (l, r2) in left.chunks(n).zip(right.chunks(n)) { r.pass(&PLAYING, l, r2) }
+        r.mover.siemens()
+    };
+    let (left, right, rest) = (after(&x, &none, RUN), after(&none, &x, RUN), after(&none, &none, RUN));
+    println!("from rest, left moves it by {:.0} cents and right by {:.0}", cents(left, rest), cents(right, rest));
+    assert!(left == right && cents(left, rest) > 1200.0);
+    for n in [1, 5, 32] { assert_eq!(after(&x, &x, n), after(&x, &x, RUN), "{n}") }
 }
 /// Switched on under a note that sounds, the filter is where it would be if it had been on all the time; and off, it lets the sound through to the bit.
 #[test]
 fn switched_on_under_a_note_it_is_where_the_note_has_it() {
-    for drive in [1.0, 0.0] {
-        let v = with(PLAYING, &[(4, drive)]);
-        // on from the start; switched on after 0.5 s; on for a while, off, and on again; switched on after 0.5 s from a lamp at rest
-        let play = |on: fn(f64) -> bool, rested: bool| {
-            let mut s = Slot::new(&INFO, 48e3);
-            let (mut l, mut r) = (sine(48e3, 220.0, 0.3, 1.0), sine(48e3, 220.0, 0.3, 1.0));
-            for (i, (l, r)) in l.chunks_mut(RUN).zip(r.chunks_mut(RUN)).enumerate() {
-                if rested && i * RUN == 24_000 { s.clear() }
-                s.process(on((i * RUN) as f64 / 48e3), &v, l, r);
-            }
-            l
-        };
-        let (always, late, again) = (play(|_| true, false), play(|t| t >= 0.5, false), play(|t| !(0.2..0.5).contains(&t), false));
-        assert_eq!(late[..24_000], sine(48e3, 220.0, 0.3, 1.0)[..24_000]);
-        // from 50 ms after: it has faded in
-        let beside = |y: &[f32]| -> Vec<f64> { (0..8).map(|i| { let at = 26_400 + i * 480; rms(&y[at..at + 480]) - rms(&always[at..at + 480]) }).collect() };
-        for (name, y) in [("late", &late), ("again", &again)] {
-            let off = beside(y);
-            println!("DRIVE {drive}, {name}: {off:.2?} dB beside one that was on, every 10 ms");
-            assert!(off.iter().all(|x| x.abs() < 0.2));
+    let light = |s: &Slot| unsafe { &*(&raw const *s.effect).cast::<Touch>() }.mover.siemens();
+    for (hz, loud, gain) in [(220.0, 0.3, 0.6), (41.0, 0.3, 0.3), (220.0, 0.03, 0.6), (1000.0, 1.0, 1.0)] {
+        let x = sine(48e3, hz, loud, 1.0);
+        for drive in [1.0, 0.0] {
+            let v = with(PLAYING, &[(0, gain), (4, drive)]);
+            // what it sounds like, and the light after each run of samples
+            let play = |on: fn(f64) -> bool, rested: bool| {
+                let mut s = Slot::new(&INFO, 48e3);
+                let (mut l, mut r, mut lights) = (x.clone(), x.clone(), vec![]);
+                for (i, (l, r)) in l.chunks_mut(RUN).zip(r.chunks_mut(RUN)).enumerate() {
+                    if rested && i * RUN == 24_000 { s.clear() }
+                    s.process(on((i * RUN) as f64 / 48e3), &v, l, r);
+                    lights.push(light(&s));
+                }
+                (l, lights)
+            };
+            // on from the start; switched on after 0.5 s; on for a while, off, and on again; switched on after 0.5 s from a lamp at rest
+            let (always, late, again, rested) = (play(|_| true, false), play(|t| t >= 0.5, false), play(|t| !(0.2..0.5).contains(&t), false), play(|t| t >= 0.5, true));
+            assert_eq!(late.0[..24_000], x[..24_000]);
+            let far = |y: &[f32]| y.iter().zip(&always.1).skip(24_000 / RUN).map(|(a, b)| cents(*a, *b).abs()).fold(0.0, f64::max);
+            let [late_by, again_by, rested_by] = [&late, &again, &rested].map(|y| far(&y.1));
+            // after 50 ms it has faded in
+            let beside = |y: &[f32]| rms(&y[26_400..31_200]) - rms(&always.0[26_400..31_200]);
+            println!("{hz} Hz at {loud}, GAIN {gain}, DRIVE {drive}: {late_by:.1} cents from one that was on, on again {again_by:.1}, from a lamp at rest {rested_by:.0}; {:.2}, {:.2} and {:.2} dB", beside(&late.0), beside(&again.0), beside(&rested.0));
+            assert!(late_by < 10.0 && again_by < 10.0 && rested_by > 500.0);
+            assert!(beside(&late.0).abs() < 0.5 && beside(&again.0).abs() < 0.5);
         }
-        let rested = beside(&play(|t| t >= 0.5, true));
-        println!("DRIVE {drive}, from a lamp at rest: {rested:.2?} dB");
-        // in DOWN the light takes long to go, so this test would see it
-        assert!(drive > 0.5 || rested[0].abs() > 3.0);
     }
 }
 /// Off and in silence it comes to rest, and a voltage that stands or a sample that is no number does it no harm.

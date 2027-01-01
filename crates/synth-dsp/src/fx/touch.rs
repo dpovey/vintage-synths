@@ -62,6 +62,8 @@ struct Touch {
     silent: usize,
     open: f32,
     tail: usize,
+    /// How many samples of silence it still listens to while it is off.
+    hush: usize,
     low: f32,
     glide: f32,
     switch: f32,
@@ -73,7 +75,7 @@ impl Touch {
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
         Self {
-            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), aside: First::new(sr), siemens: 0.0, sound: 0.0, stood: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, low: 0.0,
+            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), aside: First::new(sr), siemens: 0.0, sound: 0.0, stood: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, hush: (0.05 * sr) as usize, low: 0.0,
             glide: pole(HAND_HZ, sr), switch: pole(SWITCH_HZ, sr),
         }
     }
@@ -160,7 +162,9 @@ impl Effect for Touch {
     }
     /// Past the foot switch the first chip still hears the sound, and the lamp follows it. In silence it all comes to rest and then costs nothing.
     fn pass(&mut self, v: &[f32], left: &[f32], right: &[f32]) {
-        if left.iter().chain(right).all(|x| x.abs() < HUSH) {
+        // a moment of silence is part of the sound, as it is while the effect is on
+        if left.iter().chain(right).any(|x| !(x.abs() < HUSH)) { self.silent = 0 } else { self.silent = self.silent.saturating_add(left.len()) }
+        if self.silent > self.hush {
             self.rest(v, left.len());
             self.aside.clear();
             self.stood = 0.0;
@@ -176,6 +180,7 @@ impl Effect for Touch {
             self.mover.next(self.sound, down, ohms);
         }
     }
+    fn follows(&self) -> bool { true }
 }
 
 #[cfg(test)]
