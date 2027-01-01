@@ -62,9 +62,9 @@ fn it_follows_the_track() {
 }
 
 /// The same take twice with the host's reset between, as it opens with one pedal of the effects board on. F-1010's check goes round the board.
-/// FAULT, printed and not asserted: F-1435. The chorus and the reverb should be off by 0 as the others are.
 #[test]
 fn a_reset_with_a_pedal_on() {
+    let mut wrong = vec![];
     for pedal in ["none", "FX EQ", "FX Chorus", "FX Echo", "FX Reverb", "FX Phase", "FX Drive", "FX Compressor", "FX Pitch"] {
         let mut r = make();
         if pedal != "none" { r.set(&[(pedal, "On")]) }
@@ -76,7 +76,9 @@ fn a_reset_with_a_pedal_on() {
         r.reset();
         let b = both(&r.play(&t));
         println!("PEDAL {pedal}: silent after a reset to {silent:.1e}; the take again off by {:.1e} of {:.2}", off(&a, &b).0, peak(&a));
+        if (silent, off(&a, &b).0) != (0.0, 0.0) { wrong.push(pedal) }
     }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 /// The synth itself, which has no input: whatever the host left in the output buffer isn't heard.
 #[test]
