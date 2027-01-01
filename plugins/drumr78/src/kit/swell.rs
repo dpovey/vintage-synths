@@ -55,23 +55,45 @@ pub struct Swell {
     at: u32,
     dt: f64,
     was: bool,
+    /// Samples since an accent; after so many its circuit has come to rest.
+    since: u32,
+    settled: u32,
+    /// `gain` wasn't worked out, because nobody heard it.
+    stale: bool,
 }
+/// How long an accent can still be told from none.
+const GONE_S: f64 = 3.0;
 impl Swell {
     pub fn new(sr: f64) -> Self {
-        let mut s = Self { accent: Paced::new(accent, sr), held: FULL, junction: 0.55, gain: 0.0, each: (sr / 12e3).round().max(1.0) as u32, at: 0, dt: 0.0, was: false };
+        let mut s = Self { accent: Paced::new(accent, sr), held: FULL, junction: 0.0, gain: 0.0, each: (sr / 12e3).round().max(1.0) as u32, at: 0, dt: 0.0, was: false, since: 0, settled: (GONE_S * sr) as u32, stale: false };
+        s.since = s.settled;
         s.dt = s.each as f64 / sr;
-        for _ in 0..64 { s.gain = s.current(0.6) }
+        s.rest();
         s
     }
-    /// Amperes. `struck`: the accent's trigger is on; `knob`: ACCENT; `up`: not stopped; `fades`: ohms of both switches.
+    /// What the gain is with nothing going on.
+    fn rest(&mut self) {
+        self.junction = 0.55;
+        for _ in 0..64 { self.gain = self.current(0.6) }
+        self.stale = false;
+    }
+    /// Amperes. `struck`: the accent's trigger is on; `knob`: ACCENT; `up`: not stopped; `fades`: ohms of both switches; `heard`: whether anybody asks for it. If not, it gives what it gave before.
     #[inline]
-    pub fn next(&mut self, struck: bool, knob: f64, up: bool, fades: [f64; 2]) -> f64 {
+    pub fn next(&mut self, struck: bool, knob: f64, up: bool, fades: [f64; 2], heard: bool) -> f64 {
         if struck && !self.was { self.accent.strike() }
         self.was = struck;
+        self.since = if struck { 0 } else { self.since.saturating_add(1) };
+        if !heard && self.since > self.settled {
+            if self.at == 0 { self.charge(up, fades) }
+            self.at = (self.at + 1) % self.each;
+            self.stale = true;
+            return self.gain;
+        }
         let [above, below] = halves(10e3, knob);
         let [e10] = self.accent.next([self.held - JUNCTION], [if struck { LETS_GO } else { SHUT }, above, below]);
         if self.at == 0 { self.charge(up, fades) }
         self.at = (self.at + 1) % self.each;
+        if std::mem::take(&mut self.stale) { for _ in 0..64 { self.current(e10); } }
         self.gain = self.current(e10);
         self.gain
     }
@@ -110,7 +132,8 @@ impl Swell {
     pub fn settle(&mut self) {
         self.accent.settle();
         self.set(true);
-        (self.was, self.at) = (false, 0);
+        (self.was, self.at, self.since) = (false, 0, self.settled);
+        self.rest();
     }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.accent.missed() }

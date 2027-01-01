@@ -511,8 +511,10 @@ VOICES = {
     "scrape": ("Guiro", "gu", ["pin17"], {"RVR59": 40e3}, "vr63_w"), "scratch": ("Guiro", "gu", ["pin17", "pin18"], {"RVR59": 40e3}, "vr63_w"),
     "metal": ("Metal", "mb", ["pin9"], {}, "mb_sum"), "bell": ("Bell", "cb", ["pin16"], {}, "cb_sum"),
 }
-# what each trimmer has behind its wiper in the plug-in (`noise.rs`), and the sums of squares and of bells
-BEHIND = {"vr60_w": 12.9e3, "vr61_w": 12.9e3, "vr62_w": 12.9e3, "vr63_w": 12.9e3, "mb_sum": 1 / (3 / 470e3 + 1e-4), "cb_sum": 1 / (1 / 150e3 + 1 / 100e3 + 1 / 2.7e3)}
+# where the plug-in has the noise's four trimmers of 50 k, and what each has behind its wiper, as have the sums of squares and of bells
+SET = {name: float(at) for name, at in re.findall(r"const (\w+): Trimmer = Trimmer\(([\d.]+)\)", (spice.ROOT / "plugins/drumr78/src/kit/noise.rs").read_text())}
+def wiper(name): return 50e3 * SET[name] * (1 - SET[name]) + 400
+BEHIND = {"vr60_w": wiper("HATS"), "vr61_w": wiper("SNARE"), "vr62_w": wiper("JINGLES"), "vr63_w": wiper("SCRAPE"), "mb_sum": 1 / (3 / 470e3 + 1e-4), "cb_sum": 1 / (1 / 150e3 + 1 / 100e3 + 1 / 2.7e3)}
 TONE = {"vr60_w": (.02, 7e3), "vr61_w": (.02, 7e3), "vr62_w": (.02, 4e3), "vr63_w": (.02, 6e3), "mb_sum": (.05, 5e3), "cb_sum": (.05, 700.)}
 
 def only(block, names):

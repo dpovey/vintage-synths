@@ -289,14 +289,14 @@ pub(super) fn panel(p: &Pen, b: &Boxed, def: &Panel, l: &Layout, ps: &[P1], sh: 
     let group = |x: [f32; 2], y: f32, t: &str| {
         p.line(pos2(x[0], y), pos2(x[1], y), 1.0, PRINT);
         for x in x { p.line(pos2(x, y), pos2(x, y + 5.0), 1.0, PRINT) }
-        let wide = 6.2 * t.len() as f32;
+        let wide = 7.6 * t.len() as f32;
         p.fill(Rect::from_center_size(pos2((x[0] + x[1]) / 2.0, y), vec2(wide, 10.0)), 0.0, FACE);
         text(p, pos2((x[0] + x[1]) / 2.0, y), t, 8.8, PRINT);
     };
-    group([452.0, 628.0], 67.0, "ADD VOICE");
+    group([452.0, 628.0], 61.0, "ADD VOICE");
     group([706.0, 966.0], 276.0, "CANCEL VOICE");
     group([320.0, 632.0], 312.0, "PROGRAM RHYTHM");
-    text(p, pos2(150.0, 72.0), "FILL IN 1-7, ROLLING HB SD", 7.4, DIM);
+    text(p, pos2(150.0, 207.0), "FILL IN 1-7, ROLLING HB SD", 7.4, DIM);
     p.p.text(p.at(pos2(30.0, 33.0)), Align2::LEFT_CENTER, def.name, FontId::new(23.0 * p.s, lettering()), PRINT);
     text(p, pos2(238.0, 35.0), &def.tagline.to_uppercase(), 9.4, DIM);
 

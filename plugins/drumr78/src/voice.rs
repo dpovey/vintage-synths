@@ -77,9 +77,9 @@ const PLAIN: f32 = 90.0 / 127.0;
 const SWING: usize = 9;
 
 /// Full scale in volts at either jack: about what the amplifier can give LOW with VOLUME up (`the_jacks_are_within_full_scale`).
-pub const FULL: f32 = 3.5;
+pub const FULL: f32 = 2.5;
 /// The two outputs of their own go without this, which makes a rhythm about as loud as the other synths.
-const MAKE_UP: f32 = 2.0;
+const MAKE_UP: f32 = 3.5;
 /// How long a voice's light stays on.
 const LIGHT_S: f32 = 0.09;
 
@@ -225,10 +225,10 @@ impl Engine for Voice {
         self.gate = Gate::Closing;
     }
     fn reset(&mut self) {
-        self.run_key = false;
-        self.gate = Gate::Up;
         self.kit.settle();
-        self.since = [u32::MAX; Drum::ALL.len()];
+        (self.leader, self.news, self.playing, self.own, self.gate) = (Leader::default(), None, false, false, Gate::Up);
+        (self.run_key, self.on, self.manual_was, self.fresh_keys, self.smooth) = (false, false, false, 0, Smooth::new(self.sr));
+        (self.since, self.hard) = ([u32::MAX; Drum::ALL.len()], [false; Drum::ALL.len()]);
     }
     fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
     fn transport(&mut self, t: &Transport) { self.news = Some(*t) }

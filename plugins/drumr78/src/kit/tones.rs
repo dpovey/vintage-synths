@@ -77,10 +77,11 @@ pub(super) fn hats(sr: f64) -> Drawn<1> {
 const SHUT: f64 = 0.3;
 
 #[derive(Clone)]
-pub struct Sounds { circuit: Drawn<0>, per_volt: f64, foot: f64, g: f64 }
+pub struct Sounds { circuit: Drawn<0>, per_volt: f64, rests: f64, foot: f64, g: f64 }
 impl Sounds {
     pub fn new(sr: f64, kind: Kind) -> Self {
-        Self { circuit: tone(sr, kind), per_volt: 1.0 / values(kind).out.1, foot: if kind == Kind::Scrape { super::scrape::FOOT } else { 0.0 }, g: 0.0 }
+        let foot = if kind == Kind::Scrape { super::scrape::FOOT } else { 0.0 };
+        Self { circuit: tone(sr, kind), per_volt: 1.0 / values(kind).out.1, rests: foot, foot, g: foot }
     }
     /// The current into what follows, for the volts that open it and that sound. `goes`: where the gate's charge runs to.
     #[inline]
@@ -94,7 +95,7 @@ impl Sounds {
     pub fn goes(&self) -> f64 { self.g }
     /// Whether its transistor conducts so much that it can be heard.
     pub fn open(&self) -> bool { self.g > self.foot + SHUT }
-    pub fn settle(&mut self) { self.circuit.settle(); self.g = self.foot }
+    pub fn settle(&mut self) { self.circuit.settle(); (self.foot, self.g) = (self.rests, self.rests) }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.circuit.steps.missed }
 }

@@ -159,7 +159,7 @@ impl Kit {
         let mut on = |left: &mut f64| { let on = *left > 0.5 * dt; *left = (*left - dt).max(0.0); on };
         let pins: [bool; DRUMS] = self.left.each_mut().map(&mut on);
         let (soft, accented) = (on(&mut self.soft), on(&mut self.accent));
-        let gain = self.swell.next(accented, accent, fades.up, [swell::IN[fades.each[0].min(2)], swell::OUT[fades.each[1].min(2)]]);
+        let gain = self.swell.next(accented, accent, fades.up, [swell::IN[fades.each[0].min(2)], swell::OUT[fades.each[1].min(2)]], self.amp_awake);
         if !self.amp_awake { return [0.0; 2] }
         for (l, g) in self.loud.iter_mut().zip(&self.goal) { *l += (g - *l) * self.turn }
         let pin = |d: Drum| if pins[d as usize] { DOWN } else { SUPPLY };
@@ -263,10 +263,15 @@ impl Kit {
         self.amp.settle();
         self.amp_awake = false;
     }
+    /// Everything back to how a new one is.
     pub fn settle(&mut self) {
+        for g in 0..GROUPS { self.rest(g) }
         self.hush();
         self.swell.settle();
-        self.accent = 0.0;
+        self.hiss.renew();
+        self.bells.renew();
+        self.squares.renew();
+        (self.accent, self.fast, self.goal, self.loud, self.amp_quiet) = (0.0, false, [1.0; DRUMS], [1.0; DRUMS], 0);
     }
     /// Without taking memory, unlike `missed`.
     #[cfg(test)]

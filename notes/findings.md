@@ -1057,6 +1057,37 @@ the [owner's manual](https://archive.org/details/synthmanual-roland-tr-909-owner
   Evidence: [drumr83.md](drumr83.md#what-was-checked).
   Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 
+### Drum-R78 (based on the Roland CR-78)
+
+Sources: *the notes*, [Roland CR-78 Service Notes, 20 June 1979](https://archive.org/details/Roland_CR-78_service_notes_alt), read twice by two people who didn't see each other's work, and where they differed a third time from the print; *the CR-68's notes*,
+[15 March 1979](https://www.polynominal.com/roland-cr68/Roland%20CR-68%20ServiceManual.pdf); *the recordings*, [ten hits of one unit by wikter](https://freesound.org/people/wikter/packs/40417/), CC0, measured on the site's compressed previews. Tests named are in `plugins/drumr78/src`. The design is in [drum-r78.md](drum-r78.md).
+
+- **F-1440** (2027-01-01, sourced) Two readings of the notes differed in ten places beside ways of writing (F-1461 counts all). Eight were slips of one reader, which a third look at the print settled: C565 is 47 pF, the value struck out at R581 is 2.7 k, R650 and R651 go to pins 3 and 2 of IC502, Q16 stands at +15 V behind R163 and R179,
+  the switches FADE IN and FADE OUT have four resistors and a diode, the latches have 1 k each, the guiro's pins rest high, and the resistor at Q9's emitter is R233. R540's supply is settled by the foil, and VR70's number can't be. Evidence: pages 10 to 13 of the notes.
+- **F-1441** (2027-01-01, sourced) The print contradicts itself on the jacks: page 13 labels R750 as HIGH's, and page 3 draws R750, 10 k, at LOW and R751, 220 k with C700 beside it, at HIGH, with the loads that go with them. Used: page 3. So HIGH is the louder one and has a little more treble.
+- **F-1442** (2027-01-01, estimate) C526, in the maracas, is .027 uF and not the .27 that is clearly printed. The CR-68's notes have .027 in the same stage, as have eleven like parts here, and with it the sound falls to a tenth in 26 ms however long the trigger is. Page 15 wants 20 ms, and a recording has 27. With .27 it would take 26 to 42 ms, by the trigger.
+- **F-1443** (2027-01-01, unverified) L5, the tambourine's coil, has no value on any page. Used: 45 mH, as the other small coils have, which puts its pitch at 4.1 kHz. Page 12 draws its can as large as those of the two 700 mH coils, which speaks against it. The CR-68 has no tambourine, and no recording of one is among the ten.
+- **F-1444** (2027-01-01, measured) The claves ring at 2366 Hz with the printed values, and page 15 wants 2630 Hz, yet its picture's 0.43 ms is 2326 Hz. The CR-68's notes have that capacitor adjusted, and the recorded unit rings at 2558 Hz. Used: the printed values.
+- **F-1445** (2027-01-01, estimate) Page 15 gives 6.67 ms for a wave of the rim shot, next to 1480 Hz. 0.676 ms is meant, as the CR-68's table has it.
+- **F-1446** (2027-01-01, estimate) ACCENT's VR104 is 10 k and not the 50 k that page 3 says: page 16 lists 10KB, with a part code that the CR-68's list also has for 10 k. With that and the real way Q16 is driven, an accent's control current falls from 138 uA to 65 in 100 ms (26 at rest); with 50 k it would hold.
+- **F-1447** (2027-01-01, sourced) Three values are altered by hand on the print: C513 to .022, R521 taken out, R581 to 10 k. Both readers used those. With C513 and R521 as first printed the snare's body is the same within 1 %.
+- **F-1448** (2027-01-01, measured) With the settled values and no other change, these of page 15's figures aren't met in ngspice: the claves' pitch (F-1444), the rim shot (2.3 ms and 1.9 V, not 5 and 0.8), the low conga's length (111 ms, not 150), the cow bell's level (0.10 V, not 0.2) and the maracas' length (26 ms, not 20).
+  Nothing was changed to meet them. Evidence: the netlists in `scripts/drumr78_circuits.py`.
+
+- **F-1270** (2027-01-01, sourced) The CR-78 has 34 preset rhythms on 17 buttons with a switch for A and B, four programs of two measures, variations in every 2nd, 4th, 8th, 12th or 16th measure, and four buttons that take voices out. Its rhythms are in its memory chips and printed as notes in its owner's manual; neither was read for ours, which are
+  written in the styles that the buttons name. Source: the owner's manual's text; `beat.rs`.
+- **F-1271** (2027-01-01, measured) Against ngspice, from netlists typed by others, what differs is 12 to 37 dB below the sound in 17 of 18 strokes, and 10 dB in the guiro's fast scrape, which is also 3.2 dB quieter. All others are within 1.2 dB in loudness, and most within 0.4. In what rings nearly all of it is pitch, by half a percent or less.
+  Evidence: `every_voice_is_its_drawing_in_ngspice`, [drum-r78.md](drum-r78.md#against-ngspice).
+- **F-1272** (2027-01-01, estimate) The coils' losses, which no page gives: 140 ohm for the two of 700 mH, by how long the claves ring in the recording (9.5 ms for a factor e); 170 ohm for the small ones, by the spectrum of hi-hat and cymbal (144 if the recording is of LOW, 192 if of HIGH, off by 3.3 and 2.7 dB). Held back: the maracas' spectrum is 2.8 and 2.2 dB off,
+  so the small coils' value holds; the rim shot falls in 1.8 ms and not 2.5, so the large coils' holds less well. One unit, compressed previews. Evidence: `scripts/drumr78_recordings.py FOLDER coils`.
+- **F-1273** (2027-01-01, measured) Only the guiro hears how long a trigger is. From 40 to 300 beats a minute the other voices change by less than 0.1 dB, because a capacitor and a diode let only the trigger's first edge through. Evidence: `what_hangs_on_the_clock_gets_longer_as_it_slows`.
+- **F-1274** (2027-01-01, estimate) No page says how loud the noise's transistor hisses, so the trimmers are set by page 15's levels for a hiss of 0.2 mV for the square root of a hertz at Q525's collector: 2 % of the way up for the hats, 20 for the snare, 45 for the tambourine, 75 for the guiro. Evidence: `drumr78_circuits.py sheet`.
+- **F-1275** (2027-01-01, measured) The guiro's tone and scrape share R549, R550 and C507. The current of the scrape's second transistor holds that point at about 2.15 V and not the 1.14 V of the two resistors. With 1.14 V the tone was 7 to 18 dB too loud. Affects: any voice whose emitter stands on a divider that others use. Evidence: `scrape.rs`.
+- **F-1276** (2027-01-01, measured) ngspice with its gear rule and steps of 5 us was itself 14 dB off in the guiro and 15 in the claves, against steps a quarter as long. With the trapezoidal rule and 1 us it is 54 dB or better. Affects: every comparison in which a coil rings or transistors switch.
+- **F-1277** (2027-01-01, measured) With train-6's solver one written code serves all four skins at every host rate. Before, the low bongo and the conga fell back to the slow lists at every rate, and the bass drum and the high bongo at those of the 44.1 kHz family; the cause wasn't traced. Evidence: `the_code_is_that_of_the_circuits`.
+- **F-1278** (2027-01-01, measured) @COSTF@
+- **F-1279** (2027-01-01, unverified) Nobody has listened to Drum-R78, and it hasn't been opened in Logic. Its tambourine, guiro, cow bell and metallic beat were compared with no recording.
+
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
 Sources, linked in [sampled-drums.md](sampled-drums.md#sources): *DMX manual* and *DMX service manual*; *LinnDrum manual* and *LinnDrum service notes*; *MAME*, its two drivers and panel layouts, read for values only.

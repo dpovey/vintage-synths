@@ -85,7 +85,7 @@ The MK2's PLAY and STOP turn START/STOP on and off; REWIND and FAST FORWARD load
 - **Added:** keys and pads, softer strokes, START BY, seeing a program as you write it, and the effects.
 - **Left out:** writing a program by tapping along, the trigger output, the sockets for a pedal and for WS-1, the original's writing switch, and the thump when its power goes off.
 - **The tambourine's pitch is a guess,** because no page of Roland's gives its coil a value.
-- **Some voices miss Roland's own test figures,** because the values that Roland printed do. The claves ring at 2366 Hz and not 2630, the rim shot is shorter and louder, the low conga is shorter, the cow bell is quieter, and the maracas are a little longer. [The figures](../../notes/drum-r78.md#against-rolands-test-figures).
+- **Some voices miss Roland's own test figures,** because the values that Roland printed do. The claves ring at 2366 Hz and not 2630, the rim shot is shorter and louder, the low conga is shorter, and the cow bell is quieter. [The figures](../../notes/drum-r78.md#against-rolands-test-figures).
 - Pitch wheel and mod wheel do nothing.
 
 How it works, with the measurements: [design](../../notes/drum-r78.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r78-based-on-the-roland-cr-78).

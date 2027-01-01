@@ -39,6 +39,8 @@ impl Bells {
             b
         }))
     }
+    /// As new ones, in the middle of their swing.
+    pub fn renew(&mut self) { for b in &mut self.0 { b.settle() } }
     /// Volts of their sum.
     #[inline]
     pub fn next(&mut self) -> f64 {
@@ -51,10 +53,13 @@ impl Bells {
 
 /// Trimmed to page 15's pitches (VR64 to VR66).
 const SQUARES_HZ: [f64; 3] = [6170.0, 5620.0, 4080.0];
+/// Where in their turns they begin.
+const APART: [f64; 3] = [0.0, 0.3, 0.7];
 #[derive(Clone)]
 pub struct Squares { at: [f64; 3], each: [f64; 3] }
 impl Squares {
-    pub fn new(sr: f64) -> Self { Self { at: [0.0, 0.3, 0.7], each: SQUARES_HZ.map(|hz| hz / sr) } }
+    pub fn new(sr: f64) -> Self { Self { at: APART, each: SQUARES_HZ.map(|hz| hz / sr) } }
+    pub fn renew(&mut self) { self.at = APART }
     /// Volts of their sum: inverters on 5 V, each edge where it falls between samples. A step is drawn over two samples, which keeps what folds down.
     #[inline]
     pub fn next(&mut self) -> f64 {

@@ -53,8 +53,11 @@ impl Scrape {
         // the capacitors still have what they had before it
         self.circuit.steps.missed = was;
         self.fine.steps.take_over(&self.circuit.steps);
-        let mut y = y;
-        for _ in 0..FINER { y = self.fine.next(x) }
+        // between two of these the switching may still have no answer. That is over by the last, and the capacitors wait for it
+        let was = self.fine.steps.missed;
+        for _ in 1..FINER { self.fine.next::<2, 2>(x); }
+        self.fine.steps.missed = was;
+        let y = self.fine.next(x);
         self.circuit.steps.take_over(&self.fine.steps);
         y
     }

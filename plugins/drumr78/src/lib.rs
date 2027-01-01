@@ -130,6 +130,7 @@ impl Instrument for DrumR78 {
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[Ix::volume as usize, Ix::balance as usize, Ix::metal as usize, Ix::tambourine as usize, Ix::guiro as usize];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[Ix::accent as usize, Ix::tempo as usize];
     const OUTPUTS: &'static [&'static str] = &["Low", "High"];
     const KEPT: &'static [usize] = &[Ix::start as usize, Ix::outputs as usize, Ix::quality as usize];
@@ -158,8 +159,8 @@ impl Instrument for DrumR78 {
             .place(1098.0, 288.0, c(Ix::run, "Start/stop", Cap(white)))
             .place(1098.0, 372.0, c(Ix::version, "Rhythm", Slide(&[("A", 0), ("B", 1)])))
             .place(476.0, 336.0, c(Ix::program, "Program rhythm", Set(&["Off", "I", "II", "III", "IV"])))
-            .place(1050.0, 434.0, c(Ix::start, "Start by", Slide(&[("Button", 0), ("Song", 1)])))
-            .place(1146.0, 434.0, c(Ix::quality, "Quality", Slide(&[("Normal", 0), ("Fine", 1)])))
+            .place(1058.0, 434.0, c(Ix::start, "Start by", Slide(&[("Button", 0), ("Song", 1)])))
+            .place(1145.0, 434.0, c(Ix::quality, "Quality", Slide(&[("Normal", 0), ("Fine", 1)])))
             .place(1098.0, 492.0, c(Ix::outputs, "Output", Slide(&[("Low", 0), ("High", 1), ("Apart", 2)])))
             .place(623.0, 482.0, c(Ix::rhythm, "", Set(&[])))
             .place(352.0, 438.0, c(Ix::and, "Pushed together with", Value));
@@ -213,6 +214,10 @@ mod tests {
     #[test]
     fn panel_and_presets_name_real_parameters() {
         synth_plugin::Synth::<DrumR78>::check_panel_and_presets();
+    }
+    #[test]
+    fn every_patch_plays_at_every_rate() {
+        synth_plugin::Synth::<DrumR78>::check_rates();
     }
     #[test]
     fn the_buttons_have_the_rhythms_names() {

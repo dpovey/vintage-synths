@@ -2,75 +2,77 @@
 use synth_dsp::steps::{Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
-    mark: 0x12e04322ff946712,
+    mark: 0x1e6ba7efe9d1e54a,
     order: &[(4, 4), (0, 0), (3, 5), (5, 6), (6, 3), (1, 1), (2, 2)],
-    lists: [sample, round, end],
+    lists: [sample, round, end, moved],
 };
 
 fn sample(r: &mut [[f64; 1]]) {
-    let r: &mut [[f64; 1]; 75] = r.first_chunk_mut().unwrap();
-    let x4 = add(r[2], r[3]);
-    let x15 = mul(r[14], r[13]);
-    let x18 = less(r[1], r[17], x4);
-    let x20 = more(r[3], r[19], x18);
-    let x24 = mul(r[23], x20);
-    r[4] = x4;
-    r[15] = x15;
-    r[18] = x18;
-    r[20] = x20;
-    r[24] = x24;
+    let r: &mut [[f64; 1]; 87] = r.first_chunk_mut().unwrap();
+    let x26 = add(r[18], r[19]);
+    let x33 = mul(r[32], r[31]);
+    let x36 = less(r[17], r[35], x26);
+    let x38 = more(r[19], r[37], x36);
+    let x42 = mul(r[41], x38);
+    r[26] = x26;
+    r[33] = x33;
+    r[36] = x36;
+    r[38] = x38;
+    r[42] = x42;
 }
 
 fn round(r: &mut [[f64; 1]]) {
-    let r: &mut [[f64; 1]; 75] = r.first_chunk_mut().unwrap();
-    let x9 = add(r[8], r[6]);
-    let x11 = add(r[10], r[6]);
-    let x12 = sub(r[7], r[0]);
-    let x16 = sub(x12, r[15]);
-    let x22 = add(x9, r[21]);
-    let x25 = sub(r[24], r[7]);
-    let x26 = inverse(x11);
-    let x27 = mul(r[6], x26);
-    let x28 = less(x22, x27, r[6]);
-    let x29 = more(x25, x27, x16);
-    let x30 = inverse(x28);
-    let x31 = mul(x29, x30);
-    let x32 = more(x16, r[6], x31);
-    let x33 = mul(x32, x26);
-    let x56 = sub(x31, x33);
-    r[11] = x11;
-    r[28] = x28;
-    r[31] = x31;
-    r[33] = x33;
-    r[56] = x56;
+    let r: &mut [[f64; 1]; 87] = r.first_chunk_mut().unwrap();
+    let x28 = add(r[27], r[4]);
+    let x24 = add(r[29], r[4]);
+    let x30 = sub(r[8], r[16]);
+    let x34 = sub(x30, r[33]);
+    let x40 = add(x28, r[39]);
+    let x43 = sub(r[42], r[8]);
+    let x44 = inverse(x24);
+    let x45 = mul(r[4], x44);
+    let x25 = less(x40, x45, r[4]);
+    let x46 = more(x43, x45, x34);
+    let x47 = inverse(x25);
+    let x48 = mul(x46, x47);
+    let x49 = more(x34, r[4], x48);
+    let x50 = mul(x49, x44);
+    let x12 = sub(x48, x50);
+    r[12] = x12;
+    r[24] = x24;
+    r[25] = x25;
+    r[48] = x48;
+    r[50] = x50;
 }
 
 fn end(r: &mut [[f64; 1]]) {
-    let r: &mut [[f64; 1]; 75] = r.first_chunk_mut().unwrap();
-    let x35 = more(r[20], r[34], r[31]);
-    let x37 = mul(x35, r[36]);
-    let x39 = less(r[18], r[38], r[31]);
-    let x41 = more(x39, r[40], x37);
-    let x43 = mul(x41, r[42]);
-    let x45 = less(r[4], r[44], r[31]);
-    let x47 = more(x45, r[46], x37);
-    let x49 = less(x47, r[48], x43);
-    let x51 = mul(x49, r[50]);
-    let x57 = sub(r[13], r[33]);
-    let x59 = mul(x57, r[58]);
-    let x60 = sub(x59, r[0]);
-    let x62 = mul(x51, r[61]);
-    let x63 = sub(x62, r[1]);
-    let x65 = mul(x37, r[64]);
-    let x66 = add(x65, r[2]);
-    let x68 = sub(r[67], x66);
-    let x69 = add(x37, x43);
-    let x71 = mul(x69, r[70]);
-    let x72 = add(x71, r[3]);
-    let x74 = sub(r[73], x72);
-    r[43] = x43;
+    let r: &mut [[f64; 1]; 87] = r.first_chunk_mut().unwrap();
+    let x52 = more(r[38], r[51], r[48]);
+    let x54 = mul(x52, r[53]);
+    let x56 = less(r[36], r[55], r[48]);
+    let x58 = more(x56, r[57], x54);
+    let x60 = mul(x58, r[59]);
+    let x62 = less(r[26], r[61], r[48]);
+    let x64 = more(x62, r[63], x54);
+    let x66 = less(x64, r[65], x60);
+    let x68 = mul(x66, r[67]);
+    let x73 = sub(r[31], r[50]);
+    let x75 = mul(x73, r[74]);
+    let x20 = sub(x75, r[16]);
+    let x77 = mul(x68, r[76]);
+    let x21 = sub(x77, r[17]);
+    let x79 = mul(x54, r[78]);
+    let x80 = add(x79, r[18]);
+    let x22 = sub(r[81], x80);
+    let x82 = add(x54, x60);
+    let x84 = mul(x82, r[83]);
+    let x85 = add(x84, r[19]);
+    let x23 = sub(r[86], x85);
+    r[20] = x20;
+    r[21] = x21;
+    r[22] = x22;
+    r[23] = x23;
     r[60] = x60;
-    r[63] = x63;
-    r[68] = x68;
-    r[74] = x74;
 }
+
+fn moved(_: &mut [[f64; 1]]) {}
