@@ -291,7 +291,7 @@ fn body(which: TomParts, conga: bool, sr: f32) -> (Module<2, 4, 1, 0, 1>, ([Whic
     let [mut list] = tom_parts(which).cut(["IC15b R228 C76 C89 TOM2 C78 C77 TOM R229 R227 IC15a R230 R231 VR11 D80 D81"], &[
         ("R215", RESTS), ("C73 D56 R226 R225 R224 CONGA", "`Edges`, with a fixed voltage lost in D56"),
         ("R219 D55 C72 R218 C71 R216 R217 R220 Q52 R221 C74 R223 R222 C75 TAIL", "the noise is a formula in `Tom::next`"),
-        ("R232 R233", "both are 100k, which is what `Level` counts in"), ("C81", "it would take 1 to 2 dB from a tom (F-1695)"),
+        ("R232 R233", "both are 100k, which is what `Level` counts in"), ("C81", "it would take up to 2 dB from a tom (F-1695)"),
         ("IC13b R235 C83 VR10 C82 R234 R238", LEVEL),
     ]);
     let second = !conga && list.part("C89").value != "none";
@@ -576,7 +576,7 @@ impl Clap {
         let [band, pair, room] = list.cut([
             "R332 C127 R333 IC21b R334 C128 C129", "R366 Q71 Q72 R374 R368 R371 R364 R370 R362", "C139 R348 C138 R349 R342 R346 C137 Q70 R369 R363 C146 C152 R376",
         ], &[
-            ("C136 R372 R382 IC22 R381 R383 IC22b C150 R378", "the amplifier that makes the hands is a formula, `Hands`"), ("Q69 D68 C143 D69", "a fixed voltage is lost in each, in `Clap::next`"),
+            ("C136 R372 R382 IC22 R381 R383 IC22b C150 R378", "the amplifier that makes the hands is a formula, `Hands`"), ("Q69 D68 D69", "a fixed voltage is lost in each, in `Clap::next`"), ("C143", "`Hands` has how long it takes"),
             ("TM3", "it stands where ours has the notes' 6 V: `TRIMMER`"),
             ("R360 R361 IC23a R350 C140 IC23b R355 R354 IC23c R365 D71 C144 R367 Q73 R356 IC23d C142 R359 R358 C141 D70 R357 R353 R352 R351", "`Saw` has the times at which the article's circuit falls (F-747)"),
             ("IC19b R375 C149 VR17 C145 R373 R296", LEVEL),

@@ -2,16 +2,8 @@
 
 use super::*;
 use crate::kit::Hiss;
-use synth_dsp::circuit::{Circuit, Node};
 use synth_schematic::{Sheet, page};
 
-/// The input of the output amplifier, which stays at 0 V, and a node that has what flows in there, in volts for 100k and upside down.
-fn summed(c: &mut Circuit) -> (Node, Node) {
-    let (sum, volts) = (c.node(), c.node());
-    c.resistor(sum, volts, 100e3);
-    c.amplifier(GROUND, sum, volts);
-    (sum, volts)
-}
 fn sheet() -> Sheet { Sheet::new(&SnareCircuit.block()) }
 
 #[test]
@@ -24,7 +16,7 @@ fn the_drawing_has_no_faults_and_is_the_one_in_notes() {
     }
 }
 
-/// What is drawn, made into a circuit again, against the blocks the voice is made of: the same for a pulse and for currents into the wires' two nodes.
+/// What is drawn, made into a circuit again, against the circuits the voice is made of: the same for a pulse and for currents into the wires' two nodes.
 #[test]
 fn what_is_drawn_is_what_sounds() {
     let sr = 96000.0;
@@ -35,20 +27,22 @@ fn what_is_drawn_is_what_sounds() {
     let sum = net("Sum of shells and wires");
     c.resistor(sum, volts, 100e3);
     c.amplifier(GROUND, sum, volts);
+    // what the voice does with the capacitor there, which the transistor empties
+    c.emptied(net("Chopped noise"), GROUND);
     let mut drawn = c.build([net("Trigger"), net("Wires’ envelope, C51"), net("Chopped noise")], [volts], sr);
     let mut snare = Snare::new(sr as f32);
-    let mut c = Circuit::default();
-    let (sum, volts) = summed(&mut c);
-    wires().wire(&mut c, GROUND, sum);
-    let mut strings = c.build([c.tapped("envelope"), c.tapped("chopped")], [volts], sr);
+    let w = strings();
+    // without noise and supply the chopper stays shut, as the drawing's circuit has it
+    let mut strings = Module::<8, 3, 4, 0, 1>::new(&w.c, [In::Volts(w.noise), In::Volts(w.supply), In::Amps(w.envelope), In::Amps(w.chopped)], [], [Out::Volts(w.out, GROUND)], sr);
     let (mut worst, mut most) = (0.0f32, 0.0f32);
     for i in 0..9600 {
         let x = if i < 96 { [4.4, 0.01, 1e-4] } else { [0.0; 3] };
         let [a] = drawn.process(x);
-        let ([b], [w]) = (snare.drums.turn(0.5).process([x[0]]), strings.process([x[1], x[2]]));
-        (worst, most) = (worst.max((a - b - w).abs()), most.max(a.abs()));
+        let ([b], [w]) = (snare.drums.turn(0.5).process([x[0]]), strings.process([0.0, 0.0, x[1] as f64, x[2] as f64]));
+        (worst, most) = (worst.max((a - b - w as f32).abs()), most.max(a.abs()));
     }
     assert!(most > 0.5 && worst < 1e-3 * most, "{worst} of {most}");
+    assert_eq!(strings.missed, 0);
 }
 
 /// The page's JavaScript, run by the Mac's own interpreter.

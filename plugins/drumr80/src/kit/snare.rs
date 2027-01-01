@@ -5,7 +5,7 @@
 use super::{Dial, DIODE, ELSEWHERE, Knob, LEVEL, LOADS, Level, Trigger, charge, of, summed};
 use synth_dsp::{
     chop::Chop,
-    circuit::{Filter, GROUND},
+    circuit::{Circuit, Filter, GROUND, Node},
     parts::Parts,
     schematic::{self, About, Block, Charge, Chopper, Origin, Part, Pot, Schematic, Source, capacitor, resistor},
     solver::{In, Module, Out},
@@ -215,8 +215,18 @@ fn drums(tone: f64, sr: f32) -> Filter<1, 1> {
     list.place(&mut b, &[]);
     b.c.build([pulse], [out], sr as f64)
 }
-/// The wires with their chopper: the noise, its supply and what charges C51 go in, C51's voltage and the wires come out.
-fn wired(sr: f32) -> Module<8, 3, 3, 0, 2> {
+/// The wires with their chopper, and where something goes in and out: the noise, its supply, C51 and the chopped noise, and what they give.
+struct Strings {
+    c: Circuit,
+    noise: Node,
+    supply: Node,
+    envelope: Node,
+    chopped: Node,
+    out: Node,
+    /// The number and the farads of the capacitor before the chopper's base.
+    rests: (usize, f64),
+}
+fn strings() -> Strings {
     let [list] = parts().cut([WIRES], &[CHARGES, REST[0], REST[1], (SHELLS, ELSEWHERE)]);
     let mut b = list.board();
     let (noise, supply) = (b.source(list.edge("WN")), b.at("+15"));
@@ -224,7 +234,7 @@ fn wired(sr: f32) -> Module<8, 3, 3, 0, 2> {
     let envelope = list.part("C51").other(earth);
     let out = summed(&mut b, list.part("R205").other("c69"));
     b.r(envelope, earth, LEAK);
-    let (rests, farads) = (list.numbered(&mut b, "C56", list.part("Q48").ends[0]), list.part("C56").number());
+    let rests = (list.numbered(&mut b, "C56", list.part("Q48").ends[0]), list.part("C56").number());
     Chop::take(&list, &mut b, "D54", "Q48");
     // one on each side of D54 in the drawing
     list.as_one(&mut b, "C53 C54", [chopped, earth], |f| f[0] + f[1]);
@@ -232,8 +242,12 @@ fn wired(sr: f32) -> Module<8, 3, 3, 0, 2> {
     b.c.emptied(x, GROUND);
     list.ideal_follower(&mut b, "Q49");
     list.place(&mut b, &[]);
-    let m = Module::new(&b.c, [In::Volts(noise), In::Volts(supply), In::Amps(e)], [], [Out::Volts(e, GROUND), Out::Volts(out, GROUND)], sr as f64);
-    Chop::rested(m, farads, rests, sr)
+    Strings { c: b.c, noise, supply, envelope: e, chopped: x, out, rests }
+}
+/// The noise, its supply and what charges C51 go in, C51's voltage and the wires come out.
+fn wired(sr: f32) -> Module<8, 3, 3, 0, 2> {
+    let Strings { c, noise, supply, envelope, out, rests: (i, farads), .. } = strings();
+    Chop::rested(Module::new(&c, [In::Volts(noise), In::Volts(supply), In::Amps(envelope)], [], [Out::Volts(envelope, GROUND), Out::Volts(out, GROUND)], sr as f64), farads, i, sr)
 }
 
 #[derive(Clone)]

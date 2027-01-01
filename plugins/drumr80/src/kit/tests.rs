@@ -157,6 +157,22 @@ fn the_rounded_numbers_are_those_of_the_parts() {
     for (name, typed, parts, off) in all { assert!((typed / parts - 1.0).abs() < off, "{name}: {typed} for {parts}") }
 }
 
+/// What differs between the three toms, from page 9 of the service notes: the article draws the low one only, so nothing else holds the other two.
+#[test]
+fn the_three_toms_have_the_service_notes_parts() {
+    for (name, each) in [
+        ("C73", [6.8e-9, 2.7e-9, 2.7e-9]), ("R225", [4.7e3, 6.8e3, 5.6e3]), ("R224", [1.5e3, 2.2e3, 1.5e3]), ("C76", [56e-9, 27e-9, 27e-9]), ("C78", [12e-9, 12e-9, 5.6e-9]), ("C77", [47e-9, 27e-9, 22e-9]),
+        ("C72", [39e-9, 33e-9, 33e-9]), ("C74", [47e-9, 33e-9, 27e-9]), ("C75", [18e-9, 15e-9, 10e-9]), ("C81", [47e-9, 39e-9, 33e-9]),
+    ] {
+        assert_eq!([LOW, MID, HIGH].map(|which| tom_parts(which).part(name).number()), each, "{name}");
+    }
+    // only the middle one has a second capacitor here, and its contact
+    assert_eq!([LOW, MID, HIGH].map(|which| ["C89", "TOM2"].map(|n| tom_parts(which).part(n).value)), [["none", "none"], ["8.2n", "LOW=tom"], ["none", "none"]]);
+    // all else is the same in the three
+    let differ = |l: &&str| l.split_whitespace().nth(2).is_some_and(|v| v.contains('/'));
+    assert_eq!(include_str!("../../../../circuits/drumr80/tom.txt").lines().filter(|l| !l.starts_with('#')).filter(differ).count(), 12);
+}
+
 /// The toms' diodes and TUNING are solved with the rest of the circuit: against themselves at eight times the rate, also while the knob turns.
 #[test]
 fn a_tom_is_as_it_is_at_a_far_higher_rate() {
@@ -195,7 +211,7 @@ fn clap_and_rim_shot_are_as_their_circuits_calculate() {
     };
     let sound = Sound { level: [Knob::new(1.0); CHANNELS], ..Default::default() };
     let mut kit = Kit::new(sr);
-    // plain steps are 4.4 V high and the hardest accents 14.4
+    // plain steps are 4.4 V high and the hardest accents 14.4. The rim shot's 2.28 V is of C117 to C119 as printed; with ours the article's circuit gives 2.21
     for (c, volts, strokes, over, is, long) in [
         (Ch::Clap, 4.4, 12, 20.0, 6.1, 103.0), (Ch::Clap, 14.4, 12, 20.0, 9.2, 121.0), (Ch::Rim, 4.4, 1, 4.0, 2.28, 12.0), (Ch::Rim, 14.4, 1, 4.0, 9.2, 15.0),
     ] {
