@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Twelve are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md) and [Comp-Te62](comp-te62.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Thirteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md) and [Comp-Te62](comp-te62.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -14,7 +14,7 @@ Twelve are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-P
 | 3, built | ProCo Rat | the first clipper, with recordings of one to check against | S | a clipper needs care against aliasing: solved with 8 steps a sample; the recorded Rat is a later version than the drawing |
 | 4, built | Big Muff in four versions | reuses the Rat's steps, its panel and its tests | S | which version and which TONE the recorded one had isn't said |
 | 4, built | Tube Screamer in two versions, and the SD-1 | reuses the Rat's steps, and has a recording to check against | S | the recorded one is a Mini, at one setting |
-| 4, next | FY-2 | reuses the same again | S | no recordings of a real one found |
+| 4, built | FY-2 | reuses the same again | S | no recordings of a real one found |
 | 4, built | Teletronix LA-2A | recordings of two real units, dry and compressed, free to use | S-M | the slow end of the release depends on what came before |
 | 5, built | Electro-Harmonix Deluxe Electric Mistress | the first with a bucket-brigade delay chip | M | its range is from its maker's alignment sheet and one measured unit |
 | 5, next | the other flangers, the choruses and the chip echoes | [the same chip block](bucket-brigade.md#what-other-units-need) serves about ten more pedals | S each | the CE-1's and the Memory Man's supplies and bias aren't looked up yet |
@@ -70,7 +70,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | **Fuzz** | | | |
 | Electro-Harmonix Big Muff | [Carlos Santana, David Gilmour](https://en.wikipedia.org/wiki/Big_Muff); [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html) | seen: redraws of the [Triangle](https://generalguitargadgets.com/pdf/ggg_bmp_tri_sc.pdf), [Ram's Head](https://generalguitargadgets.com/pdf/ggg_bmp_ram_sc.pdf), [late 1970s](https://generalguitargadgets.com/pdf/ggg_bmp_l70_sc.pdf) and [Green Russian](https://generalguitargadgets.com/pdf/ggg_bmp_rusg_sc.pdf), which are one circuit with other values; [stage by stage](https://electrosmash.com/posts/big-muff-pi-analysis/); [the versions' history](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part1.html), with traces of real ones, by which the late 1970s redraw is [the odd one out](fuzz-eh70.md#where-the-sources-differ-and-what-decided). Not built: the [op-amp version](fuzz-eh70.md#the-op-amp-version), another circuit | S for all four |
 | Dallas Arbiter Fuzz Face, Rangemaster | Jimi Hendrix; Brian May (from memory) | built: [Fuzz-Da66](fuzz-da66.md#sources) has the sources. Both are one plug-in | S each |
-| Shin-ei FY-2 | [William Reid of The Jesus and Mary Chain](https://en.wikipedia.org/wiki/Shin-ei_Companion_FY-2) | [redraw](https://generalguitargadgets.com/pdf/ggg_secf_sc.pdf) | S |
+| Shin-ei FY-2 | [William Reid of The Jesus and Mary Chain](https://en.wikipedia.org/wiki/Shin-ei_Companion_FY-2) | built: [Fuzz-Se73](fuzz-se73.md#sources) has the sources | S |
 | Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | none of the maker's found; seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/1590A/pdf/PepperSpray2018.pdf), with two sets of values: Albini's and the usual | S |
 | Tycobrahe Octavia | Roger Mayer's, after which it was made: Jimi Hendrix | built: [Fuzz-Ty75](fuzz-ty75.md#sources) has the sources | S |
 | Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf), [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf) and [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |

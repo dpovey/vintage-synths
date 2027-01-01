@@ -192,7 +192,7 @@ fn switching_and_jumping_knobs_does_not_click() {
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
         // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45
-        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "comp" => 0.1, "leveler" => 0.002, _ => 1.0 };
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "comp" => 0.1, "leveler" => 0.002, "scoop" => 0.0005, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
