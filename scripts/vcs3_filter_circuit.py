@@ -98,7 +98,9 @@ def rest(p):
         with tempfile.TemporaryDirectory() as d:
             f = pathlib.Path(d) / "a.cir"
             f.write_text(net(.5, 0, 1000, 261, 0, None) + f"\n.control\nop\nprint v({node})\nquit\n.endc\n.end\n")
-            out = subprocess.run(["ngspice", "-b", f], capture_output=True, text=True).stdout
+            out = subprocess.run(["ngspice", "-b", f], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        if f"v({node}) =" not in out.stdout: sys.exit(f"ngspice found no volts at rest\n{out.stdout[-900:]}{out.stderr[-900:]}")
+        out = out.stdout
         print(f"{name:14} {float(out.split(f'v({node}) =')[1].split()[0]):6.2f}   sheet {sheet}")
 
 def waves(p):

@@ -266,7 +266,13 @@ through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -
 units() { scripts/tests.py $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 site() { site/build.py --check; }
-fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; turn $one scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
+fxmatch() {
+  command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }
+  local i ids=() bad=0 d=target/check/jobs/fxmatch
+  for i in 1 2 3; do turn $one scripts/fxmatch_tests.py --part $i/3 > $d.$i.txt 2>&1 & ids+=$!; done
+  for i in 1 2 3; do wait ${ids[1]} || bad=1; shift ids; sed 's/^FAILED/FAIL/' $d.$i.txt; done
+  return $bad
+}
 # the articles about the originals: their drawings, numbers, figures, and the solver against ngspice
 learn() {
   command -v node > /dev/null || { echo "skip the articles: brew install node"; return; }

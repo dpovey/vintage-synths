@@ -106,7 +106,7 @@ def scripts_in(text):
         text = re.sub(r"(?m)^\s*#.*|\s#\s.*", "", todo.pop())
         named = set(re.findall(r"scripts/[\w./-]*\w", text))
         for line in re.findall(r"(?m)^\s*(?:from (\w+) import|import ([\w, ]+))", text):
-            named |= {f"scripts/{m.strip()}.py" for m in (line[0] or line[1]).split(",")}
+            named |= {f"scripts/{m.split(' as ')[0].strip()}.py" for m in (line[0] or line[1]).split(",")}
         for f in named - seen:
             if Path(f).is_file() and f not in OWN:
                 seen.add(f)

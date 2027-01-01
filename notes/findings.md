@@ -2144,6 +2144,20 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+- **F-1460** (2027-01-01, measured) About 45 analysis scripts of eight builds repeat five jobs: cutting and enlarging scans, measuring drum strokes, reading WAV files by hand, the harmonics of a tone through ngspice, and asking whether
+  ngspice's steps are fine enough and it has settled. `fxmatch` now does the first three (`sheet`, `hit`) and did the fourth (`drive`). The fifth has no command yet. Evidence: [fxmatch](fxmatch.md). Affects: what to add to `fxmatch` next.
+- **F-1461** (2027-01-01, measured) Two readers who typed Roland's CR-78 from the same service notes differ in 59 places over 425 parts that both have: 43 parts that only one has, 7 connections, 4 numbers, 3 values (C565, and both halves of
+  VR104, for which two sheets give different values) and the volts of two nodes. Which of the two is right, only the drawing can say. Evidence: `fxmatch.py readings`. Affects: a netlist typed by one reader, which has such slips unseen.
+- **F-1462** (2027-01-01, measured) `fxmatch.py readings` named 159 of 160 slips put one at a time into a copy of a 443-part netlist whose nodes had other names, and nothing else with them. The one it missed was inside a chip. Evidence: [fxmatch](fxmatch.md#checked-against-known-answers).
+- **F-1463** (2027-01-01, measured) ngspice ends with success when it gives up part of the way ("Timestep too small"), and the wave up to there looked like a whole one to our scripts. `spice.run` now warns and doesn't keep it. Evidence: `Memory` in `scripts/fxmatch_tests.py`.
+  Affects: results taken with `scripts/spice.py` before this date, if a wave ended early.
+- **F-1464** (2027-01-01, measured) 113 of the 160 files of a much used set of TR-909 samples have a second WAV header where the sound begins, which a reader takes for a click of 44 bytes at the start. `fxmatch` leaves it out and says so. Evidence: `opened` in `scripts/fxmatch_sound.py`.
+  Affects: attacks measured on that set.
+- **F-1465** (2027-01-01, measured) One stroke settles little: in seven cymbal strokes of a real KR-55, the time to fall by 20 dB is 113 to 204 ms, so a figure from one stroke can be off by nearly half. They are cut from loops, so other drums may have a part in that. Evidence: `fxmatch.py hit`. Affects: every comparison of a drum with one recording.
+- **F-1466** (2027-01-01, measured) On a full disk ngspice writes a part of its wave, says nothing and calls that a success. `spice.run` now compares the rows with ngspice's own count and ends with an error. Evidence: `test_a_full_disk` in `scripts/fxmatch_tests.py`.
+  Affects: results taken with `scripts/spice.py` while the disk was full.
+- **F-1467** (2027-01-01, measured) `learn/checks/against_ngspice.mjs` passed 15 of 38 checks whose ngspice waves were cut at 98 % of their time, as it went on with the last two points. Now it fails all 38. With whole waves their 47 comparisons all agree.
+  Evidence: a stand-in for ngspice that cuts its waves. Affects: the articles' comparisons with ngspice.
 
 ## History
 

@@ -13,6 +13,7 @@ set as that manual says: least sound with LEVEL at 0. C16 and C19 are the 22 uF 
 import os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from spice import cut_short
 
 # the FET's pinch-off, and its conductance when it is fully open
 PINCH, OPEN = 3.5, 1.0e-3
@@ -79,6 +80,7 @@ wrdata OUT v(out) v(t) v(g)
         Path = os.path.join(f, "y")
         said = subprocess.run(["ngspice", "-b"], input=net.replace("OUT", Path), capture_output=True, text=True, timeout=300)
         y = np.loadtxt(Path + ".data") if os.path.exists(Path + ".data") else np.loadtxt(Path)
+    if why := cut_short(said.stdout + said.stderr, y[-1, 0], .6 + 4 / hz): sys.exit(f"ngspice stopped before its end: {why}")
     at = np.linspace(y[-1, 0] - 2 / hz, y[-1, 0], 512, endpoint=False)
     return [np.interp(at, y[:, 0], y[:, i]) for i in (1, 3, 5)]
 

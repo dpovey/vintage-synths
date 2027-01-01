@@ -51,7 +51,7 @@ class Chosen(unittest.TestCase):
         self.assertNotIn("drumob80", kick.compiled)
 
     def test_a_script_brings_the_job_that_runs_it(self):
-        self.assertEqual(after("scripts/fxmatch.py").run, {"fxmatch"})
+        for f in ("fxmatch", "fxmatch_sound", "fxmatch_hit", "spice"): self.assertEqual(after(f"scripts/{f}.py").run, {"fxmatch"}, f)   # some are imported by another name
         self.assertEqual(after("learn/engine/solver.js").run, {"learn"})
         self.assertTrue(after("scripts/auhost.m").why_all)
 
