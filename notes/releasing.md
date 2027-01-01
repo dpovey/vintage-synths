@@ -61,7 +61,7 @@ If the code leaks, get a new one from Certum ("Recovering access"), ask them to 
 
 ## Before each release
 
-Write the release notes ([0.3.0's](release-0.3.0.md) as the pattern).
+Write the release notes ([0.4.0's](release-0.4.0.md) as the pattern).
 
 Everything is built from one commit on `main`, with nothing uncommitted.
 
@@ -82,7 +82,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 ## Publish
 
 1. Tag the commit that was built, and push the tag: a tag made on GitHub's release form would land on the newest commit instead.
-2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.3.0.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
+2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.4.0.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
 3. Make a draft of a GitHub release from the tag, with that text, both `.pkg` files and, if its workflow passed on the same commit, the Windows `.exe`. It is a pre-release as long as it is a beta. Say on the page that nobody has
    played the Windows one on a real PC, until somebody has. Publish it when all the files are there.
    Download each from the page without being signed in, and compare its SHA-256. Install the Mac one for your processor once more, and the Windows one if you have a PC: only a downloaded file shows the warnings a visitor sees.
@@ -95,7 +95,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 
 ## What the install page says about Windows
 
-The text is in the [release notes](release-0.3.0.md#windows).
+The text is in the [release notes](release-0.4.0.md#windows).
 
 Once the files are signed, it changes: Windows then shows "Open Source Developer" and the maintainer's name. It can still warn until enough people have installed
 files with that certificate.
