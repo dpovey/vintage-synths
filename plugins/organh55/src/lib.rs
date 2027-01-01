@@ -54,7 +54,7 @@ struct OrganH55;
 impl Instrument for OrganH55 {
     const NAME: &'static str = "Organ-H55";
     const CLAP_ID: &'static str = "dev.dpvy.organh55";
-    const DESCRIPTION: &'static str = "Tonewheel organ based on the Hammond B-3, with a rotating loudspeaker";
+    const DESCRIPTION: &'static str = "Organ with a rotating speaker, based on the Hammond B-3";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[

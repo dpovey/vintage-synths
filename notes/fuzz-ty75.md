@@ -22,7 +22,7 @@ The name: Ty for Tycobrahe, 75 for the year that [the pedal shown by Google Arts
 
 ## The circuit
 
-It is solved part by part, all in one piece with the guitar: [`octave_circuit.rs`](../crates/synth-dsp/src/fx/octave_circuit.rs), by [the circuit solver](circuit-solver.md). Ground is at the battery's plus, and the supply is −9 V.
+It is solved part by part, all in one piece with the guitar: [`octave_circuit.rs`](../crates/synth-dsp/src/fx/octave_circuit.rs), by [the circuit solver](circuit-solver.md). Its parts are in [one list](../circuits/fuzzty75/sound.txt). Ground is at the battery's plus, and the supply is −9 V.
 
 | Part | Value |
 |---|---|

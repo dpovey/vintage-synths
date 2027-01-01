@@ -126,7 +126,7 @@ struct DrumR78;
 impl Instrument for DrumR78 {
     const NAME: &'static str = "Drum-R78";
     const CLAP_ID: &'static str = "dev.dpvy.drumr78";
-    const DESCRIPTION: &'static str = "Drum machine with 34 rhythms and programs, based on the Roland CR-78";
+    const DESCRIPTION: &'static str = "Drum machine with 34 rhythms, based on the Roland CR-78";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     const FADERS: &'static [usize] = &[Ix::volume as usize, Ix::balance as usize, Ix::metal as usize, Ix::tambourine as usize, Ix::guiro as usize];

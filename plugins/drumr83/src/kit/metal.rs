@@ -2,9 +2,8 @@
 //! tones and a little noise, placed by a rule and as loud in each third of an octave as a real cymbal of that kind. From the converter on it is the original's way: a clock that has nothing to do
 //! with ours counts through the memory, six bits become a staircase, a pair of transistors makes an envelope that a third one turns the staircase down with, and two filters round it.
 
-use synth_dsp::circuit::{Circuit, Filter, GROUND};
+use synth_dsp::{board::Board, circuit::Filter, parts::Parts};
 use std::sync::LazyLock;
-use super::drawn::S;
 
 /// How loud a sound is in thirds of an octave from 250 Hz up, in decibels, at the clock that it was shaped for; how much it has lost at its end by itself, at first quickly and then evenly.
 struct Shape { len: usize, clock: f64, bands: [i8; 19], loses: (f64, f64), seed: u64 }
@@ -70,10 +69,52 @@ const HIGH: f64 = 5.0;
 const VT: f64 = 0.02585;
 /// The memory's address clock for the hats: IC72's oscillator halved.
 const HAT_HZ: f64 = 30e3;
-/// What the ladder of RM0621 leaves over 22 ohms, from the lowest code to the highest.
-const LADDER: f64 = 5.0 * 22.0 / 5022.0;
-/// What the levels' amplifiers make of it with LEVEL open: 50k over 22k.
-const LEVEL: f64 = 50.0 / 22.0;
+/// What a converter, a chain of resistors (RM0621), has between its volts and its output.
+const LADDER: f64 = 5e3;
+
+/// What a cymbal's sums take from its parts.
+#[derive(Clone, Copy)]
+struct Law {
+    /// What the staircase has over R482, from the lowest code to the highest.
+    stairs: f64,
+    /// Siemens at the pair's first base: through R481 and the converter to the accent, and all of them with R489 and R488.
+    accent: f64,
+    all: f64,
+    /// Volts of the envelope, or of the address's staircase, for an ampere: R453 or R432.
+    envelope: f64,
+    /// Q85's gains, and R483.
+    forth: f64,
+    back: f64,
+    turned: f64,
+    /// What LEVEL's amplifier makes of it with LEVEL open.
+    level: f64,
+    moves: Moves,
+}
+#[derive(Clone, Copy)]
+enum Moves {
+    /// C135, and what fills it: R452 and VR23 always, R451 and VR21 when it is closed.
+    Hats { farads: f64, open: [f64; 2], closed: [f64; 2] },
+    /// R443 and VR25, and C131.
+    Clock { ohms: [f64; 2], farads: f64 },
+}
+impl Law {
+    /// `names`: R482, R481, R489, R488, R453, Q85, R483, VR22 and R444, or what they are in the other list.
+    fn of(list: &Parts, names: [&str; 9], moves: Moves) -> Self {
+        let of = |name: &str| list.part(name).number();
+        let [stairs, accent, hold, run, envelope, q, turned, level, before] = names;
+        let (accent, q) = (1.0 / (LADDER + of(accent)), list.part(q));
+        Self {
+            stairs: HIGH * of(stairs) / (LADDER + of(stairs)), accent, all: 1.0 / of(hold) + accent + 1.0 / of(run), envelope: of(envelope),
+            forth: 1.0 / q.of_type("gain"), back: 1.0 / q.of_type("reverse"), turned: of(turned), level: of(level) / of(before), moves,
+        }
+    }
+}
+fn hats() -> Parts {
+    Parts::read(include_str!("../../../../circuits/drumr83/hats.txt"))
+}
+fn cymbals(ride: bool) -> Parts {
+    Parts::version(include_str!("../../../../circuits/drumr83/cymbals.txt"), if ride { "ride" } else { "crash" })
+}
 
 /// The knobs. `tune` is crash's and ride's.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -82,8 +123,8 @@ pub struct Knobs { pub tune: f32, pub open: f32, pub closed: f32 }
 pub struct Cymbal {
     kind: Metal,
     dt: f64,
-    /// Which sound of `MEMORY`, where in it, and what share of this address has passed. At its end it stops.
-    sound: usize,
+    /// The sound, where in it, and what share of this address has passed. At its end it stops.
+    memory: &'static [i8],
     at: usize,
     part: f64,
     shut: bool,
@@ -91,6 +132,7 @@ pub struct Cymbal {
     decay: f64,
     /// What the accent makes of the envelope's current.
     accent: f64,
+    law: Law,
     filter: Filter<1, 1>,
 }
 impl Clone for Cymbal {
@@ -99,52 +141,73 @@ impl Clone for Cymbal {
     }
 }
 
-/// Two low-passes with followers, and the capacitor before LEVEL. Hats: R480, R475, C148, C149, Q80, R477, R479, C150, C151, Q81, C134, R444; crash and ride have the same with 10 uF at the end.
-fn filter(sr: f64, last: f64) -> Filter<1, 1> {
-    let mut c = Circuit::default();
-    let input = c.source();
-    let mut from = input;
-    for (back, down) in [(1200e-12, 1000e-12), (2700e-12, 390e-12)] {
-        let (a, b, o) = (c.node(), c.node(), c.node());
-        c.resistor(from, a, 5.6e3);
-        c.resistor(a, b, 5.6e3);
-        c.capacitor(b, GROUND, down);
-        c.amplifier(b, o, o);
-        c.capacitor(a, o, back);
-        from = o;
-    }
-    let out = c.node();
-    c.capacitor(from, out, last);
-    c.resistor(out, GROUND, 22e3);
-    c.build([input], [out], sr)
+/// Two low-passes with followers, and the capacitor before LEVEL: what is left of a list when `left_out` is gone.
+fn filter(sr: f64, list: Parts, followers: [&str; 2], [before, load]: [&str; 2], left_out: &[(&'static str, &'static str)]) -> Filter<1, 1> {
+    // nothing here hangs on a supply
+    let mut b = Board::new(&[]);
+    let input = b.source("turned");
+    for q in followers { list.ideal_follower(&mut b, q) }
+    let r = list.take(load);
+    let out = list.part(before).other(list.part(followers[1]).ends[2]);
+    b.r(out, "gnd", r.number());
+    assert!(r.other("sum") == out, "{load} goes from {before} to the amplifier's input, which stays at ground");
+    list.place(&mut b, left_out);
+    let out = b.at(out);
+    b.c.build([input], [out], sr)
 }
 
 impl Cymbal {
     pub fn new(sr: f64, kind: Metal) -> Self {
         LazyLock::force(&MEMORY);
-        // C134 is 0.01 uF from serial number 415300 on
-        let last = if kind == Metal::Hat { 0.01e-6 } else { 10e-6 };
-        Self { kind, dt: 1.0 / sr, sound: 0, at: usize::MAX, part: 0.0, shut: false, decay: 0.0, accent: 0.0, filter: filter(sr, last) }
+        let (law, filter) = if kind == Metal::Hat {
+            let list = hats();
+            let of = |name: &str| list.part(name).number();
+            let moves = Moves::Hats { farads: of("C135"), open: [of("R452"), of("VR23")], closed: [of("R451"), of("VR21")] };
+            let law = Law::of(&list, ["R482", "R481", "R489", "R488", "R453", "Q85", "R483", "VR22", "R444"], moves);
+            (law, filter(sr, list, ["Q80", "Q81"], ["C134", "R444"], &[
+                ("IC72c IC72d R492 R493 C160", "the clock is typed, as `HAT_HZ`: by these it would be a third faster than the notes' text says (F-1714)"),
+                ("R482 Q85 R483", "the staircase and what turns it down are sums: `next`"),
+                ("C157 R485 IC67b", "no sum has them: C157 only cuts below 3 Hz, a current is the same behind R485, and the op-amp is ideal"),
+                ("C135 R452 VR23 R451 VR21 R453 R489 R481 R488", "the envelope is a sum: `hit` and `next`"),
+                ("R454 R455 Q74 R447 R448 Q72 R449 R450 Q73", "no sum has them: they are switches, which `hit` turns"),
+                ("IC67a C156 R484 Q84a Q84b R490", "no sum has them: the pair goes by its law alone, and next to no current flows in R490"),
+                ("R476 R478", "they load followers, whose outputs are ideal"), ("IC65b VR22", "LEVEL is a number"),
+            ]))
+        } else {
+            let list = cymbals(kind == Metal::Ride);
+            let of = |name: &str| list.part(name).number();
+            let moves = Moves::Clock { ohms: [of("R443"), of("VR25")], farads: of("C131") };
+            let law = Law::of(&list, ["R431", "R426", "R428", "R427", "R432", "Q71", "R425", "VR24", "R445"], moves);
+            (law, filter(sr, list, ["Q75", "Q76"], ["C132", "R445"], &[
+                ("VR25 R443 C131", "the clock goes by its law: `next`"),
+                ("R442 IC59c IC59b", "the clock's law has no number of theirs: gates turn at half their supply, and next to no current flows in R442"),
+                ("R431 Q71 R425", "the staircase and what turns it down are sums: `next`"),
+                ("C127 IC51b", "no sum has them: C127 only cuts below 3 Hz, and the op-amp is ideal"),
+                ("R432 R428 R426 R427", "the envelope is a sum: `hit` and `next`"),
+                ("IC52b C126 R430 Q70a Q70b R429", "no sum has them: the pair goes by its law alone, and next to no current flows in R429"),
+                ("R458 R460", "they load followers, whose outputs are ideal"), ("IC65a VR24", "LEVEL is a number"),
+            ]))
+        };
+        Self { kind, dt: 1.0 / sr, memory: &MEMORY[0], at: usize::MAX, part: 0.0, shut: false, decay: 0.0, accent: 0.0, law, filter }
     }
     /// `accent` in volts from its converter; `shut`: the hi-hat is closed, which ends an open one as both are one voice.
     pub fn hit(&mut self, accent: f64, shut: bool) {
         self.shut = shut;
-        self.sound = match self.kind { Metal::Hat => shut as usize, Metal::Crash => 2, Metal::Ride => 3 };
+        self.memory = &MEMORY[match self.kind { Metal::Hat => shut as usize, Metal::Crash => 2, Metal::Ride => 3 }];
         (self.at, self.part, self.decay) = (0, 0.0, 0.0);
-        // the pair's first base: the accent through the ladder's own 5k and R481, 5 V through R489 or R428, and through R488 while it runs. The second is at 5 V
-        let hold = if self.kind == Metal::Hat { 150.0 } else { 220.0 };
-        let off = (HIGH - accent) / 9.7e3 / (1.0 / hold + 1.0 / 9.7e3 + 1.0 / 2.2e3);
+        // the pair's first base: the accent, 5 V through R489 or R428, and through R488 or R427 while it runs. The second is at 5 V
+        let off = (HIGH - accent) * self.law.accent / self.law.all;
         self.accent = (-off / VT).exp();
     }
     /// Volts at the output with LEVEL open.
     #[inline]
     pub fn next(&mut self, k: Knobs) -> f64 {
-        let memory = &MEMORY[self.sound];
-        if self.at >= memory.len() { return self.filter.process([0.0])[0] as f64 * LEVEL }
-        let clock = match self.kind {
-            Metal::Hat => HAT_HZ,
-            // R443 and VR25, C131, halved
-            _ => 1.0 / (2.2 * (6.8e3 + 10e3 * (1.0 - k.tune as f64)) * 470e-12) / 2.0,
+        let (memory, law) = (self.memory, &self.law);
+        if self.at >= memory.len() { return self.filter.process([0.0])[0] as f64 * law.level }
+        let clock = match law.moves {
+            Moves::Hats { .. } => HAT_HZ,
+            // halved
+            Moves::Clock { ohms: [least, more], farads } => 1.0 / (2.2 * (least + more * (1.0 - k.tune as f64)) * farads) / 2.0,
         };
         // the staircase's mean over this sample
         let (mut left, mut sum) = (clock * self.dt, 0.0);
@@ -156,24 +219,21 @@ impl Cymbal {
             left -= part;
             if self.part >= 1.0 - 1e-9 { (self.part, self.at) = (0.0, self.at + 1) }
         }
-        let volts = LADDER / 64.0 * sum / whole;
-        let current = match self.kind {
-            Metal::Hat => {
-                // R452 and VR23 always charge C135, R451 and VR21 when it is closed, and R453, whose current is the envelope
-                let through = 1.0 / (100e3 + 1e6 * k.open as f64) + if self.shut { 1.0 / (10e3 + 100e3 * k.closed as f64) } else { 0.0 };
-                self.decay += (HIGH - self.decay) * (through + 1.0 / 220e3) * self.dt / 1e-6;
-                (HIGH - self.decay) / 220e3
+        let volts = law.stairs / 64.0 * sum / whole;
+        let current = match law.moves {
+            Moves::Hats { farads, open, closed } => {
+                let through = 1.0 / (open[0] + open[1] * k.open as f64) + if self.shut { 1.0 / (closed[0] + closed[1] * k.closed as f64) } else { 0.0 };
+                self.decay += (HIGH - self.decay) * (through + 1.0 / law.envelope) * self.dt / farads;
+                (HIGH - self.decay) / law.envelope
             }
             // the address's upper six bits are a falling staircase
-            kind => HIGH * (1.0 - (self.at >> 9).min(63) as f64 / 64.0) / if kind == Metal::Crash { 270e3 } else { 470e3 },
+            Moves::Clock { .. } => HIGH * (1.0 - (self.at >> 9).min(63) as f64 / 64.0) / law.envelope,
         } * self.accent;
         // Q85: with its emitter at an amplifier's input and so much into its base, Ebers and Moll's equations have this answer
-        const FORTH: f64 = 1.0 / 300.0;
-        const BACK: f64 = 1.0 / S;
         let q = (-volts / VT).exp();
-        let into = current * (1.0 + FORTH - q) / (FORTH + BACK * q);
+        let into = current * (1.0 + law.forth - q) / (law.forth + law.back * q);
         // IC67b turns it over, and so does LEVEL's amplifier
-        self.filter.process([(47e3 * into) as f32])[0] as f64 * LEVEL
+        self.filter.process([(law.turned * into) as f32])[0] as f64 * law.level
     }
     pub fn settle(&mut self) {
         self.at = usize::MAX;
@@ -211,4 +271,40 @@ mod tests {
             assert!((got / hz - 1.0).abs() < 0.005);
         }
     }
+    /// From the memory to the output, against what ngspice makes of the notes' printed values (`scripts/drumr83_circuits.py metal`, typed on its own), with the same dice in place of our sounds.
+    #[test]
+    fn they_are_their_drawings_in_ngspice() {
+        let mut seed = 1u64;
+        let memory: &'static [i8] = Vec::leak((0..0x2000).map(|_| {
+            seed = (seed * 1103515245 + 12345) % (1 << 31);
+            (seed >> 16 & 63) as i8 - 32
+        }).collect());
+        // so fine that how a step falls between two samples doesn't count
+        let (each, mut expected, mut wrong) = (768, EXPECTED.iter(), vec![]);
+        for line in include_str!("metal/ngspice.txt").lines() {
+            let (head, volts) = line.split_once(": ").unwrap();
+            let want: Vec<f64> = volts.split(' ').map(|x| x.parse().unwrap()).collect();
+            let knob = |n: &str| head.split(' ').find_map(|w| w.strip_prefix(n)?.strip_prefix('=')).map(|x| x.parse::<f64>().unwrap());
+            let kind = match &head[..3] { "hat" => Metal::Hat, "cra" => Metal::Crash, _ => Metal::Ride };
+            let mut c = Cymbal::new(each as f64 / 0.49e-3, kind);
+            c.hit(knob("accent").unwrap(), knob("closed").is_some());
+            c.memory = memory;
+            let k = Knobs { tune: knob("tune").unwrap_or(0.0) as f32, open: knob("open").unwrap_or(0.0) as f32, closed: knob("closed").unwrap_or(0.0) as f32 };
+            let y: Vec<f64> = (0..want.len() * each).map(|_| c.next(k)).collect();
+            // a sample is the mean of its span, so a moment between two spans is the mean of both
+            let got: Vec<f64> = (0..want.len()).map(|i| if i == 0 { 0.0 } else { (y[i * each - 1] + y[i * each]) / 2.0 }).collect();
+            let sum = |x: &mut dyn Iterator<Item = f64>| x.sum::<f64>();
+            let [all, both] = [&want, &got].map(|x| sum(&mut x.iter().zip(&want).map(|(a, b)| a * b)));
+            // how many times louder, and what differs when that is taken out
+            let times = both / all;
+            let (loud, far) = (20.0 * times.abs().log10(), 10.0 * (sum(&mut got.iter().zip(&want).map(|(a, b)| (a / times - b).powi(2))) / all).log10());
+            println!("{head}: {loud:.2} dB louder, and what differs then is {far:.1} dB");
+            let (more, most) = expected.next().unwrap();
+            if far > *most || (loud - more).abs() > 0.1 || times < 0.0 { wrong.push(head) }
+        }
+        assert!(wrong.is_empty() && expected.next().is_none(), "{wrong:?}");
+    }
+    /// For each stroke, in decibels: how much louder ours is, and what may differ besides, which is just more than what does. Louder it is mostly for two things that the sums leave out (F-1699):
+    /// what the third transistor takes loads the 22 ohms at the converter, and the converter of crash's and ride's envelope has 5k of its own. 0.1 to 0.2 of it isn't explained.
+    const EXPECTED: [(f64, f64); 9] = [(0.48, -36.0), (0.43, -35.5), (0.50, -36.0), (0.28, -37.0), (0.36, -34.0), (0.16, -39.5), (0.20, -35.5), (0.68, -30.0), (0.29, -35.5)];
 }
