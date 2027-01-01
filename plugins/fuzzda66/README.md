@@ -44,6 +44,6 @@ The sound goes through the originals' circuits, calculated part by part, with th
 - Turning FUZZ quickly makes the original thump. Ours leaves that out, as a host can move a knob much faster than a hand.
 - No original has a CIRCUIT switch, a GUITAR knob or a lamp. The original booster has one knob, in another place in its circuit than our VOLUME.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes 5 to 9 % of one core of an M5 Pro while something plays, 12 % at moments; loud noise takes up to 16 % on average and 25 % at moments. At rest it takes nothing.
+- It takes about 4 % of one core of an M5 Pro for a guitar, 6 % with the silicon fuzz and 3 % with the booster, and up to 16 % for loud noise. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/fuzz-da66.md).

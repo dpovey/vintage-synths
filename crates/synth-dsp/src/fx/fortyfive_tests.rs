@@ -175,7 +175,7 @@ fn a_microvolt_is_not_heard() {
     println!("{most:.1e} V");
     assert!(most < 1e-4);
 }
-/// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
+/// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and the loudest samples that are let in: it always finds an answer, and is at rest again after `clear`.
 #[test]
 fn nothing_throws_it_off() {
     let mut p = new(48e3);
@@ -183,7 +183,7 @@ fn nothing_throws_it_off() {
     for i in 0..300 {
         let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
-        if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+        if i % 10 == 0 { (x[7], y[9]) = (crate::door::MOST, -crate::door::MOST) }
         p.run(&[if noise.next() > 0.0 { SPEED[1] } else { SPEED[0] }], &mut x, &mut y);
         assert!(x.iter().chain(&y).all(|x| x.abs() < 10.0));
     }

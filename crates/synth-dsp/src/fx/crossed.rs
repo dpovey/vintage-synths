@@ -64,7 +64,7 @@ impl Effect for Crossed {
         for (l, r) in left.iter_mut().zip(right) {
             let clocks = self.modulator.step(buttons).map(|s| 512.0 / s);
             self.joined = (self.joined + if mono { self.fade } else { -self.fade }).clamp(0.0, 1.0);
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) * FULL_V } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST) * FULL_V);
             let middle = 0.5 * (x[0] + x[1]);
             let x = x.map(|x| x + self.joined * (middle - x));
             let mut play = |x: [f32; 2]| { let [dry, wet] = self.sides.process(x, clocks); self.mixer.process(dry, wet, buttons & 8 != 0) };
@@ -96,6 +96,10 @@ impl Effect for Crossed {
         self.mixer.clear();
         self.modulator = self.started;
         self.settled = false;
+    }
+    fn renew(&mut self) {
+        self.clear();
+        self.sides.renew();
     }
 }
 

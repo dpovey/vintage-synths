@@ -911,6 +911,7 @@ struct Hiss {
 const WHITE: f32 = 0.6;
 const VR10: f64 = 12e3;
 impl Hiss {
+    const SEED: u32 = 0x79797;
     fn new(sr: f32) -> Self {
         // two resistors of 100k, 0.0047 µF to ground and 0.0068 µF back from the output, which is 1.45 times as large
         let mut c = Circuit::default();
@@ -924,7 +925,11 @@ impl Hiss {
         c.amplifier(b, minus, out);
         // three even draws have a mean square of 1
         let hold = (sr / 96000.0).round().max(1.0);
-        Self { source: Noise::new(0x79797), hold: (0, hold as u32), white: 0.0, gain: WHITE * (sr / hold / 96000.0).sqrt(), low: c.build([x], [out], sr as f64) }
+        Self { source: Noise::new(Self::SEED), hold: (0, hold as u32), white: 0.0, gain: WHITE * (sr / hold / 96000.0).sqrt(), low: c.build([x], [out], sr as f64) }
+    }
+    fn settle(&mut self) {
+        (self.source, self.hold.0, self.white) = (Noise::new(Self::SEED), 0, 0.0);
+        self.low.reset();
     }
     #[inline]
     fn next(&mut self) -> (f32, f32) {
@@ -942,6 +947,8 @@ pub struct Kit {
     sr: f32,
     noise: Hiss,
     metal: Metal,
+    /// As it is once it has been on for a while.
+    rested: Metal,
     bass: Bass,
     snare: Snare,
     toms: [Tom; 2],
@@ -959,12 +966,14 @@ impl Kit {
         // they have been on for a while
         for _ in 0..(0.7 * sr) as usize { metal.next([1.0; 2], [true; 2], sr) }
         Self {
-            sr, noise: Hiss::new(sr), metal, bass: Bass::new(sr), snare: Snare::new(sr), toms: [false, true].map(|high| Tom::new(high, sr)), rim: Rim::new(sr),
+            sr, noise: Hiss::new(sr), rested: metal.clone(), metal, bass: Bass::new(sr), snare: Snare::new(sr), toms: [false, true].map(|high| Tom::new(high, sr)), rim: Rim::new(sr),
             bell: Bell::new(sr), claves: Claves::new(sr), cymbal: Cymbal::new(sr), open: Open::new(sr), closed: Closed::new(sr),
         }
     }
-    /// Every drum back to rest; the noise and the oscillators go on.
+    /// Every drum back to rest, and the noise and the oscillators to where a new kit has them.
     pub fn settle(&mut self) {
+        self.noise.settle();
+        self.metal.clone_from(&self.rested);
         for d in Drum::ALL { self.rest(d) }
     }
     pub fn rest(&mut self, d: Drum) {

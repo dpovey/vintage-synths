@@ -424,8 +424,6 @@ impl Shifter {
         }
         let rest = (0.3 * self.sr) as usize;
         for (l, r) in left.iter_mut().zip(right) {
-            // one that isn't a number would stay in the loop
-            for x in [&mut *l, &mut *r] { if !x.is_finite() { *x = 0.0 } }
             for (now, goal) in [(&mut self.on, on), (&mut self.modern, modern)] {
                 *now = if *now < goal { (*now + self.step).min(goal) } else { (*now - self.step).max(goal) };
             }

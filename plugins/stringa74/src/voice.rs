@@ -238,6 +238,18 @@ impl Engine for Strings {
         (self.down, self.pedalled, self.pedal) = (0, 0, false);
         (self.hush, self.hush_bass) = (self.open, true);
     }
+    fn reset(&mut self) {
+        (self.clock, self.gate, self.open, self.down, self.pedalled) = (Divider::default(), [0.0; 128], 0, 0, 0);
+        (self.cut_s, self.swell, self.hush, self.hush_bass, self.levels) = (0.0, Default::default(), 0, false, [0.0; 2]);
+        (self.bass_note, self.bass_env, self.bass_spike, self.bass_low) = (LOWEST, BASS_OUT_TO, [0.0; 2], Default::default());
+        self.bass_filter.reset();
+        self.eight.iter_mut().for_each(Eight::settle);
+        (self.now, self.viola) = (0, 0.0);
+        self.four.reset();
+        self.ensemble.renew();
+        (self.dec, self.low_out) = (Default::default(), [LowOutput::new(2.0 * self.sr), LowOutput::new(2.0 * self.sr)]);
+        (self.smooth, self.vibrato, self.tune, self.idle_s) = (Smooth::new(self.sr), 0.0, f32::NAN, f32::MAX);
+    }
     fn sounding(&self) -> u128 {
         self.held()
     }

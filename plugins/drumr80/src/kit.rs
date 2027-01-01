@@ -138,6 +138,8 @@ macro_rules! settles {
     })* };
 }
 settles! {
+    Hiss { source, hold, white, gain, level, pink, dc }
+    Metal { phase, bands }
     Tom { pulse, edges, share, body, conga, room, fill, empty, noise, level, dc, parts }
     Rim { pulse, edges, tones, claves, snap, held, level, gate }
     Clap { pulse, band, saw, share, loud, room, tail, high, level }
@@ -830,8 +832,10 @@ impl Kit {
         kit.closed.all.begins_here();
         kit
     }
-    /// Everything back to how `rest`, a new one, is; the noise and the oscillators go on.
+    /// Everything back to how `rest`, a new one, is.
     pub fn settle(&mut self, rest: &Self) {
+        self.noise.settle(&rest.noise);
+        self.metal.settle(&rest.metal);
         self.bass.settle(&rest.bass);
         self.snare.settle(&rest.snare);
         for (tom, rest) in self.toms.iter_mut().zip(&rest.toms) { tom.settle(rest) }

@@ -240,6 +240,10 @@ impl Sound {
         for e in &mut self.expanders { e.clear() }
         for m in &mut self.mixed { m.reset() }
     }
+    pub(super) fn renew(&mut self) {
+        self.clear();
+        for c in &mut self.chips { c.renew() }
+    }
     #[cfg(test)]
     pub(super) fn clock_for(&self, delay: f64) -> f64 {
         self.chips[0].clock_for(delay)

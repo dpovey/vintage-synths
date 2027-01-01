@@ -37,6 +37,8 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
 - **F-1031** (2027-01-01, measured) Written code brings its order of divisors with it, and that order can be unsound once a part is out. With an op-amp's 1 kΩ of feedback at 10^12 Ω, a divisor was 8·10^-12 of the largest in its place: Desk-E71's low-pass missed 60 of 300 samples and was off by up to 6.8 V, Grid-E71's filter 17 and 27 V. The solver's own order missed none.
   Now a given divisor below 10^-6 of the largest sends the circuit to the lists in the solver's own order. Of 4,204 circuits with a part taken out, bridged or changed, 222 go that way, and no answer is further off than by that order. Before, 23 were, by 3 µV to 27 V, not counting Drum-R80's cymbal where it runs away. As drawn, the smallest is 2.6·10^-5 (String-A74 at 1.58 MHz), so all our circuits keep their code from 8 kHz to 1.6 MHz.
   By the lists an answer is right, and slower. In Desk-E71's filter without that resistor, 5 V of noise makes the solver miss samples in its own order too. Evidence: `SOUND_GIVEN` in `crates/synth-dsp/src/steps.rs`, `a_part_taken_out_is_solved_as_well_as_without_the_code` in both filters. Affects: every circuit that is changed while it plays.
+- **F-1032** (2027-01-01, measured) What the youngest circuits cost with the cheaper rounds, as plug-ins at 48 kHz, in millions of instructions a second for a guitar and for white noise at full scale. Fuzz-Da66: 469 and 1,057 with the germanium pair, 607 and 1,446 with the silicon one, 294 and 632 with the booster, which is 4, 6 and 3 % of one core of an M5 Pro, and 16 % at most. Drive-Ib79: 815 and 1,482 in every version within 5 %, 6 and 15 %. Phase-Mx75: 186 and 307, 2 and 3 %. Flange-Eh78: 278 and 292, 2 %, and 438 and 3.7 % where its delay is shortest and stands still. Drum-R83: 508 to 1,334 for its own patterns, 5 to 12 %, and 2,946 with every drum eight times a second, 30 %.
+  With their sweeps going on at rest, Phase-Se68 takes 47 million then, 0.4 %, and Phase-Mx74, Phase-Mx75 and Flange-Eh78 19 to 24, 0.2 %; the plug-ins without one take 16. All of these but Flange-Eh78, which has no such code, go by their written code at each of 78 host rates from 8 to 768 kHz, and a knob can't change that, because the choice is made when a circuit is built. Evidence: `scripts/cost.py`, `code_is_current`. Affects: the manuals, `notes/circuit-solver.md`.
 - **F-710** (2026-12-31, measured) Phase-Se68's solver and ngspice agree better than its tests say once both have the same transistors: within 0.03 dB for small sounds from 10 Hz to 20 kHz, dark and at the mean, and within 0.2 dB in every harmonic louder than −60 dB, for a tone of 1 kHz from 0.2 to 4 V in VIBRATO.
   What is left against the drawing is the Early effect, which ours leaves out: up to 0.8 dB, beside a notch, and 0.9 dB in a harmonic. With the sensors bright the step at 96,000 samples a second costs up to 1.4 dB, at 20 kHz, and puts the upper notch 3 % low; four times as fine, 0.09 dB.
   Evidence: `scripts/fxmatch.py curve vibe dark mean bright`, `drive vibe mean,vibrato=1 --hz 1000`. Affects: Phase-Se68; how to read a difference from ngspice.
@@ -216,6 +218,10 @@ and three effects.
 - **F-482** (2026-12-29, measured) A plug-in can be renamed without losing projects: 24 were, with the maker's code put in the name. All 508 renders of `same_sound.py` are the same to the bit, and states saved
   by the build before, of every synth with random settings and with up to three of its patches, load in the renamed one with the same values and sound. That was in our own host, not in Logic. What finds
   them, the Audio Unit code and the CLAP ID, did not change. Evidence: `notes/names.md`.
+- **F-1013** (2027-01-01, measured, fixed) Nothing checked that a released parameter goes on meaning the same: `scripts/release/ids.py` compares only IDs and their order. Now each plug-in's tests compare its parameters with 0.3.0's: unit, steps,
+  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step or unit has changed. One means something else: String-A74's `sustain`,** whose places give other times since it follows the Solina's circuit (0.5 says 222 ms and said 0.68 s, 0.9 says 1.84 s and said 2.15 s); a project of 0.3.0 keeps the place, so its notes end sooner, as the release notes say. Seven defaults differ: that one (0.5 to 0.67), `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
+  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice a default. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
+  Evidence: `crates/synth-plugin/src/released.rs`, `scripts/release/parameters.txt`, `parameters-changed.txt`. Affects: saved projects, automation.
 
 ## Sound
 
@@ -1049,6 +1055,7 @@ the [owner's manual](https://archive.org/details/synthmanual-roland-tr-909-owner
   has the same envelopes within 0.2 dB and misses none. Evidence: `any_stroke_can_follow_any_other`, `Tom::charge`.
 - **F-1134** (2027-01-01, measured) Drum-R83 takes 0.4 % of a core at 4 GHz with nothing sounding, 3.5 % for bass drum, clap and hi-hats, 9.0 % with snare and toms, 24 % with every drum on every step (48 kHz; cycles of the plug-in, least of three runs). One tom on every step takes 5 %, the dearest drum.
   Evidence: [drumr83.md](drumr83.md#what-was-checked).
+  Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
@@ -1520,6 +1527,11 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
 - **F-374** (2026-12-29, unverified) Neither the Launchkey nor the microKEY has been checked for sending aftertouch, so nothing in Wire-75 depends on it.
 - **F-375** (2026-12-29, unverified, sourced) Wire-75's panel has the original's table, wire with ring, dimples and studs, keyboard, left-hand drawer and four speakers. Ours: EASY, ATTACK, FALL, FEEL, vibrato, section, VALVES, and
   that the transposition buttons latch. Evidence: `demo/wireom75.png`.
+- **F-1010** (2027-01-01, measured, fixed) A host's reset was silent in 11 of 24 synths. In the other 13, 192 of 278 patches were still louder than -40 dB a tenth of a second later, up to 4 s: `Engine::reset` had a default that only let the notes go. It has none now.
+  **After a reset nothing is heard, and the next notes are a new synth's first,** with every patch and with the wheels and the pedal where the player has them: to the last bit, but for a trace under -140 dB in Bass-R81, Desk-E71 and Wire-Om75, whose
+  circuits rest only nearly where they began. In Grid-E71 a loop of two oscillators made more of such a trace: 2e-6 mostly, and once 1.7e-3, until its filter and ring modulator kept a copy of how they begin. The effects start anew too, also one that rests while its sweep
+  goes on: before, a chorus was up to 0.47 off and the ensemble 0.26. No reset takes memory. Four things stay on purpose: RECORD, if it is down, in Grid-E71 and Desk-E71, as a host may reset when its song starts; what the vocoders' FREEZE holds; the sounds and recordings a player has loaded; and Duo-A78's AUTO REPEAT, which plays without a key, waits for one as after "all notes off". Talk-E76's frequency shifter leaks its carrier, after a reset as when new.
+  Not tried: when Logic sends a reset. Evidence: `check_reset` in `crates/synth-plugin/src/check.rs` and `outboard.rs`, `after_a_reset_it_is_as_a_new_one`, `a_reset_leaves_record_as_it_is`, `a_reset_does_not_allocate` in the app. Affects: every synth.
 
 ## Controllers
 
@@ -1556,6 +1568,10 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   volume, so there it is the ninth fader's control. In a host it stays unbound (F-488). Evidence: `load_bindings` in `crates/synth-plugin`, `a_volume_slider_works` in `app`. Affects: `docs/using.md`.
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
   (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
+- **F-1014** (2027-01-01, measured, fixed) CLAP's note-off for any key (-1) reached the engines as key 255, which nobody holds, so the notes sounded on. It now does what MIDI's "all notes off" does, and so does a choke; other keys above 127 are taken as
+  keys 0 to 127 in that one place. With a note's number beside the -1 it ends that note alone. No host was seen to send one. Evidence: `check_every_key` in `crates/synth-plugin/src/check.rs`, for every synth.
+- **F-1012** (2027-01-01, measured) A parameter that the host automates moves in steps of the host's block, as `SAMPLE_ACCURATE_AUTOMATION` is off. A one-second filter sweep with a value every 64 samples differs from the one in blocks of 64 by 47 to 49 dB under the sound with blocks of 128, 30 to 32 dB
+  with 512 and 10 to 13 dB with 4,096 (Mono-R82, Poly-R82, Quad-R78). MIDI controllers aren't affected. Open: whether Logic sends more than one value in a block; if not, turning it on gains nothing there.
 
 ## Sample-F83, based on the Fairlight CMI Series IIx
 
@@ -1724,6 +1740,8 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   before the change, but for moving lights that differ as much between two runs of one build; with it on, only what plays is lit, on every synth and drum machine, in every state of the panel. Counting strikes on the audio thread costs less than can be measured: the difference is within 0.02 % of a core, inside the spread between runs.
   Its brightness goes up in even steps: 0.012 to 0.016 in OKLab for every 22 of velocity on a white key. Photographed and filmed in our own host with simulated messages; not tried with a keyboard connected, nor in Logic.
   Evidence: `crates/synth-panel/src/check.rs`, `crates/synth-panel/src/glow.rs`, the glow job of `scripts/check.sh`.
+- **F-1330** (2027-01-01, measured) Listing the pins of a matrix (`Board::cables`) looked at every pair of jacks. It now looks at the holes there are, and Desk-E71's panel asks once a picture instead of up to four times. For two matrices of 60 by 60 with 60 pins, one list takes 6 to 7 µs
+  instead of 61 to 67 in a release build, and 0.13 to 0.18 ms instead of 3.0 to 5.6 in a test build. Evidence: `a_matrix_takes_a_pin_in_every_hole` and `a_pin_stays_within_its_matrix` show the same lists in the same order; pictures of Desk-E71 and Grid-E71 with the 16 patches of most pins are the same to the byte.
 
 ## Effects
 
@@ -1822,6 +1840,11 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   It is off by default. Its curve and its slight lean, which adds even harmonics, are ours and follow no particular pedal. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
 - **F-184** (2026-12-29, measured) The other synths and Talk-77 are unchanged by Bass-81's shared parts and the Drive pedal: their 197 patches with a demo phrase render the same
   files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
+- **F-1011** (2027-01-01, measured, fixed) One sample that isn't a number silenced eight of the 13 effects there were until a reset and stopped the compressor compressing (0.200 at the peak instead of 0.119); one of 1e30 left an echo 60 dB too loud after 20 s. Now whatever isn't a number, or is
+  louder than 1,000 times full scale, is silence to every effect and to every synth that hears a track, and an effect that breaks all the same is cleared. All of them, and Fuzz-Eh70 since, then play as if the sample had been silence, to the last bit, also while bad samples last.
+  The same goes for a synth's engine: if what it gives isn't a sound, it is silent for that block and starts anew. A note's velocity, and pressure, count as 1 at most: one of 1e30 had made Poly-R82, Poly-S78, Frankensynth-26 and Wire-Om75 give no numbers until a reset.
+  14 guards of single effects went; the pedals' limits of 10 times full scale and Mono-K78 Insert's of 14 stay, as their circuits are solved within those. 130 renders of ordinary sounds, ten settings of each effect, are the same to the last bit.
+  Evidence: `crates/synth-dsp/src/door.rs`, `a_bad_sample_is_silence_to_every_effect`, `check_door` for each effect's plug-in. Affects: every new effect, which needs no guard of its own.
 
 ## Vintage choruses
 
@@ -1937,6 +1960,7 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `scripts/mistress_circuit.py` (`net`). Affects: every script that puts a delay line in ngspice. `scripts/spice.py` now ends a run after a set processor time.
 - **F-1140** (2027-01-01, measured) Phase-Mx74 plays from the MXR Phase 90's circuit, on which a redraw, a clone's drawing and a paper agree. Against ngspice, small sounds agree within 0.03 dB, 24 tones up to 2 V within 0.13 %, their harmonics above -60 dB within 0.1 dB, and the oscillator's speed within 0.05 %. A chord in stereo takes 4.0 to 5.4 % of one core of an M5 Pro, and up to 6.1 % when the Mac is busy.
   Not heard, not tried in Logic, and not compared with a recording. Evidence: `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circuit.py tested wiring`, `notes/phase-mx74.md`. Affects: Phase-Mx74.
+  Its cost is superseded by F-1021 (2027-01-01): the solver's rounds got cheaper.
 - **F-1141** (2027-01-01, estimate) The 2N5952 that the DAFx-14 paper measured in a Phase 90 clone follows the square law within 0.6 V of its source to 0.013 mA rms, with 1.21 mA for a volt squared and 2.18 V to shut. Over all 225 points it is 0.07 mA off. It doesn't shut at a point: it conducts 0.044 mS at 2.34 V. One transistor of one set, read off a drawing.
   Evidence: `notes/phase-mx74.md` (The transistors). Affects: `Circuit::n_channel` where a transistor works near the end of its range; the Phase 45 and 100.
 - **F-1142** (2027-01-01, estimate) In that circuit the volts that shut the transistors change nothing once the trimmer is set anew, and what they conduct for a volt squared scales the whole sweep: from 1.21 to 0.8 or 1.6 mA it moves the low end by about 18 %, and the high end by about 31 %. Four that differ by 25 mV from one to the next move the lower notch's lowest point by 14 %, and the trimmer 20 mV lower halves it. Calculated, for the older version at its slowest.
@@ -1951,11 +1975,13 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Against a chip of 14 transistors after the data sheet's simplified circuit. Evidence: `scripts/overdrive_circuit.py chip chips loud`. Affects: Drive-Ib79; any chip with diodes in its feedback. It doesn't hold for diodes to ground (F-811).
 - **F-1183** (2027-01-01, measured) The Tube Screamer folds back 33 to 80 dB below the tone at 2 steps a sample at 48 kHz, 47 to 96 at 4 and 65 to 103 at 8, for tones of 5 kHz down to 442 Hz with DRIVE and TONE full; the SD-1 26 to 76, 40 to 91 and 50 to 96. A chord costs 5 to 6, 8 to 10 and 15 to 17 % of one core of an M5 Pro. Cut at the chips' outputs into four circuits, it is within 0.2 mV of the same circuit solved as one, for 0.6 V of tone with noise.
   Evidence: `clipping_folds_little_back`, `what_it_costs` (with `DOUBLINGS=1`, `2` or `3`) and `four_pieces_are_the_whole` in `crates/synth-dsp/src/fx/overdrive_tests.rs`. Affects: Drive-Ib79; every pedal with op-amps.
+  Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 - **F-1184** (2027-01-01, estimate) Five guitar notes through a Tube Screamer Mini (EGFxSet: DRIVE full, TONE and LEVEL at half) differ from Drive-Ib79's TS808 at that setting by 0.5 to 0.9 dB rms over octaves and moments; the dry sound differs by 10 to 12. Two things are fitted for each note: its level, and the volts that went in, which come out as 2 V at the peak for four and 2.8 for the highest. Controls: the SD-1 is 1.3 to 2.5 dB off at its best volts, DRIVE at half 2.7 to 3.5 (at 4 V, the most tried). TS808 and TS9 can't be told apart, and TONE at 35 or 65 % fits as well as half.
   No circuit of the Mini was found, so this doesn't show that a TS808 of 1979 sounds like it. Not tested: level, any other setting.
   Evidence: `scripts/fxmatch.py pair DRY WET --unit overdrive --setting ts808-full`, `notes/drive-ib79.md` (Against recordings). Affects: Drive-Ib79.
 - **F-1145** (2027-01-01, measured) Phase-Mx75 plays from the MXR Phase 45's circuit, on which a redraw and a clone's drawing agree. Against ngspice, small sounds agree within 0.02 dB, 15 tones up to 1 V within 0.02 %, their harmonics above -60 dB within 0.1 dB, and the oscillator's speed within 0.14 %. A chord in stereo takes 1.9 to 2.4 % of one core of an M5 Pro.
   Not heard, and not tried in Logic. No photo of an original board was found to check the drawings by. Evidence: `crates/synth-dsp/src/fx/fortyfive_tests.rs`, `scripts/phase45_circuit.py tested wiring`, `notes/phase-mx75.md`. Affects: Phase-Mx75.
+  Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 - **F-1146** (2027-01-01, measured) On eight EGFxSet notes through a real Phase 45 at 1.92 turns a second, Phase-Mx75's circuit is 0.6 to 1.7 dB rms off where the pedal moves by 1.3 to 4.0. Its trimmer and transistors were fitted on five; the other three, 0.8 to 1.1 dB off, have only two or three partials each to go by. Moments where the recording's turns differ by more than 2 dB are left out, up to 62 % of a note's, the deepest of the notch among them. Four stages are 2.66 dB off where two are 1.03, and a filter that stands still 2.40. The recordings can't tell the stages' capacitors, the 20 k beside the transistors, or the sweep's shape and direction.
   The plug-in's own output, read the same way, gives back what it was set to. Evidence: `scripts/phase45_recording.py`, `notes/phase-mx75.md` (Against recordings). Affects: Phase-Mx75.
 - **F-1147** (2027-01-01, estimate) That pedal's transistors conduct 0.50 mA for a volt squared (0.48 to 0.51 with any one note left out) if its oscillator moves the gates by the 0.316 V that the circuit gives; only the product can be told. The Phase 90 clone's 1.21 mA is 1.2 to 7.4 dB off. The pedal was built in the U.S.A. in 1980. The recordings also lose their lows below about 330 Hz; the cause isn't known. An input of about 5 k behind the pedal would do it, as its 47 nF has 5 k of its own in series.
@@ -2005,6 +2031,7 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `scripts/face_circuit.py doubts guitar`. Affects: Fuzz-Da66; the Tone Bender and other pedals with a low input.
 - **F-1364** (2027-01-01, measured) The germanium Fuzz Face folds back little at 4 steps a sample: −69 dB or less for 0.1 V up to 5 kHz with a pickup. The silicon one has no capacitors that slow it, and folds back at −53 to −33 dB, and −23 at worst. A chord takes 5 to 9 % of a core of an M5 Pro, full-scale noise 16 % on average and 25 % in the slowest block.
   Evidence: `clipping_folds_little_back` and `what_it_costs` in `crates/synth-dsp/src/fx/face_tests.rs`, with `DOUBLINGS=1`, `2` or `3`. Affects: Fuzz-Da66; other fuzzes with fast transistors.
+  Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 - **F-1365** (2027-01-01, sourced) No recording of an original Fuzz Face or Rangemaster was found that may be used and has its dry sound: ToneTwist has two copies and an emulation, Wikimedia Commons copies of both, EGFxSet neither.
   Evidence: `notes/fuzz-da66.md` (Recordings). Affects: Fuzz-Da66, which rests on drawings and ngspice only.
 

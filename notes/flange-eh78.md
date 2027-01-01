@@ -80,7 +80,7 @@ Against ngspice, where the netlist was typed a second time from the drawing and 
 
 Beside that (`flange_tests.rs`): a microvolt at the input changes the output by about a microvolt; noise far too loud with the knobs jumping stays within bounds at 22 to 192 kHz and leaves nothing behind; what folds back is more than 120 dB below the tone, beside its harmonics; the usual rates agree within 0.01 dB; knobs neither click nor zip; after 3 s it is silent.
 
-It takes 2.0 to 3.6 % of one core of an M5 Pro while a chord or loud noise plays, and 0.2 % at rest, at 48 kHz, as the plug-in. The chip's part grows with its clock: at 1.5 MHz, where the widest sweep is for a moment, it takes 5 % by itself.
+As a plug-in at 48 kHz it takes about 2 % of one core of an M5 Pro for a guitar as it opens, 1.8 to 3.7 % at other settings, as much for noise, and 0.2 % at rest (F-1032), on a busy Mac. The chip's part grows with its clock: at 1.5 MHz, where the widest sweep is for a moment, it takes 5 % by itself.
 
 ## Against recordings
 

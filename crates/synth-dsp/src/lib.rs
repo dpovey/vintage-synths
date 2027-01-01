@@ -14,6 +14,7 @@ pub mod companded;
 pub mod compander;
 pub mod diode;
 pub mod divider;
+pub mod door;
 pub mod ensemble;
 pub mod env;
 pub mod external;

@@ -31,6 +31,8 @@ pub mod sweeps;
 pub mod throb;
 pub mod wah;
 
+use crate::door;
+
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
 pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO, &compressor::INFO, &pitch::INFO];
 /// The order a synth runs them in, as places in `ALL`. Tone first, so that it shapes the synth and not the room, and a bass cut
@@ -88,6 +90,8 @@ pub trait Effect: Send {
     fn gap_s(&self, values: &[f32]) -> f32;
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
+    /// As a new one, for a host's reset: also what goes on when there is no sound, such as a sweep. As cheap.
+    fn renew(&mut self) { self.clear() }
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
     fn wake(&mut self) {}
     /// It is on, but rests for so many samples: a sweep that never stops in the original goes on, and nothing else is worked out.
@@ -153,9 +157,10 @@ impl Slot {
     pub fn reduction(&self) -> f32 {
         if self.running { self.effect.reduction() } else { 0.0 }
     }
-    /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
+    /// For a new start, as a new one: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {
         self.stop();
+        self.effect.renew();
         self.fresh = true;
     }
     fn stop(&mut self) {
@@ -185,6 +190,7 @@ impl Slot {
             if self.running { self.stop() }
             return;
         }
+        for x in [&mut *left, &mut *right] { door::let_in(x) }
         let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
         let hushed = peak(left, right) < HUSH;
         let gap = ((self.effect.gap_s(values) + 0.05) * self.sr) as usize;
@@ -203,6 +209,10 @@ impl Slot {
             (l[i], r[i]) = (left[i] * self.feed, right[i] * self.feed);
         }
         self.effect.run(values, &mut l[..n], &mut r[..n]);
+        if !door::is_sound(&l[..n], &r[..n]) {
+            self.effect.clear();
+            (l, r) = ([0.0; RUN], [0.0; RUN]);
+        }
         self.quiet = if hushed && peak(&l[..n], &r[..n]) < HUSH { self.quiet.saturating_add(n) } else { 0 };
         for i in 0..n {
             for (now, goal) in self.now.iter_mut().zip(goal) {

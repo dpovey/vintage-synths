@@ -192,7 +192,7 @@ fn a_microvolt_is_not_heard() {
         assert!(far < 3e-5);
     }
 }
-/// Noise far too loud, of which as much gets in as the first amplifiers can give, the buttons jumping, and what is no number: it stays within bounds, and `clear` puts it to rest.
+/// Noise far too loud, of which as much gets in as the first amplifiers can give, the buttons jumping, and the loudest samples that are let in: it stays within bounds, and `clear` puts it to rest.
 #[test]
 fn nothing_throws_it_off() {
     for (sr, loud) in [(22_050.0, 30.0), (48_000.0, 30.0), (48_000.0, 1e6), (192_000.0, 30.0)] {
@@ -203,7 +203,7 @@ fn nothing_throws_it_off() {
             let mut x: Vec<f32> = (0..64).map(|_| loud * noise.next()).collect();
             // both sides as loud: alike, or nothing to do with each other
             let mut y: Vec<f32> = if i % 200 < 100 { x.clone() } else { (0..64).map(|_| loud * noise.next()).collect() };
-            if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+            if i % 10 == 0 { (x[7], y[9]) = (1e3, -1e3) }
             d.run(&[7.5 + 7.5 * noise.next(), 0.5 + 0.5 * noise.next()], &mut x, &mut y);
             assert!(x.iter().chain(&y).all(|x| x.is_finite()));
             top = top.max(most(&x)).max(most(&y));

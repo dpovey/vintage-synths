@@ -284,12 +284,3 @@ fn a_loop_just_below_100_percent_ends_when_it_says_at_any_sample_rate() {
         }
     });
 }
-
-#[test]
-fn a_sample_that_is_not_a_number_does_not_stay() {
-    for clean in [true, false] {
-        let mut x = note(SR, 0.5);
-        (x[1000], x[2000]) = (f32::NAN, f32::INFINITY);
-        assert!(run_at(SR, &wet(PAIR, clean), &x).iter().flatten().all(|y| y.is_finite()));
-    }
-}

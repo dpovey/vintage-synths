@@ -195,6 +195,10 @@ impl Sides {
             s.expander.clear();
         }
     }
+    pub(super) fn renew(&mut self) {
+        self.clear();
+        for s in &mut self.0 { s.chip.renew() }
+    }
     #[cfg(test)]
     pub(super) fn clock_for(&self, delay: f64) -> f64 {
         self.0[0].chip.clock_for(delay)
