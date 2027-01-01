@@ -36,9 +36,10 @@ Each analogue voice is split where the original has a point that nothing after i
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| How well do the transistors that open a sound work backwards? | not in the notes | a gain of 3.3 | it gives the recorded unit's balance of noise and body in the snare. The notes' pictures would need 1.1 for their volts; then every voice but the clap is about 2.7 times as loud. LEVEL hides the difference |
+| How well do the transistors that open a sound work backwards? | not in the notes | two gains fitted to the snare's recordings: 3.3 for those marked (S), 60 for Q47 and Q48, which open its noise | 3.3 gives the balance of noise and body: with 2 the noise is 5 dB louder against it, with 5 it is 4 dB quieter. 20 to 100 for the noise's two fit about equally, and with 3.3 there it is 9 dB quieter and doesn't hold. All are of one type, 2SD1469, so one gain should do for both; what else differs isn't known. The notes' pictures would need 1.1 for their volts; then every voice but the clap is about 2.7 times as loud. LEVEL hides that |
 | Hand clap: does R226 join the wire to R222? | drawn with a dot | no, only R221 and Q40's base | with it Q40 never lets go in time, and the last of the four bursts, which the recordings have, can't come |
-| Rim shot: R417 | 12 k, then 3.3 k in later units | 3.3 k | zero crossings match the recording from 6 ms on |
+| Rim shot: R417 | 12 k, then 3.3 k in later units | 3.3 k | the later value, as for the other changes. The recorded unit may be an older one: with 12 k the bands from 320 Hz to 5 kHz are within 2.3 dB of its rim shot, with 3.3 k within 5.6 |
+| Snare: R258, which starts its first oscillator | no value | 1 M | its twin in the second one, R267, has it |
 | Accent volts | a converter from 0 to 5 V; the numbers sent to it aren't given | 1.65 V plain and 5 V accented; hi-hats and cymbals 4.04 V plain | the pictures of both strokes. With 1.65 V the metal sounds would be 16 dB below their accented strokes, where a picture shows 4.6 |
 | Which side is left? | two pages name the mixer's sockets the other way round | the page of the output sockets decides: low tom and ride to the left | that page has the printed output's own name |
 
@@ -73,19 +74,21 @@ By the tests in `plugins/drumr83/src`, the checks in `plugins/drumr83/checks.sh`
 | 15.6 to 19.2 dB | 14.7 to 17.3 dB | 17.2 to 20.3 dB | 16.3 to 20.1 dB | 14.9 to 20.5 dB | 19.6 to 21.1 dB | 21.2 dB |
 
 Loudness is within 0.4 dB everywhere. Most of the rest is timing: the oscillators' periods differ by a fraction of a percent. For the clap two readings are left out, at the trigger and where its window shuts, because it jumps there by 10 V within microseconds.
+A second netlist, typed by another reader of the notes, agrees on every part and on loudness within 0.25 dB. At other knob positions it puts the high tom's difference at 10.6 dB, nearly all of it timing. The transistors' forward gain is 210 in the solver and 300 in ngspice.
 
 **Against the recordings,** all knob positions from the lowest to the highest, with ours set equally loud:
 
 | | Files | Strongest pitch, ours over theirs | Time until 99 % of the energy has passed | Octave bands within 20 dB of the loudest differ by |
 |---|---|---|---|---|
-| Bass drum | 23 | 1.07 to 1.15, median 1.09 | 0.93 | 0.3 dB, nine in ten by less than 1.4 |
-| Snare | 52 | median 0.99 | 1.02 | 0.9 dB, nine in ten by less than 2.0 |
-| Low, mid and high tom | 16 each | medians 0.98, 0.96 and 0.99 | 0.95, 1.02 and 1.02 | 0.7, 0.6 and 0.8 dB, nine in ten by less than 2.1 |
+| Bass drum | 23 | 1.07 to 1.15, median 1.09 | 0.93 | 0.3 dB, nine in ten by less than 1.2 |
+| Snare | 52 | median 0.99 | 1.02, but 1.4 with SNAPPY at 3 of 10 and TONE at its end | 1.0 dB, nine in ten by less than 2.1 |
+| Low, mid and high tom | 16 each | medians 0.98, 0.96 and 1.00 | 0.95, 1.02 and 1.01 | 0.7, 0.6 and 0.8 dB, nine in ten by less than 2.0 |
 | Hand clap | 1 | — | 0.91 | 0.3 dB, nine in ten by less than 1.2 |
-| Rim shot | 1 | 0.99 | 1.08 | 2.3 dB, but 15 dB less between 80 and 160 Hz |
+| Rim shot | 1 | 0.99 | 1.11 | 2.3 dB, but 13 dB less between 80 and 160 Hz |
 
 - **The bass drum is about 9 % higher than the recorded one.** Nothing on the drawing explains it: C14 and R59 set the pitch, and parts with 5 or 10 % of tolerance, which the notes don't give, could. Ours keeps the printed values.
-- **With SNAPPY at 0** the snare's band above 2.5 kHz is 10 to 20 dB quieter than the recording's, whose noise floor may be what is heard there.
+- **With SNAPPY at 3 of 10** the snare's noise is 3 to 5 dB louder above 2.5 kHz than the recording's, and it lasts longer; at 7 and 10 it is within about 2 dB.
+- **Most files of the set have a second header** of 22 samples, one of 48, where the sound should begin, at up to full scale. The script takes it off.
 - **The rim shot's low end** isn't explained. The recording has more of it than the circuit gives.
 - One unit of unknown age, recorded in 1995. The hi-hats and cymbals weren't compared, since they are other sounds.
 

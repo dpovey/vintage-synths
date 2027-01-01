@@ -16,7 +16,7 @@ const LEVEL: f64 = 50e3;
 const SNAPPY: f64 = 10e3;
 /// What the inverters add to the resistor that they charge the integrators through: an estimate for three of a 4069's side by side.
 const INVERTER: f64 = 500.0;
-/// How far the reverse gain of a 2SD1469 goes, of which there are two here by name: the recorded noise holds and then falls as with 20 to 100.
+/// The reverse gain of the two that open the noise, Q47 and Q48: fitted, since the recorded noise holds and then falls as with 20 to 100. They are 2SD1469 like those marked (S), which fit with `S`; why isn't known (F-1122).
 const NAMED: f64 = 60.0;
 
 /// What VR6 is as a source, between R287 and R284: ohms above its wiper and below.
