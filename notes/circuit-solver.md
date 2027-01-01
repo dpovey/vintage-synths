@@ -63,6 +63,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Phase-Mx74 |  | 292 | 244 (2.1 %) | 603 (5.5 %) | 25 (0.2 %) |
 | Phase-Mx75 |  | 190 | 147 (1.4 %) | 218 (2.5 %) | 26 (0.2 %) |
 | Filter-Ma74 |  | 253 | 214 (1.8 %) | 387 (3.9 %) | 18 (0.1 %) |
+| Filter-Sy75 |  |  | 397 (2.9 %) | 720 (5.2 %) | 21 (0.1 %) |
 | Flange-Eh78, which has no part that bends |  | 279 | 279 (2.1 %) | 292 (2.2 %) | 20 (0.2 %) |
 | Wah-Du82 | 543 | 233 | 206 (1.8 %) | 496 (4.9 %) | 17 (0.1 %) |
 | Bass-R81 | 1,415 | 975 | 694 (6.2 %) | 761 (6.9 %) | 182 (1.3 %) |
@@ -174,6 +175,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Drive-Pc79 | the whole sound path of the [Rat](drive-pc79.md), with a simpler model of its chip; 8 steps a sample | S | |
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 4 steps a sample | S | |
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
+| done | Filter-Sy75 | the whole sound path of the [Harmonic Energizer](filter-sy75.md), a follower and the four amplifiers of two TL022; 4 steps a sample | S | |
 | done | Filter-Mu72 | the whole sound path of the [Mu-Tron III](filter-mu72.md), four op-amps; its envelope follower, lamp and light sensors are formulas, worked out once a sample | S | |
 | done | Organ-Vo66 | the [Vox Continental's](organ-vo66.md) generator cards, 14 transistors each, solved beforehand at 8 million steps a second, and played from their harmonics; its preamplifiers and its vibrato as you play. | M | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |

@@ -1179,6 +1179,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "filtersy75"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"

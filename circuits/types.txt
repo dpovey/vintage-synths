@@ -126,3 +126,7 @@ diode VTL5C3-2 is=4.8e-18 slope=1.7
 # Echo-Bo81's. The transistors by their usual numbers, with a gain of 300 from the middle of the rank GR, 200 to 400
 npn 2SC732TM is=1e-14 gain=300 reverse=4
 diode 1S2473 is=2.5e-9 slope=1.75
+
+# Filter-Sy75's: the same chip with little to drive, from 7.5 V. Its sheet has nothing of that. By the sheet's own schematic one transistor and a current source or a stage's end lie between its output
+# and each end of the supply, which is about 1 V. It is heard only where GAIN makes it run out of supply, as up to 4 dB of loudness
+chip TL022:light hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=100 most=6e-3 input=1e6 gain=1e4

@@ -2511,6 +2511,16 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `crates/synth-dsp/src/fx/octave_tests.rs`. Affects: Fuzz-Ty75.
 - **F-1888** (2027-01-02, measured) Fuzz-Ty75 takes 5 to 6 % of one core of an M5 Pro with a guitar at 48 and 96 kHz and 10 % at 192, with either circuit; white noise at full scale 14 to 16, 23 to 29 and 35 to 45 %. It was 9 to 10 % with a guitar before the solver's written code got a quicker order of divisors.
   Evidence: `what_it_costs_at_each_rate` in `crates/synth-dsp/src/fx/octave_tests.rs`. Affects: Fuzz-Ty75's manual and release notes.
+- **F-1975** (2027-01-02, sourced) All drawings found of the Systech Harmonic Energizer go back to one tracing of one original, with "12/75" on its board. Neither the maker's own drawing nor volts measured in an original were found.
+  Evidence: [filter-sy75.md](filter-sy75.md#sources). Affects: Filter-Sy75.
+- **F-1976** (2027-01-02, estimate) The resistor at the Harmonic Energizer's BANDWIDTH was 5.1 k and not the tracing's 51 k. In ngspice the knob goes from about 780 to 120 Hz wide with 5.1 k, and from 185 to 119 with 51 k. Both copies have 5.1 k, one of them after another look at the photographs; a forum post says that it was changed by ear.
+  Evidence: `scripts/energizer_circuit.py width`. Affects: Filter-Sy75's BANDWIDTH; a look at an original would settle it.
+- **F-1977** (2027-01-02, measured) Filter-Sy75 plays from that circuit. ngspice is within 0.1 dB for small sounds to 10 kHz, and within 0.9 % for the strongest harmonic of 12 tones.
+  Not heard, not compared with a real one, and not tried in Logic. Evidence: `crates/synth-dsp/src/fx/energizer_tests.rs`, `scripts/energizer_circuit.py wiring`. Affects: Filter-Sy75.
+- **F-1978** (2027-01-02, measured) The Harmonic Energizer's overdrive is its last amplifier running out of a battery's volts: the three of its filter stay clean up to 1 V at the jack. What isn't known is how near a TL022 gets to the ends of so small a supply: 0.7 or 2 V instead of our 1 makes the clipped sound 0.7 dB louder or 4 dB softer. ngspice, not a real pedal.
+  Evidence: `scripts/energizer_circuit.py bends doubts`. Affects: Filter-Sy75's loudness with GAIN up.
+- **F-1979** (2027-01-02, measured) Filter-Sy75 takes 3 % of one core of an M5 Pro with a guitar at 48 and 96 kHz and 6 % at 192; white noise at full scale 5, 7 and 14 %.
+  Evidence: `what_it_costs` in `crates/synth-dsp/src/fx/energizer_tests.rs`. Affects: Filter-Sy75's manual.
 - **F-1630** (2027-01-01, measured) Fuzz-Se73 plays from the Shin-ei FY-2's circuit, by two redraws that agree on every value. ngspice is within 0.1 dB for small sounds to 8 kHz and within 0.2 % for the strongest harmonic of 13 tones.
   Not heard, not compared with a real one, and not tried in Logic. Evidence: `crates/synth-dsp/src/fx/scoop_tests.rs`, `scripts/scoop_circuit.py`, `notes/fuzz-se73.md`. Affects: Fuzz-Se73.
   Its "two redraws that agree" is superseded by F-1634 (2027-01-01): they are one source.
