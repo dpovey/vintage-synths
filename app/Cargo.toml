@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+synth-host.workspace = true
 synth-plugin.workspace = true
 monor82 = { path = "../plugins/monor82" }
 polys78 = { path = "../plugins/polys78" }
@@ -34,10 +35,7 @@ gride71 = { path = "../plugins/gride71" }
 frankensynth26 = { path = "../plugins/frankensynth26" }
 stringa74 = { path = "../plugins/stringa74" }
 wireom75 = { path = "../plugins/wireom75" }
-# the same source as nih-plug's, so that the types are the same
-clap-sys = { git = "https://github.com/micahrj/clap-sys.git", rev = "25d7f53fdb6363ad63fbd80049cb7a42a97ac156" }
 cpal = "0.18"
-midir = "0.11"
 # the egui version the panels use
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
 png = "0.18"
@@ -48,7 +46,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-winit = { version = "0.30", default-features = false }
 objc2 = "0.5"
 objc2-foundation = { version = "0.2", features = ["NSAttributedString", "NSDictionary", "NSString"] }
 objc2-app-kit = { version = "0.2", features = [
@@ -57,3 +54,7 @@ objc2-app-kit = { version = "0.2", features = [
 
 [target.'cfg(windows)'.dependencies]
 winapi = { version = "0.3.9", features = ["windef", "winuser"] }
+
+[dev-dependencies]
+synth-host = { workspace = true, features = ["trials"] }
+midir = "0.11"

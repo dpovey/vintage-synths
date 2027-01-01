@@ -49,6 +49,10 @@ got=$(host open load target/check/deske71_rec.plist run .6 get 'Sequencer Record
 loud "an envelope's START" open run .6 click 68 198 run .5
 loud "REVERSE" open ctl '{"cmd":"patch","name":"long playing"}' run 1 click 760 463 run 1
 loud "panel key" open hold 595 728 0 0 run .3
+# a Launchkey MK2's PLAY and STOP
+play=(midi B0 73 7F run .1 midi B0 73 00 run .1)
+says seq_run=1 $play
+says seq_run=0 $play midi B0 72 7F run .1 midi B0 72 00
 expect 'Left Joystick Up = 0.*[1-9]*' open drag 616 494 -20 get 'Left Joystick Up'
 for page in 330 440 547; do host open ctl '{"cmd":"patch","name":"long playing"}' click $page 19 midi 90 3c 64 run 2 shot target/check/deske71_$page.png; done
 host open ctl '{"cmd":"patch","name":"long playing"}' midi 90 3c 64 run 2 shot target/check/deske71.png
