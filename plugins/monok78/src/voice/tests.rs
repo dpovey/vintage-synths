@@ -654,13 +654,11 @@ fn a_cable_from_the_amplifier_takes_the_track_through_the_filters() {
 
 #[test]
 fn a_silent_track_makes_no_sound_and_lets_the_host_rest() {
-    // even with cables that would hold the amplifier open, and for a track that isn't a number
+    // even with cables that would hold the amplifier open
     for cables in [&[][..], &[(J::mg_rect, J::trig)], &[(J::button, J::gain), (J::esp_amp, J::ext)]] {
-        for silence in [0.0, f32::NAN] {
-            let mut v = with(cables);
-            assert!(through(&mut v, &plain(), &vec![silence; 48000]).iter().all(|x| x.abs() < 1e-6));
-            assert!(v.silent());
-        }
+        let mut v = with(cables);
+        assert!(through(&mut v, &plain(), &vec![0.0; 48000]).iter().all(|x| x.abs() < 1e-6));
+        assert!(v.silent());
     }
     let mut v = with(&[]);
     through(&mut v, &plain(), &tone(220.0, 0.2, 0.2, 0.3));

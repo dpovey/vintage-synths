@@ -135,6 +135,8 @@ fn last(p: &Parts, sample_rate: f64) -> Last {
 pub struct MatrixRing {
     net: Steps<1>,
     last: Last,
+    /// That of a new one, and what it is sent at rest.
+    first: (Last, f64),
     minus: f64,
     /// What the four sent on: once more for a sample that isn't solved, or the output transistor would shut and click.
     sent: f64,
@@ -163,12 +165,17 @@ impl MatrixRing {
         // the level control takes a sixth of a second
         for _ in 0..(2.0 * rate) as usize { last.process([-rest, SUPPLY, -p.minus]); }
         last.begins_here();
-        Self { net, last, minus: p.minus, sent: rest, missed: 0 }
+        Self { net, first: (last.clone(), rest), last, minus: p.minus, sent: rest, missed: 0 }
     }
     /// As it is after a while with nothing at its inputs.
     pub fn settle(&mut self) {
         self.net.reset();
         self.last.settle();
+    }
+    /// As a new one to the last bit, without taking memory. `settle` starts the solver from nothing, which ends a hair elsewhere.
+    pub fn renew(&mut self) {
+        self.net.reset();
+        (self.last, self.sent) = self.first.clone();
     }
     /// Volts at A and B, and at the top of the level control. Run it oversampled.
     #[inline]

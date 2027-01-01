@@ -31,7 +31,8 @@ class Chosen(unittest.TestCase):
     def test_synth_dsp_is_in_everything(self):
         c = after("crates/synth-dsp/src/fx/wah.rs")
         self.assertEqual(c.compiled, set(JOBS.plugins))
-        self.assertEqual(c.tested, CRATES.members)
+        # the host that the reviews of plug-ins use has no sound of its own
+        self.assertEqual(c.tested, CRATES.members - {"review-host"})
         self.assertLessEqual({j for j, plays in JOBS.plays.items() if plays} | set(choose.ANY) | {"app"}, c.run)
 
     def test_a_crate_that_only_tests_use_changes_no_plug_in(self):
@@ -50,7 +51,7 @@ class Chosen(unittest.TestCase):
         self.assertNotIn("drumob80", kick.compiled)
 
     def test_a_script_brings_the_job_that_runs_it(self):
-        self.assertEqual(after("scripts/fxmatch.py").run, {"fxmatch"})
+        for f in ("fxmatch", "fxmatch_sound", "fxmatch_hit", "spice"): self.assertEqual(after(f"scripts/{f}.py").run, {"fxmatch"}, f)   # some are imported by another name
         self.assertEqual(after("learn/engine/solver.js").run, {"learn"})
         self.assertTrue(after("scripts/auhost.m").why_all)
 

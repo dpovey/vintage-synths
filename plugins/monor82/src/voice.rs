@@ -208,6 +208,9 @@ impl Engine for Voice {
         self.gate = false;
         self.env.release();
     }
+    fn reset(&mut self) {
+        *self = Self { pedal: self.pedal, bend: self.bend, wheel: self.wheel, ..Self::new(self.rate.hz()) };
+    }
     fn transport(&mut self, t: &Transport) {
         self.clock.follow(t);
     }

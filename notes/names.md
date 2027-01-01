@@ -13,16 +13,18 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | A | ARP | String-A74, Ensemble-A74, Duo-A78 |
 | C | Casio | Digi-C84 |
 | Cm | Countryman | Phase-Cm74 |
+| Da | Dallas Arbiter | Fuzz-Da66 |
 | Du | Dunlop | Wah-Du82 |
 | E | EMS | Desk-E71, Grid-E71, Talk-E76, Talk-E77 |
 | Eh | Electro-Harmonix | Flange-Eh78, Fuzz-Eh70 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |
+| Ib | Ibanez | Drive-Ib79 |
 | K | Korg | Mono-K78, Drum-K79 |
 | L | Linn | Drum-L82 |
 | M | Moog | Mono-M70 |
 | Ma | Maestro | Filter-Ma74 |
-| Mx | MXR | Phase-Mx74 |
+| Mx | MXR | Phase-Mx74, Phase-Mx75 |
 | Ob | Oberheim | Drum-Ob80, Octa-Ob80 |
 | Om | ondes Martenot | Wire-Om75 |
 | P | PPG | Table-P82 |

@@ -24,7 +24,7 @@ function symbol(p, on) {
   if (p.t === 'C') s = L('M0-26V-3.5M0 26V3.5') + `<path class="thick" d="M-9-3.5H9M-9 3.5H9"/>`;
   if (p.t === 'D') s = L('M0-26V-6M0 26V6') + `<path class="fill" d="M-7-6H7L0 6z"/>` + `<path class="thick" d="M-7 6H7"/>`;
   if (p.t === 'Q') { const e = !!p.pnp !== !!p.flip ? -1 : 1; s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L(`M-7 ${-5 * e}L13 ${-16 * e}V${-26 * e}M-7 ${5 * e}L13 ${16 * e}V${26 * e}`) + (p.pnp ? tri(-4, 6.6 * e, 151 * -e) : tri(9, 13.8 * e, 29 * e)); }
-  if (p.t === 'J') s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L('M-7-8H13V-26M-7 8H13V26') + tri(-8, 0, 0);
+  if (p.t === 'J') s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L('M-7-8H13V-26M-7 8H13V26') + (p.pch ? tri(-20, 0, 180) : tri(-8, 0, 0));
   if (p.t === 'A' || p.t === 'G') {
     s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + (p.t === 'G' ? L('M0-26V-13') + (p.signs ? signs({ up: !p.up }) : '') : signs(p));
   }
