@@ -45,9 +45,6 @@ pub(super) mod trim {
     pub const LAW: f64 = 0.0;
 }
 
-/// Of a small transistor by its data sheet, between base and collector, and base and emitter. The drawing doesn't have them, but without them nothing says how fast an
-/// overdriven amplifier swings over, and such a sample has no answer that lasts.
-const OWN_FARADS: (f64, f64) = (4e-12, 9e-12);
 /// What the inverter gives when no side chain wants anything.
 pub(super) const DRIVE_REST_V: f64 = 3.302_540;
 pub(super) const IS: f64 = 1.8e-14;
