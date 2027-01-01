@@ -1,6 +1,7 @@
 # Drum-R78: how it is made
 
 A drum machine based on the Roland CR-78 of 1978. All fourteen voices, the noise, the accent and the amplifier are solved from their circuits; the rhythms are our own, in the styles that the original's buttons name.
+Every voice agrees with its drawing in ngspice, but for the guiro's fast scrape, which is 3 dB quieter, and the noise voices are near one real unit's recordings. Four of Roland's own test figures aren't met, [because the drawing doesn't make them](#against-rolands-test-figures).
 How to use it is in the [manual](../plugins/drumr78/README.md).
 Diagram: [drum-r78-flow.html](drum-r78-flow.html); select a box for what the original does there and what ours does.
 
@@ -29,7 +30,7 @@ A voice is split where the original has a point that hardly feels what comes aft
 
 **Triggers last as long as the clock's pulse,** so their length follows the tempo. Only the guiro hears it: every other voice is struck by the trigger's first edge, and from 40 to 300 beats a minute changes by less than 0.1 dB.
 
-**Which voices stand where the drawing stops being enough:**
+**Where the drawing doesn't settle it:**
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
@@ -45,7 +46,7 @@ A voice is split where the original has a point that hardly feels what comes aft
 ## The guiro
 
 Its tone and its scrape share the resistor and the capacitor at their emitters. What flows through the scrape's second transistor lifts them from the 1.14 V that the resistors alone give to about 2.15 V, so the tone opens much less than it seems to on the drawing. With the emitters held at 1.14 V it was 7 to 18 dB too loud (F-1275).
-The fast scrape opens its transistor so little that 9 mV at the base make 3 dB, which is as far off ngspice as ours is. Page 15 gives two rates, 125 and 77 Hz, and one trimmer sets both, so no setting meets them exactly.
+The fast scrape opens its transistor so little that 9 mV at the base make 3 dB. That is how much quieter than in ngspice ours is. Page 15 gives two rates, 125 and 77 Hz, and one trimmer sets both, so no setting meets them exactly.
 
 ## The rhythms
 
@@ -78,36 +79,87 @@ By the tests in `plugins/drumr78/src`, the checks in `plugins/drumr78/checks.sh`
 
 One stroke of each, from netlists typed by others, with a tone in place of the noise, over 120 ms:
 
-@NG@
+| | What differs, in dB below the sound | Louder by |
+|---|---|---|
+| Bass drum | 26.2 | -0.12 dB |
+| Bass drum, accented | 23.0 | -0.55 dB |
+| High bongo | 13.4 | +0.29 dB |
+| Low bongo | 17.1 | +0.02 dB |
+| Low conga | 15.5 | -0.18 dB |
+| Claves | 12.5 | +0.02 dB |
+| Rim shot | 18.5 | +0.02 dB |
+| Rim shot, accented | 27.0 | -0.27 dB |
+| Snare | 21.0 | +0.55 dB |
+| Hi-hat | 15.9 | +0.20 dB |
+| Cymbal | 13.2 | +0.36 dB |
+| Maracas | 13.1 | +0.20 dB |
+| Tambourine | 27.0 | -0.08 dB |
+| Tambourine, soft | 26.7 | -0.29 dB |
+| Guiro | 16.0 | -1.10 dB |
+| Guiro, fast | 9.9 | -3.21 dB |
+| Metallic beat | 18.3 | -0.94 dB |
+| Cow bell | 36.5 | -0.08 dB |
 
 Most of what differs in the voices that ring is pitch, by half a percent or less. Accented, the bass drum is 0.55 dB softer than in ngspice.
 ngspice itself needs steps of 1 us and the trapezoidal rule here: with its gear rule and steps of 5 us the guiro came out 14 dB off and the claves 15 (F-1276).
 
 ### Against Roland's test figures
 
-Page 15 gives each voice's pitch, its level at pin 34 from peak to peak, and how long it takes to fall to a tenth. Ours, measured the same way:
+Page 15 gives each voice's pitch, its level at pin 34 from peak to peak, and how long it takes to fall to a tenth. Ours first, then page 15's:
 
-@SHEET@
+| | Level, V | Fall, ms | Pitch, Hz |
+|---|---|---|---|
+| Bass drum | 0.41 / 0.4 | 106 / 100 | 63 / 62.5 |
+| High bongo | 0.16 / 0.15 | 43 / 40 | 603 / 600 |
+| Low bongo | 0.22 / 0.15 | 40 / 40 | 404 / 400 |
+| Low conga | 0.34 / 0.3 | 112 / 150 | 210 / 208 |
+| Claves | 0.16 / 0.15 | 22 / 18 | 2371 / 2630 |
+| Rim shot | 1.47 / 0.8 | 3 / 5 | 1442 / 1480 |
+| Snare | 0.86 / 0.7 | 56 / 60 | — |
+| Hi-hat | 0.43 / 0.4 | 52 / 60 | — |
+| Cymbal | 0.40 / 0.4 | 264 / 350 | — |
+| Maracas | 0.37 / 0.4 | 20 / 20 | — |
+| Tambourine | 0.25 / 0.25 | 212 / 220 | — |
+| Guiro | 0.35 / 0.3 | — | — |
+| Metallic beat | 0.36 / 0.35 | 56 / 50 | — |
+| Cow bell | 0.09 / 0.2 | 60 / 60 | — |
 
-**Not met, and nothing was changed to hide it:** the claves are 10 % low, the rim shot is too loud and too short, the conga is too short, and the cow bell has half its level. ngspice says the same of the drawing (F-1448). The low bongo is louder, and the cymbal shorter. The maracas take 20 ms here and 26 in ngspice, where the time is taken in finer steps.
+**Not met, and no value was changed to meet them:** the claves are 10 % low, the rim shot is too loud and too short, the conga is too short, and the cow bell has half its level. ngspice says the same of the drawing (F-1448). The low bongo is louder, and the cymbal shorter. The maracas take 20 ms here and 26 in ngspice, where the time is taken in finer steps.
 The trimmers of the bass drum, bongos, conga and cow bell are set for page 15's pitches, and those of the noise for its levels.
 
 ### The coils' losses
 
-@COILS@
+| Coils | Fitted to | Gives | Tried on | Result |
+|---|---|---|---|---|
+| 700 mH: claves, rim shot | how long the claves ring: 9.5 ms for a factor e | 140 ohm | the rim shot | falls in 1.8 ms, the recording in 2.5: holds less well |
+| 45 mH: hats, tambourine, guiro, cow bell, metallic beat | the spectrum of hi-hat and cymbal from 2 to 14 kHz | 144 ohm if LOW was recorded, 192 if HIGH; off by 3.3 and 2.7 dB | the maracas' spectrum | off by 2.8 and 2.2 dB: holds |
+
+Used: 140 and 170 ohm. It is one unit, and its previews are compressed (F-1272).
 
 ### Against the recordings
 
 Ten hits of one unit, one stroke of each, from compressed previews. So levels aren't known, nothing is said above 14 kHz, and one stroke can't tell how much they vary (F-1465). `fxmatch hit` needs three of each and can't judge these.
 
-@REC@
+| | Strongest pitch, recording / ours | Until 99 % of its energy has passed, ms | Largest difference in an octave within 30 dB of the whole |
+|---|---|---|---|
+| Bass drum | 62 / 58 Hz | 68 / 88 | +3.9 dB |
+| Claves | 2558 / 2370 Hz | 21 / 22 | -9.6 dB |
+| Cymbal | 8801 / 8909 Hz | 278 / 252 | -1.3 dB |
+| High bongo | 602 / 605 Hz | 21 / 32 | -3.6 dB |
+| Hi-hat | 8512 / 8941 Hz | 48 / 44 | -0.8 dB |
+| Low bongo | 408 / 405 Hz | 21 / 33 | -3.6 dB |
+| Low conga | 208 / 210 Hz | 77 / 104 | -3.3 dB |
+| Maracas | 8544 / 8652 Hz | 28 / 18 | -1.1 dB |
+| Rim shot | 1561 / 1442 Hz | 2 / 2 | +3.9 dB |
+| Snare | —, noise | 54 / 50 | +10.9 dB |
 
-The claves, the rim shot and the snare are where that unit and the drawing differ most. The bongos and the conga fall faster in it: their trimmers may stand elsewhere. No recording of tambourine, guiro, cow bell or metallic beat was compared.
+**That unit's snare has much more noise for its body** than ours, which has the 0.4 V that page 15 wants after 20 ms. Its trimmer seems to stand higher: with ours at 33 % of its way and not 20 the difference shrinks from 11 to 7 dB. Page 15 was kept.
+The claves and the rim shot are higher there than the drawing gives. The bongos and the conga fall faster in it: their trimmers may stand elsewhere. No recording of tambourine, guiro, cow bell or metallic beat was compared.
 
 ### Accent, fades, triggers
 
 - **Accent:** 0, 7.7 and 13.3 dB with ACCENT at 0, half and full.
-- **Fades:** @FADES@
+- **Fades:** with FADE OUT off the sound is gone 0.1 s after STOP, with SHORT after 3.6 s and with LONG after 8.7 s.
 - **The guiro** scrapes for 0.48 s at 120 beats a minute in the test's rhythm and 0.94 s at 60. Every other voice changes by less than 0.1 dB from 40 to 300.
 
 ### What could throw it off
@@ -118,10 +170,31 @@ Strokes of any strength after any other, knobs that jump, noise from a microvolt
 
 At 48 kHz the circuits are solved at 96, with FINE at 192. Against steps eight times as fine, what differs up to 20 kHz:
 
-@STEPS@
+| | dB below the sound | with FINE |
+|---|---|---|
+| Bass drum | 56 | 64 |
+| Conga | 44 | 52 |
+| Low bongo | 40 | 48 |
+| High bongo | 37 | 44 |
+| Guiro | 36 | 51 |
+| Metallic beat | 34 | 46 |
+| Cow bell | 34 | 46 |
+| Tambourine | 34 | 46 |
+| Snare | 31 | 44 |
+| Maracas | 29 | 42 |
+| Hi-hat | 28 | 40 |
+| Rim shot | 28 | 35 |
+| Cymbal | 26 | 35 |
+| Claves | 23 | 31 |
 
 ### What it costs
 
-@COST@
+In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/cost.py`, loading taken off, with millions of instructions a second behind it.
+
+| Nothing sounding | The rhythm it opens with | Every voice eight times a second |
+|---|---|---|
+| 0.7 (109) | 4.9 (627) | 21.5 (2,757) |
+
+The dearest patch differs by less than half a percent of a core. FINE takes up to twice as much.
 
 **Not done:** nobody has listened to it. It hasn't been opened in Logic.

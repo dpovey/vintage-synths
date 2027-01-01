@@ -70,7 +70,7 @@ The notes are General MIDI's. The names along the bottom of the panel play the v
 
 ## The two outputs
 
-The original has two jacks, LOW and HIGH. HIGH is louder, with a little more treble. OUTPUT chooses which one you hear.
+The original has two jacks, LOW and HIGH. HIGH is about 3 dB quieter and has more treble. OUTPUT chooses which one you hear.
 APART sends both, each to an output of its own, before the effects: in Logic, add Drum-R78 as a multi-output instrument.
 **With an ordinary stereo instrument, or in the app, APART is silent.** This has been tried in our test host, not yet in Logic.
 
