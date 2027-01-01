@@ -64,11 +64,15 @@ To begin a list from a drawing that is there: `node learn/checks/parts.mjs --pri
 
 [`bass` of Drum-R80](../plugins/drumr80/src/kit/drawn.rs) is an example. Every part goes one of three ways:
 
-- **Taken** by its name, where the plug-in does something else with it than place it: a pot that a knob moves (`track`, `divider`), an op-amp (`ideal`, `slow`), an output follower (`ideal_follower`, `real_follower`), a resistor that is as good as a wire (`as_wire`, which comes before the others), or several resistors as one (`as_one`). Anything else with `take`: what is then put on the board with its `number()` or `of_type(..)` doesn't count as typed.
+- **Taken** by its name, where the plug-in does something else with it than place it: a pot that a knob moves (`track`, `divider`), an op-amp or a buffer (`ideal`, `slow`), an output follower (`ideal_follower`, `real_follower`), an analogue switch (`switch`), a capacitor whose charge the code sets (`numbered`), a resistor that is as good as a wire (`as_wire`, which comes before the others), or several resistors as one (`as_one`). A circuit solved only for what moves takes its resistors from a supply with `from_supply`, and one solved as the difference of two like sides takes a part of each with `both`. Anything else with `take`: what is then put on the board with its `number()` or `of_type(..)` doesn't count as typed.
 - **Left out,** with the reason.
 - **Placed** as it is drawn: all the others, by `place`, which comes last and stops if a part is left that it can't place.
 
 `cut` divides a circuit into pieces that are solved one by one, and stops if a part is in none. `with` joins two lists: they meet at ground, at their supplies, and at inputs and outputs that both have, with the same net's name. What no drawing has, such as the small capacitor within a transistor, goes on the board with `stray` (100 pF at most) or `leak` (100 MΩ at least).
+
+What goes over all the capacitors, such as `all_emptied`, comes after `place`: before it, it misses those not placed yet, and nothing tells.
+
+A number that somebody worked out from the parts and typed, such as a stage's steady current, doesn't follow the list. Give it a test that works it out from the list: `its_steady_currents_are_those_of_the_parts` of Bass-R81's filter is one.
 
 ## What the check doesn't compare
 
@@ -76,6 +80,8 @@ To begin a list from a drawing that is there: `node learn/checks/parts.mjs --pri
 - what works a contact (`by`)
 - an op-amp's supplies and limits (`rails`, `limits`), and how the articles' solver treats a part: `cj`, `store`, `leak`, `breaks`, `dead`, `junction`, `ee`, `signs`, `edges`
 - which parts a plug-in simplifies, and a part's value that it uses in a formula of its own
+- connections that a plug-in's code has itself: where it `take`s a part and puts it somewhere, or solves `both` sides as one
+- which way round a part with two like ends stands. So the code asks for the end it means, by its net: `other` of a part, and the plus side of `numbered`
 - a value in a table that a loop goes through: the check counts the loop's call as one
 
 A change to one of these is made in the plug-in and in the drawing separately.

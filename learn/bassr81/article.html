@@ -81,7 +81,7 @@
 <p>C25 and C27, which carry the sound to Q21, shape it too. They take {coupling.bass:0a} dB off the lowest harmonic of a 65 Hz saw,[^bench] and weaken the resonance at low cutoffs. With the other coupling capacitors they make a second, slow resonance near 8 Hz, which Stinchcombe thinks may matter to the sound.[^stinchcombe2]</p>
 
 <h2 id="control">Envelope, accent and cutoff</h2>
-<p>A trigger fills C62 in a fraction of a millisecond, and DECAY empties it. That is the filter’s envelope: no attack, no sustain. It falls to a tenth in {decay.min:1} to {decay.max:1} s.[^bench] ENV MOD never turns it off: R61 lets a sixth through, which still lifts the cutoff by {cutoff.envLeast} semitones.[^bench]</p>
+<p>A trigger fills C62 in a fraction of a millisecond, and DECAY empties it. That is the filter’s envelope: no attack, no sustain. It falls to a tenth in {decay.min:1} to {decay.max:1} s.[^bench] C62 is 1.2 µF here, where the print has 1: with that the shortest decay takes 168 ms, and the service notes ask for 200.[^findings F-684] ENV MOD never turns it off: R61 lets a sixth through, which still lifts the cutoff by {cutoff.envLeast} semitones.[^bench]</p>
 <p>An accent does three things:</p>
 <ol>
 <li>It shorts out DECAY, so the envelope is as short as it can be, whatever the knob says.</li>
@@ -159,7 +159,6 @@
 <h2 id="ours">How Bass-R81 differs</h2>
 <p>Our plug-in calculates its sound from this circuit too, part by part, as it plays. These are the differences:</p>
 <ul>
-<li><strong>C62:</strong> 1.2 µF, where the print has 1. The shortest decay then takes the 200 ms to a tenth that the service notes ask for;[^findings F-684] with 1 µF it takes 168, and on a recorded unit it is longer still.</li>
 <li><strong>The saw’s reset:</strong> too fast to calculate as it plays. The plug-in takes C33’s highest and lowest voltage and the time between from a calculation made beforehand.[^findings F-685]</li>
 <li><strong>Note start:</strong> the original’s gate comes 4 ms after its clock, by the service notes. Ours comes on the step, and the circuit’s own delay follows.[^findings F-686] The plug-in tells the host of that delay, so in a song plain notes fall on the beat; its REPORT LATENCY switch turns that off.</li>
 <li><strong>Above C5:</strong> the drawn oscillator stops. Ours plays to the end of the keyboard.[^findings F-685]</li>
@@ -170,7 +169,7 @@
 <ul>
 <li>The connections in the calculation are read off the drawing: if a wire is drawn wrong, it is calculated wrong.</li>
 <li>The page’s calculation was compared with ngspice, a widely used circuit simulator, on the same parts. They differed by a 2,500th of the sound at the OUTPUT socket, a 200th of the envelopes, and under a cent in pitch.</li>
-<li>It gives what the service notes say a technician should find: the pitch voltages, the level at Q19, and decays of {decay.min:2} and {decay.max:1} s for Roland’s 0.2 and 2.5. The pitch of 110 Hz and the filter’s 500 Hz are set by trimmers, so they prove nothing.</li>
+<li>It gives what the service notes say a technician should find: the pitch voltages and the level at Q19. The longest decay, {decay.max:1} s, is 14 % longer than Roland’s 2.5. The pitch of 110 Hz, the filter’s 500 Hz and the shortest decay prove nothing: we set two trimmers and C62 for them.</li>
 <li>A second reader compared all 205 parts and their connections with Roland’s print.</li>
 <li><strong>Not checked:</strong> we have no TB-303 to measure. The transistors’ gain and Early voltage, the two field-effect transistors’ curves and the inside of the BA662A are typical values or ideal, as the parts’ notes say. Andy Sloane measured the filter of a self-built x0xb0x, a copy of these circuits, and found it close to Stinchcombe’s kind of formula plus the coupling capacitors.[^a1k0n]</li>
 </ul>

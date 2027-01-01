@@ -9,3 +9,7 @@
 npn small is=1e-14 gain=210 reverse=4
 pnp small is=1e-14 gain=210 reverse=4
 diode small is=2.5e-9 slope=1.75
+
+# Roland's field-effect transistors. Their curves aren't in its service notes: these are middling values for the grade
+n-channel 2SK30A-O amperes=1e-3 shut=1.3
+n-channel 2SK30A-Y amperes=2e-3 shut=1.6

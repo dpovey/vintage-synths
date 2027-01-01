@@ -37,6 +37,10 @@ impl Board {
         assert!(self.nodes.insert(name, n).is_none(), "{name} is there already");
         n
     }
+    /// Whether this net is a source here: a supply, or an input.
+    pub(crate) fn drives(&self, name: &str) -> bool {
+        self.nodes.get(name).is_some_and(|n| self.c.sources.contains(n))
+    }
     pub fn r(&mut self, a: &'static str, b: &'static str, ohms: f64) {
         let (a, b) = (self.at(a), self.at(b));
         self.c.resistor(a, b, ohms);
