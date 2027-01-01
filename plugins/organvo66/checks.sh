@@ -4,7 +4,7 @@ use Organ-Vo66 Ov66
 all49=(); for ((n = 48; n < 97; n++)); do all49+=(midi 90 $(printf %x $n) 64); done
 host set "4'=8" set 'Mixture IV=8' set Reeds=8 $all49 run 1 state
 last() { host $@ run 1 | sed -n 's/ cpu.*//p'; }
-[[ $(last $all49) != $(last ${all49[1,-4]}) ]] && echo "ok   49 keys" || { echo "FAIL the 49th key is silent"; exit 1; }
+[[ $(last $all49) != $(last ${all49[1,-5]}) ]] && echo "ok   49 keys" || { echo "FAIL the 49th key is silent"; exit 1; }
 # a key struck hard sounds as one struck softly
 [[ $(last midi 90 3C 7F) == $(last midi 90 3C 01) ]] && echo "ok   no touch" || { echo "FAIL it feels how hard a key is struck"; exit 1; }
 host open midi 90 30 64 midi 90 37 64 midi 90 40 64 shot target/check/organvo66.png
