@@ -3,6 +3,7 @@
 # A line: the kind, the type's name, and its numbers.
 # npn, pnp      is: saturation current in amperes. gain and reverse: current gain, forwards and backwards
 # diode         is: the same. slope: how many times the thermal voltage, 25.85 mV, makes its current e times larger
+# inverter      high: its output's volts. up, down: those at its input at which it turns over, going up and going down
 # n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
 # transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms
 # A transistor may have more. cb, be: farads from collector to base and from base to emitter. forward, backward: the slopes of its two junctions, as a diode's. leak: amperes from
@@ -14,9 +15,15 @@ npn small is=1e-14 gain=210 reverse=4
 pnp small is=1e-14 gain=210 reverse=4
 diode small is=2.5e-9 slope=1.75
 
+# a germanium diode of the TR-808's toms. Its service notes give no curve: ours conducts from 0.2 V, as germanium does (F-891)
+diode 1S188FM is=1e-6 slope=1.5
+
 # Roland's field-effect transistors. Their curves aren't in its service notes: these are middling values for the grade
 n-channel 2SK30A-O amperes=1e-3 shut=1.3
 n-channel 2SK30A-Y amperes=2e-3 shut=1.6
+
+# six Schmitt triggers on 5 V. Its thresholds aren't in the TR-808's service notes: with these its four oscillators without a trimmer have the published pitches (F-324)
+inverter HD14584 high=5 up=2.7 down=2.1
 
 # What the usual models of a 1N914 and of a 2N5088 have
 diode 1N914 is=2.52e-9 slope=1.752
