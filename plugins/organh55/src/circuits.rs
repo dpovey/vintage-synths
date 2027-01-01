@@ -1,14 +1,9 @@
 //! The organ's circuits, from Hammond's service manual for the B-3 and C-3. `notes/organ-h55.md` says where each value is from.
 //! Each runs at twice the host's rate. Where one drives the next and feels nothing of it, they are solved apart.
 pub mod mixer;
-mod mixer_code;
 pub mod output;
-mod output_code;
 pub mod percussion;
-mod percussion_code;
-mod strike_code;
 pub mod vibrato;
-mod vibrato_code;
 
 /// The supplies, as the drawing prints them.
 pub const SUPPLY_V: f64 = 280.0;
@@ -21,7 +16,7 @@ pub const BH7_PF: [f64; 2] = [2.6e-12, 3.2e-12];
 use synth_dsp::{
     circuit::{Circuit, GROUND, Node},
     solver::Which,
-    steps::Steps,
+    tangent::Tangent,
 };
 
 /// The matching transformer's secondary, in turns; each drawbar has up to 64.
@@ -35,7 +30,8 @@ pub struct Ways { bars: Which, lifted: Which, pedals: Which }
 /// Gives the lower end as well.
 fn ways(c: &mut Circuit, a: Node) -> (Ways, Node) {
     let low = c.node();
-    let bars = c.swept(a, low, 1e6);
+    // at rest it is its winding, which holds nearly no steady volts, though the grid's current goes through it
+    let bars = c.swept(a, low, 1e3);
     c.resistor(a, low, 1e6);
     c.capacitor(a, low, 470e-12);
     let lifted = c.swept(low, GROUND, 100.0);
@@ -60,7 +56,7 @@ impl Ways {
     fn sizes(&self, l: Load) -> [(Which, f64); 3] {
         [(self.bars, l.bars.max(1e-9)), (self.lifted, if l.lifted { 1e-10 } else { 1e-2 }), (self.pedals, l.pedals.max(1e-9))]
     }
-    fn slide(&self, steps: &mut Steps<1>, l: Load) { for (which, x) in self.sizes(l) { steps.size(which, 0, x) } }
+    fn slide<const R: usize, const E: usize, const O: usize>(&self, solved: &mut Tangent<R, E, O>, l: Load) { for (which, x) in self.sizes(l) { solved.size(which, x) } }
 }
 
 #[cfg(test)]

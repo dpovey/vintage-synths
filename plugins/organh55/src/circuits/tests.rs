@@ -5,15 +5,39 @@ use synth_dsp::bench;
 const RATE: f64 = 96_000.0;
 fn db(x: f64) -> f64 { 20.0 * x.log10() }
 
-/// `WRITE=1 cargo test -p organh55 the_code_is` after a change to a circuit or to the solver's `steps`.
+/// A loud chord through each: played from its tangent it is as solved whole. At these levels the organ plays 30 V or so on its line.
 #[test]
-fn the_code_is_that_of_the_circuits() {
-    let file = |name: &str| format!("{}/src/circuits/{name}_code.rs", env!("CARGO_MANIFEST_DIR"));
-    bench::code_is_current(&file("mixer"), "mixer.rs", |rate| mixer::Mixer::new(rate).steps);
-    bench::code_is_current(&file("output"), "output.rs", |rate| output::Output::new(rate).steps);
-    bench::code_is_current(&file("vibrato"), "vibrato.rs", |rate| vibrato::Driver::new(rate).steps);
-    bench::code_is_current(&file("strike"), "percussion.rs", |rate| percussion::Percussion::new(rate).strike);
-    bench::code_is_current(&file("percussion"), "percussion.rs", |rate| percussion::Percussion::new(rate).pair);
+fn they_are_as_the_solver() {
+    let compare = |name: &str, size: f64, a: &mut dyn FnMut(f64) -> f64, b: &mut dyn FnMut(f64) -> f64| {
+        let (mut off, mut all) = (0.0, 0.0);
+        for i in 0..96_000 {
+            let t = i as f64 / RATE;
+            let x = size * [82.4, 164.8, 247.1, 1415.3].iter().map(|f| (TAU * f * t).sin()).sum::<f64>();
+            let (y, z) = (a(x), b(x));
+            (off, all) = (off + (y - z).powi(2), all + z * z);
+        }
+        let far = db((off / all).sqrt());
+        println!("{name}: {far:.1} dB below the sound");
+        assert!(far < -85.0, "{name}");
+    };
+    // the load that the circuits are drawn with, so that the solver rests in the same place
+    let load = Load { bars: 1e-3, pedals: 0.0, lifted: false };
+    let (mut a, mut b) = (mixer::Mixer::new(RATE), mixer::Mixer::whole(RATE, load));
+    a.slide(load);
+    compare("mixer", 5e-6, &mut |x| a.process(x, 0.1 * x, 1e4 * x, 0.0)[0], &mut |x| { for (i, x) in [1.1 * x, -x, 1e4 * x].into_iter().enumerate() { b.input(i + 2, 0, x) } b.process(); b.output(0)[0] });
+    let (mut a, mut b) = (output::Output::new(RATE), output::Output::whole(RATE));
+    a.slide(0.82, false);
+    a.press(1.0);
+    compare("output", 2.0, &mut |x| a.process([x, 0.0]), &mut |x| { b.input(3, 0, x); b.process(); b.output(0)[0] / output::TURNS });
+    let (mut a, mut b) = (vibrato::Driver::new(RATE), vibrato::Driver::whole(RATE, load));
+    a.slide(load);
+    compare("vibrato's driver", 1e-5, &mut |x| a.process(x, 0.0), &mut |x| { b.input(3, 0, x); b.input(4, 0, -x); b.process(); b.output(0)[0] });
+    let (mut a, mut b) = (percussion::Percussion::new(RATE), percussion::Percussion::whole(RATE));
+    a.slide(false);
+    // both start where the charge is halfway gone
+    let gone = 21.0 - 27.9;
+    for _ in 0..200_000 { a.pair.process([gone; 2]); for i in [2, 3] { b.input(i, 0, 21.0) } b.process() }
+    compare("percussion's pair", 1.0, &mut |x| a.pair.process([gone + x, gone - x])[0], &mut |x| { b.input(2, 0, 21.0 + x); b.input(3, 0, 21.0 - x); b.process(); b.output(0)[0] });
 }
 #[test]
 #[ignore = "prints how long each takes"]
@@ -25,13 +49,12 @@ fn what_they_cost() {
         println!("{name}: {:.2} % of a core ({sum:.1e})", 50.0 * start.elapsed().as_secs_f64());
     };
     let (mut m, mut o, mut v, mut p, mut l) = (mixer::Mixer::new(RATE), output::Output::new(RATE), vibrato::Driver::new(RATE), percussion::Percussion::new(RATE), vibrato::Line::new(RATE));
-    for s in [&m.steps, &o.steps, &v.steps, &p.strike, &p.pair] { println!("{:?} steps, {} parts that bend, written {}", s.count(), s.bending(), s.is_written()) }
     run("mixer", &mut |x| m.process(1e-8 * x, 0.0, 0.0, 0.0)[0]);
     run("output", &mut |x| o.process([2.0 * x, 0.5 * x]));
     run("vibrato's driver", &mut |x| v.process(1e-8 * x, 0.0));
     run("line", &mut |x| { l.process(x); l.scan(2, 0.3) });
     run("percussion", &mut |x| p.process(1e-3 * x, false, false));
-    println!("missed {} {} {} {} {}", m.steps.missed, o.steps.missed, v.steps.missed, p.strike.missed, p.pair.missed);
+    println!("missed {} {} {} {} {}", m.solved.missed, o.solved.missed, v.solved.missed, p.strike.missed, p.pair.missed);
 }
 /// What they give for small tones, before anything is compared: amperes or volts in, volts out.
 #[test]
@@ -205,8 +228,8 @@ fn far_too_loud_with_jumping_knobs() {
             most = most.max(y.abs());
         }
     }
-    println!("at most {most:.0} V; missed {} {} {} {} {}", m.steps.missed, o.steps.missed, v.steps.missed, p.strike.missed, p.pair.missed);
-    assert!(most < 300.0 && m.steps.missed + o.steps.missed + v.steps.missed + p.strike.missed + p.pair.missed == 0);
+    println!("at most {most:.0} V; missed {} {} {} {} {}", m.solved.missed, o.solved.missed, v.solved.missed, p.strike.missed, p.pair.missed);
+    assert!(most < 300.0 && m.solved.missed + o.solved.missed + v.solved.missed + p.strike.missed + p.pair.missed == 0);
     // all as at the start, and time to come to rest
     set(&mut m, &mut o, &mut v, &mut l, &mut p, 0);
     let mut last = 0.0f64;

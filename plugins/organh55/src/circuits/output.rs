@@ -2,11 +2,11 @@
 //!
 //! The pedal turns the moving plate of a capacitor between two fixed ones, which hang on the ladder's top and its foot. What it faces of both together stays the same.
 
-use super::{AX7_PF, BH7_PF, CATHODE_V, SUPPLY_V, output_code};
+use super::{AX7_PF, BH7_PF, CATHODE_V, SUPPLY_V};
 use synth_dsp::{
     circuit::{Circuit, GROUND},
     solver::{In, Out, Triode, Which},
-    steps::Steps,
+    tangent::Tangent,
 };
 
 /// All of the pedal's capacitor, and how much of it faces the ladder's top with the pedal up, a quarter, half, three quarters and all the way down: fitted to four curves that
@@ -71,20 +71,21 @@ fn circuit() -> (Circuit, [In; 4], [Out; 1], Moves) {
 const GIVEN: [f64; 4] = [SUPPLY_V, 290.0, CATHODE_V, 0.0];
 
 pub struct Output {
-    pub steps: Steps<1>,
+    /// Twelve capacitors and coils, four currents of its valves, and what comes out.
+    pub solved: Tangent<18, 1, 1>,
     moves: Moves,
     share: f64,
 }
 impl Output {
     pub fn new(rate: f64) -> Self {
         let (c, inputs, outputs, moves) = circuit();
-        Self { steps: Steps::at_rest(Some(output_code::WRITTEN), &c, &inputs, &outputs, rate, &GIVEN).expect("every node is held"), moves, share: share(1.0) }
+        Self { solved: Tangent::new(&c, &inputs, &GIVEN, [3], outputs, rate).expect("every node is held"), moves, share: share(1.0) }
     }
     /// The tone control from 0 to 1, and the VOLUME tablet.
     pub fn slide(&mut self, tone: f64, soft: bool) {
         let tone = tone.clamp(0.0, 1.0) * TONE;
-        for (which, ohms) in self.moves.tone.into_iter().zip([TONE - tone, tone]) { self.steps.size(which, 0, 1.0 / (ohms + 1e3)) }
-        self.steps.size(self.moves.soft, 0, if soft { 1e-9 } else { 0.1 });
+        for (which, ohms) in self.moves.tone.into_iter().zip([TONE - tone, tone]) { self.solved.size(which, 1.0 / (ohms + 1e3)) }
+        self.solved.size(self.moves.soft, if soft { 1e-9 } else { 0.1 });
     }
     /// What `share` gives for the pedal.
     #[inline]
@@ -92,9 +93,16 @@ impl Output {
     /// From the volts at the top and the foot of the ladder to those on the line.
     #[inline]
     pub fn process(&mut self, [top, foot]: [f64; 2]) -> f64 {
-        self.steps.input(3, 0, self.share * top + (1.0 - self.share) * foot);
-        self.steps.process();
-        self.steps.output(0)[0] * (1.0 / TURNS)
+        self.solved.process([self.share * top + (1.0 - self.share) * foot])[0] * (1.0 / TURNS)
+    }
+    /// The same by the solver, at TONE 0.82.
+    #[cfg(test)]
+    pub fn whole(rate: f64) -> synth_dsp::steps::Steps<1> {
+        let (c, inputs, outputs, moves) = circuit();
+        let mut it = synth_dsp::steps::Steps::at_rest(None, &c, &inputs, &outputs, rate, &GIVEN).unwrap();
+        for (which, ohms) in moves.tone.into_iter().zip([0.18 * TONE, 0.82 * TONE]) { it.size(which, 0, 1.0 / (ohms + 1e3)) }
+        it.size(moves.soft, 0, 0.1);
+        it
     }
     #[cfg(test)]
     pub fn netlist() -> String {

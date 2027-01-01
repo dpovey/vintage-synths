@@ -6,10 +6,27 @@ const RATE: f64 = 2.0 * SR as f64;
 fn db(x: f64) -> f64 { 20.0 * x.max(1e-12).log10() }
 const NEAR: Mics = Mics { metres: 1.0, apart: 0.25 };
 
-/// `WRITE=1 cargo test -p synth-dsp rotary::tests::the_code_is` after a change to the circuit or to the solver's `steps`.
+/// A loud chord, at three places of the trimmer: played from its tangent it is as solved whole.
 #[test]
-fn the_code_is_that_of_the_circuit() {
-    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/rotary_code.rs"), "rotary_circuit.rs", |rate| Amplifier::new(rate).steps);
+fn it_is_as_the_solver() {
+    for (volts, at) in [(0.1, 1.0), (3.0, 0.7), (10.0, 1.0), (30.0, 1.0)] {
+        let (mut a, (mut b, volume)) = (Amplifier::new(RATE), circuit::whole(RATE));
+        a.volume(at);
+        b.size(volume, 0, trimmed(at));
+        let (mut off, mut all) = (0.0, 0.0);
+        for i in 0..96_000 {
+            let t = i as f64 / RATE;
+            let x = volts * 0.3 * [82.4, 164.8, 247.1, 1415.3].iter().map(|f| (std::f64::consts::TAU * f * t).sin()).sum::<f64>();
+            b.input(0, 0, 0.5 * x);
+            b.input(1, 0, -0.5 * x);
+            b.process();
+            let (y, z) = (a.process(x), b.output(0)[0] / circuit::TURNS);
+            (off, all) = (off + (y - z).powi(2), all + z * z);
+        }
+        let far = db((off / all).sqrt());
+        println!("{volts} V at {at}: {far:.1} dB below the sound; missed {} and {}", a.missed(), b.missed);
+        assert!(far < -80.0 && a.missed() == 0);
+    }
 }
 #[test]
 fn netlist() { bench::hand_over(&circuit::netlist()) }
@@ -18,7 +35,7 @@ fn netlist() { bench::hand_over(&circuit::netlist()) }
 fn tone(hz: f64, volts: f64) -> [f64; 5] {
     let mut a = Amplifier::new(RATE);
     let y = bench::harmonics(RATE, hz, volts, 1.0, |x| a.process(x));
-    assert_eq!(a.steps.missed, 0);
+    assert_eq!(a.missed(), 0);
     y
 }
 /// Against `scripts/tonewheel_circuit.py tested`, which was typed from the drawing.
@@ -100,8 +117,8 @@ fn it_stays_still_and_comes_to_rest() {
     assert!(quiet < 1e-3);
     let mut noise = crate::Noise::new(3);
     for i in 0..SR as usize { let y = a.process(300.0 * noise.next() as f64); assert!(y.abs() < 200.0, "{i}: {y}"); let y = r.process(y as f32, if i % 9000 < 4000 { Turning::Fast } else { Turning::Still }, NEAR); assert!(y.iter().all(|y| y.abs() < 2000.0)) }
-    println!("missed {}", a.steps.missed);
-    assert_eq!(a.steps.missed, 0);
+    println!("missed {}", a.missed());
+    assert_eq!(a.missed(), 0);
 }
 #[test]
 fn next_to_nothing_comes_through() {
@@ -129,7 +146,6 @@ fn little_folds_back() {
 #[ignore = "prints how long it takes"]
 fn what_it_costs() {
     let (mut a, mut r, mut sum) = (Amplifier::new(RATE), Rotors::new(SR), 0.0);
-    println!("{:?} steps, {} parts that bend, written {}", a.steps.count(), a.steps.bending(), a.steps.is_written());
     for volts in [1.0, 6.0, 20.0] {
         let start = std::time::Instant::now();
         for i in 0..2 * RATE as usize { let t = i as f64 / RATE; sum += a.process(volts * 0.4 * [82.4, 164.8, 247.1, 415.3].iter().map(|f| (std::f64::consts::TAU * f * t).sin()).sum::<f64>()) }

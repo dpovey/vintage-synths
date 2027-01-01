@@ -33,7 +33,7 @@ fn part(y: &[f32], hz: f64) -> f64 {
 fn db(x: f64) -> f64 { 20.0 * x.max(1e-12).log10() }
 fn peak(y: &[f32]) -> f32 { y.iter().fold(0.0, |m, x| m.max(x.abs())) }
 fn missed(o: &Organ) -> usize {
-    o.mixer.steps.missed + o.driver.steps.missed + o.percussion.strike.missed + o.percussion.pair.missed + o.output.steps.missed + o.amplifier.steps.missed
+    o.mixer.solved.missed + o.driver.solved.missed + o.percussion.strike.missed + o.percussion.pair.missed + o.output.solved.missed + o.amplifier.missed()
 }
 
 #[test]
@@ -290,9 +290,11 @@ fn switches_do_not_click() {
         let mut o = Organ::new(SR);
         for k in [48, 52, 55] { o.note_on(k, 1.0, &base) }
         play(&mut o, &base, 0.5);
+        let loud = peak(&play(&mut o, &base, 0.3));
         let still = treble(&play(&mut o, &base, 0.3)).max(treble(&{ let mut o = Organ::new(SR); for k in [48, 52, 55] { o.note_on(k, 1.0, &other) } play(&mut o, &other, 0.5); play(&mut o, &other, 0.3) }));
         let mut worst = 0.0f32;
-        for i in 0..6 { worst = worst.max(treble(&play(&mut o, if i % 2 == 0 { &other } else { &base }, 0.1))) }
-        println!("{name}: {still:.1e} while nothing moves, {worst:.1e} when it does");
+        let mut peaks = [0.0; 6];
+        for i in 0..6 { let y = play(&mut o, if i % 2 == 0 { &other } else { &base }, 0.1); worst = worst.max(treble(&y)); peaks[i] = peak(&y) }
+        println!("{name}: {still:.1e} while nothing moves, {worst:.1e} when it does; peaks {loud:.2}, then {peaks:.2?}");
     }
 }

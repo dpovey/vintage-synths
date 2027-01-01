@@ -1,11 +1,11 @@
 //! Where everything meets: the matching transformer of the manual that has no vibrato into V1, and with it the scanner's sound and the percussion's into V4. Both amplify
 //! by what leads back from their plates, so what comes in is a current. Then the ladder of resistors and capacitors before the expression pedal.
 
-use super::{AX7_PF, CATHODE_V, Load, SUPPLY_V, Ways, mixer_code, ways};
+use super::{AX7_PF, CATHODE_V, Load, SUPPLY_V, Ways, ways};
 use synth_dsp::{
     circuit::{Circuit, GROUND},
     solver::{In, Out, Pentode, Triode},
-    steps::Steps,
+    tangent::Tangent,
 };
 
 /// Between the scanner's rotor and the plates it faces. No source has it. This makes the organ as loud with vibrato as without at 500 Hz, which the service manual's
@@ -68,21 +68,28 @@ fn circuit() -> (Circuit, [In; 6], [Out; 2], Ways) {
 const GIVEN: [f64; 6] = [SUPPLY_V, CATHODE_V, 0.0, 0.0, 0.0, 0.0];
 
 pub struct Mixer {
-    pub steps: Steps<1>,
+    /// 18 capacitors, five currents of its valves, and two volts that come out.
+    pub solved: Tangent<26, 4, 2>,
     ways: Ways,
 }
 impl Mixer {
     pub fn new(rate: f64) -> Self {
         let (c, inputs, outputs, ways) = circuit();
-        Self { steps: Steps::at_rest(Some(mixer_code::WRITTEN), &c, &inputs, &outputs, rate, &GIVEN).expect("every node is held"), ways }
+        Self { solved: Tangent::new(&c, &inputs, &GIVEN, [2, 3, 4, 5], outputs, rate).expect("every node is held"), ways }
     }
-    pub fn slide(&mut self, load: Load) { self.ways.slide(&mut self.steps, load) }
+    pub fn slide(&mut self, load: Load) { self.ways.slide(&mut self.solved, load) }
     /// From the amperes of the manual's drawbars and the pedals', and the scanner's and the percussion's volts, to the volts at the top and the foot of the ladder.
     #[inline]
     pub fn process(&mut self, bars: f64, pedals: f64, scan: f64, drum: f64) -> [f64; 2] {
-        for (i, x) in [bars + pedals, -bars, scan, drum].into_iter().enumerate() { self.steps.input(i + 2, 0, x) }
-        self.steps.process();
-        [self.steps.output(0)[0], self.steps.output(1)[0]]
+        self.solved.process([bars + pedals, -bars, scan, drum])
+    }
+    /// The same by the solver, to compare with.
+    #[cfg(test)]
+    pub fn whole(rate: f64, load: Load) -> synth_dsp::steps::Steps<1> {
+        let (c, inputs, outputs, ways) = circuit();
+        let mut it = synth_dsp::steps::Steps::at_rest(None, &c, &inputs, &outputs, rate, &GIVEN).unwrap();
+        for (which, x) in ways.sizes(load) { it.size(which, 0, x) }
+        it
     }
     #[cfg(test)]
     pub fn netlist(load: Load) -> String {

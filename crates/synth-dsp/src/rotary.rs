@@ -4,16 +4,11 @@
 //! What reaches a microphone comes straight from the horn's mouth and off four walls. Each way gets longer and shorter as the horn turns, and hears it from another side.
 //! `notes/organ-h55.md` says which numbers are measured and which are assumed.
 
-use crate::{
-    multimode::{Svf, Tuned},
-    steps::Steps,
-};
+use crate::multimode::{Svf, Tuned};
 use std::f32::consts::{FRAC_1_SQRT_2, TAU};
 
 #[path = "rotary_circuit.rs"]
 mod circuit;
-#[path = "rotary_code.rs"]
-mod code;
 
 /// The switch on the organ: half a moon.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -21,27 +16,28 @@ pub enum Turning { Still, Slow, Fast }
 
 /// The amplifier, at twice the host's rate: volts between both ends of the line in, and the loudspeakers' volts out.
 pub struct Amplifier {
-    pub steps: Steps<1>,
+    solved: circuit::Solved,
     volume: crate::solver::Which,
 }
 impl Amplifier {
     pub fn new(rate: f64) -> Self {
-        let (steps, volume) = circuit::amplifier(rate);
-        let mut it = Self { steps, volume };
+        let (solved, volume) = circuit::amplifier(rate);
+        let mut it = Self { solved, volume };
         it.volume(1.0);
         it
     }
     /// The trimmer on its chassis, 0 to 1.
-    pub fn volume(&mut self, at: f64) { self.steps.size(self.volume, 0, 1.0 / (circuit::VOLUME * at.clamp(0.0, 1.0) + 1.0)) }
+    pub fn volume(&mut self, at: f64) { self.solved.size(self.volume, trimmed(at)) }
     #[inline]
     pub fn process(&mut self, volts: f64) -> f64 {
-        self.steps.input(0, 0, 0.5 * volts);
-        self.steps.input(1, 0, -0.5 * volts);
-        self.steps.process();
-        self.steps.output(0)[0] * (1.0 / circuit::TURNS)
+        self.solved.process([0.5 * volts, -0.5 * volts])[0] * (1.0 / circuit::TURNS)
     }
-    pub fn clear(&mut self) { self.steps.reset() }
+    pub fn clear(&mut self) { self.solved.reset() }
+    /// Samples that weren't solved.
+    pub fn missed(&self) -> usize { self.solved.missed }
 }
+/// Siemens across the line with the trimmer there.
+fn trimmed(at: f64) -> f64 { 1.0 / (circuit::VOLUME * at.clamp(0.0, 1.0) + 1.0) }
 
 /// One of the two that turn: turns a second when slow and when fast, how fast it can speed up and slow down at most, and in how many seconds it comes closer at the end.
 /// The speeds are those that owners measured; the rest follows a recording of a cabinet.
@@ -103,7 +99,7 @@ const LOOK: usize = 16;
 const WAYS: usize = 5;
 /// A way from a mouth to a microphone: how many samples it takes, and how loud each band is at its end.
 #[derive(Clone, Copy, Default)]
-struct Way { late: f32, loud: [f32; 3] }
+struct Way { late: f32, loud: [f32; 4] }
 impl Way {
     fn toward(&mut self, by: &Self) {
         self.late += by.late;
@@ -132,8 +128,8 @@ pub struct Rotors {
     split: [Soft; 2],
     vented: (Svf, Tuned),
     above: Soft,
-    /// What left the horn's mouth, in three bands, and the drum's in two.
-    air: Box<[[f32; 5]]>,
+    /// What left the horn's mouth, in three bands, and the drum's, all of it in the first two. Four at a time are as quick as one.
+    air: [Box<[[f32; 4]]>; 2],
     at: usize,
     ways: [[Way; WAYS + 1]; 2],
     by: [[Way; WAYS + 1]; 2],
@@ -148,7 +144,7 @@ impl Rotors {
             sr, horn: Turner::horn(), drum: Turner::drum(),
             cross: [svf(CROSSOVER_HZ, FRAC_1_SQRT_2), svf(CROSSOVER_HZ, FRAC_1_SQRT_2)], mouth: HORN.map(|(hz, q, _)| svf(hz, q)),
             split: SPLIT_HZ.map(|hz| Soft::new(hz, sr)), vented: svf(BOX_HZ, FRAC_1_SQRT_2), above: Soft::new(DRUM_HZ, sr),
-            air: vec![[0.0; 5]; room].into(), at: 0, ways: Default::default(), by: Default::default(), until: 0, fresh: true,
+            air: std::array::from_fn(|_| vec![[0.0; 4]; room].into()), at: 0, ways: Default::default(), by: Default::default(), until: 0, fresh: true,
         }
     }
     /// Turns a second of the horn and the drum.
@@ -159,7 +155,7 @@ impl Rotors {
     pub fn clear(&mut self) {
         for f in self.cross.iter_mut().chain(&mut self.mouth).chain([&mut self.vented]) { f.0.reset() }
         for s in self.split.iter_mut().chain([&mut self.above]) { s.z = 0.0 }
-        self.air.fill([0.0; 5]);
+        for air in &mut self.air { air.fill([0.0; 4]) }
     }
     /// As a new one.
     pub fn reset(&mut self) {
@@ -196,7 +192,7 @@ impl Rotors {
             std::array::from_fn(|i| {
                 if i == WAYS {
                     let (late, loud, facing) = way(&self.drum, RADIUS[1], None);
-                    return Way { late, loud: [1.0, loud.min(2.0) * (1.0 + DRUM * facing), 0.0] };
+                    return Way { late, loud: [1.0, loud.min(2.0) * (1.0 + DRUM * facing), 0.0, 0.0] };
                 }
                 let wall = [None, Some((0, 1.0)), Some((0, -1.0)), Some((1, 1.0)), Some((1, -1.0))][i];
                 let (late, loud, facing) = way(&self.horn, RADIUS[0], wall);
@@ -207,7 +203,8 @@ impl Rotors {
                     for (s, r) in sums.iter_mut().zip(&ROUND) { *s += r[n] * now }
                     (last, now) = (now, 2.0 * facing * now - last);
                 }
-                Way { late, loud: sums.map(|s| s * loud) }
+                let [a, b, c] = sums.map(|s| s * loud);
+                Way { late, loud: [a, b, c, 0.0] }
             })
         })
     }
@@ -233,19 +230,25 @@ impl Rotors {
         let highs = y - self.split[1].next(y);
         let bass = self.vented.0.next(bass, &self.vented.1).high;
         let deep = self.above.next(bass);
-        let places = self.air.len() - 1;
-        self.air[self.at] = [lows, y - lows - highs, highs, deep, bass - deep];
+        let places = self.air[0].len() - 1;
+        self.air[0][self.at] = [lows, y - lows - highs, highs, 0.0];
+        self.air[1][self.at] = [deep, bass - deep, 0.0, 0.0];
         let mut heard = [0.0; 2];
         for (heard, (ways, by)) in heard.iter_mut().zip(self.ways.iter_mut().zip(&self.by)) {
             for (i, (way, by)) in ways.iter_mut().zip(by).enumerate() {
                 let back = way.late as usize;
                 let t = way.late - back as f32;
-                // the newest place has none after it, so all ways are one sample longer
-                let p: [&[f32; 5]; 4] = std::array::from_fn(|k| &self.air[(self.at + 2 * places + 2 - back - k) & places]);
                 // the cubic through four places, read between the second and the third
                 let w = [-t * (t - 1.0) * (t - 2.0) / 6.0, (t + 1.0) * (t - 1.0) * (t - 2.0) / 2.0, -(t + 1.0) * t * (t - 2.0) / 2.0, (t + 1.0) * t * (t - 1.0) / 6.0];
-                let first = if i == WAYS { 3 } else { 0 };
-                for b in 0..if i == WAYS { 2 } else { 3 } { *heard += way.loud[b] * (w[0] * p[0][first + b] + w[1] * p[1][first + b] + w[2] * p[2][first + b] + w[3] * p[3][first + b]) }
+                let air = &self.air[(i == WAYS) as usize];
+                let mut came = [0.0f32; 4];
+                for (k, w) in w.into_iter().enumerate() {
+                    // the newest place has none after it, so all ways are one sample longer
+                    let p = &air[(self.at + 2 * places + 2 - back - k) & places];
+                    for b in 0..4 { came[b] += w * p[b] }
+                }
+                let came: [f32; 4] = std::array::from_fn(|b| came[b] * way.loud[b]);
+                *heard += (came[0] + came[1]) + (came[2] + came[3]);
                 way.toward(by);
             }
         }

@@ -1,8 +1,7 @@
 //! The cabinet's amplifier, part by part, from Electro Music's drawing of the 122: two halves of a 12AU7 that both ends of the line drive, and two 6550s.
-use super::code;
 use crate::circuit::{Circuit, GROUND};
 use crate::solver::{In, Out, Pentode, Triode, Which};
-use crate::steps::Steps;
+use crate::tangent::Tangent;
 
 /// R2, across the line behind both resistors.
 pub const VOLUME: f64 = 100e3;
@@ -53,10 +52,18 @@ fn parts() -> Parts {
 }
 const GIVEN: [f64; 5] = [0.0, 0.0, 260.0, 310.0, 420.0];
 
-pub fn amplifier(rate: f64) -> (Steps<1>, Which) {
+/// 13 capacitors and coils, ten currents of its valves, and what comes out.
+pub type Solved = Tangent<24, 2, 1>;
+pub fn amplifier(rate: f64) -> (Solved, Which) {
     const { assert!(TURNS * TURNS > 0.999 * LOAD / SPEAKERS && TURNS * TURNS < 1.001 * LOAD / SPEAKERS) }
     let (c, inputs, outputs, volume) = parts();
-    (Steps::at_rest(Some(code::WRITTEN), &c, &inputs, &outputs, rate, &GIVEN).expect("every node is held"), volume)
+    (Tangent::new(&c, &inputs, &GIVEN, [0, 1], outputs, rate).expect("every node is held"), volume)
+}
+/// The same by the solver, to compare with.
+#[cfg(test)]
+pub fn whole(rate: f64) -> (crate::steps::Steps<1>, Which) {
+    let (c, inputs, outputs, volume) = parts();
+    (crate::steps::Steps::at_rest(None, &c, &inputs, &outputs, rate, &GIVEN).unwrap(), volume)
 }
 #[cfg(test)]
 pub fn netlist() -> String {

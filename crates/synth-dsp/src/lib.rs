@@ -62,6 +62,7 @@ pub mod stairs;
 pub mod springs;
 pub mod stages;
 pub mod svf;
+pub mod tangent;
 pub mod tape;
 pub mod taper;
 pub mod trapezoid;

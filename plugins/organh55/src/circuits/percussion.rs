@@ -1,11 +1,10 @@
 //! Percussion: one drawbar's harmonic, amplified 500 times by V5 and its transformers, goes through V7, a pair of valves that lets less and less through as the
 //! charge on one capacitor leaks away. It only comes back while no key is down.
 
-use super::{percussion_code, strike_code};
 use synth_dsp::{
     circuit::{Circuit, GROUND},
     solver::{In, Out, Triode, Which},
-    steps::Steps,
+    tangent::Tangent,
 };
 
 /// T4's turns, and what the drawbar's bus sees of it, in ohms.
@@ -79,8 +78,9 @@ const LEAKS: [f64; 2] = [4.7e6, 1.0 / (1.0 / 4.7e6 + 1.0 / 1.5e6)];
 const CHARGES: f64 = 101e3;
 
 pub struct Percussion {
-    pub strike: Steps<1>,
-    pub pair: Steps<1>,
+    /// Five and nine capacitors and coils, two and four currents of valves, and what comes out.
+    pub strike: Tangent<8, 1, 1>,
+    pub pair: Tangent<14, 2, 1>,
     soft: Which,
     rate: f64,
     pub charge: f64,
@@ -88,12 +88,12 @@ pub struct Percussion {
 impl Percussion {
     pub fn new(rate: f64) -> Self {
         let (c, inputs, outputs) = strike();
-        let strike = Steps::at_rest(Some(strike_code::WRITTEN), &c, &inputs, &outputs, rate, &[PLATE_V, 0.0]).expect("every node is held");
+        let strike = Tangent::new(&c, &inputs, &[PLATE_V, 0.0], [1], outputs, rate).expect("every node is held");
         let (c, inputs, outputs, soft) = circuit();
-        let pair = Steps::at_rest(Some(percussion_code::WRITTEN), &c, &inputs, &outputs, rate, &GIVEN).expect("every node is held");
+        let pair = Tangent::new(&c, &inputs, &GIVEN, [2, 3], outputs, rate).expect("every node is held");
         Self { strike, pair, soft, rate, charge: SLOW_V }
     }
-    pub fn slide(&mut self, soft: bool) { self.pair.size(self.soft, 0, if soft { 1.0 / (12e3 * TURNS * TURNS) } else { 1e-12 }) }
+    pub fn slide(&mut self, soft: bool) { self.pair.size(self.soft, if soft { 1.0 / (12e3 * TURNS * TURNS) } else { 1e-12 }) }
     /// From the drawbar's volts to those that join the rest. `held`: a key is down; `fast`: the decay.
     #[inline]
     pub fn process(&mut self, volts: f64, held: bool, fast: bool) -> f64 {
@@ -101,13 +101,9 @@ impl Percussion {
         // the diode only lets it up; from FAST to SLOW it leaks down
         let ohms = if !held && self.charge > to { LEAKS[fast as usize] } else { ohms };
         self.charge += (to - self.charge) / (ohms * FARADS * self.rate);
-        self.strike.input(1, 0, volts * STEP_UP);
-        self.strike.process();
-        let y = self.strike.output(0)[0];
-        self.pair.input(2, 0, self.charge + y);
-        self.pair.input(3, 0, self.charge - y);
-        self.pair.process();
-        self.pair.output(0)[0] * (1.0 / TURNS)
+        let y = self.strike.process([volts * STEP_UP])[0];
+        let gone = self.charge - SLOW_V;
+        self.pair.process([gone + y, gone - y])[0] * (1.0 / TURNS)
     }
     /// What it is doing nothing with but the charge.
     #[inline]
@@ -119,6 +115,12 @@ impl Percussion {
         self.strike.reset();
         self.pair.reset();
         self.charge = SLOW_V;
+    }
+    /// V7's circuit by the solver.
+    #[cfg(test)]
+    pub fn whole(rate: f64) -> synth_dsp::steps::Steps<1> {
+        let (c, inputs, outputs, _) = circuit();
+        synth_dsp::steps::Steps::at_rest(None, &c, &inputs, &outputs, rate, &GIVEN).unwrap()
     }
     #[cfg(test)]
     pub fn netlist(which: &str) -> String {

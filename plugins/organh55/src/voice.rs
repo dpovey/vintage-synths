@@ -185,11 +185,11 @@ impl Organ {
         match (p.rotor, self.wheel >= 0.5) { (0, false) => Turning::Still, (1, false) | (2, true) => Turning::Slow, _ => Turning::Fast }
     }
     fn clear(&mut self) {
-        self.mixer.steps.reset();
-        self.driver.steps.reset();
+        self.mixer.solved.reset();
+        self.driver.solved.reset();
         self.line.clear();
         self.percussion.clear();
-        self.output.steps.reset();
+        self.output.solved.reset();
         self.amplifier.clear();
         self.rotors.clear();
         for d in &mut self.down_rate { d.clear() }
@@ -333,7 +333,7 @@ impl Engine for Organ {
                 let was = self.still_s[i];
                 self.still_s[i] = if [shaken, struck][i] { 0.0 } else { was + seconds };
                 let rests = self.still_s[i] > IDLE_S;
-                if rests && was <= IDLE_S { if i == 0 { self.driver.steps.reset(); self.line.clear() } else { self.percussion.strike.reset(); self.percussion.pair.reset() } }
+                if rests && was <= IDLE_S { if i == 0 { self.driver.solved.reset(); self.line.clear() } else { self.percussion.strike.reset(); self.percussion.pair.reset() } }
                 rests
             });
             self.scanner = self.scanner.fract();

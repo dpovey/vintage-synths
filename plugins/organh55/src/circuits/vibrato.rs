@@ -1,11 +1,11 @@
 //! The vibrato: an amplifier of two valves, a line of eighteen coils and capacitors along which a sound takes 1 ms, and a scanner that runs to and fro over its
 //! taps. Chorus opens the line's ground, so that some of the sound comes through without delay.
 
-use super::{BH7_PF, CATHODE_V, Load, SUPPLY_V, Ways, vibrato_code, ways};
+use super::{BH7_PF, CATHODE_V, Load, SUPPLY_V, Ways, ways};
 use synth_dsp::{
     circuit::{Circuit, GROUND},
     solver::{In, Out, Pentode, Triode},
-    steps::Steps,
+    tangent::Tangent,
 };
 
 /// From the second manual channel's transformer to the line: V2 and V3's first half, a follower, whose cathode leads back to the first grid.
@@ -45,22 +45,28 @@ const GIVEN: [f64; 5] = [SUPPLY_V, 290.0, CATHODE_V, 0.0, 0.0];
 const LOAD: f64 = 10e3;
 
 pub struct Driver {
-    pub steps: Steps<1>,
+    /// Nine capacitors, five currents of its valves, and what comes out.
+    pub solved: Tangent<16, 2, 1>,
     ways: Ways,
 }
 impl Driver {
     pub fn new(rate: f64) -> Self {
         let (c, inputs, outputs, ways) = circuit();
-        Self { steps: Steps::at_rest(Some(vibrato_code::WRITTEN), &c, &inputs, &outputs, rate, &GIVEN).expect("every node is held"), ways }
+        Self { solved: Tangent::new(&c, &inputs, &GIVEN, [3, 4], outputs, rate).expect("every node is held"), ways }
     }
-    pub fn slide(&mut self, load: Load) { self.ways.slide(&mut self.steps, load) }
+    pub fn slide(&mut self, load: Load) { self.ways.slide(&mut self.solved, load) }
     /// From the amperes of the manual's drawbars and the pedals' to the volts that go into the line.
     #[inline]
     pub fn process(&mut self, bars: f64, pedals: f64) -> f64 {
-        self.steps.input(3, 0, bars + pedals);
-        self.steps.input(4, 0, -bars);
-        self.steps.process();
-        self.steps.output(0)[0]
+        self.solved.process([bars + pedals, -bars])[0]
+    }
+    /// The same by the solver.
+    #[cfg(test)]
+    pub fn whole(rate: f64, load: Load) -> synth_dsp::steps::Steps<1> {
+        let (c, inputs, outputs, ways) = circuit();
+        let mut it = synth_dsp::steps::Steps::at_rest(None, &c, &inputs, &outputs, rate, &GIVEN).unwrap();
+        for (which, x) in ways.sizes(load) { it.size(which, 0, x) }
+        it
     }
     #[cfg(test)]
     pub fn netlist() -> String {
