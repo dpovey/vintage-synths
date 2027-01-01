@@ -26,7 +26,7 @@ pub struct Item {
     pub id: u32,
     pub kind: &'static Kind,
     pub midi: Option<[u8; 2]>,
-    /// Gave something that isn't a number, and is out of the sound.
+    /// Gave something absurd, and is out of the sound.
     pub broken: bool,
     /// When it took the place of one that broke, without being asked.
     renewed: Option<Instant>,

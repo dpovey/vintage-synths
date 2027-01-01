@@ -43,7 +43,7 @@ pub struct Pedal {
     warm: u32,
     /// Not heard and not run: it costs nothing. What it had in it is forgotten.
     asleep: bool,
-    /// It gave something that isn't a number, or is absurd, and plays no more.
+    /// It gave something absurd, and plays no more.
     pub broken: bool,
     /// The last it gave; when it has broken, how far that is from its input, on the way to nothing.
     last: [f32; 2],

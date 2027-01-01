@@ -482,6 +482,8 @@ impl Window {
         });
         let mouse = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
         let mut clicked = None;
+        // a mouse wheel turns only one way
+        ui.style_mut().always_scroll_the_only_direction = true;
         egui::ScrollArea::horizontal().auto_shrink(false).drag_to_scroll(false).show(ui, |ui| {
             ui.horizontal_top(|ui| {
                 let hidden: Vec<(u32, &'static Kind)> = self.rig.order.hidden.iter().filter_map(|h| Some((h.0, self.rig.item(h.0)?.kind))).collect();

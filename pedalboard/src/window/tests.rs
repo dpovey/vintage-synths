@@ -159,6 +159,12 @@ fn from_the_first_start_to_a_board_that_plays() {
     d.click_on("Add a pedal");
     d.wait(15);
     d.click_on("Fuzz-Eh70");
+    // the drawer is wider than the window; an ordinary mouse wheel moves it
+    assert!(d.find("Chorus-R82").is_none());
+    let card = d.find("Fuzz-Da66").unwrap();
+    d.point(card);
+    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -600.0), modifiers: Modifiers::NONE }]);
+    d.wait(30);
     d.click_on("Chorus-R82");
     d.wait(30);
     let on = d.order();
@@ -234,7 +240,7 @@ fn a_card_goes_to_the_place_where_it_is_dropped() {
     let on = d.order();
     assert_eq!((on.len(), &on[1..]), (4, &ids[..]), "nearest to the guitar");
     // and thrown back into the drawer before it has lain anywhere, it is gone
-    let card = d.find("Phase-Cm74").or(d.find("Chorus-R82")).unwrap();
+    let card = d.find("Wah-Du82").unwrap();
     d.drag(card, right);
     let down = pos2(700.0, SIZE.y - 60.0);
     d.point(down);

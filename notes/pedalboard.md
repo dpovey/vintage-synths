@@ -75,8 +75,8 @@ Pedals travel through queues of a fixed size, so the audio thread neither alloca
 **Tails.** What a footswitch does to an echo or a reverb: switched off, it gets no more sound and what is in it dies away; hidden, it fades in 10 ms. A plug-in with a footswitch of its own decides for itself, in its own circuit.
 For one without, the board's switch does it if its line in `pedals.rs` ends in `and rings`. It is stopped, and costs nothing, once it has been silent for two seconds.
 
-**What isn't a sound** is made silence where the guitar comes in (`synth_dsp::door`), and every effect does the same at its own input and starts as new if its sound stops being one. The board still checks:
-**A pedal that fails,** by giving something that isn't a number or is over 1000 V, is left out from that sample on. What it was away from its input dies away in 2 ms. Another with the same settings takes its place at once, and a line names it.
+**What isn't a number** is made silence where the guitar comes in (`synth_dsp::door`). An effect does the same at its own input; if its own sound stops being one, it is silent for that block and starts as new, which the board doesn't see and doesn't name.
+**A pedal that fails,** by giving over 1000 V, is left out from that sample on. What it was away from its input dies away in 2 ms. Another with the same settings takes its place at once, and a line names it.
 If that fails too within ten seconds, it stays out until somebody steps on it.
 
 ## Input level

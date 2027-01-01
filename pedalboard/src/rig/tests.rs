@@ -354,10 +354,11 @@ fn a_soft_note_is_heard_at_once_after_exact_silence() {
         for _ in 0..4 { b.silent(4.0); }
         let from = b.at as f32 / 48000.0;
         let x = b.play(1.0, |t| sine(220.0, 0.003)(t - from) * ((t - from) * 500.0).min(1.0));
-        let (first, steady) = (rms(&x[240..1440]), rms(&x[9600..]));
-        println!("{}: {:.1} dB, steady {:.1}; step {:.5} and {:.5}", k.id, db(first), db(steady), jump(&x[..1440]), jump(&x[9600..]));
+        // against the same time right after it: a phaser's sweep has gone on through the silence, and may be anywhere by now
+        let (first, next, steady) = (rms(&x[240..1440]), rms(&x[1440..2640]), rms(&x[9600..]));
+        println!("{}: {:.1} dB, then {:.1}, steady {:.1}; step {:.5} and {:.5}", k.id, db(first), db(next), db(steady), jump(&x[..1440]), jump(&x[9600..]));
         assert!(steady > 0.0003, "{}: {steady}", k.id);
-        assert!(first > 0.4 * steady, "{}: the start has {first}, the rest {steady}", k.id);
+        assert!(first > 0.4 * next, "{}: the start has {first}, what follows {next}", k.id);
         assert!(jump(&x[..1440]) < 1.5 * jump(&x[9600..]) + 1e-4, "{}: a click of {} against {}", k.id, jump(&x[..1440]), jump(&x[9600..]));
         assert_eq!(ASKED.get(), 0, "{}", k.id);
     }
@@ -478,39 +479,58 @@ mod bad {
     pub static KIND: crate::pedals::Kind = crate::pedals::Kind { id: "bad", effect: Fitted::new::<Bad>(), size: 1.0, rings: false };
 }
 
+/// What isn't a number never leaves a plug-in of ours: it is silent for that block and starts as new.
 #[test]
-fn a_pedal_that_fails_leaves_the_sound_smoothly_and_says_so() {
-    for fault in [1.0, 2.0, 3.0] {
-        let mut b = Bench::playing(&format!("bad-{fault}"));
-        b.add("phasecm74");
+fn a_pedal_that_mends_itself_stays_on_the_board() {
+    for fault in [1.0, 2.0] {
+        let mut b = Bench::playing(&format!("mends-{fault}"));
         let id = b.r().add(&bad::KIND, 0).unwrap();
-        b.add("fuzzeh70");
-        let fuzz = b.r().order.on[2];
-        b.silent(0.1);
-        b.r().step_on(fuzz);
         let tone = sine(220.0, 0.2);
-        b.play(0.5, tone);
-        let before = b.play(0.1, tone);
+        let before = b.play(0.5, tone);
         b.r().item(id).unwrap().drawn.set("fault", fault);
         let x = b.play(0.2, tone);
-        assert!(x.iter().flatten().all(|x| x.is_finite()));
-        assert!(jump(&x) < jump(&before) + 0.3 / 80.0, "a step of {} where {} is usual", jump(&x), jump(&before));
-        let mean = x[4800..].iter().map(|x| x[0]).sum::<f32>() / (x.len() - 4800) as f32;
-        assert!(mean.abs() < 0.02, "what it added is gone: {mean}");
-        // another with the same settings takes its place. That fails in the same way, and then it stays out
-        let new = b.r().order.on[0];
-        assert!(new != id && !b.r().item(new).unwrap().broken);
-        assert!(b.r().news.iter().any(|n| n == "Bad-Xx00 failed and has started again."), "{:?}", b.r().news);
-        let x = b.play(0.5, tone);
-        assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x[9600..]) > 0.1);
-        assert!(b.r().order.on[0] == new && b.r().item(new).unwrap().broken && !b.r().item(new).unwrap().is_on());
-        assert!(b.r().news.iter().any(|n| n.contains("keeps failing")), "{:?}", b.r().news);
+        assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x) <= 1.01 * peak(&before));
+        b.r().item(id).unwrap().drawn.set("fault", 0.0);
+        b.play(0.1, tone);
+        let after = b.play(0.2, tone);
+        assert!((peak(&after) / peak(&before[19200..]) - 1.0).abs() < 0.02, "{} and {}", peak(&after), peak(&before[19200..]));
+        assert!(b.r().order.on == [id] && !b.r().item(id).unwrap().broken);
         assert_eq!(ASKED.get(), 0);
-        b.r().step_on(new);
-        let x = b.play(0.5, tone);
-        assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x[9600..]) > 0.1);
-        assert_eq!(b.r().order.on.len(), 3);
     }
+}
+
+#[test]
+fn a_pedal_that_fails_leaves_the_sound_smoothly_and_says_so() {
+    let fault = 3.0;
+    let mut b = Bench::playing("bad");
+    b.add("phasecm74");
+    let id = b.r().add(&bad::KIND, 0).unwrap();
+    b.add("fuzzeh70");
+    let fuzz = b.r().order.on[2];
+    b.silent(0.1);
+    b.r().step_on(fuzz);
+    let tone = sine(220.0, 0.2);
+    b.play(0.5, tone);
+    let before = b.play(0.1, tone);
+    b.r().item(id).unwrap().drawn.set("fault", fault);
+    let x = b.play(0.2, tone);
+    assert!(x.iter().flatten().all(|x| x.is_finite()));
+    assert!(jump(&x) < jump(&before) + 0.3 / 80.0, "a step of {} where {} is usual", jump(&x), jump(&before));
+    let mean = x[4800..].iter().map(|x| x[0]).sum::<f32>() / (x.len() - 4800) as f32;
+    assert!(mean.abs() < 0.02, "what it added is gone: {mean}");
+    // another with the same settings takes its place. That fails in the same way, and then it stays out
+    let new = b.r().order.on[0];
+    assert!(new != id && !b.r().item(new).unwrap().broken);
+    assert!(b.r().news.iter().any(|n| n == "Bad-Xx00 failed and has started again."), "{:?}", b.r().news);
+    let x = b.play(0.5, tone);
+    assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x[9600..]) > 0.1);
+    assert!(b.r().order.on[0] == new && b.r().item(new).unwrap().broken && !b.r().item(new).unwrap().is_on());
+    assert!(b.r().news.iter().any(|n| n.contains("keeps failing")), "{:?}", b.r().news);
+    assert_eq!(ASKED.get(), 0);
+    b.r().step_on(new);
+    let x = b.play(0.5, tone);
+    assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x[9600..]) > 0.1);
+    assert_eq!(b.r().order.on.len(), 3);
 }
 
 #[test]
