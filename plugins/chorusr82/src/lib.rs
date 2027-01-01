@@ -8,7 +8,7 @@ use synth_plugin::{settings::*, outboard::Effect};
 synth_plugin::settings! {
     struct Controls {
         chorus: usize = pick("Chorus", 1, &["Off", "I", "II", "I+II"]),
-        mix: f32 = percent("Mix", sweeps::INFO.knobs[1].default),
+        blend: f32 = percent("Mix", sweeps::INFO.knobs[1].default),
     }
 }
 
@@ -34,7 +34,7 @@ impl Effect for ChorusR82 {
             style: OUTBOARD,
             rows: vec![vec![
                 Section::new("CHORUS", red, vec![]).at(16.0, 46.0, 230.0, 150.0).place(131.0, 148.0, c(Ix::chorus, Kind::Set(&["OFF", "I", "II"]))),
-                Section::new("MIX", pale, vec![]).at(247.0, 46.0, 137.0, 150.0).place(315.5, 123.0, c(Ix::mix, Kind::Knob)),
+                Section::new("MIX", pale, vec![]).at(247.0, 46.0, 137.0, 150.0).place(315.5, 123.0, c(Ix::blend, Kind::Knob)),
             ]],
         }
     }
@@ -42,7 +42,7 @@ impl Effect for ChorusR82 {
     fn settings(read: &dyn Fn(usize) -> f32, knobs: &mut [f32]) -> bool {
         let c = Controls::read(&mut |i| read(i));
         knobs[0] = c.chorus.saturating_sub(1) as f32;
-        knobs[1] = c.mix;
+        knobs[1] = c.blend;
         c.chorus > 0
     }
 }
