@@ -66,6 +66,9 @@ export const CHORD = [['a', 'A', 440, 4], ['b', 'C♯', 440 * 2 ** (4 / 12), 1],
 /** How many volts of each come out: the circuit's own gain for each, times what goes in. */
 export const mixed = values => CHORD.map(([net, , , amp]) => Math.abs(rest(c.mixer, Object.fromEntries(CHORD.map(([n]) => [n, +(n === net)])), { values })('out') - rest(c.mixer, { a: 0, b: 0, c: 0 }, { values })('out')) * amp);
 
+/** The same three, picked out of what really comes out: they differ from `mixed` once the op-amp has reached its supply. */
+export const measured = values => { const { h, ys: [y] } = traces(jobs.mixer(values).parts, ['out'], PURE, .05, 1), n = y.length - 1; return CHORD.map(([, , hz]) => { let a = 0, b = 0, all = 0; for (let i = 0; i <= n; i++) { const w = 1 - Math.cos(2 * Math.PI * i / n), q = 2 * Math.PI * hz * h * i; a += w * y[i] * Math.cos(q); b += w * y[i] * Math.sin(q); all += w; } return 2 * Math.hypot(a, b) / all; }); };
+
 /* ---- lesson 8 ---- */
 export const LOW = 110;
 /** One round of a wave made of harmonics, `of(k)` the strength of each, those above `most` hertz left out. */

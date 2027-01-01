@@ -1,6 +1,6 @@
 # How to make music with circuits: the plan for the tutorial
 
-Status, 1 Jan 2027: the first slice, lessons 1, 2, 4, 5 and 6, is built in `learn/guide` (`node learn/build.mjs guide/sound` and `guide/volts`). Next: Dean tries it.
+Status, 1 Jan 2027: steps 1 and 2, lessons 1 to 8, are built in `learn/guide` (`node learn/build.mjs guide/sound` and `guide/volts`). Dean has heard the first five and wants to go on. Next: step 3, diodes and transistors.
 
 A guide in 25 short lessons, from what a note is to a whole schematic read without help. As a page to click through:
 [tutorial-flow.html](tutorial-flow.html) (download it and open it in a browser).
@@ -161,7 +161,7 @@ It can stop after any step and be whole. Sizes are relative: M is an article lik
 | 6. Machines | 22, 23, 24, 25 | Four lessons, the test, and links back from the articles | M | The test may show gaps in earlier parts |
 | 7. Afterwards | – | The closing page, with the Solina’s article | M | A bucket brigade and FM need figures that aren’t netlists |
 
-Step 1 is built. Steps 3 to 5 lead to the MS-20's 12 drawings.
+Steps 1 and 2 are built. Steps 3 to 5 lead to the MS-20's 12 drawings.
 
 ## Risks
 

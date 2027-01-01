@@ -43,7 +43,7 @@ export const oscillator = sheet({
 const up = { up: true }, amp = (x, y, more) => ({ id: 'U1', name: 'op-amp', t: 'A', x, y, rails: true, gbw: 3e6, ...more }), out = tag('out', 23, 6, 'r'), tone = y => tag('in', 4, y, 'l', 'tone');
 const mark = { id: 'P1', t: 'P', x: 6, y: 11, v: 10e3, at: 0.3, knob: 'mark' }, marking = ['8,11 9,11 9,7 11,7', '4,5 11,5'], held = { supplies: [at('+5', 6, 9), at('gnd', 6, 13)], tags: [tone(5), out] };
 export const compare = sheet({ parts: [amp(14, 6, up), mark], wires: [...marking, '17,6 23,6'], ...held });
-export const pull = sheet({ parts: [{ id: 'U1', name: 'op-amp', t: 'K', x: 14, y: 6, up: true }, mark, r('R3', 20, 3, 10e3)], wires: [...marking, '17,6 23,6', '20,5 20,6'], supplies: [...held.supplies, at('+15', 20, 1)], tags: held.tags });
+export const pull = sheet({ parts: [{ id: 'U1', name: 'comparator', t: 'K', x: 14, y: 6, up: true }, mark, r('R3', 20, 3, 10e3)], wires: [...marking, '17,6 23,6', '20,5 20,6'], supplies: [...held.supplies, at('+15', 20, 1)], tags: held.tags });
 // In `marks` the op-amp is a slow one, some 0.04 ms from end to end: a faster one would turn over within a single step of the calculation, and that can't be followed.
 const back = v => [r('R1', 14, 10, 100e3, 'h'), r('R2', 9, 13, v)], loop = ['11,7 9,7 9,10 12,10', '9,10 9,11', '16,10 19,10 19,6', '17,6 23,6', '4,5 11,5'], low = [at('gnd', 9, 15)];
 export const marks = sheet({ parts: [amp(14, 6, { gbw: 120e3 }), ...back(10e3)], wires: loop, supplies: low, tags: [tone(5), out] });

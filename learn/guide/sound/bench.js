@@ -49,9 +49,9 @@ export const boxes = ({ hz, cut, opens, without }, e, count = 40) => {
   const tone = Array.from({ length: count }, (_, i) => without.has('tone') || (i + 1) * hz > 16000 ? [0, 0] : [sawing(i + 1), 0]), now = cut * 2 ** (opens * e), after = without.has('filter') ? tone : tone.map(([a], i) => a ? filtered((i + 1) * hz, now).map(v => a * v) : [0, 0]), loud = without.has('loudness') ? 1 : e;
   return { tone, filter: after, loudness: after.map(([a, b]) => [a * loud, b * loud]) };
 };
-/** What is still missing for a plucked bass, or nothing: judged by what a held key would do with these knobs. */
-export function pluck({ hz, cut, opens, rise, fall, gated, without }) {
-  if (without.size) return 'All four boxes, please.'; const e = new Envelope(rise, fall, gated).down(0), bright = t => cut * 2 ** (opens * e.at(t)) / hz;
-  if (hz > 135) return 'A bass is lower: the keys at the left.'; if (rise > .04) return 'A pluck starts at once: a shorter rise.'; if (gated) return 'It stays as long as you hold the key. A string has only the pluck: a trigger.'; if (e.at(.08) < .15) return 'Only a click is left: a longer fall.'; if (e.at(1.2) > .1) return 'It hangs on: a shorter fall.';
-  if (bright(.6) > 8) return 'Its harmonics never go away: close the filter.'; if (bright(rise) < 8) return 'It has no bite: let the envelope open the filter.'; return '';
+/** What is still missing for a plucked bass, or nothing: judged by what a trigger would do with these knobs. */
+export function pluck({ hz, cut, opens, rise, fall, without }) {
+  if (without.size) return 'All four boxes, please.'; const e = new Envelope(rise, fall, false).down(0), bright = t => cut * 2 ** (opens * e.at(t)) / hz;
+  if (hz > 135) return 'A bass is lower: the keys at the left.'; if (rise > .04) return 'A pluck starts at once: a shorter rise.'; if (e.at(.08) < .15) return 'Only a click is left: a longer fall.'; if (e.at(1.2) > .1) return 'It hangs on: a shorter fall.';
+  if (bright(.6) > 8) return 'Its harmonics stay too long: a lower cutoff, or a shorter fall.'; if (bright(rise) < 8) return 'It has no bite: let the envelope open the filter.'; if (bright(rise) < 2 * bright(.6)) return 'The filter hardly moves: let the envelope open it further.'; return '';
 }

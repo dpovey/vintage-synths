@@ -88,9 +88,9 @@ if (typeof document !== 'undefined') {
   const ticks = () => document.querySelectorAll('.contents a[data-lesson]').forEach(a => a.classList.toggle('done', !!done[a.dataset.lesson]));
   /** Where a challenge says how it goes, under the figure's reading: `tell(words, passed, then)`. An answer counts once it has been left alone for a moment, so sweeping past it doesn't. `whole`: passing it is the lesson's tick. */
   const replies = new Map(), task = (root, whole = true) => {
-    const id = root.closest('section[id]')?.id, el = make('p', { className: 'task', attr: { 'aria-live': 'polite' } }); replies.set(root, el); let timer;
+    const id = root.closest('section[id]')?.id, el = make('p', { className: 'task', attr: { 'aria-live': 'polite' } }); replies.set(root, el); let timer, due = '';
     const show = (words, passed) => { if (el.textContent !== words) el.textContent = words; el.classList.toggle('passed', passed); };
-    return (words, passed = false, then) => { clearTimeout(timer); if (!passed) return show(words, false); if (el.classList.contains('passed') && el.textContent === words) return; show('', false); timer = setTimeout(() => { then?.(); show(words, true); if (whole && !done[id]) { done[id] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch { /* a page in a frame may keep nothing */ } ticks(); } }, 600); };
+    return (words, passed = false, then) => { if (passed && due === words) return; clearTimeout(timer); due = ''; if (!passed) return show(words, false); if (el.classList.contains('passed') && el.textContent === words) return; show('', false); due = words; timer = setTimeout(() => { due = ''; then?.(); show(words, true); if (whole && !done[id]) { done[id] = 1; try { localStorage.setItem(KEY, JSON.stringify(done)); } catch { /* a page in a frame may keep nothing */ } ticks(); } }, 600); };
   };
   ticks(); const menu = document.querySelector('.contents .all'); if (menu && innerWidth <= 1080) menu.open = false;
 

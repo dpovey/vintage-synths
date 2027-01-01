@@ -73,23 +73,23 @@
 
 <section id="opamp">
 <p>An <dfn>op-amp</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="a large triangle with two inputs and one output"><path d="M0 4h7M0 12h7M7 0v16l17-8zM24 8h10"/></svg> has two inputs, marked + and −, and one output. If + is the higher, the output goes up as far as it can. If − is, it goes down. That is all it does. The wires around it make something of it.</p>
-<figure class="lesson-figure" data-figure="opamp"><figcaption>The op-amp’s own supplies, +15 and −15 V, are left out, as in many drawings. The output stops a little short of them.</figcaption></figure>
+<figure class="lesson-figure" data-figure="opamp"><figcaption>The op-amp’s own supplies, +15 and −15 V, are left out, as in many drawings. An op-amp’s output stops a little short of them.</figcaption></figure>
 <ul>
-<li><strong>Compare.</strong> The output is high while the tone is above the mark. That makes a pulse, and the knob sets its width. Some comparators can only pull down. Then a resistor to the supply pulls up whenever they let go.[^collector]</li>
-<li><strong>Two marks.</strong> Lead the output back to +, and it moves its own mark out of the way each time it turns over. The inverter of <a href="lesson:startover">lesson 6</a> does this inside.</li>
-<li><strong>Copy.</strong> Lead it back to −. Too low, and it climbs; too high, and it falls. It can only rest where both inputs are equal.[^opamp]</li>
+<li><strong>Compare.</strong> The knob holds − at a fixed voltage, the mark. The output is high while the tone is above it: a pulse, whose width the knob sets. A chip made only for this is a <dfn>comparator</dfn>. Our drawings give it a step: its output only switches. Some can only pull down. Then a resistor to the supply pulls up whenever they let go.[^collector]</li>
+<li><strong>Two marks.</strong> Now the tone goes to −, and part of the output goes back to +. So each time the output switches, its mark jumps to the other side. The inverter of <a href="lesson:startover">lesson 6</a> does this inside.</li>
+<li><strong>Copy.</strong> Lead it back to −. Too low, and it climbs; too high, and it falls. It rests only where both are equal.[^opamp]</li>
 <li><strong>Amplify.</strong> Send back only a part, through a divider. The output has to go further before that part equals the tone.</li>
 </ul>
 <p class="try"><strong>Try it.</strong> In Amplify, turn R2 down until the tops go flat. New harmonics appear: this is <dfn>clipping</dfn>, and guitarists pay for it.</p>
 <h3>The cure for lesson 4</h3>
 <figure class="lesson-figure" data-figure="cure"><figcaption>The knob and the load of <a href="lesson:volts">lesson 4</a>.</figcaption></figure>
-<p>An op-amp’s inputs draw almost no current, so the knob doesn’t feel the load any more. In drawings a copier is often one small triangle, without its wire back.</p>
+<p>An op-amp’s inputs draw almost no current, so the knob no longer feels the load. In drawings a copier is often one small triangle, without its wire back.</p>
 <h3>Adding</h3>
-<figure class="lesson-figure" data-figure="mix"><figcaption>Three tones of one chord, each of a different strength.</figcaption></figure>
-<p>Here + is at ground, so the op-amp holds − at 0 V too. Each tone pushes its own current into that point and doesn’t notice the others. All the currents go on through R4, which makes volts of the sum.[^opamp] It comes out upside down, and you can’t hear that.</p>
+<figure class="lesson-figure" data-figure="mix"><figcaption>Three tones of one chord, each of a different strength. The bars are what comes out.</figcaption></figure>
+<p>Here + is at ground, so the op-amp holds − at 0 V too. Each tone pushes its own current into that point and doesn’t notice the others. Together they go on through R4, and current through a resistor makes volts: the sum.[^opamp] It comes out upside down, and you can’t hear that.</p>
 <p class="try"><strong>Challenge.</strong> Make the three equally strong.</p>
 <details><summary>The sums</summary><p>The copier with a divider amplifies 1 + R1 ÷ R2 times: with 100 kΩ and 33 kΩ, {gain.four:1} times.</p><p>In the mixer each tone comes out R4 ÷ its own resistor times as strong. The A has 16 times the volts of the E, so it needs 16 times the resistor.</p><p>The two marks are the output’s ±{gain.limit:1} V, divided by R1 and R2: with 100 kΩ and 10 kΩ, ±{gain.mark:1} V.</p></details>
-<p><strong>You can now read</strong> <a href="article:drumr80#mixer">the TR-808’s mixer</a>, all of it. Eleven instruments, eleven resistors, one op-amp. A second one makes the sum louder.</p>
+<p><strong>You can now read</strong> <a href="article:drumr80#mixer">the TR-808’s mixer</a>: eleven channels, eleven resistors, one op-amp. A second one makes the sum louder. The small capacitors over the op-amps only keep them steady.</p>
 </section>
 
 <section id="filter">
@@ -97,14 +97,14 @@
 <figure class="lesson-figure" data-figure="darker"><figcaption>Grey is the saw as it goes in, orange is what comes out. The blue line is what the filter does to a tone at each frequency.</figcaption></figure>
 <p>So high harmonics come out weaker. This is a <dfn>low-pass filter</dfn>. Turn the resistor up, and the saw gets darker. At the <dfn>cutoff</dfn> a tone loses 3 dB. Far above, each octave costs 6 dB more.[^lowpass]</p>
 <p><strong>Put the capacitor first,</strong> and it is a <dfn>high-pass</dfn>: the low harmonics go, and the saw gets thin.</p>
-<p><strong>Put several in a row,</strong> and their losses add up. Four stages take off 24 dB an octave. But each stage loads the one before it. With copiers between them, four stages lose {chain.with:0a} dB at the cutoff; with plain wires, {chain.without:0a}.</p>
+<p><strong>Put several in a row,</strong> and their losses add up. Four stages take off 24 dB an octave. But each stage loads the one before it, as in <a href="lesson:volts">lesson 4</a>. With copiers between them, four stages lose {chain.with:0a} dB at the cutoff; with plain wires, {chain.without:0a}.</p>
 <p class="try"><strong>Challenge.</strong> A saw’s second harmonic is 6 dB weaker than its first. Make it 20 dB weaker. How few stages will do?</p>
 <h3>Pulses become a level</h3>
 <figure class="lesson-figure" data-figure="smooth"><figcaption>Each pulse is 5 V high and lasts {pulse.ms:0} ms. The level steers a finished oscillator, as in lesson 5.</figcaption></figure>
 <p>Set the cutoff far below the pulses, and only their average gets through. Twice as many pulses, twice the volts. The MS-20 follows the pitch of a guitar this way: <a href="article:monok78#tracker">a pulse for every time the string’s wave crosses zero</a>, then an average.</p>
 <p>Now try to get it steady <em>and</em> quick. With a small resistor the tone wavers. With a large one it comes too late. Whoever designs such a circuit has to choose.</p>
-<details><summary>The sums</summary><p>Cutoff = 1 ÷ (2π × R × C). For 16 kΩ and 10 nF that is {cut.sixteen:0} Hz.</p><p>One stage can’t do the challenge. At best it halves the second harmonic against the first: 6 dB, on top of the 6 that the saw brings.</p></details>
-<p><strong>You can now read</strong> <a href="article:drumr80#noise">the low-pass behind the TR-808’s noise</a>: R133, R132, C33 and a copier. C32 is the second stage’s capacitor, but it goes to the copier’s output and not to ground. Lesson 14, still to come, says why.</p>
+<details><summary>The sums</summary><p>Cutoff = 1 ÷ (2π × R × C). For 16 kΩ and 10 nF, which is 0.01 µF, that is {cut.sixteen:0} Hz.</p><p>One stage can’t do the challenge. At best it halves the second harmonic against the first: 6 dB, on top of the 6 that the saw brings.</p><p>After a change, the level is {fill.three:0} % of the way there in 3 × R × C. The figure calls that following it.</p></details>
+<p><strong>You can now read</strong> <a href="article:drumr80#noise">the low-pass behind the TR-808’s noise</a>: R133, C32, R132, C33 and a copier. C32 is the first stage’s capacitor, but it goes to the copier’s output and not to ground. Lesson 14, still to come, says why.</p>
 <p><strong>Next:</strong> diodes and transistors, and the oscillators made from them. Still to come.</p>
 </section>
 
