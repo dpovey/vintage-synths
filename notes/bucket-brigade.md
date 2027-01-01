@@ -44,7 +44,7 @@ The idea of going from the host's samples to the clock's and back without an int
 | MN3005, 15 V | 4096 | 1.13 | 2.5 V | 1.9 dB | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3005.pdf) |
 | MN3207, 5 V | 1024 | 1.2 | 1.0 V | 2.3 dB | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3207.pdf) |
 | MN3204, 5 V | 512 | 1.01 | 1.4 V | 1.4 dB | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3204.pdf) |
-| MN3205, 5 V | 4096 | 1.11 | 0.9 V | 2.8 dB, most of it below a third of that | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3205.pdf) |
+| MN3205, 5 V | 4096 | 1.11 | 0.9 V | 2.8 dB, most of it below a third of that | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3205.pdf); [at 9 V](echo-bo81.md#the-chip-on-a-battery) |
 
 **A pedal with another supply clips elsewhere.** The MN3207's sheet lets twice the level in at 10 V as at 5; the others give no such curve. Give the pedal's chip its own `window`: `Chip { window: 1.9, ..Chip::MN3207 }`.
 Another chip needs seven numbers from its sheet.

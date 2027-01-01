@@ -179,6 +179,13 @@ impl Compressor {
     pub fn gain(&self) -> f32 {
         1.0 / self.cell.gain()
     }
+    /// As after a long silence, to the last microvolt: the cell's offset holds the amplifier a little off, and what its capacitors make of that takes a second to settle after `clear`.
+    pub fn rest(&mut self) {
+        self.clear();
+        // the cell's amperes at rest go through the two resistors, half the volts across each
+        self.out = -4.0 * self.ohms * self.cell.average * self.cell.lean;
+        (self.cell.across, self.middle) = (self.out, 0.5 * self.out);
+    }
     /// As after a long silence.
     pub fn clear(&mut self) {
         self.cell.clear();

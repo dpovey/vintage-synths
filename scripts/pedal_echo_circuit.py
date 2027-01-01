@@ -75,7 +75,7 @@ def doubts():
     for (name, _), row in zip(kinds, together(one, [(p,) for _, p in kinds])): print("{:8.0f} {:7.1f} {:7.1f}".format(*row) + f"  {name}", flush=True)
 
 # the chip as in crates/synth-dsp/src/bucket.rs, without the treble that it loses: where it clips at 9 V, and its even harmonics
-WINDOW, LEAN, GAIN = 1.64, .0476, 1.113
+WINDOW, LEAN, GAIN = 1.846, .0476, 1.113
 def ideal(n, plus, minus, out):
     """Half a 4558: 3 MHz, and it stops a volt from either end of the supply."""
     return f"G{n} 0 x{n} {plus} {minus} 1\nRx{n} x{n} 0 1e5\nCx{n} x{n} 0 53n IC=4.5\nBx{n} x{n} 0 I = max(0, v(x{n})-8)*100 + min(0, v(x{n})-1)*100\nE{n} {out} 0 x{n} 0 1"

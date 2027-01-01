@@ -41,11 +41,23 @@ We found no recording of a real one beside its dry sound. [EGFxSet](https://zeno
 
 The chip and what follows run at 80 kHz or more, and what comes before it, with the dry sound, at 160 kHz or more.
 
+## The chip on a battery
+
+The chip block has the MN3205 at 5 V. Its sheet also has curves over the supply, and the pedal's chip follows them to 9 V:
+
+| | 5 V | 9 V | Ours at 9 V |
+|---|---|---|---|
+| Input at 2.5 % of distortion | 0.5 V rms | 1.0 V | 4.0 % at 1.0 V, as it takes exactly twice the level |
+| 3 dB down with a clock of 40 kHz | 8.3 kHz | 11.2 kHz | 11.2 kHz |
+| Gain | 0 dB | 1.0 dB | 0.9 dB |
+
 ## Assumed
 
-- **How loud a sound the chip takes at 9 V.** The MN3205's sheet has its distortion at 5 V. The MN3207's, of the same family, lets twice as much in at 10 V; so ours clips at 1.64 V, 1.78 times the 5 V figure.
+- **A typical chip.** The MN3205's sheet lets its gain be 4 dB more or less; [what that does to the runaway](#what-was-checked).
+- **How much treble the chip takes at a slow clock.** The sheet contradicts itself: with a clock of 10 kHz, one of its curves has 1 kHz at -0.5 dB and another at about +0.9. Ours follows the first.
+- **The chip at 300 ms.** The sheet's clock goes from 10 to 100 kHz, which is 205 to 20 ms; the pedal's goes down to 6.8 kHz.
 - **The MN3102's gates** turn at half their supply, 60 ns late, with 5 pF at the input. With gates twice as slow or twice as fast, other thresholds or 8 V, the shortest delay goes from 17.6 to 19.5 ms and the middle one from 222 to 228. The longest is set by the service notes' trimmer.
-- **The transistors' gain is 300,** and the chip's output rests at 4.5 V. A gain of 200 takes 0.4 dB from the echo at 250 Hz and 1.9 dB at 2.8 kHz; one of 400 gives 0.2 and 1.0 dB. An output at 3.5 V takes 0.2 and 1.9 dB.
+- **The transistors' gain is 300,** and the chip's output rests at 4.5 V: by the sheet's curve at 5 V it is at about half the supply where the chip's input is set for the least distortion. A gain of 200 takes 0.4 dB from the echo at 250 Hz and 1.9 dB at 2.8 kHz; one of 400 gives 0.2 and 1.0 dB. An output at 3.5 V takes 0.2 and 1.9 dB.
 - The NE570's amplifiers rest at 3 V, by its data sheet's 1.8 V and 30 kΩ, and go 2 V down and 5 V up; the 4558's stop a volt from either end of the supply.
 - The trimmers stand where the service notes put them: the clock for 146 µs; the chip's bias and the two outputs' balance in their middles, where ours has the least distortion and no clock left.
 
@@ -53,7 +65,7 @@ The chip and what follows run at 80 kHz or more, and what comes before it, with 
 
 | Question | Choice | Why |
 |---|---|---|
-| Which edition | 1982, with the MN3205 | its sheet has a battery's voltage and so slow a clock. The MN3005's is for 14 to 16 V only, and Boss picked those for the DM-2 by hand. The circuit round them is the same, so a switch between the two would only switch between numbers that we made up |
+| Which edition | 1982, with the MN3205 | its sheet has curves up to a battery's 9 V. The MN3005's is for 14 to 16 V only, and Boss picked those for the DM-2 by hand. The circuit round them is the same, so a switch between the two would only switch between numbers that we made up |
 | REPEAT RATE | to the right is faster, as on the original; the panel shows milliseconds | |
 | SYNC | as in the other echoes: note lengths, halved or doubled until they fit | the original has none |
 | INTENSITY all the way up | runs away, as the circuit does, and the host is told that the sound doesn't end | |
@@ -70,34 +82,52 @@ The chip and what follows run at 80 kHz or more, and what comes before it, with 
 |---|---|
 | Small sounds at five places, 60 Hz to 3.6 kHz | within 0.1 dB |
 | at 5 kHz, where the echo is 50 dB down | 0.6 dB softer |
-| Echo of 5 mV to 1 V at 120 Hz to 1 kHz: level | within 0.07 dB |
+| Echo of 5 mV to 1 V at 120 Hz to 1 kHz: level | within 0.05 dB |
 | its second and third harmonic | within 1 dB where they are less than 36 dB down, else within 4 |
 | Dry sound, 0.1 to 3 V, 60 Hz to 10 kHz: level | within 0.02 dB; 0.3 dB softer once the first amplifier cuts the tops off |
 | Both knobs at seven settings | within 1 % |
-| Eight echoes, 60 ms apart, at four settings of INTENSITY | within 0.2 dB for the first four, 1.5 dB for the eighth, for echoes above a millivolt |
+| Eight echoes, 60 ms apart, at four settings of INTENSITY | within 0.1 dB for the first four, 1.1 dB for the eighth, for echoes above a millivolt |
 | The foot switch's 1, 6 and 20 dB, off and on | within 2 ms |
 
 One harmonic is further off: the second of a 5 mV tone at 120 Hz is 44 dB down where ngspice has 36, which is 15 µV. And a dry tone of 1 V at 2 kHz just reaches the first amplifier's end, which is softer in ours: its third harmonic is 35 dB down instead of 45.
 
 **Against the service notes:** 17.9 to 299 ms, where they say 20 to 300.
 
-**Runaway.** Each setting was judged from its 50th to its 100th round, as a dying echo can still grow at the tenth, with soft tones of five pitches from 400 Hz to 2 kHz and loud ones of 1.4 and 1.7 kHz. The echo goes on by itself from so much of INTENSITY:
+**Runaway.** Each setting was judged from its 50th to its 100th round, as a dying echo can still grow at the tenth, with soft tones of 1, 1.4 and 1.7 kHz and loud ones of the last two. The echo goes on by itself from so much of INTENSITY:
 
-| Delay | 18 ms | 35 | 60 | 120 | 200 | 298 |
-|---|---|---|---|---|---|---|
-| Earliest of them | 50 % | 50 % | 50 % | 67 % | 76 % | 89 % |
+| Delay | 18 ms | 35 | 50 | 60 | 120 | 200 | 298 |
+|---|---|---|---|---|---|---|---|
+| Ours, a typical chip | 50 % | 51 % | 54 % | 54 % | 64 % | 71 % | 84 % |
+| A chip 4 dB louder | | | 16 % | | 20 % | | 30 % |
+| 4 dB softer | | | 98 % | | 99 % or never | | 99 % or never |
+| No treble lost in the chip | | | 46 % | | 53 % | | 58 % |
 
-A pitch of 1.4 to 2 kHz runs away first, as the filters let it through loudest. With a long delay the slow clock takes some of that treble at each round. All the way up it settles between -10 and -3 dBFS rms, with ECHO all the way up too. Its tops then reach +2.6 dBFS, and +4.2 while a loud note still goes in. What holds it is the chip's clipping and the compander's amplifiers. From 8 to 384 kHz the level is the same within 0.1 dB. It starts by itself as well: in complete silence, out of the rounding of its sums, within 0.5 s at 18 ms of delay, 1.4 s at 50 and 4.8 s at 120. At 250 ms it doesn't in 20 s, neither in silence nor with noise of up to -40 dBFS, and takes a note. The original may start there from its own hiss, which ours leaves out.
+A pitch of 1.4 to 1.7 kHz runs away first, as the filters let it through loudest. With a long delay the slow clock takes some of that treble at each round; how much is the sheet's contradiction above, and the last row is its far end. INTENSITY comes at 40 %, from where every delay's echo dies.
 
-Below that point the host is told a length of tail; the echoes are 60 dB down after about half of it. Hosts that use Audio Units are told when the tail changes.
+**How loud.** With INTENSITY and ECHO all the way up it settles between -3 and -8 dBFS rms, the same within 0.1 dB from 8 to 384 kHz. Its highest peaks, among ten delays, six pitches from 60 Hz to 1 kHz and notes of 50 and 300 ms:
+
+| What goes in | Peak |
+|---|---|
+| nothing, while REPEAT RATE goes from end to end | +6.4 dBFS |
+| a square wave at a quarter of full scale | +5.3 |
+| at half | +6.8 |
+| at full scale | +9.4 |
+| at 4 and at 30 times full scale | +11.1 |
+| noise at 30 times, every knob jumping, at a host's 8 kHz | +12.0 |
+
+The chip's clipping and the compander's amplifiers hold the echo, and the last amplifier's ends, at 3.5 V, hold the sum.
+
+**How it starts.** In silence it stays silent: new, after a host's reset, after a rest, and when INTENSITY is turned up meanwhile. It starts at rest, with the compressor's output at the -31 µV that the NE570's offset gives it in ngspice, and wakes when something louder than 2 µV goes in. Noise at -80 dBFS starts a runaway within 0.2 s at 18 ms of delay, 0.5 at 50, 1.7 at 120 and 6.8 at 250. At 250 ms noise at -40 dBFS doesn't in 20 s, as it holds the compander's gain down; a note does. The original starts from its own hiss.
+
+Below that point the host is told a length of tail; the echoes are 60 dB down after a third to a half of it. Hosts that use Audio Units are told when the tail changes.
 
 **Delay:** noise comes back after 18.4, 50.4, 123.4, 250.4 and 298.4 ms where 18, 50, 123, 250 and 298 were set; the 0.4 ms are the filters'.
 
 **Folding back:** a tone of 3 kHz at full scale leaves nothing else above 74 dB below it; one of 5 kHz, 62 dB. Three times full scale at 5 kHz, 52 dB.
 
-Beside that: noise far too loud stays within 4 times full scale at 8 to 384 kHz, no circuit misses a sample, and nothing is left behind; the usual rates agree within 0.1 dB, for the dry sound and for the echo; a microvolt at the input changes the output by less than one. The foot switch bends a steady tone of 110 Hz up to 2.4 times as sharply as it is bent anyway, the knobs less than 1.5 times.
+Beside that: noise far too loud stays within 4 times full scale at 8 to 384 kHz, no circuit misses a sample, and nothing is left behind; the usual rates agree within 0.1 dB, for the dry sound and for the echo; a microvolt at the input changes the output by less than one. The foot switch bends a steady tone of 110 Hz up to 1.7 times as sharply as it is bent anyway, the knobs less than 1.5 times.
 
-It takes 4.6 % of one core of an M5 Pro for a guitar, 5.5 % with the shortest delay running away, 8.2 to 8.7 % for loud noise, and 0.2 % at rest, at 48 kHz, as the plug-in.
+It takes 4.1 % of one core of an M5 Pro for a guitar, 5.0 % with the shortest delay running away, 7.4 % for loud noise, and 0.1 % at rest, at 48 kHz, as the plug-in.
 
 ## Not done
 

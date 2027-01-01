@@ -20,7 +20,7 @@ Twenty-two are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Dri
 | 5, built | Boss DC-2 | the first with a compander | S-M | how fast its delay chips run is only calculated |
 | 5, built | Roland Dimension D | the DC-2's larger original, in stereo throughout | S-M | its chips' gates are fitted to the printed delays |
 | 5, built | Electro-Harmonix Deluxe Memory Man | the first echo of delay chips, with its chorus and vibrato | S-M | its clock's capacitor is fitted to the maker's calibration |
-| 5, built | Boss DM-2 | a short echo of one delay chip | S | how loud a sound its chip takes on a battery is assumed |
+| 5, built | Boss DM-2 | a short echo of one delay chip | S | its chip's gain varies by 4 dB either way, which moves where it runs away |
 | 5, next | the other flangers and the choruses | [the same chip block](bucket-brigade.md#what-other-units-need) serves about six more pedals | S each | the CE-1's supply and bias aren't looked up yet |
 | 6, built | Maestro FSH-1 | a filter that moves by itself; suits synths as much as guitars | S | all its drawings are of one family; a photograph of its board settles two values |
 | 6, built | Musitronics Mu-Tron III | the same | S | how fast its light sensors are: catalogues of their maker give a range, and nobody has measured a pedal's |

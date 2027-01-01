@@ -39,7 +39,7 @@ pub struct Settings {
     pub on: bool,
 }
 impl Default for Settings {
-    fn default() -> Self { Self { time: 0.25, intensity: 0.5, echo: 0.7, on: true } }
+    fn default() -> Self { Self { time: 0.25, intensity: 0.4, echo: 0.7, on: true } }
 }
 
 /// Samples of the pedal's own rate from one look at the clock to the next.
@@ -54,7 +54,7 @@ const QUICK: f64 = 160e3;
 const HUSH: f32 = 2e-6;
 const PATIENCE_S: f64 = 0.5;
 /// Seconds of delay, and what INTENSITY sends back where the echo begins to go on by itself: the longer the delay, the more treble the slow clock takes at each round.
-const ONSET: [(f64, f32); 5] = [(0.018, 0.3), (0.06, 0.3), (0.12, 0.43), (0.2, 0.51), (0.3, 0.7)];
+const ONSET: [(f64, f32); 5] = [(0.018, 0.3), (0.06, 0.33), (0.12, 0.41), (0.2, 0.47), (0.3, 0.625)];
 fn onset(time: f64) -> f32 {
     let i = ONSET.iter().rposition(|o| o.0 <= time).unwrap_or(0).min(ONSET.len() - 2);
     let ((a, from), (b, to)) = (ONSET[i], ONSET[i + 1]);
@@ -118,12 +118,13 @@ impl PedalEcho {
         let [squeeze, spread] = [circuits::squeeze(), circuits::spread()];
         let (mut compressor, mut expander) = (Compressor::new(&squeeze, rate * fine as f64), Expander::new(&spread, rate));
         let of = |s: &crate::steps::Steps<1>, i: usize| { let mut s = s.clone(); s.process(); s.output(i)[0] };
+        compressor.rest();
         let rests = [of(&circuits.before, 0), of(&circuits.after, 0), compressor.process(0.0) as f64, expander.process(0.0) as f64, of(&circuits.output, 1), of(&circuits.input, 0)];
-        compressor.clear();
+        compressor.rest();
         expander.clear();
         Self {
             rate, levels: (0..doublings).map(|_| Doubled::default()).collect(),
-            settings: Settings::default(), fresh: true, resting: false, quiet: 0,
+            settings: Settings::default(), fresh: true, resting: true, quiet: 0,
             sharp: (fine == 2).then(Doubled::default),
             circuits, compressor, chip: Buckets::new(&CHIP, rate), expander, rests,
             share: circuits::back(), back: [0.0; 2], foot: Foot::new(), ohms: 0.0, pots: [0.0; 2], still: false, period: [100e-6, 0.0], at: 0,
@@ -131,14 +132,14 @@ impl PedalEcho {
             seen: [0.0; 7],
         }
     }
-    /// As a new one, without taking memory. The knobs are at once where the next settings want them.
+    /// As a new one, without taking memory: it rests until a sound comes, wherever INTENSITY stands. The knobs are at once where the next settings want them.
     pub fn clear(&mut self) {
         self.levels.iter_mut().chain(&mut self.sharp).for_each(Doubled::clear);
         self.circuits.reset();
-        self.compressor.clear();
+        self.compressor.rest();
         self.expander.clear();
         self.chip.renew();
-        (self.back, self.at, self.quiet, self.fresh, self.resting) = ([0.0; 2], 0, 0, true, false);
+        (self.back, self.at, self.quiet, self.fresh, self.resting) = ([0.0; 2], 0, 0, true, true);
     }
     fn goal(&self) -> (f64, [f64; 2]) {
         (CLOCK.ohms(self.settings.time / PERIODS), [self.settings.intensity, self.settings.echo].map(|x| x.clamp(0.0, 1.0) as f64))
@@ -231,7 +232,6 @@ impl PedalEcho {
         self.levels = levels;
         if self.quiet as f64 > PATIENCE_S * self.rate {
             self.clear();
-            self.resting = true;
         }
     }
 

@@ -190,32 +190,48 @@ fn both_sides_go_in() {
     println!("{:.4}, {:.4} and {:.4}", level(&left), level(&right), level(&both));
     assert!(left == right && (level(&left) / level(&both) - 0.5).abs() < 1e-3);
 }
-/// From where on INTENSITY the echo goes on by itself, as a share of what it sends back all the way up, judged from the 50th round to the 100th, as after ten a dying one may still grow;
-/// and how loud it gets then, all the way up. By soft and loud tones of the pitches that go first; 400 Hz and 2 kHz took more.
-fn runs_away_at(time: f64) {
+/// What goes round for a hundred rounds after three rounds full of a tone: how loud the 50th and the 100th are, and the highest top.
+fn rounds(time: f64, intensity: f32, hz: f64, volts: f64, chip: &Chip) -> (f64, f64, f32) {
     let round = (time * 48e3) as usize;
+    let mut x = sine(48e3, hz, volts, 3.0 * time);
+    x.resize(103 * round, 0.0);
+    let new = PedalEcho::new(48e3);
+    let y = through(&mut PedalEcho { chip: Buckets::new(chip, new.rate), ..new }, &Settings { intensity, time, echo: 1.0, on: true }, &x);
+    let at = |k: usize| level(&y[(k + 2) * round..(k + 3) * round]);
+    (at(50), at(100), most(&y))
+}
+/// Between which two turns of INTENSITY the echo begins to go on by itself, judged from the 50th round to the 100th, as after ten a dying one may still grow.
+fn edge(time: f64, hz: f64, volts: f64, chip: &Chip) -> [f32; 2] {
+    let [mut dies, mut lives] = [0.1f32, 1.0];
+    for _ in 0..6 {
+        let turn = 0.5 * (dies + lives);
+        let (half, end, _) = rounds(time, turn, hz, volts, chip);
+        if end > 0.95 * half && end > 1e-4 { lives = turn } else { dies = turn }
+    }
+    [dies, lives]
+}
+/// From where on it goes on by itself, and how loud it gets all the way up. By soft and loud tones of the pitches that go first; 400 Hz and 2 kHz took more.
+fn runs_away_at(time: f64) {
     let lowest = [(1000.0, 0.1), (1400.0, 0.1), (1700.0, 0.1), (1400.0, 0.7), (1700.0, 0.7)].map(|(hz, volts)| {
-        // three rounds full of a tone; then a hundred without
-        let rounds = |intensity: f32| {
-            let mut x = sine(48e3, hz, volts, 3.0 * time);
-            x.resize(103 * round, 0.0);
-            let y = through(&mut PedalEcho::new(48e3), &Settings { intensity, time, echo: 1.0, on: true }, &x);
-            let at = |k: usize| level(&y[(k + 2) * round..(k + 3) * round]);
-            (at(50), at(100), most(&y))
-        };
-        let (mut dies, mut lives) = (0.3f32, 1.0f32);
-        for _ in 0..5 {
-            let turn = 0.5 * (dies + lives);
-            let (half, end, _) = rounds(turn);
-            if end > 0.95 * half && end > 1e-4 { lives = turn } else { dies = turn }
-        }
-        let (_, loud, top) = rounds(1.0);
+        let [dies, lives] = edge(time, hz, volts, &CHIP);
+        let (_, loud, top) = rounds(time, 1.0, hz, volts, &CHIP);
         println!("{time} s, {volts} V at {hz} Hz: from {dies:.3} to {lives:.3} of the turn, {:.3} to {:.3} sent; all the way up it settles at {:.1} dBFS rms and {:.1} at its tops", sent(dies), sent(lives), db(loud), db(top as f64));
         assert!(loud > 0.1 && top < 4.0);
-        sent(dies)
+        dies
     }).into_iter().fold(1.0, f32::min);
-    println!("{time} s: from {lowest:.3}; the host is told {:.3}", onset(time));
-    assert!((0.97..1.3).contains(&(lowest / onset(time))));
+    println!("{time} s: from {lowest:.3}, {:.3} sent; the host is told {:.3}", sent(lowest), onset(time));
+    assert!((0.97..1.3).contains(&(sent(lowest) / onset(time))));
+}
+/// A bought chip may be 4 dB louder or softer than the sheet's typical one, and the sheet's two curves of the treble at a slow clock disagree by more than a decibel at 1 kHz.
+#[test]
+#[ignore = "prints what another chip makes of INTENSITY"]
+fn what_another_chip_does() {
+    for (name, chip) in [("ours", CHIP), ("4 dB softer", Chip { gain: CHIP.gain * 0.631, ..CHIP }), ("4 dB louder", Chip { gain: CHIP.gain * 1.585, ..CHIP }), ("no treble lost", Chip { lag: [0.0; 2], ..CHIP })] {
+        for time in [0.05, 0.12, 0.298] {
+            let [dies, lives] = [1000.0, 1400.0, 1700.0].map(|hz| edge(time, hz, 0.3, &chip)).into_iter().fold([1.0; 2], |a: [f32; 2], b| if b[0] < a[0] { b } else { a });
+            println!("{name}, {time} s: from {dies:.3} to {lives:.3} of the turn");
+        }
+    }
 }
 #[test]
 fn it_runs_away_where_it_says_at_18_ms() { runs_away_at(0.018) }
@@ -229,20 +245,76 @@ fn it_runs_away_where_it_says_at_120_ms() { runs_away_at(0.12) }
 fn it_runs_away_where_it_says_at_200_ms() { runs_away_at(0.2) }
 #[test]
 fn it_runs_away_where_it_says_at_298_ms() { runs_away_at(0.298) }
-/// INTENSITY all the way up: at short delays it starts to run away by itself, in complete silence too, out of the rounding of its sums, as the original does out of its hiss. At long ones it
-/// takes a note: silence lets it rest, and noise of all pitches holds the compander's gain down.
+/// INTENSITY as it comes lets every echo die, wherever REPEAT RATE is, and the host is told when.
 #[test]
-fn how_it_starts_by_itself() {
+fn as_it_comes_it_always_dies() {
+    for time in [0.018, 0.025, 0.035, 0.05, 0.06, 0.09, 0.12, 0.2, 0.298] {
+        for (hz, volts) in [(1000.0, 0.7), (1400.0, 0.1), (1700.0, 0.7)] {
+            let (half, end, _) = rounds(time, Settings::default().intensity, hz, volts, &CHIP);
+            println!("{time} s, {volts} V at {hz} Hz: {:.0} and {:.0} dBFS after 50 and 100 rounds", db(half), db(end));
+            assert!(end < 1e-5);
+        }
+        assert!(PedalEcho { settings: Settings { time, ..Settings::default() }, ..PedalEcho::new(48e3) }.tail_s().is_some_and(|t| t < 10.0));
+    }
+}
+/// INTENSITY all the way up, in silence: nothing comes, new, after a clear, once it rests, or when the knob is turned up meanwhile. Soft noise makes it run away by itself; louder
+/// noise at a long delay holds the compander's gain down, and then it takes a note.
+#[test]
+fn silence_stays_silent_and_a_sound_starts_it() {
+    let up = |time| Settings { time, intensity: 1.0, echo: 1.0, on: true };
+    let silence = vec![0.0; 15 * 48_000];
+    for time in [0.018, 0.05, 0.12, 0.298] {
+        let mut it = PedalEcho::new(48e3);
+        let new = most(&through(&mut it, &up(time), &silence));
+        through(&mut it, &up(time), &sine(48e3, 1000.0, 0.3, 0.3));
+        it.clear();
+        let cleared = most(&through(&mut it, &up(time), &silence));
+        through(&mut it, &Settings { intensity: 0.0, ..up(time) }, &sine(48e3, 1000.0, 0.3, 0.3));
+        through(&mut it, &Settings { intensity: 0.0, ..up(time) }, &silence);
+        assert!(it.resting);
+        let rested = most(&through(&mut it, &up(time), &silence));
+        assert_eq!([new, cleared, rested], [0.0; 3], "{time} s");
+    }
     let mut good = true;
-    for (noise, time, starts) in [(0.0, 0.018, true), (0.0, 0.05, true), (0.0, 0.12, true), (0.0, 0.25, false), (1e-4, 0.05, true), (1e-4, 0.25, false), (1e-2, 0.25, false)] {
+    for (noise, time, starts) in [(1e-4, 0.018, true), (1e-4, 0.05, true), (1e-4, 0.12, true), (1e-4, 0.25, true), (1e-2, 0.25, false)] {
         let mut from = crate::Noise::new(5);
         let x: Vec<f32> = (0..20 * 48_000).map(|_| noise * from.next()).collect();
-        let y = through(&mut PedalEcho::new(48e3), &Settings { time, intensity: 1.0, echo: 1.0, on: true }, &x);
+        let y = through(&mut PedalEcho::new(48e3), &up(time), &x);
         let by = y.iter().position(|y| y.abs() > 0.1).map(|i| i as f64 / 48e3);
         println!("noise of {noise} at {time} s: past -20 dBFS after {by:.1?} s, {:.1} dBFS in the end", db(level(&y[19 * 48_000..])));
         good &= by.is_some() == starts;
     }
     assert!(good);
+}
+/// Its volts at rest are the circuit's own: whatever wakes it starts nothing but itself.
+#[test]
+fn it_rests_where_it_comes_to_rest() {
+    let mut it = PedalEcho::new(48e3);
+    it.resting = false;
+    it.begin();
+    let ohms = it.ohms;
+    let top = (0..480_000).fold(0.0f32, |m, _| m.max(it.step(0.0, ohms, [0.5, 1.0], 1.0).abs()));
+    println!("{top:.1e}, the compressor at {:.2e} V", it.rests[2]);
+    assert!(top < 1e-7 && (it.rests[2] + 31.3e-6).abs() < 1e-6);
+}
+/// INTENSITY and ECHO all the way up: how high it gets, in dB over full scale, for the figures that the manual quotes. Of ten delays, six pitches from 60 Hz to 1 kHz and notes of 50 and 300 ms,
+/// square and sine, these were the loudest.
+#[test]
+fn it_gets_as_loud_as_the_manual_says() {
+    let square = |hz: f64, volts: f32, seconds: f64| -> Vec<f32> { sine(48e3, hz, 1.0, seconds).iter().map(|x| volts * x.signum()).chain(std::iter::repeat_n(0.0, 43_200)).collect() };
+    let up = |time| Settings { time, intensity: 1.0, echo: 1.0, on: true };
+    let mut good = true;
+    for (volts, hz, time, seconds, says) in [(0.25, 110.0, 0.018, 0.3, 5.3), (0.5, 200.0, 0.05, 0.3, 6.8), (1.0, 60.0, 0.05, 0.3, 9.4), (4.0, 60.0, 0.05, 0.3, 11.1), (30.0, 60.0, 0.05, 0.3, 11.1)] {
+        let top = db(most(&through(&mut PedalEcho::new(48e3), &up(time), &square(hz, volts, seconds))) as f64);
+        println!("a square of {hz} Hz at {volts} times full scale, {time} s: {top:+.1} dBFS, for {says:+.1}");
+        good &= (top - says).abs() < 0.3;
+    }
+    // while it runs away by itself, REPEAT RATE goes to and fro
+    let mut it = PedalEcho::new(48e3);
+    through(&mut it, &up(0.018), &square(200.0, 0.5, 0.05));
+    let top = db((0..8).map(|i| most(&through(&mut it, &up([0.298, 0.018][i % 2]), &vec![0.0; 24_000]))).fold(0.0, f32::max) as f64);
+    println!("REPEAT RATE to and fro: {top:+.1} dBFS, for +6.4");
+    assert!(good && (top - 6.4).abs() < 0.3);
 }
 /// The same at every rate: it stays within bounds, however long it goes on, and as loud as at 48 kHz.
 #[test]
@@ -274,9 +346,51 @@ fn it_ends_when_it_says() {
         let gone = y.iter().rposition(|y| y.abs() > 1e-3 * loud).unwrap_or(0) as f32 / 48e3 / tail;
         let left = most(&y[(tail * 48e3) as usize..]) / loud;
         println!("{intensity} at {time} s, on {on}: a tail of {tail:.1} s, 60 dB down after {gone:.2} of it; {:.0} dB left", db(left as f64));
-        assert!(left < 3e-4);
+        // and it isn't said too early: of what is off, the tail is the foot switch's time
+        assert!(left < 3e-4 && if on { gone > 0.2 } else { tail > 0.3 });
     }
     assert!(PedalEcho { settings: Settings { intensity: 1.0, ..Settings::default() }, ..PedalEcho::new(48e3) }.tail_s().is_none());
+}
+/// The sound itself goes on its way at once, soft ones too, and an echo comes back out of complete silence: it doesn't rest before the last one can have come.
+#[test]
+fn it_waits_for_a_soft_late_echo() {
+    for volts in [1e-4, 0.1] {
+        let mut x = sine(48e3, 1000.0, volts, 0.02);
+        x.resize(48_000, 0.0);
+        let y = through(&mut PedalEcho::new(48e3), &Settings { time: 0.298, intensity: 0.0, echo: 1.0, on: true }, &x);
+        let [dry, between, echo] = [0..960, 4800..13_000, 14_304..15_264].map(|r| most(&y[r]) as f64 / volts);
+        println!("{volts} V: {dry:.2} at once, {between:.1e} between, {echo:.2} of it 298 ms later");
+        assert!((0.85..1.1).contains(&dry) && between < 0.05 && echo > 0.3);
+    }
+}
+/// REPEAT RATE turned under a sound: what comes back then is late by the new time.
+#[test]
+fn a_turn_while_it_sounds_changes_the_time() {
+    for (from, to) in [(0.25, 0.06), (0.06, 0.25)] {
+        let s = |time| Settings { time, intensity: 0.0, echo: 1.0, on: true };
+        let mut it = PedalEcho::new(48e3);
+        through(&mut it, &s(from), &sine(48e3, 300.0, 0.1, 1.0));
+        through(&mut it, &s(to), &vec![1e-5; 33_600]);
+        let mut x = sine(48e3, 1000.0, 0.3, 0.02);
+        x.resize(24_000, 1e-5);
+        let y = through(&mut it, &s(to), &x);
+        let late = y[1440..].iter().position(|y| y.abs() > 0.05).map(|i| (i + 1440) as f64 / 48e3);
+        println!("{from} s turned to {to}: back after {late:.3?} s");
+        assert!(late.is_some_and(|l| (l - to).abs() < 0.006));
+    }
+}
+/// The chip on 9 V as its sheet draws it: 3 dB down at 11.2 kHz with a clock of 40, and about 2.5 % of distortion where 1 V rms goes in.
+#[test]
+fn the_chip_on_a_battery_is_its_sheets() {
+    let play = |hz: f64, volts: f64, clock: f64| -> Vec<f32> {
+        let mut b = Buckets::<1>::new(&CHIP, 192e3);
+        sine(192e3, hz, volts, 0.5).iter().map(|x| { let [y] = b.out(clock); b.put([*x]); y }).collect::<Vec<_>>()[57_600..].to_vec()
+    };
+    let down = db(part(&play(11_200.0, 0.1, 40e3), 11_200.0, 192e3) / part(&play(200.0, 0.1, 40e3), 200.0, 192e3));
+    let y = play(1000.0, std::f64::consts::SQRT_2, 40e3);
+    let bent = 100.0 * (2..6).map(|k| part(&y, 1000.0 * k as f64, 192e3).powi(2)).sum::<f64>().sqrt() / part(&y, 1000.0, 192e3);
+    println!("{down:.2} dB at 11.2 kHz, {bent:.1} % at 1 V rms");
+    assert!((down + 3.0).abs() < 0.3 && (1.5..5.0).contains(&bent));
 }
 /// After a clear it is as a new one to the bit, whatever was played; after a long silence too; and the blocks' size doesn't matter.
 #[test]
@@ -328,8 +442,8 @@ fn nothing_throws_it_off() {
         }
         println!("{sr} Hz, {loud:.0e}: at most {top:.1} times full scale; samples missed {:?}", it.missed());
         assert_eq!(it.missed(), [0; 4]);
-        // the amplifiers stop at 3.5 times full scale; the filters on the way down make more of such a noise
-        assert!(top < 12.0);
+        // the amplifiers stop at 3.5 times full scale, and the filters on the way down add a little: 12 dB over full scale, as the manual says
+        assert!(top < 4.2);
         it.clear();
         assert!(most(&through(&mut it, &Settings::default(), &vec![0.0; 48_000])) < 2e-5);
     }
@@ -436,3 +550,4 @@ fn what_it_costs() {
     }
 }
 include!("numbers.rs");
+

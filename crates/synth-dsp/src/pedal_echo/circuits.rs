@@ -11,9 +11,11 @@ mod after_written;
 #[path = "output_written.rs"]
 mod output_written;
 
-/// The MN3205 on a battery. Its sheet has its distortion at 5 V; the MN3207's, of the same family, lets twice the level in at 10 V, and this takes that for both.
-pub const CHIP: Chip = Chip { window: 0.923 * 1.78, ..Chip::MN3205 };
-/// Volts at which the NE570's amplifiers rest, by its sheet's 1.8 V with 30 k to ground and 20 k back; and at which the delay chip's output rests, which no sheet says.
+/// The MN3205 on a battery. By its sheet's curves over the supply it takes twice the level at 9 V that it does at 5 (1.0 against 0.5 V at 2.5 % of distortion), and is 3 dB down at 11.2 kHz instead
+/// of 8.3 with a clock of 40.
+pub const CHIP: Chip = Chip { window: 2.0 * 0.923, lag: [0.28, 0.571], ..Chip::MN3205 };
+/// Volts at which the NE570's amplifiers rest, by its sheet's 1.8 V with 30 k to ground and 20 k back; and at which the delay chip's output rests: with its input where it bends least it is at half the
+/// supply in the MN3205's curves for 5 V.
 pub const AMPLIFIER: f64 = 3.0;
 pub const LATE: f64 = 4.5;
 /// A 4558 stops a volt from either end of its supply: an assumption, as no sheet gives it at 9 V.

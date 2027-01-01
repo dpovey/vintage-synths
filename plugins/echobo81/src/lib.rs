@@ -24,7 +24,7 @@ synth_plugin::settings! {
     struct Controls {
         rate: f32 = rate("Repeat Rate"),
         echo: f32 = percent("Echo", 0.7),
-        intensity: f32 = percent("Intensity", 0.5),
+        intensity: f32 = percent("Intensity", 0.4),
         sync: usize = pick("Sync", 0, &NOTES),
         on: bool = button("On", true),
     }
