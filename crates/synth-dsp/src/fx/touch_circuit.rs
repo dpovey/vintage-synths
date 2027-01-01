@@ -2,7 +2,7 @@
 //! `notes/filter-mu72.md` says where each value is from.
 use crate::circuit::{Circuit, GROUND};
 use crate::follower::{self, Diode, Follower};
-use crate::lamp::{Cell, Sensor};
+use crate::lamp::Coupled;
 use crate::solver::{In, Out, Which};
 use crate::steps::Steps;
 use std::f64::consts::{PI, TAU};
@@ -170,22 +170,11 @@ const DOWN_V: f32 = 2.0 * BATTERY_V * 120.0 / 300.0;
 const LAMP: Diode = Diode(7.6e-18, 2.0 * 0.02585);
 /// The resistors round the chip that drives it, from the envelope and back from the lamp.
 const ROUND: f32 = 120e3;
-/// A Hamamatsu P873-13: what its data sheet's curve comes to, in kiloohms by milliamperes. The law of how it gets there is that of `lamp`. How fast is ours: the middle of what its data
-/// sheet and its maker's catalogue leave open, and when it gets darker so many times as fast.
-const CELL: (f32, f32, f32) = (20.5, 1.1, 1.3);
-const FORGETS: Cell = Cell { gain: 0.35, loss: 0.35, dark: 0.1, least: 0.0 };
-const DARKER: f32 = 1.3 / 0.35;
-
-/// Siemens of a sensor after long in the light of so many amperes.
-pub(super) fn lit(amperes: f32) -> f32 {
-    1e-3 / (CELL.0 * (amperes * 1e3).max(1e-6).powf(-CELL.1) + CELL.2)
-}
-
 /// The envelope follower, what drives the lamp, and a sensor. Both sensors are taken to be alike.
 #[derive(Clone)]
 pub(super) struct Mover {
     follower: Follower,
-    sensor: Sensor,
+    sensor: Coupled,
     seconds: f32,
     /// On the capacitor before the follower.
     held: f32,
@@ -197,7 +186,7 @@ impl Mover {
     pub(super) fn new(sample_rate: f32) -> Self {
         let mut follower = Follower::new(FOLLOWER);
         follower.clear(Self::empty(false));
-        Self { follower, sensor: Sensor::steady(FORGETS, 0.0), seconds: 1.0 / sample_rate, held: 0.0, amperes: 0.0, past: 0.0 }
+        Self { follower, sensor: Coupled::dark(), seconds: 1.0 / sample_rate, held: 0.0, amperes: 0.0, past: 0.0 }
     }
     /// Where the envelope rests: the lower battery pulls a little out of the diode, so just below ground, where the lamp is dark in UP.
     fn empty(down: bool) -> f32 {
@@ -218,23 +207,19 @@ impl Mover {
         self.past = (v - gets) / (2.0 * ROUND);
         self.amperes = gets / ohms - self.past;
         if self.amperes <= 0.0 { (self.amperes, self.past) = (0.0, v / (2.0 * ROUND + ohms)) }
-        let faster = if 1e6 * lit(self.amperes) < 1e6 / self.sensor.ohms() - FORGETS.dark { DARKER } else { 1.0 };
-        self.sensor.step(Self::light(self.amperes), faster * self.seconds);
+        self.sensor.step(self.amperes, self.seconds);
         1.0 / self.sensor.ohms()
     }
     /// What comes from the first chip stands so many volts higher from now on, and the envelope is to hear nothing of it.
     pub(super) fn shift(&mut self, volts: f32) {
         self.held += volts;
     }
-    fn light(amperes: f32) -> f32 {
-        Sensor::light_for(1e6 * lit(amperes))
-    }
     /// Whether the light is what it is after long silence, within a semitone of the filter's peak.
     pub(super) fn rests(&self, down: bool, ohms: f32) -> bool {
         let empty = Self::empty(down);
         let gets = (DOWN_V - empty).min(RAIL_V - LAMP.volts(self.amperes));
         let amperes = if down { gets / ohms - (empty - gets) / (2.0 * ROUND) } else { 0.0 };
-        let goes = if amperes > 0.0 { lit(amperes) } else { 0.0 } + 1e-6 * FORGETS.dark;
+        let goes = if amperes > 0.0 { Coupled::lit(amperes) } else { 0.0 } + Coupled::DARK;
         let beside = 1.0 / BESIDE as f32;
         (self.follower.volts() - empty).abs() < 3e-3 && ((1.0 / self.sensor.ohms() + beside) / (goes + beside) - 1.0).abs() < 0.06
     }
@@ -243,7 +228,7 @@ impl Mover {
         *self = Self::new(1.0 / self.seconds);
         self.follower.clear(Self::empty(down));
         for _ in 0..40 { self.next(0.0, down, ohms); }
-        self.sensor = Sensor::steady(FORGETS, Self::light(self.amperes));
+        self.sensor = Coupled::steady(self.amperes);
     }
 }
 #[cfg(test)]
