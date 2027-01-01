@@ -10,6 +10,7 @@ pub mod diagram;
 pub mod desktop;
 pub mod digital;
 pub mod faceplate;
+pub mod drawbars;
 pub mod fascia;
 pub mod figure;
 pub mod glow;
@@ -90,6 +91,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Sparse(_) => sparse::TRAVEL,
         Look::Studio(_) => studio::TRAVEL,
         Look::Table => table::TRAVEL,
+        Look::Drawbars => drawbars::THROW,
         Look::Compact => compact::TRAVEL,
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
@@ -130,6 +132,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Keyed(_) => keyed::reach(k),
         Look::Sparse(_) => sparse::reach(k),
         Look::Table => table::reach(k),
+        Look::Drawbars => drawbars::reach(k),
         Look::Compact => compact::reach(k),
         _ => upright::reach(k),
     }
@@ -518,6 +521,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Monitor(m) => monitor::panel(&p, m, def, l, ps, sh, v, preset),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
         Look::Table => table::panel(&p, def, l, ps, sh, v, preset),
+        Look::Drawbars => drawbars::panel(&p, def, l, ps, sh, v, preset),
         Look::Compact => compact::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
