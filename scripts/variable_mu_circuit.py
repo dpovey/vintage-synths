@@ -235,5 +235,43 @@ def curves(**other):
         off = got[:, 0] - [chart[i] for i in x]
         print(f"curve {curve}: {free} at {knob:.3f}; in {x}\n   out {np.round(got[:, 0], 2)}\n   off {np.round(off, 2)}  {'passes' if abs(off).max() < 1 else 'FAILS'}\n   control V {np.round(got[:, 1], 1)}\n   distortion % {np.round(got[:, 2], 2)}", flush=True)
 
+def others():
+    """What hangs on each thing that had to be assumed: gain, and how far curves 2 and 3 are off at worst, each knob set again at 10 dBm in."""
+    for name, other in {"as assumed": {}, "R115 of 100 k": dict(track=100e3), "its tap at a quarter": dict(tap=.25), "at three quarters": dict(tap=.75), "R101 of 150": dict(across=150.), "24 mA in a half": dict(idle=24e-3),
+                        "C303 at -12 V": dict(tail=-12.), "windings of twice the ohms": dict(t102=(540, 40), t103=(80, 6000), t104=(400, 50, 100))}.items():
+        z = zero_for(**other)
+        gain = stairs([-10], ac=0., loss=0., zero=z, **other)[0, 0] + 10
+        said = []
+        for curve, free, fixed, start in ((2, "ac", dict(dc=1.), .36), (3, "dc", dict(ac=1.), .6)):
+            chart, a, b = CHART[curve], start - .05, start + .05
+            miss = lambda at: stairs([0, 10], loss=gain + .45, zero=z, **fixed, **{free: at}, **other)[1, 0] - chart[10]
+            ya, yb = miss(a), miss(b)
+            for _ in range(2):
+                c = min(max(b - yb * (b - a) / (yb - ya), 0.), 1.)
+                a, ya, b, yb = b, yb, c, miss(c)
+                if abs(yb) < .05: break
+            off = stairs(sorted(chart), loss=gain + .45, zero=z, **fixed, **{free: b}, **other)[:, 0] - [chart[x] for x in sorted(chart)]
+            said.append(f"curve {curve} {free} {b:.2f} off {np.round(off, 1)}")
+        print(f"{name:27} gain {gain:5.2f}; " + "; ".join(said), flush=True)
+def charge():
+    """How fast the line can be charged: into an empty C109, by a tone that drives the control amplifier as hard as it goes."""
+    z = zero_for()
+    for level in (15.2, 25, 35):
+        got = spice.run(channel(f"2*(time<1m ? 0 : {volts(level)})*sin(62831.85307*time)", zero=z, loss=11.53 + .5, dc=.598, quick=False), "tran 1u 5m 0 1u", "v(z,c)")
+        t, v = got[:, 0], got[:, 1]
+        print(f"a jump to {level} dBm: after 0.2, 0.4, 1 and 2 ms", np.round(np.interp([1.2e-3, 1.4e-3, 2e-3, 3e-3], t, v), 1), "V")
+def second():
+    """Curve 2 with DC THRESHOLD a little under its end."""
+    z = zero_for()
+    for dc in (1., .95, .9, .8):
+        a, b = .36, .45
+        miss = lambda at: stairs([0, 10], loss=12.1, zero=z, dc=dc, ac=at)[1, 0] - 5.9
+        ya, yb = miss(a), miss(b)
+        for _ in range(3):
+            c = min(max(b - yb * (b - a) / (yb - ya), 0.), 1.); a, ya, b, yb = b, yb, c, miss(c)
+            if abs(yb) < .05: break
+        x = sorted(CHART[2]); off = stairs(x, loss=12.1, zero=z, dc=dc, ac=b)[:, 0] - [CHART[2][i] for i in x]
+        print(f"DC at {dc}: AC at {b:.2f}, off {np.round(off, 2)}", flush=True)
+
 if __name__ == "__main__":
     for x in sys.argv[1:] or ["rest", "curves"]: globals()[x]()
