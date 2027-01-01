@@ -24,8 +24,8 @@ For the slow throb: CHORUS, INTENSITY near 9, SPEED near the bottom. It suits gu
 ## What differs from the original
 
 The sound goes through the original's circuit, calculated part by part from [drawings with its values](http://www.geofex.com/Article_Folders/univibe/univtech.htm); so it distorts as those parts do. The pulse comes from its oscillator's circuit in the same way, with two parts changed: as drawn it would go no faster than 4.3 pulses a second, where a measured one reached 7.6. The range of each light sensor is that of
-[one unit measured in 2019](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf). The bulb and the sensors are a model fitted to a table and two drawings in that paper. Even so its highest notch gets up to 6.1 kHz where the real one reached 6.9.
-Against [a recording of another original](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg) at 1.4 pulses a second, the notches move much alike once INTENSITY is at 8 to 9. Its player had it at 4 to 5, so try ours higher than you would set a real one.
+[one unit measured in 2019](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf). The bulb and the sensors are a model fitted to a table and two drawings in that paper. Even so, at 2 pulses a second and INTENSITY 7 its highest notch gets up to 6.1 kHz where the real one reached 6.9.
+Against [a recording of another original](https://commons.wikimedia.org/wiki/File:Original_Shin-Ei_Univibe_demo_with_Stratocaster_on_clean_amp_%28with_spring_reverb%29.ogg) at 1.4 pulses a second, the notches move much alike once INTENSITY is at 8.5 to 9.5. Its player had it at 4 to 5, so try ours higher than you would set a real one.
 Faster speeds are not compared.
 
 - Ours is stereo, with both sides in the same light. The original is mono.

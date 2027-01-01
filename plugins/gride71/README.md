@@ -38,7 +38,7 @@ running unless you hold a key.
 - **Drones:** Engine Room, Harbour at Six, Kettle Laboratory, Lost Signal, North Pier, Slow Siren, Spring Garden and Vortex Swirl go on after you let go.
   Telegraph Office and Walking Machine
   play their own sequence the same way.
-- **To stop one,** load another patch, take out its pin to CHANNEL 1 or 2, or stop all notes in the host.
+- **To stop one,** load another patch, take out its pins to CHANNEL 1 and 2, or stop all notes in the host.
 
 ## The modules
 
@@ -56,10 +56,10 @@ running unless you hold a key.
 - **NOISE:** COLOUR takes the treble away to the left, down to a rumble, and the bass to the right. The two **output filters** do the same for the channels.
 - **OUTPUT CHANNELS:** a voltage in CH. 1 or 2 LEVEL adds to the knob, as much loudness for each volt; 1 V is worth LEVEL at 6. For a sound that is shut until the voltage comes, turn LEVEL down to 0. Loud sounds still get through a little then, as in
   the original. The two CHANNEL rows of the matrix carry the sound behind the output filter.
-- **KEYBOARD:** PITCH SPREAD at 5 gives the oscillators an octave for an octave. DYNAMICS is a voltage while a key is held, larger for harder keys. A pin
+- **KEYBOARD:** PITCH SPREAD at 5 gives oscillators 1 and 2 an octave for an octave. DYNAMICS is a voltage while a key is held, larger for harder keys. A pin
   from it to CH. 1 LEVEL plays the channel
   without the envelope.
-- **The meter** shows the column METER, in volts or as a level. Without a pin there it shows where the sequencer is.
+- **The meter** shows the column METER, in volts or as a level. Without a pin there, and the switch at CONTROL VOLTAGES, it shows where the sequencer is.
 
 ## Joystick, wheels and keys
 
@@ -73,7 +73,8 @@ running unless you hold a key.
 ## Sequencer
 
 1. Press RECORD. It empties the last sequence and waits for your first note.
-2. Play, one note at a time, in any rhythm. There is room for 256 notes.
+2. Play, one note at a time, in any rhythm. There is room for 256 notes, and for as long as LENGTH says (25 s at first):
+   then it plays by itself.
 3. Press PLAY. It goes round from the first note to where you pressed PLAY.
 
 LENGTH changes the tempo afterwards. The sequence comes out of the STICK UP row, so give it a red pin to an oscillator's frequency. ENVELOPE BY chooses

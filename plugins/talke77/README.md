@@ -24,13 +24,13 @@ Bindings, wheels, effects and scripts work [the same in every synth](../../docs/
 or a bus in Side Chain.
 
 **Make another synth speak (Talk-E77 Insert):** put it in an Audio FX slot of the voice's own track, from Audio Units > Dpvy, and set Side
-Chain to the synth's track. Set the oscillator's GATE to OFF, or choose the patch Borrowed Voice, to hear only that synth. Logic sends no
+Chain to the synth's track. Set both GATEs to OFF, or choose the patch Borrowed Voice, to hear only that synth. Logic sends no
 notes to a plug-in in this slot, so its own oscillator drones at OSC. PITCH.
 
 ## Controls
 
 - **V/UV:** the lamps show whether the voice is on a vowel (V) or a consonant (UV). At V/UV a GATE lets the noise in only on consonants,
-  or the oscillator only on vowels. 'S' GENERATOR makes consonants out of the side chain's sound.
+  or the oscillator only on vowels. 'S' GENERATOR makes consonants out of the sound in the side chain of Talk-E77 Insert.
 - **SLEW RATE** slurs the voice as you turn it down. FROZEN holds the sound of the moment. TIME SYMMETRY to the right starts words quickly and
   lets them fade slowly.
 - **The pin matrix:** each column is a band of the excitation, and its pin sits in the row of the voice's band that opens it. Click a hole to
