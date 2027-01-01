@@ -5,6 +5,8 @@ pub mod chain;
 mod guard;
 pub mod io;
 pub mod levels;
+#[cfg(target_os = "macos")]
+pub mod mac;
 pub mod made_up;
 pub mod pedals;
 pub mod rig;
