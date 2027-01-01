@@ -1,8 +1,13 @@
 {
- "bjt": "Tony R. Kuphaldt, <cite>Lessons In Electric Circuits</cite>, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_4.html\">chapter 4, “Bipolar junction transistors”</a>. A free textbook, with the switch, the amplifier, the follower, bias and the steady current.",
+ "bjt": "Kuphaldt, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_4.html\">chapter 4, “Bipolar junction transistors”</a>, with the switch, the amplifier, the follower, bias and the steady current.",
  "fet": "Kuphaldt, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_5.html\">chapter 5, “Junction field-effect transistors”</a>.",
  "4066": "Texas Instruments, <a href=\"https://www.ti.com/lit/ds/symlink/cd4066b.pdf\">CD4066B data sheet</a>. It gives about 125 Ω for a closed switch on 15 V; ours has 100 Ω.",
  "latch": "Kuphaldt, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_7.html\">chapter 7, “Thyristors”</a>, on two transistors that keep each other on.",
  "tb": "Our article on the <a href=\"article:bassr81\">Roland TB-303</a>, with its own sources. Its drawings are read from Roland’s service notes.",
- "tr": "Our article on the <a href=\"article:drumr80\">Roland TR-808</a>, with its own sources."
+ "tr": "Our article on the <a href=\"article:drumr80\">Roland TR-808</a>, with its own sources.",
+ "diode": "Tony R. Kuphaldt, <cite>Lessons In Electric Circuits</cite>, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_3.html\">chapter 3, “Diodes and rectifiers”</a>. A free textbook, with the rectifier, the clipper and the peak detector. It gives 0.7 V for silicon and 0.3 V for germanium; ours carry small currents, and need a little less.",
+ "opamp": "Kuphaldt, volume III, <a href=\"https://www.ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI_8.html\">chapter 8, “Operational amplifiers”</a>, with the integrator.",
+ "ms": "Our article on the <a href=\"article:monok78\">Korg MS-20</a>, with its own sources. Its drawings are read from Korg’s service manual.",
+ "expo": "René Schmitz, <a href=\"https://www.schmitzbits.de/expo_tutorial/index.html\">A tutorial on exponential convertors and temperature compensation</a>: one transistor, the pair, and the resistor that warms along.",
+ "moog": "Robert A. Moog, <a href=\"https://midi.org/wp-content/uploads/2022/12/AES-1964-No0320-Modules.pdf\">“Voltage-controlled electronic music modules”</a>, preprint 346 of the Audio Engineering Society, October 1964."
 }
