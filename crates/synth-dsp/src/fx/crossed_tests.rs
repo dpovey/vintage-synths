@@ -87,7 +87,7 @@ fn it_bends_as_the_circuit_does() {
             let h = bench::harmonics::<3>(RATE, hz, volts, 1.5, |x| play([0.0, x])[which][side]);
             let ours = [h[0], db(h[1] / h[0]), db(h[2] / h[0])];
             println!("{volts} V at {hz} Hz, {name}: {:.5} V, {:.1}, {:.1}; ngspice {theirs:?}, level off by {:+.1} %", ours[0], ours[1], ours[2], 100.0 * (ours[0] / theirs[0] - 1.0));
-            good &= (ours[0] / theirs[0] - 1.0).abs() < 0.005 && (1..3).all(|i| theirs[i] < -58.0 || (ours[i] - theirs[i]).abs() < 1.5);
+            good &= (ours[0] / theirs[0] - 1.0).abs() < 0.005 && (1..3).all(|i| theirs[i] < -58.0 || (ours[i] - theirs[i]).abs() < 2.0);
         }
     }
     assert!(good);

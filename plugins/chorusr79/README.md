@@ -1,40 +1,42 @@
-# Chorus-Bo85
+# Chorus-R79
 
-A stereo chorus with four buttons and no knobs, for guitars, electric pianos and synths. It is based on the Boss DC-2 Dimension C, first sold in 1985. Two delays move in opposite directions: while one bends the pitch up, the other bends it down.
+A studio chorus with four buttons and no knobs, for any track: it makes a sound wider and hardly seems to move it. It is based on the Roland Dimension D (SDD-320) of 1979. Each side has its own short delay. While one bends the pitch up the other bends it down, and each side is also heard on the other.
 
-![Chorus-Bo85's panel: a violet steel box with four push buttons in a row, a small switch below them, a lamp and a foot switch](../../demo/chorusbo85.png)
+![Chorus-R79's panel: steel with wooden ends, five push buttons in a row marked OFF and 1 to 4, and two more, STEREO and MONO](../../demo/chorusr79.png)
 
-[demo/chorusbo85-guitar.m4a](../../demo/chorusbo85-guitar.m4a) is an electric guitar, 8 seconds each: chords without the pedal and with it; then a lead without it and with it, into an overdriven amplifier.
-[demo/chorusbo85-settings.m4a](../../demo/chorusbo85-settings.m4a) has a plucked string as it is and with each of the four buttons; then three chords as they are, and with button 4.
-Not tried in Logic yet.
+[demo/chorusr79-guitar.m4a](../../demo/chorusr79-guitar.m4a) is an electric guitar through an amplifier, 8 seconds each: clean chords without the chorus and with button 3; then an overdriven lead without it and with button 4.
+[demo/chorusr79-settings.m4a](../../demo/chorusr79-settings.m4a) has three synth chords as they are, with each of the four buttons, and with 2 and 4 together.
+Nobody has compared it by ear with a real one, and it hasn't been tried in Logic yet.
 
 ## Controls
 
-The four push buttons are MODE in your music software:
+The buttons are MODE in your music software:
 
-| MODE | Goes round once in | How far the delays move |
-|---|---|---|
-| 1 | 3.7 s | 3 to 7 ms |
-| 2 | 3.7 s | the furthest, 1.3 to 7.5 ms |
-| 3 | 1.8 s | 3 to 7 ms |
-| 4 | 1.3 s | 3 to 7 ms |
+| MODE | Goes round once in | How far the delays move | |
+|---|---|---|---|
+| 1 | 3.8 s | 8.7 to 12 ms | long and slow |
+| 2 | 3.8 s | 5 to 10 ms | the furthest |
+| 3 | 1.8 s | 6 to 9.1 ms | quicker |
+| 4 | 1.8 s | 6 to 9.1 ms | the widest: as 3, and each side takes away more of its own delayed sound |
 
-- **STEREO / MONO:** STEREO is the pedal with both its outputs plugged in. MONO is one plug: both delays and the dry sound come out of it, the same left and right. Take MONO for a track that must sound the same on one loudspeaker.
-- **ON** is the foot switch. Off, the sound goes through unchanged.
+- **Several buttons at once:** hold Shift and click. On the original you press them together. 1 or 2 with 3 or 4 goes as far as the slow one at a rate between, once in 2.9 s. 1 and 2 together are the same as 1, and 3 and 4 the same as 4.
+- **OFF:** the sound goes through unchanged. It is about 2 dB louder than with a button in, as on the original.
+- **STEREO / MONO:** with MONO both sides hear the sum of what comes in, and the output is still stereo. Take it for a sound that is on one side only.
 
 **Things to know:**
 
-- **It has one input,** as the original has, so a stereo track goes in as the sum of its sides. What only differs between left and right is lost.
-- **One button at a time.** On the original two can be pressed together; here they can't.
-- **There is no level knob,** as on the original. Noise comes out 1.7 dB quieter than it went in with STEREO, and 0.7 dB with MONO.
+- **On one loudspeaker** the left and right delays' pitch nearly cancels, so the sound wavers in pitch far less than with a plain chorus. It still gets a little louder and softer, as with any chorus.
+- **How loud:** full scale is the loudest that the original is made for, +14 dBm, and it takes that cleanly. Its usual level, +4 dBm, is 10 dB below.
+- **Low notes** get some distortion in the delayed sound at any level, as in the original's circuit: 5 % at 110 Hz.
+- **There is no level knob,** as on the original.
 
 ## What differs from the original
 
-The sound goes through the original's circuit, calculated from its parts, with models of its two delay chips and of the chip that squeezes the sound before them and stretches it again after.
+The sound goes through the original's circuit, calculated from its parts, with models of its two delay chips and of the chips that squeeze the sound before them and stretch it again after.
 
-- It doesn't hiss. The original's chips do, a little.
-- How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- How fast the original's delay chips run follows from a small oscillator, which we could only calculate. A real one may be some 10 % off either way.
-- It uses 3 to 4 % of one core of an M5 Pro while something plays.
+- It doesn't hiss. The original does, very little.
+- MONO adds both sides. The original takes the right input alone.
+- The output meter, the remote control for a foot switch and the balanced sockets are left out.
+- It uses 4 to 5 % of one core of an M5 Pro while something plays, and up to 10 % with loud noise.
 
-[Where each value is from, and how well it fits](../../notes/chorus-bo85.md).
+[Where each value is from, and how well it fits](../../notes/chorus-r79.md).
