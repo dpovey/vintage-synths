@@ -13,7 +13,7 @@ A table has 64 waves; moving through them is the sound.
 **The wavetables are ours,** calculated by `crates/synth-dsp/src/wavetable/tables.rs`. None of the original's wave data is here, and Table-P82 doesn't load it.
 
 - **Moving through a table:** WAVES-OSC. sets where the main oscillator starts, and ENV. 1 > WAVES how far envelope 1 pushes it. WAVES-SUB. is the sub's
-  distance from it. Positions 60 to 63 are
+  distance from it, while SW on the DIGITAL page is 0. Positions 60 to 63 are
   a triangle, a pulse, a square and a saw in every table. Past 63 a sweep runs on into the upper waves.
 - **Groups A and B** are two sets of settings. GROUP switches the knobs between them, and in KEYB. mode 0 also chooses the one you hear. Modes 1 to 3 stack
   two, four or eight voices on a key,
@@ -33,7 +33,8 @@ A table has 64 waves; moving through them is the sound.
 
 Nothing answers to velocity or pressure until a patch or the DIGITAL page sends it somewhere. The original's keys measure one pressure for the whole
 keyboard, so here the hardest
-one counts. The mod wheel brings in the LFO, where the DIGITAL and TUNING pages send it.
+one counts. The mod wheel brings in the LFO, where the DIGITAL and TUNING pages send it; ML
+swings the loudness without the wheel.
 
 ## Launchkey 61
 

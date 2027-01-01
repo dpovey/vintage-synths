@@ -1,0 +1,30 @@
+[package]
+name = "synth-host"
+description = "Hosts linked plug-ins in a program of ours, without a DAW: their CLAP side, a place for a panel, MIDI keyboards, files written whole."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# `trials`, for the tests of the programs that use this
+trials = ["dep:serde_json"]
+
+[dependencies]
+synth-plugin.workspace = true
+# the same source as nih-plug's, so that the types are the same
+clap-sys = { git = "https://github.com/micahrj/clap-sys.git", rev = "25d7f53fdb6363ad63fbd80049cb7a42a97ac156" }
+midir = "0.11"
+# the egui version the panels use
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+raw-window-handle = "0.6"
+serde_json = { version = "1", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = { version = "0.30", default-features = false }
+objc2 = "0.5"
+objc2-foundation = { version = "0.2", features = ["NSString"] }
+objc2-app-kit = { version = "0.2", features = ["NSResponder", "NSView", "NSWindow"] }
+
+[target.'cfg(windows)'.dependencies]
+winapi = { version = "0.3.9", features = ["windef", "winuser"] }
