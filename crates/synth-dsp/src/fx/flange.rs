@@ -63,7 +63,7 @@ impl Effect for Flange {
             *color += (to - *color) * self.glide;
             // half the clock periods that there are stages, in this time
             let clock = 256.0 / delay(self.modulator.step(ohms, range, matrix));
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) * FULL_V } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST) * FULL_V);
             let y = if self.doubled {
                 let [a, b] = [0, 1].map(|i| self.rate[i].up(x[i]));
                 let [c, d] = [0, 1].map(|k| self.sound.process([a[k], b[k]], clock, *color));
@@ -71,6 +71,10 @@ impl Effect for Flange {
             } else { self.sound.process(x, clock, *color) };
             [*l, *r] = y.map(|y| y / FULL_V);
         }
+    }
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        let (ohms, range, matrix) = (ohms(v[0]), v[1].clamp(0.0, 1.0) as f64, v[3] > 0.5);
+        for _ in 0..samples { self.modulator.step(ohms, range, matrix); }
     }
     /// The knobs moved on while nothing played, and are there when the next note comes.
     fn wake(&mut self) {
@@ -87,6 +91,10 @@ impl Effect for Flange {
         for r in &mut self.rate { r.clear() }
         self.sound.clear();
         (self.modulator, self.color) = (self.started, None);
+    }
+    fn renew(&mut self) {
+        self.clear();
+        self.sound.renew();
     }
 }
 

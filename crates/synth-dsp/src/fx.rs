@@ -14,10 +14,14 @@ pub mod drive;
 pub mod echo;
 pub mod ensemble;
 pub mod eq;
+pub mod face;
 pub mod flange;
+pub mod fortyfive;
 pub mod hold;
+pub mod leveler;
 pub mod muff;
 pub mod ninety;
+pub mod overdrive;
 pub mod phase;
 pub mod pitch;
 pub mod plate;
@@ -27,6 +31,8 @@ pub mod reverb;
 pub mod sweeps;
 pub mod throb;
 pub mod wah;
+
+use crate::door;
 
 /// The effects a synth has, in the order of their parameters: add new ones at the end, so that the others keep their numbers.
 pub const ALL: &[&Info] = &[&eq::INFO, &chorus::INFO, &echo::INFO, &reverb::INFO, &phase::INFO, &drive::INFO, &compressor::INFO, &pitch::INFO];
@@ -38,7 +44,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &flange::INFO, &ninety::INFO, &plate::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &flange::INFO, &ninety::INFO, &fortyfive::INFO, &face::INFO, &overdrive::INFO, &leveler::INFO, &plate::INFO])
 }
 
 pub struct Info {
@@ -89,12 +95,20 @@ pub trait Effect: Send {
     }
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
+    /// As a new one, for a host's reset: also what goes on when there is no sound, such as a sweep. As cheap.
+    fn renew(&mut self) { self.clear() }
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
     fn wake(&mut self) {}
+    /// It is on, but rests for so many samples: a sweep that never stops in the original goes on, and nothing else is worked out.
+    fn rest(&mut self, _values: &[f32], _samples: usize) {}
     /// Whether its times follow a tempo, which may drift, and not a knob.
     fn follow(&mut self, _tempo: bool) {}
     /// By how many dB it turns the sound down at the moment, for a meter.
     fn reduction(&self) -> f32 {
+        0.0
+    }
+    /// Where its own meter's needle is: 1 is 0 VU.
+    fn needle(&self) -> f32 {
         0.0
     }
 }
@@ -156,9 +170,14 @@ impl Slot {
     pub fn tail_s(&self) -> Option<f32> {
         self.effect.tail_s()
     }
-    /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
+    /// As the effect's, which stays where it is while it rests.
+    pub fn needle(&self) -> f32 {
+        self.effect.needle()
+    }
+    /// For a new start, as a new one: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {
         self.stop();
+        self.effect.renew();
         self.fresh = true;
     }
     fn stop(&mut self) {
@@ -188,6 +207,7 @@ impl Slot {
             if self.running { self.stop() }
             return;
         }
+        for x in [&mut *left, &mut *right] { door::let_in(x) }
         let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
         let hushed = peak(left, right) < HUSH;
         let gap = ((self.effect.gap_s(values) + 0.05) * self.sr) as usize;
@@ -195,7 +215,7 @@ impl Slot {
             // resting: nothing to fade either
             self.now = goal;
             self.running = false;
-            if !on { self.stop() }
+            if on { self.effect.rest(values, left.len()) } else { self.stop() }
             return;
         }
         if !std::mem::replace(&mut self.running, true) { self.effect.wake() }
@@ -206,6 +226,10 @@ impl Slot {
             (l[i], r[i]) = (left[i] * self.feed, right[i] * self.feed);
         }
         self.effect.run(values, &mut l[..n], &mut r[..n]);
+        if !door::is_sound(&l[..n], &r[..n]) {
+            self.effect.clear();
+            (l, r) = ([0.0; RUN], [0.0; RUN]);
+        }
         self.quiet = if hushed && peak(&l[..n], &r[..n]) < HUSH { self.quiet.saturating_add(n) } else { 0 };
         for i in 0..n {
             for (now, goal) in self.now.iter_mut().zip(goal) {

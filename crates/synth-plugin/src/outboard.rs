@@ -6,6 +6,7 @@ use nih_plug::prelude::*;
 use nih_plug_egui::EguiState;
 use std::num::NonZeroU32;
 use std::sync::Arc;
+use synth_dsp::door;
 use synth_dsp::fx::{Info, MAX_KNOBS, Slot};
 use synth_dsp::tape::Song;
 use synth_panel::{Editor as PanelEditor, Library, Panel};
@@ -136,6 +137,8 @@ pub struct Outboard<U: Unit> {
     /// One channel comes in and two go out.
     widen: bool,
     sample_rate: f32,
+    /// Where the song was at the start of the last block, if it played.
+    song: Option<f64>,
 }
 
 // Safety: the `ParamPtr`s point into `params`, which this struct keeps alive.
@@ -149,7 +152,7 @@ impl<U: Unit> Default for Outboard<U> {
         assert!(map.iter().map(|m| m.0.as_str()).eq(U::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs): (Vec<_>, Vec<_>) = map.into_iter().map(|m| (m.0, m.1)).unzip();
         let _ = params.moves.all.set((ids.into(), ptrs.clone()));
-        Self { ptrs, params, sound: None, shared, surface: Surface::default(), widen: false, sample_rate: 0.0 }
+        Self { ptrs, params, sound: None, shared, surface: Surface::default(), widen: false, sample_rate: 0.0, song: None }
     }
 }
 
@@ -162,7 +165,12 @@ impl<U: Unit> Outboard<U> {
             Some((p, v)) if p == i => v,
             _ => unsafe { ptrs[i].preview_plain(ptrs[i].modulated_normalized_value()) },
         };
+        for x in [&mut *left, &mut *right] { door::let_in(x) }
         U::run(sound, &read, song, shared, left, right);
+        if !door::is_sound(left, right) {
+            U::clear(sound);
+            for x in [left, right] { x.fill(0.0) }
+        }
     }
 
     /// A foot pedal has hold of its parameter at once, from wherever it is: unlike a knob it can't be seen, and nobody would look for the place first.
@@ -170,6 +178,14 @@ impl<U: Unit> Outboard<U> {
         if let (Some(i), NoteEvent::MidiCC { cc: 4 | 11, value, .. }) = (U::PEDAL, e) {
             if value.is_finite() { self.shared.drive(i, value.clamp(0.0, 1.0), unsafe { self.ptrs[i].modulated_normalized_value() }) }
         }
+    }
+
+    /// A host may say it plays without moving: then the song stands still, as for a synth (`Synth::song`).
+    fn moving(&mut self, mut song: Song) -> Song {
+        let at = song.playing.then_some(song.beat);
+        song.playing &= at != self.song;
+        self.song = at;
+        song
     }
 
     fn later(&self, song: &mut Song, samples: usize) {
@@ -196,10 +212,52 @@ impl<U: Unit> Outboard<U> {
         let s = Self::default();
         synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { crate::list_parameters(U::NAME, &*s.params) }
+        crate::released::check(U::CLAP_ID, &*s.params);
         let mut on_panel: Vec<usize> = U::panel().rows.iter().flatten().flat_map(|s| &s.controls).map(|c| c.index).collect();
         on_panel.sort();
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
         U::check(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) });
+        Self::check_door();
+        Self::check_reset();
+    }
+
+    /// After a host's reset it is as a new one, whatever was played and however the knobs were.
+    fn check_reset() {
+        let s = Self::default();
+        let shared = Shared::default();
+        let play = |sound: &mut U::Sound, moved: bool, n: usize| {
+            let read = |i: usize| unsafe {
+                let (p, at) = (&s.ptrs[i], s.ptrs[i].default_normalized_value());
+                // a switch might turn all of it off
+                p.preview_plain(if !moved || p.step_count() == Some(1) { at } else if at < 0.5 { at + 0.5 } else { at - 0.5 })
+            };
+            let mut x: Vec<f32> = (0..n).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            let mut y = x.clone();
+            for (l, r) in x.chunks_mut(100).zip(y.chunks_mut(100)) { U::run(sound, &read, &Song { playing: false, beat: 0.0, tempo: 120.0, beats_in_bar: 4.0 }, &shared, l, r) }
+            [x, y].concat()
+        };
+        let first = play(&mut U::make(48000.0), false, 9600);
+        let mut sound = U::make(48000.0);
+        play(&mut sound, true, 7000);
+        play(&mut sound, false, 1000);
+        U::clear(&mut sound);
+        let off = play(&mut sound, false, 9600).iter().zip(&first).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        assert!(off < 1e-6, "{}: after a reset it is {off:e} off a new one", U::NAME);
+    }
+
+    /// Whatever another plug-in or the host sends, it goes on as if that had been silence.
+    fn check_door() {
+        let play = |odd: [f32; 4]| {
+            let mut s = Self { sound: Some(U::make(48000.0)), sample_rate: 48000.0, ..Self::default() };
+            let mut x: Vec<f32> = (0..9600).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            // one sample of each, and then nothing else for 40 ms
+            for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            for (x, odd) in x[4000..6000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
+            let mut y = x.clone();
+            for (l, r) in x.chunks_mut(100).zip(y.chunks_mut(100)) { s.run(&Song { playing: false, beat: 0.0, tempo: 120.0, beats_in_bar: 4.0 }, l, r) }
+            [x, y]
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}: a bad sample stays in it", U::NAME);
     }
 }
 
@@ -252,11 +310,14 @@ impl<U: Unit> Plugin for Outboard<U> {
 
     fn reset(&mut self) {
         if let Some(sound) = &mut self.sound { U::clear(sound) }
+        self.song = None;
     }
 
     fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, context: &mut impl ProcessContext<Self>) -> ProcessStatus {
-        let mut song = song(context.transport());
         let n = buffer.samples();
+        let mut song = song(context.transport());
+        // an empty block doesn't move it either
+        if n > 0 { song = self.moving(song) }
         let mut next = context.next_event();
         let mut at = 0;
         let sides = buffer.as_slice();

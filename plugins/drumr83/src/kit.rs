@@ -140,9 +140,11 @@ impl Kit {
             _ => self.metal[c - 7].settle(),
         }
     }
+    /// Everything back to how a new one is.
     pub fn settle(&mut self) {
         for c in 0..CHANNELS { self.rest(c) }
         self.hiss.settle();
+        self.noise.renew();
     }
     /// Samples that the solver found no answer for.
     #[cfg(test)]

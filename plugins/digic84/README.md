@@ -32,7 +32,7 @@ Drag a number up or down; the drawing above it follows. Its flat stretch before 
 ### Sound files
 
 LOAD takes the original's SysEx files (`.syx`): one tone is played, several go in the cartridge, up to 64. It reads a CZ-1's too, with the name, but not its touch settings. SAVE writes the sound on the panel. From a shell:
-`scripts/synth load FILE.syx`. A file with a damaged tone is refused whole, and the message names the tone. The format has no checksum, so a digit that is only wrong can't be noticed. The files have no room for effects, volume, portamento, solo or bend range, and tones sent as SysEx over MIDI are ignored.
+`scripts/synth load FILE.syx`. On Windows, loading, saving and `scripts/synth` don't work yet. A file with a damaged tone is refused whole, and the message names the tone. The format has no checksum, so a digit that is only wrong can't be noticed. The files have no room for effects, volume, portamento, solo or bend range, and tones sent as SysEx over MIDI are ignored.
 
 ## Launchkey 61
 

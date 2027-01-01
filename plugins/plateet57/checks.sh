@@ -8,7 +8,9 @@ for SUB in aufx:Pe57 aufx1:Pe57; do
 done
 SUB=aufx11:Pe57; through '*L-R 0.0000 *' set Mix=1 tone 440 .3 run .5 run 1
 SUB=aufx:Pe57
-host tone 440 .3 run .1 info | grep -qx 'tail 14.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+# the host is told how long it rings at this setting, and is told anew when that changes
+rings() { local s=$1; shift; host "$@" run .1 info | grep -qx "tail $s s" && echo "ok   tail $s s" || { echo "FAIL tail $s s: $*"; exit 1; }; }
+rings 2.900; rings 31.906 set Decay=1; rings 1.930 set Decay=1 run .1 set Decay=.1; rings 32.258 set Decay=1 set Plate=1 set 'Pre-Delay=1'
 host set Decay=.6 set 'Pre-Delay=.4' set 'Bass Cut=2' set Plate=1 set Mix=.5 tone 440 .3 run .1 state
 # the same to the last bit each time, and for a bounce, also with the damper moving
 d=target/check/$j; mkdir -p $d

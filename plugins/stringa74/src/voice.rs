@@ -238,6 +238,18 @@ impl Engine for Strings {
         (self.down, self.pedalled, self.pedal) = (0, 0, false);
         (self.hush, self.hush_bass) = (self.open, true);
     }
+    fn reset(&mut self) {
+        (self.clock, self.gate, self.open, self.down, self.pedalled) = (Divider::default(), [0.0; 128], 0, 0, 0);
+        (self.cut_s, self.swell, self.hush, self.hush_bass, self.levels) = (0.0, Default::default(), 0, false, [0.0; 2]);
+        (self.bass_note, self.bass_env, self.bass_spike, self.bass_low) = (LOWEST, BASS_OUT_TO, [0.0; 2], Default::default());
+        self.bass_filter.reset();
+        self.eight.iter_mut().for_each(Eight::settle);
+        (self.now, self.viola) = (0, 0.0);
+        self.four.reset();
+        self.ensemble.renew();
+        (self.dec, self.low_out) = (Default::default(), [LowOutput::new(2.0 * self.sr), LowOutput::new(2.0 * self.sr)]);
+        (self.smooth, self.vibrato, self.tune, self.idle_s) = (Smooth::new(self.sr), 0.0, f32::NAN, f32::MAX);
+    }
     fn sounding(&self) -> u128 {
         self.held()
     }
@@ -339,7 +351,8 @@ impl Engine for Strings {
         self.clock.advance(2 * n);
         let spike_fall = BASS_SPIKE_S.map(|s| (-1.0 / (s * sr2)).exp());
         let bass_k = rate(bass_to.1);
-        let top_g = (0.5 * TAU * TOP.0 / sr2).tan();
+        // below 20 kHz the corner would lie beyond half the rate, where the tangent is negative and the filter grows without end
+        let top_g = (0.5 * TAU * TOP.0.min(0.45 * sr2) / sr2).tan();
 
         for (i, (l, r)) in left.iter_mut().zip(right.iter_mut()).enumerate() {
             let [viola, violin, brass, contrabass, cello, bass_level, crescendo, volume, plain, wet, low_output] = self.smooth.next(&goal);

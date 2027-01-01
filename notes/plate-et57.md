@@ -130,9 +130,9 @@ By `crates/synth-dsp/src/fx/plate_tests.rs`, the tests in `modal.rs` and `plugin
 - **Tail and silence:** the effect slot, which stops after a while of silence, keeps the whole tail, within 7 parts in ten million. A soft note after digital silence comes out as on a new plate, to −229 dB.
 - **The damper moving while it sounds:** no click. What rang at 17 dB a second falls at 46 after the move, and nothing jumps.
 - **Nothing is allocated or freed** while it runs, with knobs jumping. Resonances below −400 dB stand still, so a fading tail costs no more than sound.
-- **A low note at the tail's end:** 31 and 41 Hz, held for 4 s, are at least 64 dB down when the tail is said to end, with both plates and DECAY at 1, 2 and 4.5.
+- **A low note at the tail's end:** 31 and 41 Hz, held for 4 s, are at least 64 dB down when the tail is said to end: both plates with DECAY at 4.5, DARK at 2 and BRIGHT at 1.
 - **Knobs that move:** with a tone of 220 Hz, what lies above 2 kHz stays at −95 dB when PRE-DELAY jumps and −75 when it is drawn across its range (−105 when nothing moves). The damper goes 63 % of its way in 30 ms.
-- **Cost:** in % of one core with noise, and the block of 32 samples that 999 of 1000 stay under. Cycles counted at 4.5 GHz, on a busy computer. In time the median block at 48 kHz took 5.1 %, as the processor didn't run at that clock.
+- **Cost:** in % of one core with noise, and the block of 32 samples that 999 of 1000 stay under. Cycles counted at 4.5 GHz, on a busy computer. By the clock on the wall the median block at 48 kHz took 4.6 to 5.1 % there: other work slowed it, and a quiet computer hasn't been measured.
 
 | | 48 kHz | 96 kHz | 192 kHz |
 |---|---|---|---|

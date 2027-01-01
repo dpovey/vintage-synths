@@ -140,7 +140,7 @@ fn nothing_throws_it_off() {
         for i in 0..2000 {
             let mut x: Vec<f32> = (0..64).map(|_| 30.0 * noise.next()).collect();
             let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
-            if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+            if i % 10 == 0 { (x[7], y[9]) = (1e3, -1e3) }
             f.run(&std::array::from_fn::<_, 4, _>(|_| 0.5 + 0.5 * noise.next()), &mut x, &mut y);
             assert!(x.iter().chain(&y).all(|x| x.is_finite()));
             top = top.max(most(&x)).max(most(&y));

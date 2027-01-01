@@ -503,6 +503,15 @@ impl Engine for Fm {
         self.offset = 0.0;
         self.late.fill(0.0);
     }
+    fn reset(&mut self) {
+        self.alloc.clear();
+        self.control.renew();
+        (self.voices, self.made, self.tick, self.part, self.amp) = (Default::default(), None, 0.0, 0.0, [0.0; OPERATORS]);
+        self.resample.renew();
+        (self.decimate, self.volume, self.offset) = (Decimate2::default(), synth_dsp::Smooth::new(self.sample_rate as f32), 0.0);
+        self.late.fill(0.0);
+        self.late_at = 0;
+    }
 
     fn latency(&self, _: &Self::Patch) -> f32 {
         Decimate2::DELAY + self.late.len() as f32

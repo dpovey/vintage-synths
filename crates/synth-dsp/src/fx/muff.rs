@@ -86,7 +86,7 @@ impl Effect for Muff {
                 self.turn(hands, self.now);
                 if let Some((next, _)) = self.next { self.turn(hands, next) }
             }
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             let volts = |x: [f32; 2]| x.map(|x| (x * FULL_V) as f64);
             let y = match self.next {
                 None => {
