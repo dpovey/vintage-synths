@@ -86,9 +86,16 @@ npn BC108C:Q2 is=7.6e-14 gain=480 reverse=4 forward=1 backward=1 cb=2.5e-12 be=9
 # Fuzz-Ty75's. The first transistor works the wrong way round, so its gain that way counts. No sheet has it: 12 is fitted to the four volts on the maker's drawing. The others by their
 # sheets. The diode stands for any germanium one. The transformer by the two numbers on that drawing, 180 Ω and 1.6 k; its henries are a guess
 npn MPSA18:octavia is=7.6e-14 gain=850 reverse=12 cb=1.7e-12 be=9e-12
+# The first transistor of the pedal that it was made after, whose type isn't known: an MPSA18 but for its gain, which is fitted to the volts on the tracing
+npn MPSA18:low is=7.6e-14 gain=8 reverse=4 cb=1.7e-12 be=9e-12
 pnp MPS6519 is=2e-14 gain=350 reverse=4 cb=4e-12 be=10e-12
 diode 1N270 is=2e-7 slope=1.3
 transformer octavia turns=3 henries=1 first=180 second=1600
 
 # Drive-Ib79's. Its usual numbers, with a gain of 300
 npn 2SC1815 is=1e-14 gain=300 reverse=4
+
+# Phase-Mx76. Its op-amp by its data sheet, but how far its output goes: the sheet has 26 V out of 30, so 2 V are left at each end, and the same is taken for 9 V. `input` isn't in the sheet, and no
+# program uses it. Its LEDs by the curve on the data sheet of the VTL5C3: 1.48 V at 2 mA and 1.6 at 20
+chip TL022 hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=2 top=2 output=100 most=6e-3 input=1e6 gain=1e4
+diode VTL5C3-2 is=4.8e-18 slope=1.7

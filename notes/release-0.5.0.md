@@ -5,11 +5,11 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 28 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 29 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
 
 An independent project, not made or endorsed by the makers of the originals.
 
-New since 0.3.0 are seven synths, 21 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+New since 0.3.0 are seven synths, 22 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
 
 ### Before you install it over an older version
 
@@ -38,6 +38,7 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Phase-Se68](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasese68/README.md) | Shin-ei Uni-Vibe | a phaser that throbs with a light bulb | 5 % |
 | [Phase-Mx74](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemx74/README.md) | MXR Phase 90 | a phaser with one knob; its older and its later version on a switch | 2 % |
 | [Phase-Mx75](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemx75/README.md) | MXR Phase 45 | a milder phaser with one knob | 1.5 % |
+| [Phase-Mx76](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemx76/README.md) | MXR Phase 100 | a phaser with five notches, a wide or a narrow sweep, and feedback | 4 %, with feedback 7 to 9 % |
 | [Phase-Eh74](https://github.com/dpovey/vintage-synths/blob/main/plugins/phaseeh74/README.md) | Electro-Harmonix Small Stone | a phaser with one knob, and a switch for more peaks and a longer, slower sweep | 6 to 7 % |
 | [Flange-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/flangeeh78/README.md) | Electro-Harmonix Deluxe Electric Mistress | a flanger | 2 % |
 | [Chorus-R79](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusr79/README.md) | Roland Dimension D | a studio chorus with four buttons, which widens a sound and hardly moves it | 4 to 5 % |
@@ -53,7 +54,7 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Fuzz-Eh70](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz in four versions, from about 1972 to the 1990s | 5 % |
 | [Fuzz-Da66](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzda66/README.md) | Dallas Arbiter Fuzz Face and Dallas Rangemaster | three fuzzes and a treble booster, with the guitar's pickup and volume knob | 3 to 6 % |
 | [Fuzz-Se73](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzse73/README.md) | Shin-ei FY-2 | a harsh fuzz with the middle taken out | 4 % |
-| [Fuzz-Ty75](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzty75/README.md) | Tycobrahe Octavia | a fuzz that puts an octave on top of soft and high notes | 5 to 6 % |
+| [Fuzz-Ty75](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzty75/README.md) | Tycobrahe Octavia | a fuzz that puts an octave on top of soft and high notes; on a switch the older pedal that the Octavia was made after, whose BOOST goes down further, for a much clearer octave on soft and medium notes | 5 to 6 % |
 | [Comp-Te62](https://github.com/dpovey/vintage-synths/blob/main/plugins/compte62/README.md) | Teletronix LA-2A | a leveling amplifier for voices, basses and whole tracks | 3 % |
 | [Comp-Ad72](https://github.com/dpovey/vintage-synths/blob/main/plugins/compad72/README.md) | Audio & Design F760X "Compex" | a compressor, a peak limiter and an expander or gate | 7 to 9 % |
 
@@ -168,7 +169,7 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 28 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 29 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
 
 It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet, and Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files there.
 

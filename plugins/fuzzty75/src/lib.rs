@@ -5,6 +5,8 @@ use synth_dsp::fx::{Info, octave};
 use synth_panel::{Color32, Control, Kind, Panel, STOMP, Section};
 use synth_plugin::{outboard::Effect, settings::*};
 
+const CIRCUITS: &[&str] = &["NEWER", "OLDER"];
+
 synth_plugin::settings! {
     struct Controls {
         volume: f32 = percent("Volume", octave::INFO.knobs[0].default),
@@ -13,6 +15,7 @@ synth_plugin::settings! {
         tone: f32 = percent("Tone", octave::INFO.knobs[3].default),
         octave: bool = button("Octave", true),
         on: bool = button("On", true),
+        circuit: usize = pick("Circuit", octave::INFO.knobs[5].default as usize, CIRCUITS),
     }
 }
 
@@ -40,6 +43,7 @@ impl Effect for FuzzTy75 {
                     .place(235.0, 88.0, c(Ix::boost, "BOOST", Kind::Knob))
                     .place(325.0, 88.0, c(Ix::guitar, "GUITAR", Kind::Knob))
                     .place(415.0, 88.0, c(Ix::tone, "TONE", Kind::Knob))
+                    .place(370.0, 194.0, c(Ix::circuit, "", Kind::Switch(CIRCUITS)))
                     .place(190.0, 402.0, c(Ix::octave, "OCTAVE", Kind::Button))
                     .place(370.0, 402.0, c(Ix::on, "ON", Kind::Button)),
             ]],
@@ -48,7 +52,7 @@ impl Effect for FuzzTy75 {
 
     fn settings(read: &dyn Fn(usize) -> f32, knobs: &mut [f32]) -> bool {
         let c = Controls::read(&mut |i| read(i));
-        knobs.copy_from_slice(&[c.volume, c.boost, c.guitar, c.tone, c.octave as u8 as f32]);
+        knobs.copy_from_slice(&[c.volume, c.boost, c.guitar, c.tone, c.octave as u8 as f32, c.circuit as f32]);
         c.on
     }
 }
