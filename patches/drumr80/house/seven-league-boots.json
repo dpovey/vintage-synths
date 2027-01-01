@@ -2,7 +2,7 @@
   "name": "Seven League Boots",
   "demo": "24:6.62:.05",
   "values": {
-    "volume": 0.99, "last": 14, "bd_decay": 0.4, "oh_decay": 0.35, "sd_snappy": 0.55, "ch_level": 0.6, "tempo": 126,
+    "volume": 0.99, "last": 14, "bd_level": 0.85, "bd_decay": 0.4, "oh_level": 0.69, "oh_decay": 0.35, "sd_snappy": 0.55, "ch_level": 0.54, "tempo": 126,
     "every": 4, "vary": 1, "ac_1": 273, "bd_1": 321, "sd_1": 4112, "ch_1": 5461, "lt_1": 9216, "ac_2": 273,
     "bd_2": 329, "sd_2": 4112, "ch_2": 1365, "oh_2": 4096, "ht_2": 512, "mt_2": 1024, "lt_2": 2048, "ac_3": 273,
     "bd_3": 65, "sd_3": 16, "ht_3": 192, "mt_3": 768, "lt_3": 13312

@@ -178,14 +178,18 @@ impl Half {
     fn clear(&mut self) {
         (self.volts, self.last) = ([0.0; 2], [0.0; 2]);
     }
-    /// The volts at the other ends of those resistors, less where they rest.
+    /// The volts at the other ends of those resistors. The first rests at `first`, the others at half the supply.
+    /// Written out, as the same with iterators took longer by far.
     #[inline]
-    fn step(&mut self, ends: [[f64; 2]; 4]) {
+    fn step(&mut self, ends: [[f64; 2]; 4], first: f64) {
+        let [a, b, c, d] = self.from;
+        let keeps = self.stays - (a + b + c + d) * self.charged;
         for l in 0..2 {
-            let amperes: f64 = ends.iter().zip(self.from).map(|(x, siemens)| (x[l] - self.volts[l]) * siemens).sum();
-            self.volts[l] = self.volts[l] * self.stays + amperes * self.charged + (ends[2][l] - self.last[l]) * self.share;
+            let third = ends[2][l] - HALF_V;
+            let amperes = (ends[0][l] - first) * a + (ends[1][l] - HALF_V) * b + third * c + (ends[3][l] - HALF_V) * d;
+            self.volts[l] = self.volts[l] * keeps + amperes * self.charged + (third - self.last[l]) * self.share;
+            self.last[l] = third;
         }
-        self.last = ends[2];
     }
 }
 
@@ -300,8 +304,8 @@ impl Path {
         let clipped = through(&mut self.clip, plus, 1).map(|x| x - self.rest);
         let toned = through(&mut self.tone, clipped, 1);
         let out = through(&mut self.output, toned, 2);
-        let above = |x: [f64; 2], rest: f64| x.map(|x| x - rest);
-        self.half.step([above(plus, HALF_V + DRAWS * self.version.coupling.1), above(self.clip.output(1), HALF_V), above(self.tone.output(1), HALF_V), above(self.output.output(1), HALF_V)]);
+        let legs = [plus, self.clip.output(1), self.tone.output(1), self.output.output(1)];
+        self.half.step(legs, HALF_V + DRAWS * self.version.coupling.1);
         out
     }
     /// As it is when nothing has played for long.

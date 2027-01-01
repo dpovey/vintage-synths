@@ -3,9 +3,9 @@ use Drive-Ib79 aufx:Di79
 # a soft sound comes up, the more so at full DRIVE; each version sounds as itself; off, it goes through unchanged; and it ends after its input
 for SUB in aufx:Di79 aufx1:Di79 aufx11:Di79; do
   through '*peak 0.29* *' tone 440 .1 run .5 run .5
-  through '*peak 0.170* *' tone 440 .01 set Drive=1 set Version=0 run .5 run .5
-  through '*peak 0.17[23]* *' tone 440 .01 set Drive=1 set Version=1 run .5 run .5
-  through '*peak 0.208* *' tone 440 .01 set Drive=1 set Version=2 run .5 run .5
+  through '*peak 0.169* *' tone 440 .01 set Drive=1 set Version=0 run .5 run .5
+  through '*peak 0.174* *' tone 440 .01 set Drive=1 set Version=1 run .5 run .5
+  through '*peak 0.20[67]* *' tone 440 .01 set Drive=1 set Version=2 run .5 run .5
   through '*changed 0.0000000' tone 440 .3 run .5 set On=0 run .5 run .5
   through '*peak 0.0000 *' set Drive=1 set Version=1 tone 440 .3 run .5 tone 0 0 run 5.5 run .5
 done

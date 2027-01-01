@@ -91,7 +91,7 @@ Which of its limits can be heard was decided by measuring. `scripts/overdrive_ci
 
 ### Four pieces
 
-A chip's output doesn't feel what hangs on it, so the circuit falls into four that are solved in turn: follower, clipper, tone, output. Each has few parts that bend. Against the same circuit solved in one piece, 0.6 V of tone with noise on it comes out within 0.2 mV. [Half the supply](#half-the-supply-gives), which they have in common, gets to each of them a step late.
+A chip's output doesn't feel what hangs on it, so the circuit falls into four that are solved in turn: follower, clipper, tone, output. Each has few parts that bend. Against the same circuit solved in one piece, 0.6 V of tone with noise on it comes out within 0.2 mV.
 
 ### Half the supply gives
 
@@ -124,9 +124,9 @@ In stereo on an M5 Pro, measured while the Mac did other work. Folding is the lo
 
 | Steps a sample at 48 kHz | A chord | White noise at full scale | 442 Hz, TS808 and SD-1 | 1.1 kHz | 3.1 kHz | 5 kHz |
 |---|---|---|---|---|---|---|
-| 2 | 4 to 6 % of a core | 7 to 9 % | −80, −76 dB | −58, −54 | −41, −37 | −33, −26 |
-| **4** | **7 to 10 %** | **13 to 16 %** | **−96, −91** | **−77, −70** | **−56, −49** | **−47, −40** |
-| 8 | 14 to 18 % | 23 to 28 % | −96, −96 | −103, −88 | −76, −67 | −65, −50 |
+| 2 | 5 to 6 % of a core | 8 to 9 % | −80, −76 dB | −58, −54 | −41, −37 | −33, −26 |
+| **4** | **8 to 10 %** | **12 to 16 %** | **−96, −91** | **−77, −70** | **−56, −49** | **−47, −40** |
+| 8 | 15 to 17 % | 22 to 27 % | −96, −96 | −103, −88 | −76, −67 | −65, −50 |
 
 Eight would fold back 10 to 26 dB less from 1 kHz up, for nearly twice the cost. Bright notes from about 1 kHz up would gain from that with DRIVE full. A saw at 1175 Hz folds back 65 and 58 dB below the sound in the TS808 and the SD-1 at 4 steps, and 79 and 85 at 8; one at 3137 Hz 45 and 39, and 67 and 58 (`bright_notes_fold_back`). Ours stays at 4: most guitars end at about 1.2 kHz, and 8 would miss the aim of a tenth of a core for a chord.
 The four pieces keep it cheap: the tone stage has nothing that bends and takes 30 sums a step, and a round of any of the others takes 22 or 23.
@@ -162,7 +162,7 @@ By the tests in `crates/synth-dsp/src/fx/overdrive_tests.rs`, `scripts/overdrive
 - **Four of the five notes fit best at 2 V and the highest at 2.8,** though each was fitted by itself. At 1 V they are 2.2 to 3.1 dB off, at 4 V 1.4 to 2.0. The note's peak is its attack; a hot pickup, or a booster in front of the pedal, gives that much.
 - **The SD-1 and a lower DRIVE are clearly further off,** so the comparison can tell such things apart. DRIVE at half fits best at 4 V, the most that was tried.
 - **By octave,** ours has up to 1.9 dB more below 500 Hz and up to 1.0 less above 2 kHz. We don't know why.
-- **It can't tell** a TS808 from a TS9, nor where TONE stood: at 35 and 65 % ours is 0.4 to 0.8 dB off. Nor can it tell the TONE capacitor: with 0.1 µF or 1 µF for 0.22, the average moves by 0.03 dB or less.
+- **It can't tell** a TS808 from a TS9, nor where TONE stood: at 35 and 65 % ours is 0.4 to 0.8 dB off. Nor can it tell the TONE capacitor: with 0.1 µF or 1 µF for 0.22, no note moves by more than 0.1 dB.
 
 **What this doesn't show:** other settings, how loud the pedal is, and the SD-1. Nobody has heard ours against a real one or tried it in Logic.
 

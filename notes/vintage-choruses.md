@@ -8,7 +8,7 @@ Solina's have been matched to recordings.
 | Juno-60 | measured (F-31) | measured (F-31) | recordings of a real unit, already used |
 | Roland Dimension D (SDD-320) | in the service notes, for each mode | in the service notes, for each mode | the service notes; no recording we may use found |
 | Boss CE-1 | 1.28 to 4.1 ms, from the factory schematic | 0.42 to 3.08 Hz chorus, 3.08 to 11.1 Hz vibrato, second-hand | the factory schematic; no recording found |
-| ARP Solina ensemble | sweeps measured; middle, 1.95 ms, only calculated (F-119) | measured (F-119) | the service manual and recordings of a real unit, already used |
+| ARP Solina ensemble | sweeps measured (F-119); middle, 1.88 ms, solved from the circuit (F-840) | measured (F-119) | the service manual and recordings of a real unit, already used |
 | Boss CE-3 | MN3207, 1024 stages; delay not worked out | one sweep in 3 s to 0.27 s, ± 20 % | recordings of a real pedal with the dry notes, CC BY 4.0 |
 
 ## Dimension D
@@ -55,6 +55,8 @@ The angles are not exact thirds because the original makes its sweeps from filte
 may be part of its sound.
 
 Two trimmers set the rates, so units differ: the circuit allows 0.61 to 0.95 Hz and 5.36 to 7.79 Hz.
+
+[How the original works](../learn/stringa74/article.html) draws and solves all of it. There the sweeps come out at ±629 and ±243 µs, and the phases at 124 and −118° and at 133 and −115°.
 
 ## CE-3
 
