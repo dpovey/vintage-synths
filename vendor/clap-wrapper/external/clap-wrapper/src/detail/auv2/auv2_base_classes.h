@@ -1078,6 +1078,10 @@ class WrapAsAUV2 : public ausdk::AUBase,
   // main thread: when onIdle() first held the pending mark_dirty() back
   std::optional<std::chrono::steady_clock::time_point> _markDirtyHeldSince;
   std::atomic_bool _requestRestart = false;
+  // vintage-synths patch: set by tail_changed() on the audio thread, serviced in onIdle(), which alone touches the time
+  std::atomic_bool _tailChanged = false;
+  std::optional<std::chrono::steady_clock::time_point> _tailToldAt;
+  static constexpr std::chrono::milliseconds kMinTailPause{100};
   // set by request_process(), serviced in onIdle()
   std::atomic_bool _requestProcess = false;
   // "there are parameter events to move": set by param_request_flush() for the

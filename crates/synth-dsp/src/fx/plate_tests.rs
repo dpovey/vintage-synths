@@ -384,3 +384,16 @@ fn the_damper_takes_its_time() {
         assert!((0.58..0.68).contains(&gone));
     }
 }
+
+#[test]
+fn a_knob_turned_in_silence_changes_the_tail_too() {
+    let mut slot = Slot::new(&INFO, SR);
+    let mut play = |decay: f32, seconds: f32| {
+        let (mut l, mut r) = (vec![0.0; (seconds * SR) as usize], vec![0.0; (seconds * SR) as usize]);
+        slot.process(true, &[decay, 0.0, 0.0, 0.0, 1.0], &mut l, &mut r);
+        slot.tail_s().unwrap()
+    };
+    let short = play(2.0, 2.0);
+    let long = play(LONGEST_S, 0.01);
+    assert!(short < 5.0 && long > 30.0, "{short} and {long}");
+}

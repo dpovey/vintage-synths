@@ -1855,11 +1855,9 @@ void ClapAsVst3::latency_changed()
 
 void ClapAsVst3::tail_changed()
 {
-  // TODO: this could also be kIoChanged, we have to check this
-  // a plugin can report a tail change from within state load(), which a host may
-  // call before it hands us the component handler - as param_rescan guards for
-  if (this->componentHandler)
-    this->componentHandler->restartComponent(Vst::RestartFlags::kLatencyChanged);
+  // vintage-synths patch: nothing. VST3 has no message for another tail: a host asks getTailSamples() when it needs it. Upstream sent
+  // kLatencyChanged, for which a host has to deactivate and reactivate the plugin, and that cuts what sounds. It also did so on
+  // this thread, the audio thread, and restartComponent() belongs on the UI thread.
 }
 
 void ClapAsVst3::mark_dirty()
