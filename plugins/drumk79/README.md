@@ -11,7 +11,7 @@ and the rhythms are our own, not Korg's.
 
 1. Press one of the sixteen buttons.
 2. A, B and C choose between its three rhythms. Their names are printed above or below the button in the same colour.
-3. START/STOP, or hold C0 (24) on a keyboard. The light above TEMPO blinks while it runs.
+3. START/STOP, or hold C0 (24) on a keyboard. The light above TEMPO blinks while it runs. About 0.12 s after a stop, what the rhythm struck falls silent, as on the original; drums played by keys ring on.
 
 | Control | What it does |
 |---|---|
@@ -41,7 +41,7 @@ From a keyboard, pads or an electronic kit, by General MIDI's drum notes:
 | High conga | 62, **63** | Closed hi-hat | 22, **42**, 44 |
 
 - **Every stroke is equally loud,** as on the original. With KEY TOUCH on, velocity 64 is as loud as a rhythm's stroke. Harder ones get louder by up to what ACCENT says, 6 dB at most, and softer ones quieter.
-- **Hi-hats:** the closed one stops the open one, and so does STOP.
+- **Hi-hats:** the closed one stops the open one. STOP stops it too if the rhythm struck it.
 - **A tom and its conga** are one circuit, so the second takes over what still rings of the first.
 - **Cymbal choke:** squeezing a cymbal pad that sends aftertouch for its note stops the cymbal or the open hi-hat.
 
@@ -57,7 +57,7 @@ Apart from TIME, which the original does with two buttons, it has none of this.
 | DECAY | how long the drum rings: from about a quarter to about four times as long; in the middle, as in the original |
 | LEVEL | from nothing to 6 dB louder than the original, in the middle as loud as there |
 | PLAYS | a rhythm, or [your own steps](#write-your-own). While the steps play, the light in the chosen button is out and its rhythm's name is dim; the sixteen buttons, A, B, C and TIME change nothing you hear |
-| TIME | plays any rhythm in 3/4, 12/8 or 5/4, by leaving out steps as the original does when two buttons are held in |
+| TIME | plays any rhythm in 3/4, 12/8 or 5/4, by leaving out a beat, or for 5/4 adding one from the next bar, as the original does when two buttons are held in |
 | AUTO FILL | makes the last of every 16, 8, 4 or 2 bars the fill |
 | START BY | SONG: the rhythm also runs whenever the song plays |
 | TOMS | whether the rhythms and your own steps strike toms or congas. AUTO leaves it to the rhythm; your own steps then have toms |

@@ -59,6 +59,11 @@ impl Link {
     }
 }
 
+impl crate::midi::Listener for Link {
+    fn send(&self, message: [u8; 3]) { self.send(message) }
+    fn release(&self) { self.release() }
+}
+
 pub struct Player {
     synth: Option<Synth>,
     gain: f32,

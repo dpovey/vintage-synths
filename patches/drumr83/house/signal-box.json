@@ -1,0 +1,11 @@
+{
+  "name": "Signal Box",
+  "basis": "our own",
+  "demo": "24:5.47:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_tune": 0.5, "bd_decay": 0.3, "bd_attack": 0.7, "sd_tune": 0.6, "sd_snappy": 0.6,
+    "ch_decay": 0.2, "rd_level": 0.55, "rd_tune": 0.5, "a_bd": 1025, "a_sd": 4112, "a_ch": 21845, "a_ac": 4112,
+    "b_bd": 1029, "b_sd": 37520, "b_rd": 21845, "b_ac": 4112, "f_bd": 3077, "f_sd": 53904, "f_cr": 1, "f_ac": 36881,
+    "tempo": 174, "volume": 0.95
+  }
+}

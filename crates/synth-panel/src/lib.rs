@@ -179,6 +179,7 @@ enum Look {
     Treadle,
     Wedge,
     Stomp,
+    Framed,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
@@ -234,6 +235,8 @@ enum Look {
     Sparse(&'static Menu),
     /// A wooden table with a ring on a wire over six octaves of keys, an ivory drawer for the left hand, and loudspeakers standing behind it.
     Table,
+    /// A flat black plastic case with outlined blocks, small grey rubber buttons, a display, and four octaves of short keys.
+    Compact,
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -366,8 +369,12 @@ pub const WEDGE: Style = Style {
     top: Color32::from_rgb(0x4a, 0x3c, 0x32), bottom: Color32::from_rgb(0x34, 0x29, 0x22), ink: Color32::from_rgb(0xf2, 0xee, 0xe6), look: Look::Wedge,
 };
 /// A pedal in a folded steel box on a dark floor, seen from above, for a panel of any size: the section's accent is its paint and its size the box, whose jacks are at
-/// its sides. The plug-in's name is printed in the middle of it. Up to four `Knob`s at the top, or a `Rotary` with a mark for each position, and a `Button` that is the foot switch, with a lamp.
+/// its sides. The plug-in's name is printed in the middle of it. Up to four `Knob`s at the top, or a `Rotary` with a mark for each position, a `Switch` with two positions that slides, and a `Button` that is the foot switch, with a lamp.
 pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
+/// A wide black pedal with a white frame on the same floor, for a panel of any size: the first section is the box, whose accent is the colour of one of the two fields
+/// beside its `Button`, the foot switch. In the white column at its right, 113 from the box's right edge, are `Knob`s and a `Slide` with two positions. The second section is a row below the box,
+/// with its title, for small knobs of kind `Tuning` or `Rotary`.
+pub const FRAMED: Style = Style { look: Look::Framed, ..WEDGE };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
 pub const REELS: Style = Style {
@@ -475,6 +482,11 @@ pub const SUITCASE: Style = Style {
 /// them. The engine's readings are where the ring is, how loud it plays, and how much the second and third and the fourth speaker move, all 0..1.
 pub const TABLE: Style = Style {
     top: Color32::from_rgb(0xec, 0xe4, 0xcc), bottom: Color32::from_rgb(0xd6, 0xca, 0xaa), ink: Color32::from_rgb(0x2a, 0x1c, 0x12), look: Look::Table,
+};
+/// Black plastic with white print, for a panel of 1360 by 600: `Field`s, `Button`s, `Choice`s, a `Fader` and figures, each at a place of its own in outlined
+/// blocks below 48 and above 424. A display and two buttons for files lie in the block from 202 to 518 across. A `rule` is an arrow.
+pub const COMPACT: Style = Style {
+    top: Color32::from_rgb(0x20, 0x20, 0x22), bottom: Color32::from_rgb(0x17, 0x17, 0x19), ink: Color32::from_rgb(0xe8, 0xe8, 0xe6), look: Look::Compact,
 };
 pub const TABLE_RING: (f32, f32) = (843.0, 413.0);
 
@@ -628,7 +640,7 @@ impl Section {
         self.blocks.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), name));
         self
     }
-    /// Leaves a rectangle of the design to a function that draws there. `digital`, `keyed` and `sparse` only.
+    /// Leaves a rectangle of the design to a function that draws there. `digital`, `keyed`, `sparse` and `COMPACT` only.
     pub fn figure(mut self, x: f32, y: f32, w: f32, h: f32, draw: fn(&Sketch)) -> Self {
         self.figures.push((Rect::from_min_size(pos2(x, y), vec2(w, h)), draw));
         self
@@ -776,7 +788,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units)
+        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -786,7 +798,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units => draw::bench::frame(w, h),
+            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -807,6 +819,7 @@ impl Look {
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
             Look::Table => draw::table::frame(w, h),
+            Look::Compact => draw::compact::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -878,6 +891,8 @@ enum Hit {
     Board,
     Lid,
     Ribbon,
+    /// A button of the `COMPACT` look that loads a file, or saves one.
+    File(bool),
     Corner,
 }
 
@@ -1062,6 +1077,7 @@ impl Layout {
         if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
+        if look == Look::Compact && let Some(save) = draw::compact::file(p) { return Some(Hit::File(save)) }
         let d = self.display;
         // its arrows are buttons of its own
         if let Look::Machines(_) = look { return d.contains(p).then_some(Hit::List) }
@@ -1304,7 +1320,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     if let Some(s) = view.tip.wait(time).into_iter().chain(view.lit.wait(time)).min_by(f64::total_cmp) { ctx.request_repaint_after(std::time::Duration::from_secs_f64(s)) }
     let mut now: Vec<u32> = ps.iter().map(|p| p.value().to_bits()).collect();
     now.extend((0..ps.len()).map(|i| sh.ghost(i).map_or(0, f32::to_bits)));
-    let number = |h: Option<Hit>| match h { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Machines(p)) => 1800 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
+    let number = |h: Option<Hit>| match h { Some(Hit::Control(i)) => i as u32, Some(Hit::Preset(d)) => 1000 + (d + 1) as u32, Some(Hit::List) => 1003, Some(Hit::Wheel(i)) => 1004 + i as u32, Some(Hit::Bender) => 1006, Some(Hit::Pad(i)) => 1007 + i as u32, Some(Hit::Effects) => 1010, Some(Hit::Lid) => 1011, Some(Hit::Ribbon) => 1012, Some(Hit::Cables) => 1013, Some(Hit::File(save)) => 1014 + save as u32, Some(Hit::Deck(p)) => 1100 + p.number(), Some(Hit::Write(p)) => 1200 + p.number(), Some(Hit::Jack(i)) => 1300 + i as u32, Some(Hit::Keypad(p)) => 1400 + p.number(), Some(Hit::Store(k)) => 1500 + k as u32, Some(Hit::Grid(p)) => 1700 + p.number(), Some(Hit::Menu(p)) => 1600 + p.number(), Some(Hit::Machines(p)) => 1800 + p.number(), Some(Hit::Studio(p)) => 1 << 24 | p.number(), Some(Hit::Monitor(p)) => 1 << 25 | p.number(), Some(Hit::Hole(r, c)) => 2000 + (r << 8 | c) as u32, _ => 999 };
     let keys = sh.sounding();
     now.extend((0..4).map(|i| (keys >> (32 * i)) as u32));
     now.extend([
@@ -1505,7 +1521,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         // the list covers the controls; a click anywhere closes it
         let presets = ed.library.all();
         v.over_item = list_items(l.list, &presets, v.listed(ed.panel.style.look)).iter().find(|(r, i, _)| i.is_some() && r.contains(at)).and_then(|x| x.1);
-        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_) | Hit::Studio(_) | Hit::Monitor(_))) && l.list.contains(at) { hit = None }
+        if matches!(hit, Some(Hit::Control(_) | Hit::Deck(_) | Hit::Lid | Hit::File(_) | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Jack(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::Menu(_) | Hit::Studio(_) | Hit::Monitor(_))) && l.list.contains(at) { hit = None }
         if pressed && hit != Some(Hit::List) {
             v.list = matches!(hit, Some(Hit::Preset(_) | Hit::Machines(machines::Part::Back | machines::Part::On) | Hit::Key(_) | Hit::Wheel(_) | Hit::Bender | Hit::Pad(_) | Hit::Ribbon));
             if let Some(i) = v.over_item {
@@ -1641,6 +1657,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Effects => v.effects = !v.effects,
             Hit::Cables => v.shown = v.shown.next(),
             Hit::Lid => (v.lid, v.effects) = (!v.lid, false),
+            Hit::File(save) => v.deck.file(ed, save),
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
             Hit::Preset(step) => step_preset(s, ed, ps, step, None),
             Hit::Deck(part) => value = deck::press(s, ed, ps, l, v, part),
@@ -1749,7 +1766,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Ribbon => sh.touch_ribbon(Some(draw::touring::along(at))),
             Hit::Monitor(part) => if let Look::Monitor(m) = ed.panel.style.look { monitor::drag(s, ed, m, ps, &mut v.monitor, part, at) },
             Hit::Studio(part) => if studio::drag(&ed.cables, sh, &mut v.studio, part, at) { cables::changed(s, ps) },
-            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
+            Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Grid(_) | Hit::Machines(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) | Hit::File(_) => {}
         }
         return scrolled;
     }
@@ -1780,7 +1797,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         Hit::Deck(part) => deck::release(s, ed, ps, &v.deck, part),
         Hit::Menu(part) => if let Look::Sparse(m) = ed.panel.style.look { menu::release(s, m, ps, &mut v.menu, part) },
         Hit::Ribbon => sh.touch_ribbon(None),
-        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
+        Hit::Preset(_) | Hit::List | Hit::Effects | Hit::Cables | Hit::Board | Hit::Lid | Hit::File(_) | Hit::Write(_) | Hit::Keypad(_) | Hit::Hole(..) | Hit::Store(_) => {}
         Hit::Studio(_) => v.studio.roll.let_go(),
         Hit::Monitor(part) => monitor::release(sh, s, ps, &mut v.monitor, part),
         Hit::Jack(_) => if let Some(c) = v.loose.take() && c.drop(&ed.cables, l.jack_at(at)) { cables::changed(s, ps) },
