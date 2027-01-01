@@ -2449,16 +2449,16 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `it_runs_away_where_it_says_at_...`, `it_stays_bounded_at_every_rate` in `crates/synth-dsp/src/pedal_echo/tests.rs`. Affects: Echo-Bo81; any echo whose slow clock takes treble at each round needs a limit that goes with the delay.
 - **F-1839** (2027-01-02, measured) Echo-Bo81 agrees with ngspice within 0.1 dB from 60 Hz to 3.6 kHz for small sounds, within 0.05 dB in level from 5 mV to 1 V, and within 1.1 dB over eight repeats, 0.1 dB over the first four.
   Evidence: `it_passes_what_the_circuit_does`, `it_bends_as_the_circuit_does`, `its_repeats_are_the_circuits`. Affects: Echo-Bo81; the compander and delay chip blocks.
-- **F-1840** (2027-01-02, measured) An echo's netlist that starts from typed volts (`uic`) is still settling when the burst comes, and that made its first echo 0.5 dB louder and its eighth up to 6 dB. From ngspice's own operating point the same comparison agrees within 1.5 dB. Echo-Eh78's comparison starts from typed volts, so some of its 2 dB may be that.
+- **F-1840** (2027-01-02, measured) An echo's netlist that starts from typed volts (`uic`) is still settling when the burst comes, and that made its first echo 0.5 dB louder and its eighth up to 6 dB. From ngspice's own operating point the same comparison agrees within 1.1 dB. Echo-Eh78's comparison starts from typed volts, so some of its 2 dB may be that.
   Evidence: `scripts/pedal_echo_circuit.py repeats`, before and after. Affects: Echo-Eh78, not run again; any comparison of repeats.
 - **F-1841** (2027-01-02, measured) The transistors' gain and where the delay chip's output rests matter to the DM-2's treble, as its followers' base currents flow through the filters' resistors: a gain of 200 instead of 300 takes 1.9 dB at 2.8 kHz, 400 gives 1.0 dB, and an output that rests at 3.5 V instead of 4.5 takes 1.9 dB. The gain is not known; 4.5 V fits the MN3205's curve of output by input volts at 5 V, scaled to 9.
   Evidence: `scripts/pedal_echo_circuit.py followers`. Affects: Echo-Bo81, with 300 and 4.5 V.
 - **F-1842** (2027-01-02, measured) The MN3205's treble falls early and then stays, unlike the other chips': a slow pole beside the blur brings our chip within 0.51 dB of its data sheet's curves, and its distortion within 7 %.
   Evidence: `the_mn3205_loses_treble_early` in `crates/synth-dsp/src/bucket_tests.rs`. Affects: `bucket.rs`; pedals with an MN3205.
-- **F-1843** (2027-01-02, sourced) The MN3205's sheet has curves over the supply. From 5 to 9 V it takes twice the level at 2.5 % of distortion (0.5 and 1.0 V rms), and with a clock of 40 kHz it is 3 dB down at 11.2 kHz instead of 8.3. Echo-Bo81 uses both.
+- **F-1843** (2027-01-02, sourced) The MN3205's sheet has curves over the supply. From 5 to 9 V it takes twice the level at 2.5 % of distortion (0.5 and 1.0 V rms), and with a clock of 40 kHz it is 3 dB down at 11.2 kHz instead of 8.3; that curve ends at 8.3 V, and the last bit is drawn on. Echo-Bo81 uses both.
   Evidence: `notes/echo-bo81.md` (Assumed). Affects: Echo-Bo81.
 - **F-1844** (2027-01-02, measured) Echo-Bo81 takes 4.1 to 5.0 % of one core of an M5 Pro while something plays, 7.4 % for loud noise and 0.1 % at rest, at 48 kHz, as the plug-in.
-
+  Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
 - **F-1845** (2027-01-02, sourced) The MN3205's sheet contradicts itself on treble at a slow clock: at 10 kHz, its curve by signal frequency has 1 kHz at -0.5 dB, and its curve by clock frequency at about +0.9. Without any treble lost in the chip, the DM-2's circuit runs away from 46, 53 and 58 % of INTENSITY at 50, 120 and 298 ms, instead of 54, 64 and 84.
   Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
 
