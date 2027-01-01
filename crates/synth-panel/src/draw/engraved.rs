@@ -75,9 +75,9 @@ fn plate(p: &Pen, r: Rect) {
     // baked enamel, a little uneven
     let mut rnd = synth_noise(61);
     let mut m = Mesh::default();
-    for _ in 0..3000 {
+    for _ in 0..2400 {
         let at = pos2(r.min.x + rnd() * r.width(), r.min.y + rnd() * r.height());
-        let c = if rnd() > 0.5 { shine((rnd() * 7.0) as u8) } else { shade((rnd() * 12.0) as u8) };
+        let c = if rnd() > 0.5 { shine((rnd() * 3.0) as u8) } else { shade((rnd() * 8.0) as u8) };
         m.add_colored_rect(p.r(Rect::from_min_size(at, Vec2::splat(1.0 + rnd()))), c);
     }
     p.p.add(Shape::mesh(m));
