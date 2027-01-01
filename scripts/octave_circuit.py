@@ -5,7 +5,8 @@
 Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/octave_circuit.py            all the tables but `wiring`
-  uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), peaks, neck, fine, tested (small and loud)
+  uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), peaks, neck, fine, tested (small and loud);
+                                              traced_rest, traced_beside and traced_tested for the older pedal
   uv run scripts/octave_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one
 """
 import sys
@@ -16,6 +17,8 @@ from spice import db, run, together
 POT, TONE, TONE_F = 250e3, 250e3, 22e-9
 # Q1's gain the wrong way round, which is how the maker's drawing has it: fitted to the four voltages on it
 BACK = 12
+# and the gain of the older pedal's, fitted to the volts on its tracing
+LOW = 8
 # Saturation current, gain, gain the wrong way round; collector to base and base to emitter, farads
 def mpsa18(gain=850, back=BACK): return dict(IS=7.6e-14, BF=gain, BR=back), 1.7e-12, 9e-12
 def pnp(gain): return dict(IS=2e-14, BF=gain, BR=4), 4e-12, 10e-12
@@ -24,15 +27,10 @@ DIODE = dict(IS=2e-7, N=1.3)
 DRAWN = dict(turns=3, henries=1, ohms=(180, 1600))
 XICON = dict(turns=1.725, henries=.3, ohms=(45, 65))
 
-def net(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="500k", solved=0, bare=0, caps=1, early="", extra="", supply=-9, forward=0, **parts):
-    """`boost`: 0 to 1, what its pot lacks of its kilohm. `guitar`: what its volume pot lets through; `tone`: the share of the tone pot that is in. `octave`: whether the second
-    diode is connected. `leak`: the share of the coils' henries that they don't have in common. `bare`: a source with no ohms in place of the guitar. `forward`: Q1 the way round that the redraws have it, its emitter at R6 and not at R4."""
-    one, two, three = q1 or mpsa18(), q2 or pnp(350), q3 or pnp(350)
-    p = dict(C1="0.1u", C2="150p", R1="680k", R2="820k", R3="180k", C3="33u", R4="220k", R5="220", C4="1n", R6="1k", C5="100u", R7="47k", R8="22k", R9="470", C6="220u", R10="1.2k", C7="33u") | parts
-    share = lambda x, whole: whole * min(max(x, 1e-4), 1 - 1e-4)
-    models = "\n".join(f".model q{i} {kind}({' '.join(f'{k}={v}' for k, v in m[0].items())} {early})" for i, kind, m in ((1, "npn", one), (2, "pnp", two), (3, "pnp", three)))
-    # a guitar's sound as a high-impedance input takes it down is what its jack would give with nothing in it, so the coil is only in the way; what the pots and the cable draw with both pots all the way up was in that sound too, and the currents make up for it
-    plays = f"Vj j 0 DC 0 {source}" if bare else f"""Vi in 0 DC 0 {source}
+def share(x, whole): return whole * min(max(x, 1e-4), 1 - 1e-4)
+def played(source, guitar, tone, bare):
+    """A guitar at the node `j`. Its sound as a high-impedance input takes it down is what its jack would give with nothing in it, so the coil is only in the way; what the pots and the cable draw with both pots all the way up was in that sound too, and the currents make up for it."""
+    return f"Vj j 0 DC 0 {source}" if bare else f"""Vi in 0 DC 0 {source}
 Rcoil in l 6k
 Lcoil l top 2.5
 Cturns in top 130p
@@ -49,10 +47,21 @@ Ct t 0 {TONE_F}
 Rg1 top j {share(1 - guitar, POT)}
 Rg2 j 0 {share(guitar, POT)}
 Ccable j 0 500p"""
-    small = lambda i, m, c, b, e: f"Ccb{i} {c} {b} {m[1]}\nCbe{i} {b} {e} {m[2]}" if caps else ""
+def coils(turns, henries, ohms, leak, farads, solved):
+    """The transformer, from `p` to `x` and `y`."""
     half = henries * (turns / 2) ** 2
     k = 1 - leak / 2
-    coils = f"""Rw p p1 {ohms[0]}
+    # coils that share all of their field, as the solver has them: one coil, and sources behind ohms, which are symmetric and so can be resistors, some of them below zero
+    if solved:
+        n, g = turns / 2, 2 / ohms[1]
+        return f"""Rw p m {ohms[0]}
+L1 m 0 {henries}
+Rn m 0 {1 / (2 * n * n * g)}
+Rmx m x {1 / (n * g)}
+Rx x 0 {1 / (g - n * g)}
+Rmy m y {-1 / (n * g)}
+Ry y 0 {1 / (g + n * g)}"""
+    return f"""Rw p p1 {ohms[0]}
 L1 p1 0 {henries}
 L2 x1 0 {half}
 L3 0 y1 {half}
@@ -62,22 +71,64 @@ K23 L2 L3 {k}
 Rx x1 x {ohms[1] / 2}
 Ry y1 y {ohms[1] / 2}
 {f"Cx x y {farads}" if farads else ""}"""
-    # coils that share all of their field, as the solver has them: one coil, and sources behind ohms, which are symmetric and so can be resistors, some of them below zero
-    if solved:
-        n, g = turns / 2, 2 / ohms[1]
-        coils = f"""Rw p m {ohms[0]}
-L1 m 0 {henries}
-Rn m 0 {1 / (2 * n * n * g)}
-Rmx m x {1 / (n * g)}
-Rx x 0 {1 / (g - n * g)}
-Rmy m y {-1 / (n * g)}
-Ry y 0 {1 / (g + n * g)}"""
+def small_ones(i, m, c, b, e): return f"Ccb{i} {c} {b} {m[1]}\nCbe{i} {b} {e} {m[2]}"
+def older(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="400k", solved=0, bare=0, caps=1, supply=-9, backwards=0, **parts):
+    """The pedal that came to Tycobrahe for repair, typed from its tracing and not from circuits/fuzzty75/traced.txt. Values as in `net`; `backwards`: its first transistor the way
+    round that Tycobrahe's own has it. The tracing has no types and no numbers at the transformer, so those are Tycobrahe's."""
+    one, two, three = q1 or mpsa18(LOW, 4), q2 or pnp(350), q3 or pnp(350)
+    p = dict(Cin=".1u", Cb="150p", Rb="680k", Ru="820k", Rs="180k", Cs="16u", Rc="220k", Ct="1000p", Rt="220", Re="1k", Cf="5u", Rf="4.7k", Cg="125u", Rl="47k", Rq="22k", Cq="200u", Rr="470", Rk="1.2k", Cp="25u") | parts
+    q = ("e1 b1 c1" if backwards else "c1 b1 e1").split()
+    models = "\n".join(f".model q{i} {kind}({' '.join(f'{k}={v}' for k, v in m[0].items())})" for i, kind, m in ((1, "npn", one), (2, "pnp", two), (3, "pnp", three)))
+    return f"""* the older pedal
+.options temp=26.826 tnom=26.826
+{models}
+.model da d({' '.join(f'{k}={v}' for k, v in (diode or DIODE).items())})
+Vs vcc 0 {supply}
+{played(source, guitar, tone, bare)}
+Cin j b1 {p['Cin']}
+Cb b1 0 {p['Cb']}
+Rb b1 0 {p['Rb']}
+Ru b1 h {p['Ru']}
+Rs h vcc {p['Rs']}
+Cs h 0 {p['Cs']}
+Q1 {' '.join(q)} q1
+Rc c1 0 {p['Rc']}
+Ctr c1 tr {p['Ct']}
+Rtr tr 0 {p['Rt']}
+Re e1 f {p['Re']}
+Cf f f5 {p['Cf']}
+Rf f5 0 {p['Rf']}
+Cg f w {p['Cg']}
+Rw5 w 0 {5e3 * (1 - boost) + 1}
+Rl f c3 {p['Rl']}
+Q2 vcc c1 b3 q2
+Rq b3 0 {p['Rq']}
+Q3 c3 b3 e3 q3
+Cq e3 0 {p['Cq']}
+Rr e3 0 {p['Rr']}
+Rk c3 vcc {p['Rk']}
+Cp c3 p {p['Cp']}
+{coils(turns, henries, ohms, leak, farads, solved)}
+D1 x o da
+Rsw y y2 {1 if octave else '1g'}
+D2 y2 o da
+Rv o 0 {load}
+{chr(10).join([small_ones(1, one, *q), small_ones(2, two, 'vcc', 'c1', 'b3'), small_ones(3, three, 'c3', 'b3', 'e3')]) if caps else ""}
+"""
+
+def net(source="AC 1", boost=1, octave=1, guitar=1, tone=1, q1=None, q2=None, q3=None, diode=None, turns=3, henries=1, ohms=(180, 1600), leak=0, farads=0, load="500k", solved=0, bare=0, caps=1, early="", extra="", supply=-9, forward=0, **parts):
+    """`boost`: 0 to 1, what its pot lacks of its kilohm. `guitar`: what its volume pot lets through; `tone`: the share of the tone pot that is in. `octave`: whether the second
+    diode is connected. `leak`: the share of the coils' henries that they don't have in common. `bare`: a source with no ohms in place of the guitar. `forward`: Q1 the way round that the redraws have it, its emitter at R6 and not at R4."""
+    one, two, three = q1 or mpsa18(), q2 or pnp(350), q3 or pnp(350)
+    p = dict(C1="0.1u", C2="150p", R1="680k", R2="820k", R3="180k", C3="33u", R4="220k", R5="220", C4="1n", R6="1k", C5="100u", R7="47k", R8="22k", R9="470", C6="220u", R10="1.2k", C7="33u") | parts
+    models = "\n".join(f".model q{i} {kind}({' '.join(f'{k}={v}' for k, v in m[0].items())} {early})" for i, kind, m in ((1, "npn", one), (2, "pnp", two), (3, "pnp", three)))
+    small = lambda *x: small_ones(*x) if caps else ""
     return f"""* octavia
 .options temp=26.826 tnom=26.826
 {models}
 .model da d({' '.join(f'{k}={v}' for k, v in (diode or DIODE).items())})
 Vs vcc 0 {supply}
-{plays}
+{played(source, guitar, tone, bare)}
 C1 j b1 {p['C1']}
 C2 b1 0 {p['C2']}
 R1 b1 0 {p['R1']}
@@ -99,7 +150,7 @@ R9 e3 0 {p['R9']}
 C6 e3 0 {p['C6']}
 R10 c3 vcc {p['R10']}
 C7 c3 p {p['C7']}
-{coils}
+{coils(turns, henries, ohms, leak, farads, solved)}
 D1 x o da
 Rs y y2 {1 if octave else '1g'}
 D2 y2 o da
@@ -110,15 +161,15 @@ Rv o 0 {load}
 {extra}
 """
 HERTZ = (30, 100, 300, 1000, 2000, 3000, 4000, 5000, 8000)
-def gains(hertz=HERTZ, at="p", **k):
+def gains(hertz=HERTZ, at="p", make=net, **k):
     """What a small sound comes to before the transformer. After it there is nothing small: the diodes fold whatever comes."""
-    got = run(net(**k), "ac dec 300 10 20k", f"vdb({at})")
+    got = run(make(**k), "ac dec 300 10 20k", f"vdb({at})")
     return np.interp(np.log(hertz), np.log(got[:, 0]), got[:, 1])
-def tone(volts, hz, waves=8, wait=.4, steps=200, count=7, at="o", **changed):
+def tone(volts, hz, waves=8, wait=.4, steps=200, count=7, at="o", make=net, **changed):
     """The steady volts, and those of the first harmonics, that a sine of so many volts peak comes out with."""
     step = 1 / hz / steps
     end = wait + waves / hz
-    d = run(net(source=f"SIN(0 {volts} {hz})", **changed), f"tran {step} {end} {wait} {step}", f"v({at})")
+    d = run(make(source=f"SIN(0 {volts} {hz})", **changed), f"tran {step} {end} {wait} {step}", f"v({at})")
     assert d[-1, 0] > end * .9999, "ngspice stopped on the way"
     at = d[0, 0] + np.arange(12000) / 12000 * waves / hz
     y = np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[waves * k for k in range(count + 1)]] / 6000
@@ -174,20 +225,39 @@ def fine():
 # boost (the share of its ohms that is out of the way), the guitar's volume and tone
 KNOBS = [(1, 1, 1), (0, 1, 1), (.875, 1, 1), (.875, .125, 1), (.875, 1, .125), (.875, 1, 1e-4), (.5, .125, 1e-4)]
 ROWS = [(b, 1, 1, 1, hz, v) for b, hz, v in ((1, 330, .01), (1, 330, .1), (1, 330, 1), (0, 330, .1), (0, 330, 1), (.875, 110, .1), (.875, 1000, .03), (1, 1000, .3), (1, 5000, .03), (0, 5000, .3))] + [(.875, .125, 1, 1, 330, .3), (.875, 1, 1e-4, 1, 660, .1), (.875, 1, 1, 0, 330, .1), (1, 1, 1, 0, 1000, .1)]
-def small():
+def small(make=net):
     """The rows for small sounds that `octave_tests.rs` holds the solver to, which are taken before the transformer."""
-    for k, g in zip(KNOBS, together(lambda b, g, t: gains(boost=b, guitar=g, tone=t), KNOBS)): print(f"    ({', '.join(f'{float(x)}' for x in k)}, {[round(float(x), 2) for x in g]}),", flush=True)
-def loud():
+    for k, g in zip(KNOBS, together(lambda b, g, t: gains(boost=b, guitar=g, tone=t, make=make), KNOBS)): print(f"    ({', '.join(f'{float(x)}' for x in k)}, {[round(float(x), 2) for x in g]}),", flush=True)
+def loud(make=net):
     """The rows for tones, after it: the strongest harmonic in volts, and dB of the first six against it."""
-    got = together(lambda b, g, t, o, hz, v: tone(v, hz, boost=b, guitar=g, tone=t, octave=o, steps=400), ROWS)
+    got = together(lambda b, g, t, o, hz, v: tone(v, hz, boost=b, guitar=g, tone=t, octave=o, steps=400, make=make), ROWS)
     for k, y in zip(ROWS, got): print(f"    ({', '.join(f'{float(x)}' for x in k)}, {y[1:].max():.4f}, [{', '.join(f'{db(x / y[1:].max()):.1f}' for x in y[1:7])}]),", flush=True)
 def tested(): small(); loud()
+def traced_tested(): small(older); loud(older)
+NODES = "v(h) v(b1) v(e1) v(f) v(c1) v(b3) v(e3) v(c3)"
+FIRSTS = {"gain 8, as built": {}, "gain 850": dict(q1=mpsa18(850, 4)), "gain 12": dict(q1=mpsa18(12, 4)), "gain 6": dict(q1=mpsa18(6, 4)), "the other way round, gain backwards 8": dict(q1=mpsa18(850, 8), backwards=1), "Q2 and Q3 100": dict(q2=pnp(100), q3=pnp(100)), "190 k": dict(Rs="190k")}
+def traced_rest():
+    print("volts at rest, behind R3, base, emitter, feedback, Q1's collector, Q3's base, emitter and collector\n  on the tracing: -8 -4.3 -4.? -4.8 -2.6 or -3.6, ? or -3.0, -1.3 or -2.3, -5.3")
+    for n, k in FIRSTS.items(): print(f"  {n}:", " ".join(f"{x:.2f}" for x in run(older(**k), "op", NODES)[0][1:]))
+BOOSTS = {"0": 0, "20 %": .488, "50 %": .875, "full": 1}
+def traced_beside():
+    """The older pedal beside Tycobrahe's own, and what its doubts come to: small sounds before the transformer, and tones, all harmonics in volts and the octave against the note."""
+    tries = {"Tycobrahe's own": dict(make=net)} | {n: dict(make=older, **k) for n, k in FIRSTS.items()}
+    for h in (.1, .3, 3): tries |= {f"{h} H": dict(make=older, henries=h)}
+    tones = [(110, .1), (330, .03), (330, .1), (330, .3), (1000, .1)]
+    jobs = [(n, b, t) for n in tries for b in BOOSTS for t in [None, *tones]]
+    got = dict(zip(jobs, together(lambda n, b, t: gains(boost=BOOSTS[b], **tries[n]) if t is None else tone(t[1], t[0], boost=BOOSTS[b], **tries[n]), jobs)))
+    print("dB at", HERTZ, "Hz; then", tones)
+    for n in tries:
+        for b in BOOSTS: print(f"  {n}, boost {b}:", " ".join(f"{x:.1f}" for x in got[n, b, None]), "|", "  ".join(f"{np.sqrt((y[1:] ** 2).sum() / 2):.2f} V {db(y[2] / y[1]):+.1f} dB" for y in (got[n, b, t] for t in tones)), flush=True)
+# the solver's netlist has no way to follow the sound with a current, so what makes up for the pots and the cable is left out of both
+def without_currents(text): return text.replace(f"I=V(in)/{POT:.0f}", "I=0").replace("Cas in as 500p\nVas as 0 0\nFcable 0 top Vas 1\n", "").replace(f"Rat in at {TONE:.0f}\nCat at au {TONE_F}\nVau au 0 0\nFtone 0 top Vau 1\n", "")
 def wiring():
-    mine = spice.ours("synth-dsp", "fx::octave::tests::netlist")
-    # the solver's netlist has no way to follow the sound with a current, so what makes up for the pots and the cable is left out of both
-    theirs = net(boost=.501, guitar=.5, tone=.5, solved=1).replace(f"I=V(in)/{POT:.0f}", "I=0").replace("Cas in as 500p\nVas as 0 0\nFcable 0 top Vas 1\n", "").replace(f"Rat in at {TONE:.0f}\nCat at au {TONE_F}\nVau au 0 0\nFtone 0 top Vau 1\n", "")
-    # the parts only: a small sound all but cancels at the output. `small` has the gains, before the transformer
-    spice.compare(theirs, mine, inputs=("in",))
+    for test, make in ("netlist", net), ("netlist_of_the_older", older):
+        # the parts only: a small sound all but cancels at the output. `small` has the gains, before the transformer
+        spice.compare(without_currents(make(boost=WIPER[make], guitar=.5, tone=.5, solved=1)), spice.ours("synth-dsp", f"fx::octave::tests::{test}"), inputs=("in",))
+# where the solver's netlist has BOOST, half of its ohms in all, with the one that is left when it is all the way up
+WIPER = {net: .501, older: .5002}
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "doubts", "neck", "fine", "tested"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "doubts", "neck", "fine", "tested", "traced_rest", "traced_beside", "traced_tested"]: globals()[name]()
