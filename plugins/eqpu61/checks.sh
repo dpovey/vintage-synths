@@ -2,12 +2,12 @@
 use Eq-Pu61 aufx:Ep61
 # with its knobs at 0 a tone comes out as loud as it went in; BOOST and ATTEN do theirs, and only on their side; the key takes both away; and it ends after its input
 for SUB in aufx:Ep61 aufx1:Ep61 aufx11:Ep61; do
-  through '*peak 0.1000 *' tone 1000 .1 run .5 run .5
-  through '*peak 0.3[0-9]* *' tone 60 .1 set 'Low Boost=1' run .5 run .5
-  through '*peak 0.0[1-3]* *' tone 60 .1 set 'Low Atten=1' run .5 run .5
-  through '*peak 0.[78]* *' tone 8000 .1 set 'High Boost=1' set Bandwidth=0 run .5 run .5
-  through '*peak 0.0[1-3]* *' tone 10000 .1 set 'High Atten=1' set 'Atten Select=0' run .5 run .5
-  through '*peak 0.1000 *' tone 1000 .1 set 'High Boost=1' set 'Low Atten=1' set EQ=1 run .5 run .5
+  through '*peak 0.(0999|1000) *' tone 1000 .1 run .5 run .5
+  through '*peak 0.49?? *' tone 60 .1 set 'Low Boost=1' run .5 run .5
+  through '*peak 0.013? *' tone 60 .1 set 'Low Atten=1' run .5 run .5
+  through '*peak 0.8[23]?? *' tone 8000 .1 set 'High Boost=1' set Bandwidth=0 run .5 run .5
+  through '*peak 0.009? *' tone 10000 .1 set 'High Atten=1' set 'Atten Select=0' run .5 run .5
+  through '*peak 0.(0999|1000) *' tone 1000 .1 set 'High Boost=1' set 'Low Atten=1' set EQ=1 run .5 run .5
   through '*peak 0.0000 *' tone 440 .3 set Drive=1 run .5 tone 0 0 run 1.5 run .5
 done
 SUB=aufx11:Ep61; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1

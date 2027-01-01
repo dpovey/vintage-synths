@@ -33,6 +33,7 @@ None of them may go into this repository, so the drawings here are only describe
 |---|---|---|
 | The network's values: the manual's drawing is the EQP-1R's, with fewer frequencies; the 1A's are only on a builder's drawing | the builder's | with them the curves are the maker's printed ones of the 1A, 0.73 dB rms off over 53 points |
 | The bass at 20 Hz: on the 20 cps step ours lifts 1.9 dB more than the printed curve, and on the 20 and 30 cps steps it cuts 2 dB more | the values | the other steps fit within 0.8 dB with the same parts, and a change for one step would have no source |
+| The treble's cut at 5 kcs: ours cuts 1.2 dB more at 10 kHz and 1.7 more at 20 | the values | the steps of 10 and 20 kcs fit within 0.8 dB |
 | The steps of the treble: with the builder's 27 mH and 3.3 nF the 16 kHz step peaks at 16.9 kHz | the values | the parts of that time had such tolerances, and the maker's curves can't be read closer |
 | Distortion: 0.15 % at +10 dBm by the maker, without a frequency | taken as an upper limit | ours has 0.006 % at 1 kHz and 0.08 % at 50 Hz |
 
