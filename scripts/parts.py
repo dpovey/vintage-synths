@@ -26,9 +26,11 @@ MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor 
 KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
 # These give the last digits only on a Mac: C's mathematics is another on Linux
 MAC_KINDS = ["claims"]
-# Seconds of processor time, to share the work out evenly. What isn't here is taken as small; a wrong number costs time, never a check
-COST = {"synth-dsp": 290, "frankensynth26": 290, "deske71": 250, "drumk79": 80, "gride71": 65, "hybridr87": 30, "bassr81": 30, "stringa74": 25, "wireom75": 20}
-JOBS = {}
+# Seconds of processor time on GitHub, to share the work out evenly: of a crate's tests, and of a job. What isn't here is taken as small; a wrong number costs time, never a check
+COST = {"frankensynth26": 680, "synth-dsp": 580, "talke76": 200, "deske71": 180, "stringa74": 170, "drumk79": 100, "gride71": 80, "hybridr87": 70, "bassr81": 40, "octaob80": 40, "talke77": 40, "tablep82": 35, "wireom75": 30, "monok78": 20}
+JOBS = {"frankensynth26": 171, "deske71": 152, "samplef83": 152, "hybridr87": 150, "monok78": 140, "monor82": 122, "talke76": 62, "talke77": 61, "octaob80": 59, "effects": 56, "bassr81": 49, "drumob80": 47, "druml82": 47,
+        "drumk79": 46, "drumr80": 45, "twiny77": 43, "wireom75": 41, "gride71": 41, "tablep82": 40, "octar81": 38, "monor82-midi": 35, "quadr78": 34, "digiy83": 32, "polyr82": 24, "monom70": 22, "tape70": 20, "duoa78": 20,
+        "closing": 19, "stringa74": 18, "pitchev75": 15, "phasese68": 13, "fuzzeh70": 12, "drivepc79": 10}
 
 
 def spread(things, bins, cost):

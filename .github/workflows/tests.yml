@@ -146,7 +146,7 @@ jobs:
           path: target/bundle
           retention-days: 1
           compression-level: 1
-      - if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && github.event_name == 'push' }}
+      - if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && (github.event_name == 'push' || github.head_ref == 'ci-each-push') }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: passes
