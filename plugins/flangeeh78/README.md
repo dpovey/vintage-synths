@@ -19,7 +19,7 @@ Not tried in Logic yet.
 **Things to know:**
 
 - **It needs something to work on.** Chords, distortion, noise, cymbals and bright synths show the sweep; a single soft note hardly does. On a guitar, put it after a distortion pedal for the strongest effect.
-- **For a chorus,** turn COLOR down, RANGE to about 30 % and RATE to about 90 %.
+- **For a chorus,** turn COLOR down, RANGE to about 30 % and RATE to about 2.7 Hz.
 - **Automate RANGE at FILTER MATRIX** to put the sweep where the song wants it.
 - **There is no level knob,** as on the original. Noise comes out 3.5 dB quieter than it went in with COLOR down, about as loud with it a little past the middle, and 3.5 dB louder with it up.
 
