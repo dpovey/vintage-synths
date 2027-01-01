@@ -72,7 +72,7 @@ const stack = (X, Y, { D, C: [C, cv], R1, R2: [R2, r2], C2: [C2, c2], Rb: [Rb, r
 /* ---- 1. bass drum ---- */
 export const bass = all(edge(2, 10, ['C1', 0.068e-6], ['R1', 47e3], 'D1', ['R2', 47e3]), own(25, 6, ['R31', 10e3], ['C19', 47e-6]), middle(25, 10, ['R4', 22e3], ['R5', 47e3]),
   bridged(34, 11, 'IC1a', ['R6', 470e3], ['C3', 0.1e-6], ['C4', 0.1e-6], ['R7', 1.6e3]), {
-    parts: [c('C2', 16, 10, 1e-6, 'h', 'Holds back what is steady.'), r('R3', 21, 10, 11e3, 'h', 'Into the T’s op-amp.'), c('C5', 43, 11, 1e-6, 'h', 'Holds back what is steady.'), r('R8', 48, 11, 1e3, 'h', 'To the BASS DRUM knob.')],
+    parts: [c('C2', 16, 10, 1e-6, 'h', 'Holds back what is steady.'), r('R3', 21, 10, 10e3, 'h', 'Into the T’s op-amp.'), c('C5', 43, 11, 1e-6, 'h', 'Holds back what is steady.'), r('R8', 48, 11, 1e3, 'h', 'To the BASS DRUM knob.')],
     wires: ['0,10 2,10', '13,10 14,10', '18,10 19,10', '23,10 31,10', '39,11 41,11', '45,11 46,11', '50,11 52,11'], supplies: [gnd(34, 23)], tags: [tag('LINE', 0, 10, 'l'), tag('BASS', 52, 11, 'r', { text: 'TO ITS KNOB' })],
   });
 

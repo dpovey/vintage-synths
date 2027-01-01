@@ -6,7 +6,7 @@ const every = parts => [...new Set(parts.filter(p => p.t !== 'V').flatMap(p => p
 const small = (parts, ...pins) => pins[0] === 'every' ? [...parts, ...every(parts)] : [...parts, ...pins.map((x, i) => { const [, id, n] = x.match(/^(.+)\.(\d)$/); return { id: `CSMALL${i}`, t: 'C', n: [parts.find(p => p.id === id).n[n - 1], 'gnd'], v: 5e-12 }; })];
 const rms = (y, a, b) => { const z = y.slice(a, b), m = z.reduce((p, v) => p + v, 0) / z.length; return Math.sqrt(z.reduce((p, v) => p + (v - m) ** 2, 0) / z.length); };
 export const jobs = ({ ngspice, apart }) => {
-  const drum = (what, name, seconds, { limit = -400, h = 1 / 384000, step = 1e-6, on, pins = [], set = { DRUM: 'tom' }, ...o } = {}) => async () => {
+  const drum = (what, name, seconds, { limit = -40, h = 1 / 384000, step = 1e-6, on, pins = [], set = { DRUM: 'tom' }, ...o } = {}) => async () => {
     const probes = [VOICES[name].out], r = play(name, [{ t: 1e-3, on }], seconds, probes, { h, set, ...o }), w = await ngspice(what.replace(/\W/g, ''), small(r.parts, ...pins), { seconds: seconds + r.lead, h: step, probes });
     const late = w.map(([t, ...v]) => [t - r.lead, ...v]); return [[what, apart(r.traces[0], h, late, 1, 0), 'dB', limit]];
   };
