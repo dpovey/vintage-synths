@@ -2,7 +2,7 @@
 //! part; `notes/filter-mu72.md` says which value is from where, and what is ours.
 use super::*;
 use crate::{oversample::Raised, taper::audio_taper};
-use circuit::{Mover, POTS, Path};
+use circuit::{First, Mover, POTS, Path};
 
 #[path = "touch_circuit.rs"]
 mod circuit;
@@ -46,6 +46,8 @@ struct Touch {
     steps: usize,
     path: Path,
     mover: Mover,
+    /// The first chip while the effect is off: the original's foot switch leaves it and the lamp in.
+    aside: First,
     siemens: f32,
     /// What the first chip gave in the last sample, the mean of both sides.
     sound: f32,
@@ -60,6 +62,8 @@ struct Touch {
     silent: usize,
     open: f32,
     tail: usize,
+    /// How many samples of silence it still listens to while it is off.
+    hush: usize,
     low: f32,
     glide: f32,
     switch: f32,
@@ -71,7 +75,7 @@ impl Touch {
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
         Self {
-            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, stood: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, low: 0.0,
+            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), aside: First::new(sr), siemens: 0.0, sound: 0.0, stood: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, hush: (0.05 * sr) as usize, low: 0.0,
             glide: pole(HAND_HZ, sr), switch: pole(SWITCH_HZ, sr),
         }
     }
@@ -146,10 +150,37 @@ impl Effect for Touch {
         0.0
     }
     fn clear(&mut self) {
+        self.off();
+        (self.siemens, self.sound, self.fresh) = (0.0, 0.0, true);
+    }
+    /// What is heard is forgotten; the envelope, the lamp and the sensors go on from where they are.
+    fn off(&mut self) {
         self.rate.clear();
         self.path.clear();
-        (self.siemens, self.sound, self.stood, self.hands, self.fresh, self.silent, self.open) = (0.0, 0.0, 0.0, None, true, 0, 1.0);
+        self.aside.clear();
+        (self.stood, self.hands, self.silent, self.open) = (0.0, None, 0, 1.0);
     }
+    /// Past the foot switch the first chip still hears the sound, and the lamp follows it. In silence it all comes to rest and then costs nothing.
+    fn pass(&mut self, v: &[f32], left: &[f32], right: &[f32]) {
+        // a moment of silence is part of the sound, as it is while the effect is on
+        if left.iter().chain(right).any(|x| !(x.abs() < HUSH)) { self.silent = 0 } else { self.silent = self.silent.saturating_add(left.len()) }
+        if self.silent > self.hush {
+            self.rest(v, left.len());
+            self.aside.clear();
+            self.stood = 0.0;
+            return;
+        }
+        let (gain, down, ohms) = (POTS[0] * audio_taper(1.0 - v[0].clamp(0.0, 1.0)), v[4] < 0.5, under_lamp(v[5].clamp(0.0, 1.0)));
+        if std::mem::take(&mut self.fresh) { self.mover.clear(down, ohms) }
+        for (l, r) in left.iter().zip(right) {
+            let mut x = [*l, *r];
+            door::let_in(&mut x);
+            let y = self.aside.next(x.map(|x| x.clamp(-MOST, MOST) * FULL_V), gain);
+            self.sound = (y[0] + y[1]) * 0.5;
+            self.mover.next(self.sound, down, ohms);
+        }
+    }
+    fn follows(&self) -> bool { true }
 }
 
 #[cfg(test)]
