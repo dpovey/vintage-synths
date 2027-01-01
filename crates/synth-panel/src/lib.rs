@@ -169,6 +169,8 @@ enum Look {
     Moulded,
     /// A black panel standing up behind the keys, parted by white lines, with large titles at its foot.
     Upright,
+    /// The same case, with an ivory panel printed with dashed boxes.
+    Boxed,
     /// A strip of sections under coloured title bars on black steel, between wooden ends, and a bender lever.
     Banded,
     /// A black steel panel printed with the signal's path: orange boxes joined by lines to the sliders that feed them.
@@ -307,6 +309,11 @@ pub const MOULDED: Style = Style {
 /// `~fall`, `~square`, `~wide` or `~narrow`.
 pub const UPRIGHT: Style = Style {
     top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
+};
+/// The same case with a taller ivory panel in dark print: each section in a dashed box with its title at the top. A `Slide` is a black switch with its positions printed above.
+/// The panel's foot is 228 above the window's.
+pub const IVORY: Style = Style {
+    top: Color32::from_rgb(0xe6, 0xe1, 0xd2), bottom: Color32::from_rgb(0xdc, 0xd6, 0xc5), ink: Color32::from_rgb(0x1e, 0x20, 0x26), look: Look::Boxed,
 };
 /// Black steel with cream print, laid out for a panel of 1360 by 560. Sections at a height of `BANDED_TOP` make the strip, and
 /// their accents colour its bars; the others are the playing controls left of the keys. Labels as for `MOULDED`, with `~dip` for
@@ -821,7 +828,7 @@ impl Look {
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
-            Look::Upright => draw::upright::frame(w, h),
+            Look::Upright | Look::Boxed => draw::upright::frame(w, h),
             Look::Moulded => draw::moulded::frame(w, h),
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),

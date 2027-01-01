@@ -93,7 +93,7 @@ pub trait Effect: Send {
     fn levels(&self, values: &[f32]) -> [f32; 2];
     /// The longest it can be silent and still have something to say, in seconds.
     fn gap_s(&self, values: &[f32]) -> f32;
-    /// How long it goes on after its input ends, if that depends on its knobs.
+    /// How long it goes on after its input ends, if that depends on its knobs. Then `rest` has to follow them too.
     fn tail_s(&self) -> Option<f32> {
         None
     }

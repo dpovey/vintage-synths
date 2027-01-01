@@ -49,6 +49,7 @@ pub const FILTERS: &[Info<dyn Filter>] = &[
     Info { id: "monok78late", from: "Mono-K78 Late", make: filter::monok78_late, has: () },
     Info { id: "twiny77", from: "Twin-Y77", make: filter::made::<filter::TwinY77>, has: () },
     Info { id: "gride71", from: "Grid-E71", make: filter::made::<filter::GridE71>, has: () },
+    Info { id: "monoob74", from: "Mono-Ob74", make: filter::monoob74, has: () },
 ];
 
 /// Mono-R82's is also in Poly-S78 and Duo-A78; Quad-R78's differs from Poly-R82's by less than 2 % of its level.

@@ -1485,7 +1485,9 @@ void WrapAsAUV2::latency_changed()
 
 void WrapAsAUV2::tail_changed()
 {
-  PropertyChanged(kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0);
+  // vintage-synths patch: CLAP has this call on the audio thread, and PropertyChanged() runs the host's listeners where it is
+  // called, so it only sets a flag. onIdle() tells the host.
+  _tailChanged = true;
 }
 
 void WrapAsAUV2::addAudioBusFrom(int bus, const clap_audio_port_info_t *info, bool is_input)
@@ -2192,6 +2194,19 @@ void WrapAsAUV2::onIdle()
     // is announced as well. The preset itself is unchanged, and a host that
     // reads it gets the same answer as before.
     PropertyChanged(kAudioUnitProperty_PresentPreset, kAudioUnitScope_Global, 0);
+  }
+
+  // vintage-synths patch: at most ten times a second, however fast a knob turns. The flag stays until it has been told, so the host
+  // always hears of the last value, which it then reads itself.
+  if (_tailChanged)
+  {
+    const auto now = std::chrono::steady_clock::now();
+    if (!_tailToldAt || now - *_tailToldAt >= kMinTailPause)
+    {
+      _tailToldAt = now;
+      _tailChanged = false;
+      PropertyChanged(kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0);
+    }
   }
 
   if (_requestUICallback)

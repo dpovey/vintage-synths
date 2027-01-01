@@ -117,7 +117,7 @@ For the gulp before each bass note, put it between two [Tape-70s](../plugins/tap
 | What moves with the damper? | the losses of what already rings, over 30 ms | as in the steel: a tail shortens at once when the damper comes near, and no sound is added |
 | How loud? | pink noise at 2 s comes out 1.4 dB quieter than it goes in; no make-up when DECAY moves | the original changes its level too |
 | Mono or stereo in? | left and right go in as one | the original has one coil |
-| What is the host told about the tail? | how long the lowest notes ring at this setting, from 1.7 s with DECAY at 1 to 32 at its end; PRE-DELAY comes on top | bounces stop there. It is reckoned to 72 dB, because a low note can swell after its end |
+| What is the host told about the tail? | how long the lowest notes ring at this setting, from 1.7 s with DECAY at 1 to 32 at its end; PRE-DELAY comes on top | bounces stop there. It is reckoned to 72 dB, because a low note can swell after its end. An Audio Unit's host may ask before the first block, and is told when a knob changes the tail; a VST3's host has to ask |
 | How is the work shared out at high rates? | at 96 and 192 kHz the bands take turns, 32 samples apart | the work of a step would otherwise fall into one short block |
 | On the effects board of every synth? | no, a plug-in only | there is [no room for a ninth](pitch-shifter.md#decisions) |
 

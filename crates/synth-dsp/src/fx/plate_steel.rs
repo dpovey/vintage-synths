@@ -256,7 +256,7 @@ pub fn heard(rate: f64) -> Vec<Mode> {
 
 /// The lowest sound that a tail is reckoned for: the lowest A of a piano.
 pub const DEEPEST_HZ: f64 = 27.5;
-/// How long until every sound from there up has fallen by 60 dB. It is reckoned to 72: a held low tone may swell by several dB after its end, when the few modes that it
+/// How long until every sound from there up has fallen by about 60 dB; the least measured was 57. It is reckoned to 72: a held low tone may swell by several dB after its end, when the few modes that it
 /// drives fall out of step.
 pub fn tail_s(gap: f64, which: usize) -> f64 {
     const PLACES: usize = 24;
