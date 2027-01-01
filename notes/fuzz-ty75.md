@@ -47,7 +47,7 @@ From ngspice, 0.4 s into a plain sine. So for these sines the tone knob helps hi
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| The second and third transistor | the maker's drawing: MPS6519. Both redraws: 2N6519 | MPS6519 | a 2N6519 is another, high-voltage type. With gains of 100 in place of 350, full BOOST gives 2 to 7 dB less for small sounds; 20 % hardly changes (the table below) |
+| The second and third transistor | the maker's drawing: MPS6519. Both redraws: 2N6519 | MPS6519 | a 2N6519 is another, high-voltage type. With gains of 100 in place of 350, full BOOST gives 2 to 7 dB less for small sounds; at 20 % single tones change by up to 2 dB |
 | The diodes | the maker's drawing: 1N270. The redraws: 1N34A | germanium, one model for both | silicon ones would change no harmonic by more than 0.5 dB here |
 | The boost pot | the maker's drawing: 1 k, reverse audio. The redraws: 1 k linear | reverse audio | it is the maker's |
 | The first base's volts | the maker's drawing: −4.1. Its resistors: −3.6 | the resistors | the other three voltages fit them: −2.8, −2.2, −1.6, ours −2.90, −2.32, −1.65 |
@@ -65,16 +65,18 @@ What it was isn't printed anywhere that we found. The maker's drawing has two nu
 | Inductance | 1 H on the transistor's side | **a guess.** In Xicon's table a 2 k coil has 155 Ω; a maker who promises −3 dB at 300 Hz for such a coil needs half a henry at least |
 | Field that the coils don't share, capacitance, a core that saturates | none | no data |
 
-How far the sound depends on that, for tones from 110 Hz to 1 kHz, in ngspice. Small sounds are before the transformer, at 100 Hz:
+How far the sound depends on that, in ngspice:
 
-| Instead | BOOST full | Small sounds |
+| Instead of ours | BOOST at 20 %, 0.1 V | BOOST full |
 |---|---|---|
-| 0.3 H | the balance changes much: the third harmonic of 330 Hz at 0.1 V is 4 dB higher, and 1.2 to 5 dB louder in all | −4 dB |
-| 4 H | as much the other way; up to 7 dB softer | +2.5 dB |
-| turns 1 to 1.725, as a copy's | 5 dB softer, next to no other change | the same |
-| no resistance in the coils | up to 3 dB | +0.4 dB |
-| 1 % of the field not shared, 300 pF across the coil | up to 1 dB | the same |
-LOWROWS
+| 0.3 H | the octave of 330 Hz is 1 dB under the note, where ours is 7.5 over it; 110 Hz is 2 dB softer, 330 Hz 2 and 1 kHz 6 dB louder | from 5 dB softer at 110 Hz to 7 louder at 1 kHz |
+| 4 H | that octave is 14 dB over the note; 3 to 5 dB softer | 1 to 7 dB softer |
+| turns 1 to 1.725, as a copy's | not tried by itself | 5 dB softer, next to no other change |
+| no resistance in the coils | not tried | up to 3 dB |
+| 1 % of the field not shared; 300 pF across the coil | not tried | up to 1 dB |
+
+So the inductance is what decides, and it is the guess. Only soft notes don't depend on it: 10 mV at 330 Hz and 1 kHz come out as an octave with any of them.
+
 **No part of the solver is new for it.** Two coils that share all of their field are one coil and a source behind a resistance, and that source, which also draws its share from the first coil, can be written down as resistors, some of them below zero. ngspice has real coupled coils in their place, and both give the same, within 1 %.
 
 ### The guitar
@@ -121,7 +123,7 @@ By the tests in `crates/synth-dsp/src/fx/octave_tests.rs`, `scripts/octave_circu
 
 - **ngspice,** from a netlist typed from the drawing, with coupled coils for the transformer. Small sounds before the transformer are within 0.05 dB from 30 Hz to 8 kHz at seven settings of the knobs. Fourteen tones of 10 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.6 %, and the first six within 0.5 dB or 0.5 % of the strongest. At 5 kHz that holds at four times the rate that the effect runs at; at its own, what folds back puts harmonics up to 2 dB off.
 - **A steady state is none of these:** the tones are compared 0.4 s after they begin, in both, since a loud one goes on moving the circuit for seconds.
-- **Parts:** WIRING
+- **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for three resistors of 1 GΩ that the solver needs. There the transformer is written as resistors in both; with coupled coils in its place ngspice gives the same within 1 %.
 - **The octave:** with BOOST at 0 and a tone of 0.1 V it is 11 dB over the note at 196 Hz and 16 to 21 from 330 Hz to 1.3 kHz. With OCTAVE off it is 11 dB under it.
 - **The guitar's jack** with nothing in it gives back what came in, within 0.01 dB from 30 Hz to 12 kHz.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.

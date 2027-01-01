@@ -6,7 +6,7 @@ Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/octave_circuit.py            all the tables but `wiring`
   uv run scripts/octave_circuit.py NAME...    only these: rest, doubts (doubts_low: only those at a low BOOST), neck, fine, tested (small and loud)
-  uv run scripts/octave_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one, and the same gains
+  uv run scripts/octave_circuit.py wiring     whether the circuit that the solver plays has the same parts at the same places as this one
 """
 import sys
 import numpy as np
@@ -170,8 +170,9 @@ def tested(): small(); loud()
 def wiring():
     mine = spice.ours("synth-dsp", "fx::octave::tests::netlist")
     # the solver's netlist has no way to follow the sound with a current, so what makes up for the pots and the cable is left out of both
-    theirs = net(boost=.5, guitar=.5, tone=.5, solved=1).replace(f"I=V(in)/{POT:.0f}", "I=0").replace("Cas in as 500p\nVas as 0 0\nFcable 0 top Vas 1\n", "").replace(f"Rat in at {TONE:.0f}\nCat at au {TONE_F}\nVau au 0 0\nFtone 0 top Vau 1\n", "")
-    spice.compare(theirs, mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in",))
+    theirs = net(boost=.501, guitar=.5, tone=.5, solved=1).replace(f"I=V(in)/{POT:.0f}", "I=0").replace("Cas in as 500p\nVas as 0 0\nFcable 0 top Vas 1\n", "").replace(f"Rat in at {TONE:.0f}\nCat at au {TONE_F}\nVau au 0 0\nFtone 0 top Vau 1\n", "")
+    # the parts only: a small sound all but cancels at the output. `small` has the gains, before the transformer
+    spice.compare(theirs, mine, inputs=("in",))
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["rest", "doubts", "neck", "fine", "tested"]: globals()[name]()
