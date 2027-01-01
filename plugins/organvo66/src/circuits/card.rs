@@ -252,7 +252,7 @@ pub mod tests {
                 let ours: Vec<f64> = volts.iter().enumerate().map(|(i, v)| if i == 0 { *v } else { 20.0 * (v / volts[0]).log10() }).collect();
                 println!("card {n}, output {k}: {ours:.4?}, ngspice {theirs:?}");
                 assert!((ours[0] / theirs[0] - 1.0).abs() < 0.005);
-                for (a, b) in ours.iter().zip(theirs).skip(1) { assert!((a - b).abs() < if *b > -35.0 { 0.5 } else { 2.5 }) }
+                for (a, b) in ours.iter().zip(theirs).skip(1) { assert!((a - b).abs() < 0.5) }
             }
         }
     }

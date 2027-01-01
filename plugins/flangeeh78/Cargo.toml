@@ -1,0 +1,22 @@
+[package]
+name = "flangeeh78"
+description = "Flange-Eh78: a flanger with a bucket-brigade delay chip, based on the Electro-Harmonix Deluxe Electric Mistress."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "../../crates/synth-plugin/plugin_build.rs"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
+plugin = ["dep:clap-wrapper"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-plugin.workspace = true
+nih_plug.workspace = true
+clap-wrapper = { workspace = true, optional = true }
