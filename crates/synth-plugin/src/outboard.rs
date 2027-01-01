@@ -137,6 +137,8 @@ pub struct Outboard<U: Unit> {
     /// One channel comes in and two go out.
     widen: bool,
     sample_rate: f32,
+    /// Where the song was at the start of the last block, if it played.
+    song: Option<f64>,
 }
 
 // Safety: the `ParamPtr`s point into `params`, which this struct keeps alive.
@@ -150,7 +152,7 @@ impl<U: Unit> Default for Outboard<U> {
         assert!(map.iter().map(|m| m.0.as_str()).eq(U::IDS.iter().copied()), "IDS and Params differ in order");
         let (ids, ptrs): (Vec<_>, Vec<_>) = map.into_iter().map(|m| (m.0, m.1)).unzip();
         let _ = params.moves.all.set((ids.into(), ptrs.clone()));
-        Self { ptrs, params, sound: None, shared, surface: Surface::default(), widen: false, sample_rate: 0.0 }
+        Self { ptrs, params, sound: None, shared, surface: Surface::default(), widen: false, sample_rate: 0.0, song: None }
     }
 }
 
@@ -176,6 +178,14 @@ impl<U: Unit> Outboard<U> {
         if let (Some(i), NoteEvent::MidiCC { cc: 4 | 11, value, .. }) = (U::PEDAL, e) {
             if value.is_finite() { self.shared.drive(i, value.clamp(0.0, 1.0), unsafe { self.ptrs[i].modulated_normalized_value() }) }
         }
+    }
+
+    /// A host may say it plays without moving: then the song stands still, as for a synth (`Synth::song`).
+    fn moving(&mut self, mut song: Song) -> Song {
+        let at = song.playing.then_some(song.beat);
+        song.playing &= at != self.song;
+        self.song = at;
+        song
     }
 
     fn later(&self, song: &mut Song, samples: usize) {
@@ -275,11 +285,14 @@ impl<U: Unit> Plugin for Outboard<U> {
 
     fn reset(&mut self) {
         if let Some(sound) = &mut self.sound { U::clear(sound) }
+        self.song = None;
     }
 
     fn process(&mut self, buffer: &mut Buffer, _: &mut AuxiliaryBuffers, context: &mut impl ProcessContext<Self>) -> ProcessStatus {
-        let mut song = song(context.transport());
         let n = buffer.samples();
+        let mut song = song(context.transport());
+        // an empty block doesn't move it either
+        if n > 0 { song = self.moving(song) }
         let mut next = context.next_event();
         let mut at = 0;
         let sides = buffer.as_slice();
