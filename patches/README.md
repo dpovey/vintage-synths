@@ -335,6 +335,25 @@ These are for [Mono-K78 Insert](../plugins/monok78/README.md#play-it-with-anothe
 | Walking Machine | The sequencer's line; the keys move it | sequence |
 | Weather Warning | Thunder | |
 
+### Mono-Ob74
+
+[demo/monoob74-presets.m4a](../demo/monoob74-presets.m4a) plays them in this order. All are our own.
+
+| Patch | What it is | Voices |
+|---|---|---|
+| Band Clav | A thin pulse through the band-pass; answers to touch | 1 |
+| Breathing Width | Two pulses whose widths drift | 4 |
+| Edge of Sync | VCO 2 held to VCO 1 while envelope 2 bends it | 1 |
+| Four Brothers | Brass, four modules slightly apart | 4 |
+| High Glass | The high-pass, with a pulse an octave up | 1 |
+| Ivory Bass | A saw and a pulse, low | 1 |
+| Notch Lead | Two saws through a notch that the LFO moves | 1 |
+| Peak Pluck | High resonance and a short envelope | 1 |
+| Reed Pipe | One pulse; notes played without a gap are slurred | 1 |
+| Ring of Steel | VCO 2 moves VCO 1 as fast as it sounds | 1 |
+| Storm Window | Noise through a narrow band-pass that follows the keys | 1 |
+| Under Floor | A saw over the sub | 1 |
+
 ### Desk-E71
 
 [demo/deske71-presets.m4a](../demo/deske71-presets.m4a) plays them in this order. Those that go on by themselves start with the first key.

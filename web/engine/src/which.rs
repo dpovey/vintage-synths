@@ -8,6 +8,8 @@ pub fn halves() -> synth_plugin::apart::Halves {
     return deske71::APART;
     #[cfg(feature = "gride71")]
     return gride71::APART;
+    #[cfg(feature = "monoob74")]
+    return monoob74::APART;
     #[cfg(feature = "stringa74")]
     return stringa74::APART;
     #[cfg(feature = "wireom75")]

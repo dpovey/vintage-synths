@@ -1893,6 +1893,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monoob74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "review-host",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "monor82"
 version = "0.4.0"
 dependencies = [
@@ -2538,6 +2550,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phaseeh74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasemx74"
 version = "0.4.0"
 dependencies = [
@@ -3142,6 +3165,7 @@ dependencies = [
  "midir",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
@@ -3169,6 +3193,9 @@ dependencies = [
 [[package]]
 name = "synth-dsp"
 version = "0.4.0"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "synth-host"
@@ -3746,6 +3773,7 @@ dependencies = [
  "hybridr87",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "octaob80",
  "octar81",
@@ -3783,6 +3811,7 @@ dependencies = [
  "js-sys",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "nih_plug_egui",
  "octaob80",

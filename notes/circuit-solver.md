@@ -17,6 +17,7 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 | `Board` | `crates/synth-dsp/src/board.rs` | a circuit written down by the names of its nodes, then switched on and brought to rest, for `Steps`: Bass-R81, and Drum-R80's bass drum and metal |
 | `Parts` | `crates/synth-dsp/src/parts.rs` | reads a circuit's list of parts and puts it on a `Board` |
 | `Linked`, `Whole`, `Together` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, the same in one piece to test them against, and as `Steps`; `Loaded` is what Bass-R81 plays |
+| `List`, `Board`, `Player` | `crates/synth-dsp/src/breadboard.rs` | a circuit as data, whose parts are changed while it sounds: [the design](live-circuits.md) |
 | `Circuit::inductor` | `circuit.rs` | a coil, without its wire's resistance and without a core that saturates |
 | `Circuit::netlist`, `code_is_current`, `harmonics` | `crates/synth-dsp/src/bench.rs` | for tests: the circuit for ngspice, whether its generated code is current, and a tone's harmonics |
 
@@ -82,7 +83,7 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 |---|---|---|---|
 | `Module`, `Links` | one voice; a circuit in linked pieces | 1 | values that are a part's `size` |
 | `Steps` | several voices; a circuit that is rewired | 0.4 to 0.45 | anything |
-| `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values |
+| `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values, and with a `List` also types, and parts that are out or bridged |
 | `Tangent` | one voice of an amplifier with valves, none of which switches | not compared | inputs; a part's size, which costs a new matrix |
 
 **A stock circuit that is too slow as lists** can go by code: `Steps::write` puts its sums into a Rust file, and `Steps::by` takes that file, if it still fits the circuit, or else the lists. The answers are the same, and it takes about a quarter of the time.
@@ -99,7 +100,8 @@ The answer is the same as `Steps` gives: Organ-H55's circuits agree to 128 dB be
 
 **A square wave that switches a transistor** has edges within samples. `Steps::shared` solves such a sample once for each side of the edge and takes the mean by how long each lasts; one solution at the voltage in the middle is ten times further off (F-896). A circuit whose oscillators never stop needs them to have run a while, then `Steps::begins_here`, or its capacitors charge up during the first strokes.
 
-To rewire: make the new `Steps` off the audio thread, hand it over, and call `take_over`, which keeps the capacitors' volts. Add new capacitors after the old ones, and set sizes and inputs again. `None` means a node whose voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. No plug-in does this yet.
+To rewire while it plays, give the circuit as a `List` of named parts to `Board`, which builds and tries the new one, and hands it to its `Player`: [circuits that change while they sound](live-circuits.md). No plug-in offers that yet.
+`Steps::new` gives `None` where a node's voltage isn't determined: each needs a way through fixed resistors or a capacitor, as diodes and moving resistors don't count. A `List` adds a leak of 1 GΩ there.
 
 All voices go as many rounds as the slowest needs, but one that is done stays as it is, so the others don't change what it plays.
 
@@ -147,6 +149,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 |---|---|---|---|---|
 | done | Bass-R81 | [the whole voice](bassr81.md), from the gate to the socket. Only the saw's reset is a law, taken from ngspice | M | |
 | 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80 ([F-890](findings.md#drum-r80-based-on-the-roland-tr-808)), and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples; `Steps::shared` could now do that for a circuit too, which nobody has tried there. Done in String-A74 for the brass, the only part of its filters with transistors that amplify (F-649) | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
+| done | Mono-Ob74 | [the filter](mono-ob74.md#the-filter) with its two CA3080s, FETs and diodes; the other stages are formulas held to ngspice | S | |
 | done | Desk-E71 | [filters 1 to 4](deske71.md#the-low-pass-filters-part-by-part) and [5 to 8](deske71.md#the-high-pass-filters-part-by-part); [ring modulators](deske71.md#the-ring-modulators-part-by-part); [wave shapers](deske71.md#the-wave-shapers-part-by-part), from a table, at hardly any cost | M | |
 | 3 | Grid-E71 | done: [its filter](gride71.md#the-filter-part-by-part), and [its ring modulator](gride71.md#the-ring-modulator-part-by-part); [its oscillators' waves](gride71.md#the-oscillators-part-by-part), from a table, under 1 %; its noise's tone network; [its output channels](gride71.md#the-output-channels-part-by-part), worked out directly, as is [its envelope shaper's sound](gride71.md#the-envelope-shaper-part-by-part), and the gains of [its reverberation's mixer](gride71.md#the-reverberations-mixer) | M | its sound may change (decided 2026-12-31), so its patches are set again |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
@@ -166,6 +169,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
+| done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 

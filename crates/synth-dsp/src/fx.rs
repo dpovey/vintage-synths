@@ -30,6 +30,7 @@ pub mod plate;
 pub mod plate_steel;
 pub mod rat;
 pub mod reverb;
+pub mod stone;
 pub mod sweeps;
 pub mod throb;
 pub mod touch;
@@ -47,7 +48,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &face::INFO, &overdrive::INFO, &leveler::INFO, &plate::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &face::INFO, &overdrive::INFO, &leveler::INFO, &plate::INFO])
 }
 
 pub struct Info {
@@ -92,7 +93,7 @@ pub trait Effect: Send {
     fn levels(&self, values: &[f32]) -> [f32; 2];
     /// The longest it can be silent and still have something to say, in seconds.
     fn gap_s(&self, values: &[f32]) -> f32;
-    /// How long it goes on after its input ends, if that depends on its knobs.
+    /// How long it goes on after its input ends, if that depends on its knobs. Then `rest` has to follow them too.
     fn tail_s(&self) -> Option<f32> {
         None
     }

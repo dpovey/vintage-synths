@@ -18,6 +18,7 @@ tail_is '0.[45]*' set 'Single Delay=1'
 tail_is '<8-20>.*' set Intensity=.35
 tail_is '<1000->.*' set Intensity=.6
 tail_is '<1000->.*' set 'Sound On Sound=1'
+tail_told '<0-20>.*' '<1000->.*' Intensity=.6
 # a tone that starts inside a host's block comes back after REPEAT TIME, or after a note of the song: the silence before it is cut into steps of 20 ms
 comes() { local want="$1"; shift; local a=() i; for ((i = 0; i < 40; i++)); do a+=(run .02133); done
   local got=$(host set Direct=0 set 'Single Delay=1' "$@" tone 440 .3 $a | sed -n 's/^run 0.02.*peak \([^ ]*\).*/\1/p' | awk '$1 > 0.02 {print NR; exit}')

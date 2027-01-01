@@ -57,6 +57,7 @@ synths! {
     monom70 Monophonic,
     deske71 Patching,
     gride71 Patching,
+    monoob74 Monophonic,
     stringa74 Strings,
     wireom75 Monophonic,
     twiny77 Polyphonic,
