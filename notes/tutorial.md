@@ -1,6 +1,6 @@
 # How to make music with circuits: the plan for the tutorial
 
-Status, 1 Jan 2027: lessons 1 to 8 (steps 1 and 2) and lessons 10 and 11, the transistor as a switch and as an amplifier, are built in `learn/guide` (`node learn/build.mjs guide/sound`, `guide/volts` and `guide/silicon`). Next: Dean tries lessons 10 and 11, then the rest of step 3: lessons 9, 12 and 13.
+Status, 1 Jan 2027: lessons 1 to 8 (steps 1 and 2) and lessons 10 and 11, the transistor as a switch and as an amplifier, are built in `learn/guide` (`node learn/build.mjs guide/sound`, `guide/volts` and `guide/silicon`). These ten are the first version. Next is the rest of step 3: lessons 9, 12 and 13.
 
 A guide in 25 short lessons, from what a note is to a whole schematic read without help. As a page to click through:
 [tutorial-flow.html](tutorial-flow.html) (download it and open it in a browser).
@@ -155,7 +155,7 @@ It can stop after any step and be whole. Sizes are relative: M is an article lik
 |---|---|---|---|---|
 | 1. First slice | 1, 2, 4, 5, 6 | The bench, with live sound, a real scope and a spectrum; five lessons, from a note to the TR-808’s six oscillators | M | The form may not work for somebody who knows no electronics. That is what it tests. It doesn’t test transistors or filters |
 | 2. Volts, complete | 3, 7, 8 | Three lessons; the first filter | S | Five wirings of an op-amp may be too many for one lesson |
-| 3. Silicon | 9, 10, 11, 12, 13 | Five lessons; the first whole drawings of the TB-303 and MS-20 | M | The steepest part. The first readers try lessons 10 and 11 before the rest is built |
+| 3. Silicon | 9, 10, 11, 12, 13 | Five lessons; the first whole drawings of the TB-303 and MS-20 | M | The steepest part. Lessons 10 and 11 are out before the rest, to see whether readers can follow |
 | 4. Colour | 14, 15, 16 | Three lessons; four filters switched in step | M | A simplified Moog ladder has to be checked against ngspice and called simplified |
 | 5. Motion | 17, 18, 19, 20, 21 | Five lessons; every drawing of the TB-303 and the MS-20 | M | The pitch converter is the hardest drawing outside the drums |
 | 6. Machines | 22, 23, 24, 25 | Four lessons, the test, and links back from the articles | M | The test may show gaps in earlier parts |
@@ -165,7 +165,7 @@ Steps 1 and 2 are built. Steps 3 to 5 lead to the MS-20's 12 drawings.
 
 ## Risks
 
-- **Transistors** are the steepest part. The first readers try lessons 10 and 11 before the rest of that page is built.
+- **Transistors** are the steepest part. Lessons 10 and 11 are out before the rest of that page, to see whether readers can follow.
 - **It turns into a course.** 25 lessons is the ceiling: a new idea replaces one or goes to an article.
 - **Phones** may be too slow for some figures. Those calculate first.
 - **History from second hand.** Where the original can't be opened, the lesson names nobody.

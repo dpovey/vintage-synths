@@ -148,7 +148,7 @@ export const DONE = 2;
 export const STAGES = [
   ['1', 'First slice', ['note', 'harmonics', 'volts', 'capacitor', 'startover'], 'The bench, with live sound, a real scope and a spectrum; five lessons, from a note to the TR-808’s six oscillators', 'M', 'The form may not work for somebody who knows no electronics. That is what it tests. It doesn’t test transistors or filters'],
   ['2', 'Volts, complete', ['boxes', 'opamp', 'filter'], 'Three lessons; the first filter', 'S', 'Five wirings of an op-amp may be too many for one lesson'],
-  ['3', 'Silicon', ['diode', 'switch', 'amplifier', 'shapes', 'intune'], 'Five lessons; the first whole drawings of the TB-303 and MS-20', 'M', 'The steepest part. The first readers try lessons 10 and 11 before the rest is built'],
+  ['3', 'Silicon', ['diode', 'switch', 'amplifier', 'shapes', 'intune'], 'Five lessons; the first whole drawings of the TB-303 and MS-20', 'M', 'The steepest part. Lessons 10 and 11 are out before the rest, to see whether readers can follow'],
   ['4', 'Colour', ['resonance', 'ladder', 'twoways'], 'Three lessons; four filters switched in step', 'M', 'A simplified Moog ladder has to be checked against ngspice and called simplified'],
   ['5', 'Motion', ['envelope', 'vca', 'slow', 'follow', 'multiply'], 'Five lessons; every drawing of the TB-303 and the MS-20', 'M', 'The pitch converter is the hardest drawing outside the drums'],
   ['6', 'Machines', ['drums', 'hiss', 'metal', 'read'], 'Four lessons, the test, and links back from the articles', 'M', 'The test may show gaps in earlier parts'],

@@ -45,7 +45,7 @@ Not released. What belongs in them so far; the rest follows [0.3.0's](release-0.
 
 **New on the website with this release:**
 
-- **[How to make music with circuits](https://dpovey.github.io/vintage-synths/learn/sound/),** a hands-on guide for people who know no electronics. Its first eight lessons go from what a note is to a first filter, with circuits you can turn, hear and see on an oscilloscope. More lessons will follow.
+- **[How to make music with circuits](https://dpovey.github.io/vintage-synths/learn/sound/),** a hands-on guide for people who know no electronics. Its first ten lessons go from what a note is to the transistor as a switch and as an amplifier, with circuits you can turn, hear and see on an oscilloscope. More lessons will follow.
 - **How five originals work:** the TB-303, TR-808, KR-55, MS-20 and Solina. Their circuits are redrawn so that you can touch a part, change it and hear what happens, with their history, well-known songs and sources. Each is linked from the page of our synth after it, such as [Bass-R81's](https://dpovey.github.io/vintage-synths/bassr81/how-it-works/).
 
 **Under "Install",** both file names with `SHA-256 OF THE PKG` (Apple silicon) and `SHA-256 OF THE INTEL PKG`, and how to see which Mac you have: Apple menu > About This Mac says "Chip" for Apple silicon and "Processor" for Intel. If your music software runs under Rosetta, take the Intel one.
