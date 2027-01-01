@@ -14,7 +14,7 @@ spice.SECONDS = 240
 from spice import db, part, run, together
 from compander_circuit import MODELS, amplifier, half
 
-def clock_net(control, more, threshold=.468, lag=20e-12, stray=10e-12, diode=1.0):
+def clock_net(control, more, threshold=.462, lag=20e-12, stray=10e-12, diode=1.0):
     """Six gates of an MC14069UB between ground and -14 V. `control`: volts of the triangle; `more`: ohms on the way, R36 or R37, while button 1 is down. Where these six turn, as a
     share of their supply, is fitted to the delays that the service notes print. No sheet gives what loads each (`lag`, farads behind 300 ohms) or the strays at the first one's input."""
     gate = lambda n, into, out, ohms=300: f"""B{n} g{n} 0 V = -14/(1+exp(-(v({into})+{14 * (1 - threshold)})/.25))
@@ -57,7 +57,7 @@ def clock():
     for name, *_ in kinds: print("      " + " ".join(f"{1024e3 * next(found):6.2f}" for _ in VOLTS) + f"  {name}")
 
 def oscillator(pushed):
-    """The square and the triangle, for a set of pushed buttons. The comparator's 12.7 V are those with which the printed 6.8 V of the triangle come out."""
+    """The square and the triangle, for a set of pushed buttons. Their switches are a chain: the lowest one that is in gets the square, and with none it goes to 3's and 4's place. The comparator's 12.7 V are those with which the printed 6.8 V of the triangle come out."""
     return f"""* what moves the clocks
 * 10 us late, so that it goes on with what it had while the plus input crosses
 Bs s1 0 V = 12.7*tanh(v(plus)*1000)
@@ -68,8 +68,7 @@ R29 plus n1 56k
 R30 n1 n2 33k
 R31 n2 d 100k
 R32 d 0 3.9k
-Ra s n1 {1 if pushed & {1, 2} else 1e12}
-Rb s n2 {1 if pushed & {3, 4} else 1e12}
+Ra s {'n1' if pushed & {1, 2} else 'n2'} 1
 R51 plus tri 15k
 R33 d m 1meg
 C7 m tri .1u IC=0
@@ -78,7 +77,7 @@ R34 tri m2 100k
 R35 m2 turned 100k
 C8 m2 turned 2.2n
 E5 turned 0 0 m2 1e5"""
-SETS = ({1}, {2}, {3}, {4}, {1, 3}, {1, 4}, {2, 3}, {2, 4})
+SETS = (set(), {1}, {2}, {3}, {4}, {1, 4}, {2, 3})
 def sweep():
     print("buttons, seconds, the triangle's volts, and the same turned over")
     def one(pushed):
@@ -86,7 +85,7 @@ def sweep():
         t, tri = y[:, 0], y[:, 1]
         ups = t[1:][(tri[:-1] < 0) & (tri[1:] >= 0)]
         return [(ups[-1] - ups[0]) / (len(ups) - 1), *(f(y[:, k]) for k in (1, 2) for f in (np.min, np.max))]
-    for pushed, row in zip(SETS, together(one, [(s,) for s in SETS])): print("+".join(map(str, sorted(pushed))), " ".join(f"{x:.4f}" for x in row))
+    for pushed, row in zip(SETS, together(one, [(s,) for s in SETS])): print("+".join(map(str, sorted(pushed))) or "none", " ".join(f"{x:.4f}" for x in row))
 
 # the chip as in crates/synth-dsp/src/bucket.rs: what it lifts, where it clips at 15 V, and its even harmonics
 GAIN, WINDOW, LEAN = 1.04, 3.312, .0058

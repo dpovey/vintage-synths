@@ -9,6 +9,10 @@ done
 SUB=aufx:Cd79
 through '*L-R 0.[0-9]*[1-9]*' tone 440 .3 run .5 run 1
 through '*L-R 0.[0-9]*[1-9]*' set Input=1 tone 440 .3 run .5 run 1
+# a mono track, with a stereo output and with a mono one: two different sides, and something
+SUB=aufx1:Cd79; through '*L-R 0.[0-9]*[1-9]*' tone 440 .3 run .5 run 1
+SUB=aufx11:Cd79; through '*peak 0.[1-9]*' tone 440 .3 run .5 run 1
+SUB=aufx:Cd79
 host tone 440 .3 run .1 info | grep -qx 'tail 2.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Mode=9 set Input=1 tone 440 .3 run .1 state
 # the buttons count 1, 2, 4 and 8; a press lets the others out; OFF; and the switch beside them

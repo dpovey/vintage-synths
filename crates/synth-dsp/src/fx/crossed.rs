@@ -1,5 +1,5 @@
 //! A studio chorus of 1979 that widens a sound and leaves it in place: a delay chip for each side, their clocks going in opposite directions, and each side also gets the other's delayed
-//! sound, the same way up, and a little of its own upside down. Four buttons, any of them together. After the circuit; `notes/chorus-r79.md` says which value is from where, and what is
+//! sound, the same way up, and a little of its own upside down. Four buttons, any of them together: the lowest one moves the delays. After the circuit; `notes/chorus-r79.md` says which value is from where, and what is
 //! ours. The chips are `crate::bucket` and `crate::compander`.
 use super::*;
 use crate::oversample::Doubled;
@@ -11,7 +11,7 @@ mod circuit;
 pub const INFO: Info = Info {
     id: "crossed",
     name: "Crossed chorus",
-    // the mode counts in bits: 1, 2, 4 and 8 for the buttons 1 to 4. With none of them the delays come to a stand in the middle
+    // the mode counts in bits: 1, 2, 4 and 8 for the buttons 1 to 4. With none of them the delays move as with 3
     knobs: &[
         Knob { id: "mode", name: "Mode", min: 0.0, max: 15.0, default: 1.0, power: 1.0, unit: Unit::Step },
         Knob { id: "input", name: "Input", min: 0.0, max: 1.0, default: 0.0, power: 1.0, unit: Unit::Step },
@@ -60,6 +60,7 @@ impl Effect for Crossed {
         if !std::mem::replace(&mut self.settled, true) {
             self.joined = mono as u8 as f32;
             self.mixer.settle(buttons & 8 != 0);
+            self.modulator.settle(buttons);
         }
         for (l, r) in left.iter_mut().zip(right) {
             let clocks = self.modulator.step(buttons).map(|s| 512.0 / s);

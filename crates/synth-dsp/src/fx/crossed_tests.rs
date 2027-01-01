@@ -19,17 +19,22 @@ fn through(d: &mut Crossed, v: [f32; 2], x: &[f32]) -> [Vec<f32>; 2] {
 /// Each button, two that differ, none, and one in MONO. The buttons 1 to 4 count 1, 2, 4 and 8.
 const PLACES: [[f32; 2]; 8] = [[1.0, 0.0], [2.0, 0.0], [4.0, 0.0], [8.0, 0.0], [5.0, 0.0], [10.0, 0.0], [0.0, 0.0], [8.0, 1.0]];
 
+/// What the filters before and after a chip add to its delay: see `the_sound_comes_as_late_as_the_clocks_say`. The printed delays are read off waveforms, which have been through them.
+const FILTERS_MS: f64 = 0.2;
 /// What `scripts/crossed_circuit.py sweep` prints, and what the service notes do: seconds, the triangle's volts either way, and milliseconds, shortest and longest.
 #[test]
 fn the_clocks_are_moved_as_printed() {
-    for (buttons, seconds, volts, printed) in [(1, 3.7683, 3.3952, Some((4.0, [8.0, 12.0]))), (2, 3.7683, 3.3952, Some((4.0, [5.0, 10.0]))), (4, 1.7980, 2.1348, Some((2.0, [6.0, 9.0]))), (8, 1.7980, 2.1348, Some((2.0, [6.0, 9.0]))), (6, 2.8596, 3.3954, None), (9, 2.8596, 3.3954, None)] {
+    for (buttons, seconds, volts, printed) in [(1, 3.7683, 3.3952, Some((4.0, [8.0, 12.0]))), (2, 3.7683, 3.3952, Some((4.0, [5.0, 10.0]))), (4, 1.7980, 2.1348, Some((2.0, [6.0, 9.0]))), (8, 1.7980, 2.1348, Some((2.0, [6.0, 9.0]))), (0, 1.7980, 2.1348, None),
+        // several at once: the lowest counts
+        (3, 3.7683, 3.3952, None), (5, 3.7683, 3.3952, None), (6, 3.7683, 3.3952, None), (9, 3.7683, 3.3952, None), (10, 3.7683, 3.3952, None), (12, 1.7980, 2.1348, None), (15, 3.7683, 3.3952, None)] {
         let mut m = Modulator::new(48e3);
+        m.settle(buttons);
         for _ in 0..240_000 { m.volts(buttons); }
         let v: Vec<f64> = (0..960_000).map(|_| m.volts(buttons)).collect();
         let top = v.iter().fold(0.0f64, |m, v| m.max(v.abs()));
         let ups: Vec<usize> = (1..v.len()).filter(|i| v[i - 1] < 0.0 && v[*i] >= 0.0).collect();
         let turn = (ups[ups.len() - 1] - ups[0]) as f64 / (ups.len() - 1) as f64 / 48e3;
-        let ms: Vec<[f64; 2]> = (0..960_000).map(|_| m.step(buttons).map(|s| 1e3 * s)).collect();
+        let ms: Vec<[f64; 2]> = (0..960_000).map(|_| m.step(buttons).map(|s| 1e3 * s + FILTERS_MS)).collect();
         let ends = [0, 1].map(|i| ms.iter().fold([f64::MAX, f64::MIN], |e, x| [e[0].min(x[i]), e[1].max(x[i])]));
         println!("buttons {buttons:04b}: {turn:.3} s, {top:.3} V either way, {:.2?} and {:.2?} ms; ngspice {seconds} s, {volts} V; printed {printed:?}", ends[0], ends[1]);
         assert!((turn / seconds - 1.0).abs() < 0.005 && (top / volts - 1.0).abs() < 0.005);
@@ -146,7 +151,9 @@ fn it_keeps_the_sound_in_place() {
         }).collect()
     };
     let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
-    let noise: Vec<f32> = (0..384_000).map(|_| 0.1 * pink.next(noise.next())).collect();
+    // without what lies below 30 Hz: that alone moves the loudness of 50 ms by 0.7 dB, whatever plays it
+    let (mut low, by) = ([0.0f32; 2], TAU as f32 * 30.0 / 48e3);
+    let noise: Vec<f32> = (0..384_000).map(|_| { let mut x = 0.1 * pink.next(noise.next()); for l in &mut low { *l += (x - *l) * by; x -= *l } x }).collect();
     let chord: Vec<f32> = (0..384_000).map(|i| TONES.map(|k| 0.01 * (TAU * ((k * i % 480) as f64 / 480.0 + 0.37 * (k * k) as f64)).sin()).sum::<f64>() as f32).collect();
     for buttons in [1, 2, 4, 8] {
         let both = |x: &[f32]| { let [l, r] = through(&mut Crossed::new(48e3), [buttons as f32, 0.0], x); let sum: Vec<f32> = l.iter().zip(&r).map(|(l, r)| 0.5 * (l + r)).collect(); [l, r, sum].map(|y| y[9600..].to_vec()) };
@@ -164,6 +171,31 @@ fn it_keeps_the_sound_in_place() {
         println!("button {}: pitch off by {side:.3} cents at one side, {pair:.3} at both together, {mono:.3} in mono, a plain chorus {single:.3}; loudness moves by {:.2} dB in mono, a plain chorus {:.2}; one side louder than the other by at most {most_aside:.1} dB; width {:.1} dB", buttons.trailing_zeros() + 1, spread(&loud(&sum)), spread(&loud(&alone)), width);
         assert!(pair < 0.3 * single && mono < 0.3 * single && most_aside < 1.5 && width > -10.0);
     }
+}
+/// One tone alone is another matter: what one side's clock does to its pitch the other's can't take back. How far it wavers, in mono and beside the plain chorus.
+#[test]
+fn a_single_tone_still_wavers() {
+    let plain = |buttons: u8, x: &[f32]| -> Vec<f32> {
+        let (mut sides, mut mixer, mut m, mut two) = (Sides::new(RATE), Mixer::new(RATE), Modulator::new(48e3), Doubled::default());
+        m.settle(buttons);
+        x.iter().map(|x| {
+            let clocks = m.step(buttons).map(|s| 512.0 / s);
+            let y = two.up(FULL_V * x).map(|x| { let [dry, [_, wet]] = sides.process([x; 2], clocks); mixer.process(dry, [0.0, wet], false)[0] });
+            two.down(y) / FULL_V
+        }).collect()
+    };
+    let mut shares = vec![];
+    for buttons in [1, 2, 4, 8] { for hz in [300.0, 700.0, 1500.0] {
+        let x = sine(48e3, hz, 0.1, 8.0);
+        let [l, r] = through(&mut Crossed::new(48e3), [buttons as f32, 0.0], &x);
+        let sum: Vec<f32> = l.iter().zip(&r).map(|(l, r)| 0.5 * (l + r)).collect();
+        let [mono, single] = [&sum[9600..], &plain(buttons, &x)[9600..]].map(|y| spread(&off_pitch(&[y])));
+        println!("button {}, {hz} Hz: {mono:.2} cents in mono, a plain chorus {single:.2}, {:+.0} %", buttons.trailing_zeros() + 1, 100.0 * (mono / single - 1.0));
+        shares.push(mono / single);
+    } }
+    shares.sort_by(f64::total_cmp);
+    println!("from {:.2} to {:.2} of the plain chorus's, the middle one {:.2}", shares[0], shares[11], shares[6]);
+    assert!(shares[11] < 0.85);
 }
 /// Overtones above half the rate that the circuit is solved at come back somewhere else: a loud, high tone, and all that can be heard and isn't one of its harmonics.
 #[test]
@@ -236,6 +268,25 @@ fn the_buttons_do_not_click() {
             println!("{hz} Hz, side {side}, {name}: {:.1} times; silence {silent:.1e}, a tone bends {pressed:.5} against {steady:.5?}", pressed / steady[0].max(steady[1]));
             assert!(pressed < if name == "STEREO / MONO" { turn } else { button } * steady[0].max(steady[1]));
         }
+    } }
+}
+/// Button 1 goes in and out as slowly as the original's transistors let it: what of that lies far above a steady tone, its tops against the tone's.
+#[test]
+fn button_1_hardly_ticks() {
+    for (hz, least) in [(220.0, -95.0), (440.0, -82.0)] { for [from, to] in [[1.0, 2.0], [2.0, 1.0], [1.0, 4.0]] {
+        let tone = sine(48e3, hz, 0.3, 1.5);
+        let mut worst = -200.0f64;
+        for at in [48_000, 51_111, 55_555] {
+            let mut d = Crossed::new(48e3);
+            let mut y = through(&mut d, [from, 0.0], &tone[..at])[0].clone();
+            y.extend(&through(&mut d, [to, 0.0], &tone[at..])[0]);
+            // the tone itself is some 100 dB down behind these four
+            let (mut low, by) = ([0.0f32; 4], 1.0 - (-TAU as f32 * 5000.0 / 48e3).exp());
+            let high: Vec<f32> = y.iter().map(|x| { let mut x = *x; for l in &mut low { *l += (x - *l) * by; x -= *l } x }).collect();
+            worst = worst.max(db(most(&high[at - 10..at + 4800]) as f64 / 0.3));
+        }
+        println!("{hz} Hz, {from} to {to}: {worst:.1} dB");
+        assert!(worst < least);
     } }
 }
 /// Button 4 goes on from the capacitors as they are: after the fade it is what a button that always was there gives. 3 and 4 have the same clocks.
@@ -323,7 +374,7 @@ fn what_it_costs() {
     let mut noise = crate::Noise::new(3);
     let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
     let chord: Vec<f32> = (0..96_000).map(|i| [110.0, 164.8, 220.0, 277.2].iter().map(|hz| (hz * i as f32 / 48e3).fract() * 0.5 - 0.25).sum::<f32>()).collect();
-    for sr in [48e3, 96e3] {
+    for sr in [48e3, 96e3, 192e3] {
         for (name, x, loud) in [("silence", &noise, 0.0), ("chord", &chord, 0.4), ("noise", &noise, 1.0), ("far too loud", &noise, 30.0)] {
             let mut d = Crossed::new(sr);
             // the Mac does other work too, so each block's own time, sorted
@@ -350,5 +401,17 @@ fn it_starts_where_its_switches_are() {
             println!("{place:?}: {off:.1e} apart before the delayed sounds come, of {:.2}", most(&y[0]));
             assert!(off < 1e-3 && most(&y[0]) > 0.1);
         }
+    }
+}
+/// A track with one channel gives both sides the same: what comes out is still two different sides, and at STEREO and MONO alike.
+#[test]
+fn a_mono_track_comes_out_wide() {
+    let (mut noise, mut pink) = (crate::Noise::new(7), crate::Pink::default());
+    let x: Vec<f32> = (0..96_000).map(|_| 0.1 * pink.next(noise.next())).collect();
+    for button in [1.0, 2.0, 4.0, 8.0] {
+        let [a, b] = [0.0, 1.0].map(|input| through(&mut Crossed::new(48e3), [button, input], &x));
+        let apart: Vec<f32> = a[0].iter().zip(&a[1]).map(|(l, r)| 0.5 * (l - r)).collect();
+        println!("{button}: sides {:.1} dB, {:.1} in all", rms(&apart) - rms(&a[0]), rms(&a[0]) - rms(&x));
+        assert!(rms(&apart) - rms(&a[0]) > -12.0 && a == b);
     }
 }

@@ -252,7 +252,7 @@ impl Mixer {
 
 /// What the comparator gives either way: the volts with which the printed 6.8 V of the triangle come out.
 const SQUARE: f64 = 12.7;
-/// Two ohms on the way from the square to the integrator, for buttons 3 and 4, and for 1 and 2, which come before them. Behind is 3.9 k to ground, with 1 megohm beside it.
+/// Two ohms on the way from the square to the integrator: the first for buttons 3 and 4, and both for 1 and 2. Behind is 3.9 k to ground, with 1 megohm beside it.
 const TO_LOW: f64 = 100e3;
 const TO_HIGH: f64 = 33e3;
 const LOW: f64 = 3.885e3;
@@ -261,6 +261,9 @@ const BACK: f64 = 56e3;
 const FROM_TRIANGLE: f64 = 15e3;
 /// 1 megohm and 0.1 uF.
 const INTEGRATOR_S: f64 = 0.1;
+/// How long the transistors take that put button 1's 3.9 k into both clocks' way or short it: 1 uF gets to -14 V or back over 220 k, and about 1.5 V of that, in the middle, are
+/// what a 2SK30A needs between open and shut. That the original waits 0.15 s before is left out.
+const NARROW_S: f64 = 0.024;
 
 /// A triangle, and the two delays made of it.
 #[derive(Clone, Copy)]
@@ -268,42 +271,45 @@ pub(super) struct Modulator {
     seconds: f64,
     triangle: f64,
     square: f64,
+    /// How much of the 3.9 k is there.
+    narrow: f64,
 }
 impl Modulator {
     pub(super) fn new(rate: f64) -> Self {
-        Self { seconds: 1.0 / rate, triangle: 0.0, square: SQUARE }
+        Self { seconds: 1.0 / rate, triangle: 0.0, square: SQUARE, narrow: 0.0 }
+    }
+    /// After silence: button 1 is in or out at once.
+    pub(super) fn settle(&mut self, buttons: u8) {
+        self.narrow = (buttons & 1) as f64;
     }
     /// The seconds that the left and the right chip take. Button 1 puts 3.9 k more before both oscillators.
     #[inline]
     pub(super) fn step(&mut self, buttons: u8) -> [f64; 2] {
+        let by = self.seconds / NARROW_S;
+        self.narrow = (self.narrow + if buttons & 1 == 1 { by } else { -by }).clamp(0.0, 1.0);
         let v = self.volts(buttons);
-        let curve = if buttons & 1 == 1 { &NARROW } else { &WIDE };
-        [delay(curve, v), delay(curve, -v)]
+        [v, -v].map(|v| {
+            let wide = delay(&WIDE, v);
+            if self.narrow == 0.0 { wide } else { wide + self.narrow * (delay(&NARROW, v) - wide) }
+        })
     }
-    /// The triangle: 1 and 2 set how far it goes, 3 and 4 how fast; with one of each, both do.
+    /// The triangle. The switches are a chain on the board: the square goes through button 1 if that is in, or else on to 2, 3 and 4, so the lowest one counts; and with none in it
+    /// goes where 3 and 4 send it.
     #[inline]
     pub(super) fn volts(&mut self, buttons: u8) -> f64 {
-        let (wide, fast) = (buttons & 3 != 0, buttons & 12 != 0);
-        // with no button the square goes nowhere, and the triangle runs down through the same resistors
-        let (drive, back) = match (wide, fast) {
-            (_, true) => (self.square * LOW / (LOW + TO_LOW), if wide { BACK } else { BACK + TO_HIGH }),
-            (true, false) => (self.square * LOW / (LOW + TO_LOW + TO_HIGH), BACK),
-            _ => (self.triangle * LOW / (LOW + TO_LOW + TO_HIGH + BACK + FROM_TRIANGLE), f64::INFINITY),
-        };
+        let (ohms, back) = if buttons & 3 != 0 { (TO_LOW + TO_HIGH, BACK) } else { (TO_LOW, BACK + TO_HIGH) };
+        let (drive, top) = (self.square * LOW / (LOW + ohms), SQUARE * FROM_TRIANGLE / back);
         self.triangle -= drive / INTEGRATOR_S * self.seconds;
-        if back.is_finite() {
-            let top = SQUARE * FROM_TRIANGLE / back;
-            if self.triangle * self.square.signum() < -top { self.square = -self.square }
-        }
+        if self.triangle * self.square.signum() < -top { self.square = -self.square }
         self.triangle
     }
 }
 
 /// Milliseconds that a chip takes: with no volts, more for each volt, and for each volt squared. The oscillators run far too fast to be solved here: this goes within 0.01 ms through what
-/// `scripts/crossed_circuit.py clock` makes of them in ngspice, where the volts at which their gates turn are fitted to the printed delays.
+/// `scripts/crossed_circuit.py clock` makes of them in ngspice, where the volts at which their gates turn are fitted to the printed delays, less the 0.2 ms that the filters round the chip take.
 type Curve = [f64; 3];
-const NARROW: Curve = [10.42, -0.4871, -0.00367];
-const WIDE: Curve = [7.57, -0.7271, -0.00612];
+const NARROW: Curve = [10.215, -0.4875, -0.00316];
+const WIDE: Curve = [7.369, -0.7276, -0.00605];
 #[inline]
 fn delay([rest, slope, bend]: &Curve, volts: f64) -> f64 {
     1e-3 * (rest + volts * (slope + volts * bend))

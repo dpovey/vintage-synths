@@ -47,20 +47,22 @@ The notes check this with a slow square wave: the negative pulse gets larger "on
 
 ### The clocks
 
-A triangle goes to the left channel's clock, and turned over to the right's. Buttons 1 and 2 set how far it goes, 3 and 4 how fast. Button 1 also puts 3.9 k before both clocks, which makes the delays longer and the sweep narrower.
+A triangle goes to the left channel's clock, and turned over to the right's. Buttons 1 and 2 make it go far and slowly, 3 and 4 less far and faster. Button 1 also puts 3.9 k before both clocks, which makes the delays longer and the sweep narrower.
 
-| Button | One sweep | printed | Delays | printed |
+| Button | One sweep | printed | Delays, with the filters | printed |
 |---|---|---|---|---|
 | 1 | 3.8 s | 4 s | 8.7 to 12.0 ms | 8 to 12 ms |
 | 2 | 3.8 | 4 | 5.0 to 10.0 | 5 to 10 |
-| 3, 4 | 1.8 | 2 | 6.0 to 9.1 | 6 to 9 |
-| 1 or 2, with 3 or 4 | 2.9 | not given | as 1 or 2 by itself | not given |
+| 3, 4, none | 1.8 | 2 | 6.0 to 9.1 | 6 to 9 |
 
-**Several buttons at once.** The drawing has four separate switches, and nothing in it stops two from being in. Followed through, 1 and 2 together are the same as 1, and 3 and 4 the same as 4. One of 1 and 2 with one of 3 and 4 gives something new: the wide sweep at a rate between, and with 4 the widest sound. That makes eight settings in all, four of them by combinations.
-[Boss says](https://www.boss.info/products/dc-2w/) of the Dimension D that only two more sounds are possible with several buttons. We found nothing that explains the difference: button 1 or 2 changes the delays, and 3 or 4 how much of a side's own delayed sound is taken away. Ours follows the drawing.
+**Several buttons at once.** The notes' board layout shows the four switches as a chain: button 1, when it is in, sends the triangle's square wave to where 1 and 2 need it, and otherwise passes it on to button 2, that one to 3, and 3 to 4. So the lowest button sets the sweep.
+Only button 4 has another switch, for how much of a side's own delayed sound is taken away. So 1+4 and 2+4 are new sounds: the sweep of 1 or 2 with the output of 4. 1+2 and 1+3 are the same as 1, 2+3 as 2, and 3+4 as 4.
+That fits [Boss's page](https://www.boss.info/products/dc-2w/) on the Dimension D: two more sounds are possible with several buttons.
 
 Each clock is an oscillator of six logic gates, too fast to be solved beside the sound. ngspice played it at five control voltages, and ours is a parabola through them, within 0.01 ms.
-**One value is fitted:** the gates turn at 0.468 of their supply. With the usual half all delays would be 1.1 ms longer. That one number brings all three printed ranges to within 0.1 ms, but for the short end of button 1, which the notes give in whole milliseconds.
+**One value is fitted:** the gates turn at 0.462 of their supply. With the usual half all delays would be 1.3 ms longer. The printed delays are read off waveforms, so the 0.2 ms of the filters round the chip are counted in. That one number brings all three printed ranges to within 0.1 ms, but for the short end of button 1: 8.7 for 8 ms. We found no reason for that one.
+
+Button 1's 3.9 k are switched by transistors whose gates move slowly, over 220 k and 1 µF. So the delays take about 24 ms from one range to the other, and ours do too. That keeps the tick that a changed button leaves above 5 kHz under a 220 Hz tone 106 dB below the tone; with a sudden change it is 79 dB below.
 
 ## Assumed
 
@@ -74,7 +76,7 @@ Each clock is an oscillator of six logic gates, too fast to be solved beside the
 | Question | Choice | Why |
 |---|---|---|
 | Full scale | +14 dBm, 5.5 V: the most that the notes allow | a track at the usual −10 dBFS peaks is at the unit's nominal +4 dBm |
-| MONO | the sum of both sides goes into both channels | the original takes the right input alone, and a track would lose its left side |
+| MONO | half the sum of both sides goes into both channels | the original takes the right input alone, and a track would lose its left side. A sound on one side only goes in 6 dB quieter |
 | Buttons together | a click lets the others out, Shift keeps them in | the original's buttons do that when pressed one at a time or together |
 | OFF | the sound unchanged | the original's own path is flat and as loud |
 | Hiss? | none, though the blocks can do it | the effect would never rest; the notes promise over 95 dB between it and the loudest sound |
@@ -92,8 +94,9 @@ Each clock is an oscillator of six logic gates, too fast to be solved beside the
 | 4 | 0.8 | 0.17 | 0.19 | 2.2 |
 
 - So one side alone wavers as a plain chorus does, but for button 4, and both together 5 to 18 times less.
-- With noise one side is never more than 0.9 dB louder than the other. What differs between the sides is 8.4 dB below what they have alike, and 5.4 with button 4.
-- **In mono it still gets louder and softer** about as much as the plain chorus: 0.67 to 0.69 dB against 0.69 to 0.74.
+- **That holds for many tones together.** A single tone in mono wavers by a quarter to nine tenths less than with the plain chorus, by its pitch; in the middle, half as much (`a_single_tone_still_wavers`, 300 Hz to 1.5 kHz).
+- With noise one side is never more than 1 dB louder than the other. What differs between the sides is 7.4 dB below what they have alike, and 4.4 with button 4.
+- In mono, pink noise above 30 Hz gets louder and softer by 0.16 to 0.19 dB rms in steps of 50 ms, nearly as with the plain chorus, 0.20 to 0.21.
 
 **Against ngspice,** where the netlist was typed a second time from the drawing, with the compander's own transistors, and ideal delay lines with the chip's curve for the chips (`crossed_tests.rs`, [`crossed_circuit.py`](../scripts/crossed_circuit.py)):
 
@@ -102,7 +105,7 @@ Each clock is an oscillator of six logic gates, too fast to be solved beside the
 | Volts at both outputs, 55 Hz to 1 kHz, sound in one side or both, with and without button 4 | within 0.35 % of what goes in |
 | The same at 2.5 and 5 kHz | up to 1.3 % and 4.2 %. The chips' own loss of treble is in ours only |
 | Nine tones of 0.1, 1.7 and 5.5 V at 110 Hz to 1 kHz: level | within 0.2 % |
-| their second and third harmonics | within 1.5 dB down to 58 dB below the tone; under that up to 17 |
+| their second and third harmonics | within 1.5 dB down to 58 dB below the tone; under that up to 17. Other tones can be further off: at 740 Hz, 1.2 V left and 0.4 right, the third is 57.0 dB below in ngspice and 53.3 in ours |
 | The triangle, six settings of the buttons | within 0.3 % in speed and height |
 
 **Headroom:** the delayed sound's harmonics are as far below it at the unit's most, 5.5 V, as at the nominal 1.7. At 110 Hz the third is 25 dB below at either: the compander's small capacitors let its gain follow the wave itself.

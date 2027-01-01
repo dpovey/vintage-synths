@@ -19,13 +19,13 @@ The buttons are MODE in your music software:
 | 3 | 1.8 s | 6 to 9.1 ms | quicker |
 | 4 | 1.8 s | 6 to 9.1 ms | the widest: as 3, and each side takes away more of its own delayed sound |
 
-- **Several buttons at once:** hold Shift and click. On the original you press them together. 1 or 2 with 3 or 4 goes as far as the slow one at a rate between, once in 2.9 s. 1 and 2 together are the same as 1, and 3 and 4 the same as 4.
+- **Several buttons at once:** hold Shift and click. On the original you press them together. Two pairs give new sounds: 1+4 and 2+4 move as 1 or 2 and are as wide as 4. In any other set the lowest button counts.
 - **OFF:** the sound goes through unchanged. It is about 2 dB louder than with a button in, as on the original.
-- **STEREO / MONO:** with MONO both sides hear the sum of what comes in, and the output is still stereo. Take it for a sound that is on one side only.
+- **STEREO / MONO:** with MONO both sides hear half the left input and half the right one, and the output is still stereo. Take it for a sound that is on one side only. That sound goes in 6 dB quieter, so turn it up before.
 
 **Things to know:**
 
-- **On one loudspeaker** the left and right delays' pitch nearly cancels, so the sound wavers in pitch far less than with a plain chorus. It still gets a little louder and softer, as with any chorus.
+- **On one loudspeaker** the left and right delays' pitch nearly cancels, so chords and whole mixes waver in pitch far less than with a plain chorus. A single held note still wavers, mostly about half as much as with a plain one.
 - **How loud:** full scale is the loudest that the original is made for, +14 dBm, and it takes that cleanly. Its usual level, +4 dBm, is 10 dB below.
 - **Low notes** get some distortion in the delayed sound at any level, as in the original's circuit: 5 % at 110 Hz.
 - **There is no level knob,** as on the original.
