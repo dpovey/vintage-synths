@@ -104,7 +104,7 @@ impl PedalChorus {
     /// As a new one, without taking memory. The knobs are at once where the next settings want them.
     pub fn clear(&mut self) {
         self.hush();
-        self.triangle = *TRIANGLE;
+        (self.triangle, self.pots) = (*TRIANGLE, [0.5; 2]);
         self.period = [period(self.triangle.volts), 0.0];
         self.at = 0;
     }
@@ -171,32 +171,36 @@ impl PedalChorus {
         out
     }
 
+    /// One of the host's samples while it rests: the triangle goes as far on as if it had played.
+    fn idle(&mut self, goal: [f64; 2]) {
+        for _ in 0..1 << self.levels.len() {
+            if self.at == 0 { self.swing(goal) }
+            self.at = (self.at + 1) % KNOT;
+            self.period[0] += self.period[1];
+        }
+    }
+
     pub fn process(&mut self, settings: &Settings, left: &mut [f32], right: &mut [f32]) {
         if *settings != self.settings { (self.settings, self.still) = (*settings, false) }
-        let goal = self.goal();
-        if self.resting {
-            if left.iter().chain(right.iter()).all(|x| x.abs() * VOLTS <= HUSH) {
-                left.fill(0.0);
-                right.fill(0.0);
-                // as far on as if it had played
-                for _ in 0..left.len() << self.levels.len() {
-                    if self.at == 0 { self.swing(goal) }
-                    self.at = (self.at + 1) % KNOT;
-                    self.period[0] += self.period[1];
-                }
-                return;
-            }
-            self.resting = false;
-        }
-        if self.fresh { self.begin() }
-        let mut levels = std::mem::take(&mut self.levels);
+        let (goal, patience) = (self.goal(), (PATIENCE_S * self.rate) as usize);
+        // whether it rests is asked at every sample, as the host's blocks mustn't decide where the chip's clock starts
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let x = (0.5 * VOLTS * (*l + *r)).clamp(-MOST, MOST);
+            if self.resting {
+                if x.abs() <= HUSH {
+                    self.idle(goal);
+                    (*l, *r) = (0.0, 0.0);
+                    continue;
+                }
+                self.resting = false;
+            }
+            if self.fresh { self.begin() }
+            let mut levels = std::mem::take(&mut self.levels);
             let y = raised(&mut levels, x, &mut |x| self.step(x, goal)) / VOLTS;
+            self.levels = levels;
             (*l, *r) = (y, y);
+            if self.quiet > patience { self.hush() }
         }
-        self.levels = levels;
-        if self.quiet as f64 > PATIENCE_S * self.rate { self.hush() }
     }
 
     /// Samples that each circuit has not found.

@@ -76,7 +76,7 @@ Both ways turn the sound over twice, so the chorus adds to the dry sound as it i
 
 ## What was checked
 
-**Against ngspice,** whose delay is a line with the chip's curve:
+**Against ngspice,** whose delay is a line with the chip's curve. It has none of the chip's own loss of treble, so that was off in ours for this comparison:
 
 | | Ours against ngspice |
 |---|---|
@@ -93,11 +93,17 @@ One harmonic is further off: a dry tone of 1 V at 2 kHz just reaches the first a
 
 **The delay, read off a steady tone,** goes up and down by 0.9 ms with DEPTH at noon and 1.9 ms with it up, as often as RATE says.
 
-**Folding back:** a tone of 3 kHz at full scale leaves nothing else above 75 dB below it; one of 5 kHz, 62 dB.
+**Folding back:** how far below a tone at full scale the loudest thing is that doesn't belong to it.
+
+| Tone | 48 kHz | 44.1 kHz |
+|---|---|---|
+| 3 kHz | 74 dB | 70 dB |
+| 5 kHz | 62 dB | 57 dB |
+| 10 kHz | 51 dB | 47 dB |
 
 **The foot switch comes on sharply.** Its transistor goes from shut to open within 2 ms, in ngspice too. Under a steady tone of 110 Hz that is a bend 32 times as sharp as the tone's own; from 440 Hz on it hardly shows. Both knobs are silent.
 
-Beside that: noise far too loud stays within 4.5 times full scale at 8 to 384 kHz, no circuit misses a sample, and nothing is left behind; the host's rates agree within 0.1 %; a note after a silence finds the triangle where it would have been; the pedal's volts at rest don't move the sound.
+Beside that: noise far too loud stays within 4.5 times full scale at 8 to 384 kHz, no circuit misses a sample, and nothing is left behind; the host's rates agree within 0.1 %; a note after a silence finds the triangle where it would have been, and sounds the same whatever the host's block size; the pedal's volts at rest don't move the sound.
 
 It takes 3.6 % of one core of an M5 Pro for a guitar, 7.7 % for loud noise, and 0.2 % at rest, at 48 kHz, as the plug-in. clap-validator finds nothing wrong.
 

@@ -2571,6 +2571,8 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `notes/chorus-bo79.md` (Assumed). Affects: Chorus-Bo79, a Small Clone.
 - **F-1916** (2027-01-02, measured) Where a dry sound goes beside a short delay, both have to go through the same filters of the doubled rate: with the dry one alone filtered down it came about a sample late, and a tone of 2 kHz came out 30 % too soft where the two meet.
   Evidence: `it_adds_up_as_in_the_circuit` in `crates/synth-dsp/src/pedal_chorus/tests.rs`. Affects: Chorus-Bo79, other choruses and flangers that double their rate for a part only.
+- **F-1917** (2027-01-02, measured) An effect with a delay chip that decides only at the borders of the host's blocks whether it rests makes a sound after a pause depend on the block size, as the chip's clock starts at another sample. Chorus-Bo79, Echo-Bo81 and Echo-Eh78 all did; they decide at every sample now, and give the same to the bit in blocks of 1, 37, 64, 512 and 4096 samples at 48, 96 and 192 kHz.
+  Evidence: the tests `pauses_sound_the_same_in_any_blocks` of the three in `crates/synth-dsp/src`. Affects: Chorus-Bo79, Echo-Bo81, Echo-Eh78, any effect that rests.
 
 ## Vocoder
 

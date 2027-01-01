@@ -115,6 +115,27 @@ fn the_triangle_is_the_circuits() {
     }
     assert!(good);
 }
+/// And `clock`: how late the chorus comes with DEPTH's wiper at each of its volts. By how much later a tone comes out than with it at 4.5 V, where `both` holds the delay.
+#[test]
+fn it_comes_as_late_as_the_clock_says() {
+    const HZ: f64 = 300.0;
+    let turned = |volts: f64| {
+        let mut it = PedalChorus::new(RATE as f32);
+        it.begin();
+        it.period = [period(volts), 0.0];
+        let y: Vec<f64> = (0..28_800).map(|i| { it.at = 1; it.step((0.05 * (TAU * (HZ * i as f64 / RATE).fract()).sin()) as f32, [0.0; 2]); it.seen[2] as f64 }).skip(19_200).collect();
+        let s = y.iter().enumerate().fold([0.0; 2], |s, (i, y)| { let (a, b) = (TAU * (HZ * i as f64 / RATE).fract()).sin_cos(); [s[0] + y * a, s[1] + y * b] });
+        -s[1].atan2(s[0]) / TAU
+    };
+    let (middle, mut good) = (turned(4.5), true);
+    for (volts, micros) in CLOCK {
+        let later = turned(volts) - middle;
+        let ours = 512.0 * 1e3 * period(4.5) + 1e3 * (later - later.round()) / HZ;
+        println!("{volts} V: {ours:.3} ms; 512 of ngspice's periods are {:.3}", 0.512 * micros);
+        good &= (ours - 0.512 * micros).abs() < 0.005;
+    }
+    assert!(good);
+}
 /// The clock against a real pedal's, measured at its delay chip: about 110 kHz with DEPTH down, and 100 to 128 with it at noon.
 #[test]
 fn the_clock_goes_as_far_as_a_measured_one() {
@@ -243,9 +264,7 @@ fn it_ends_when_it_says() {
 fn it_waits_for_a_soft_late_chorus() {
     let mut x = sine(48e3, 3000.0, 5e-6, 1e-3);
     x.resize(4800, 0.0);
-    // in short blocks, as it looks whether to rest at the end of each
-    let (mut it, still) = (PedalChorus::new(48e3), Settings { rate: 0.0, depth: 0.0, on: true });
-    let y: Vec<f32> = x.chunks(16).flat_map(|x| through(&mut it, &still, x)).collect();
+    let y = through(&mut PedalChorus::new(48e3), &Settings { rate: 0.0, depth: 0.0, on: true }, &x);
     let [dry, between, late] = [0..60, 130..200, 210..330].map(|r| most(&y[r]) / 5e-6);
     println!("{dry:.2} at once, {between:.2} between, {late:.2} after 4.7 ms");
     assert!(dry > 0.5 && between < 0.1 && late > 0.3);
@@ -258,6 +277,27 @@ fn it_rests_where_it_comes_to_rest() {
     let top = (0..480_000).fold(0.0f32, |m, _| m.max(it.step(0.0, [1.0; 2]).abs()));
     println!("{top:.1e}");
     assert!(top < 1e-6);
+}
+/// It rests and wakes at the same sample however long the host's blocks are: bursts of noise with pauses between them, in which it goes to rest.
+#[test]
+fn pauses_sound_the_same_in_any_blocks() {
+    for sr in [48e3, 96e3, 192e3] {
+        let mut noise = crate::Noise::new(3);
+        // the pauses end beside every block's border
+        let x: Vec<f32> = [0.0107, 0.9141, 0.8718].iter().flat_map(|s| { let n = (sr * s) as usize; (0..n + (0.1 * sr) as usize).map(|i| if i < n { 0.0 } else { 0.3 * noise.next() }).collect::<Vec<_>>() }).collect();
+        let play = |size: usize| {
+            let (mut it, mut l, mut r, mut rests) = (PedalChorus::new(sr as f32), x.clone(), x.clone(), 0);
+            for (l, r) in l.chunks_mut(size).zip(r.chunks_mut(size)) { let was = it.resting; it.process(&Settings { rate: 0.8, depth: 1.0, on: true }, l, r); rests += (it.resting && !was) as usize }
+            ([l, r], rests)
+        };
+        let (one, rests) = play(1);
+        assert_eq!(rests, 2);
+        for size in [37, 64, 512, 4096] {
+            let far = play(size).0.iter().flatten().zip(one.iter().flatten()).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+            println!("{sr} Hz, blocks of {size}: {far:.1e}");
+            assert!(far == 0.0);
+        }
+    }
 }
 /// After a clear it is as a new one to the bit, whatever was played; and the blocks' size doesn't matter.
 #[test]
@@ -332,19 +372,22 @@ fn the_knobs_do_not_click() {
 #[test]
 fn bending_folds_little_back() {
     let mut good = true;
-    for (hz, volts) in [(2010.0, 0.25), (3010.0, 1.0), (5010.0, 1.0), (5010.0, 3.0)] {
-        let mut it = PedalChorus::new(48e3);
-        // the host's rate, the clock standing still
-        let x = sine(48e3, hz, volts, 1.5);
-        let mut levels = std::mem::take(&mut it.levels);
-        it.begin();
-        let y: Vec<f64> = x.iter().map(|x| raised(&mut levels, *x, &mut |x| { it.at = 1; it.step(x, [0.0; 2]) }) as f64).collect::<Vec<_>>()[24_000..].to_vec();
-        let at = |f: f64| { let s = y.iter().enumerate().fold([0.0; 2], |s, (i, y)| { let (a, b) = (TAU * (f * i as f64 / 48e3).fract()).sin_cos(); [s[0] + y * a, s[1] + y * b] }); 2.0 * s[0].hypot(s[1]) / 48e3 };
-        let tone = 0.96 * volts;
-        // every tenth hertz: all harmonics and their mirrors lie on it. What folds at the chip's own clock, 109 793 Hz, lies elsewhere and is the original's
-        let worst = (10..2000).map(|k| 10.0 * k as f64).filter(|f| (f / hz).fract() > 1e-6).map(|f| (f, at(f))).fold((0.0, 0.0), |m, x| if x.1 > m.1 { x } else { m });
-        println!("{hz} Hz, {volts} V: the loudest is {:.0} Hz, {:.1} dB below the tone", worst.0, -db(worst.1 / tone));
-        good &= worst.1 / tone < if volts > 0.5 { 0.01 } else { 0.002 };
+    for (sr, hz, volts, least) in [(48e3, 2010.0, 0.25, 54.0), (48e3, 3010.0, 1.0, 70.0), (48e3, 5010.0, 1.0, 57.0), (48e3, 5010.0, 3.0, 40.0), (48e3, 10010.0, 1.0, 45.0), (44.1e3, 3010.0, 1.0, 65.0), (44.1e3, 5010.0, 1.0, 52.0), (44.1e3, 10010.0, 1.0, 41.0)] {
+        for on in [false, true] {
+            let mut it = PedalChorus::new(sr as f32);
+            it.settings.on = on;
+            // the host's rate, the clock standing still
+            let x = sine(sr, hz, volts, 1.5);
+            let mut levels = std::mem::take(&mut it.levels);
+            it.begin();
+            let y: Vec<f64> = x.iter().map(|x| raised(&mut levels, *x, &mut |x| { it.at = 1; it.step(x, [0.0; 2]) }) as f64).collect::<Vec<_>>()[(0.5 * sr) as usize..].to_vec();
+            let at = |f: f64| { let s = y.iter().enumerate().fold([0.0; 2], |s, (i, y)| { let (a, b) = (TAU * (f * i as f64 / sr).fract()).sin_cos(); [s[0] + y * a, s[1] + y * b] }); 2.0 * s[0].hypot(s[1]) / sr };
+            let tone = at(hz);
+            // every tenth hertz: all harmonics and their mirrors lie on it. What folds at the chip's own clock, 109 793 Hz, lies elsewhere and is the original's
+            let worst = (10..2000).map(|k| 10.0 * k as f64).filter(|f| (f / hz).fract() > 1e-6).map(|f| (f, at(f))).fold((0.0, 0.0), |m, x| if x.1 > m.1 { x } else { m });
+            println!("at {sr}, {hz} Hz, {volts} V, {}: the loudest is {:.0} Hz, {:.1} dB below the tone", if on { "on" } else { "off" }, worst.0, -db(worst.1 / tone));
+            good &= -db(worst.1 / tone) > least;
+        }
     }
     assert!(good);
 }
