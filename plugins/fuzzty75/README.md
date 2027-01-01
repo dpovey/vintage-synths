@@ -2,7 +2,7 @@
 
 A fuzz pedal for a guitar track that puts an octave on top of each note when you play softly or high on the neck, and is a dense fuzz when you play hard. Based on the Tycobrahe Octavia of the 1970s, which goes back to the [Octavia that Roger Mayer made](https://en.wikipedia.org/wiki/Octavia_(effects_pedal)) for Jimi Hendrix.
 
-![Fuzz-Ty75's panel: a blue steel box with four knobs, a button for the octave, a lamp and a foot switch](../../demo/fuzzty75.png)
+![Fuzz-Ty75's panel: a blue steel box with four knobs in a row, and a foot switch with a lamp each for the octave and for the pedal](../../demo/fuzzty75.png)
 
 [demo/fuzzty75-guitar.m4a](../../demo/fuzzty75-guitar.m4a) is an electric guitar, 8 seconds each: chords without the pedal and then with it and GUITAR at 60 %, through a clean amplifier; then a lead without it and with it and TONE at 0, through an overdriven one.
 [demo/fuzzty75-settings.m4a](../../demo/fuzzty75-settings.m4a) has a plucked string as it is, with the pedal as it starts, without the octave, with BOOST all the way up, and that with GUITAR at 30 %.

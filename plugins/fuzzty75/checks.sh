@@ -10,11 +10,11 @@ SUB=aufx11:Ft75; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Ft75
 host tone 440 .3 run .1 info | grep -qx 'tail 3.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Volume=.8 set Boost=.4 set Guitar=.6 set Tone=.3 set Octave=0 set On=0 tone 440 .3 run .1 state
-expect 'Volume = 0.[89]*' open drag 190 88 -30 get Volume
-expect 'Volume = 0.7000' open drag 190 88 30 twice 190 88 get Volume
-expect 'Boost = 0.[3-9]*' open drag 370 88 -30 get Boost
-expect 'Guitar = 0.[4-9]*' open drag 190 214 30 get Guitar
-expect 'Tone = 0.[4-9]*' open drag 370 214 30 get Tone
-expect 'Octave = 0.0000' open click 168 402 get Octave
-expect 'On = 0.0000' open click 280 402 get On
+expect 'Volume = 0.[89]*' open drag 145 88 -30 get Volume
+expect 'Volume = 0.7000' open drag 145 88 30 twice 145 88 get Volume
+expect 'Boost = 0.[3-9]*' open drag 235 88 -30 get Boost
+expect 'Guitar = 0.[4-9]*' open drag 325 88 30 get Guitar
+expect 'Tone = 0.[4-9]*' open drag 415 88 30 get Tone
+expect 'Octave = 0.0000' open click 190 402 get Octave
+expect 'On = 0.0000' open click 370 402 get On
 host open tone 440 .3 shot target/check/fuzzty75.png

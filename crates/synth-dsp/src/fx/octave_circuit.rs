@@ -109,7 +109,7 @@ impl Path {
     pub(super) fn new(sample_rate: f64) -> Self {
         let (c, inputs, outputs, moves, _) = pedal();
         let mut steps = Steps::at_rest(Some(octave_written::WRITTEN), &c, &inputs, &outputs, sample_rate, &GIVEN).expect("every node has a way through fixed parts");
-        steps.opens_at(1e-6);
+        steps.opens_at(1e-5);
         Self { steps, moves, unload: Unload::with_tone(sample_rate) }
     }
     /// `boost`: the share of the boost pot that is out of the way. `guitar`: the share of its sound that the guitar's volume pot lets through, and `tone`: the share of its tone

@@ -36,12 +36,12 @@ impl Effect for FuzzTy75 {
             style: STOMP,
             rows: vec![vec![
                 Section::new("", Color32::from_rgb(0x2f, 0x55, 0x8c), vec![]).at(90.0, 22.0, 380.0, 452.0)
-                    .place(190.0, 88.0, c(Ix::volume, "VOLUME", Kind::Knob))
-                    .place(370.0, 88.0, c(Ix::boost, "BOOST", Kind::Knob))
-                    .place(190.0, 214.0, c(Ix::guitar, "GUITAR", Kind::Knob))
-                    .place(370.0, 214.0, c(Ix::tone, "TONE", Kind::Knob))
-                    .place(168.0, 402.0, c(Ix::octave, "OCTAVE", Kind::Button))
-                    .place(280.0, 402.0, c(Ix::on, "ON", Kind::Button)),
+                    .place(145.0, 88.0, c(Ix::volume, "VOLUME", Kind::Knob))
+                    .place(235.0, 88.0, c(Ix::boost, "BOOST", Kind::Knob))
+                    .place(325.0, 88.0, c(Ix::guitar, "GUITAR", Kind::Knob))
+                    .place(415.0, 88.0, c(Ix::tone, "TONE", Kind::Knob))
+                    .place(190.0, 402.0, c(Ix::octave, "OCTAVE", Kind::Button))
+                    .place(370.0, 402.0, c(Ix::on, "ON", Kind::Button)),
             ]],
         }
     }

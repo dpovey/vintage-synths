@@ -149,7 +149,7 @@ fn code_lists_and_short_cuts_agree() {
     };
     let (code, missed) = play(|_| ());
     assert!(missed == 0 && code == play(|s| s.by_lists()).0);
-    let other = code.iter().flatten().zip(play(|s| s.opens_at(1e-5)).0.iter().flatten()).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+    let other = code.iter().flatten().zip(play(|s| s.opens_at(1e-6)).0.iter().flatten()).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
     println!("opened elsewhere {other:.1e} V");
     assert!(other < 1e-3);
 }
