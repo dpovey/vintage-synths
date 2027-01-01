@@ -91,13 +91,16 @@ typed crates/synth-dsp/src/fx/muff_circuit.rs 32
 typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
 typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
 typed crates/synth-dsp/src/fx/overdrive_circuit.rs 44
-typed crates/synth-dsp/src/fx/rat_circuit.rs 30
+# its parts are data already, in a form of its own: circuits/drivepc79 is to have them
+typed crates/synth-dsp/src/fx/rat_circuit.rs 0
 typed crates/synth-dsp/src/fx/throb_circuit.rs 35
 typed crates/synth-dsp/src/fx/throb_oscillator.rs 25
+typed crates/synth-dsp/src/fx/touch_circuit.rs 20
 typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
+typed crates/synth-dsp/src/tape_echo/circuits.rs 95
 typed plugins/bassr81/src/circuits/amplifier.rs 25
 typed plugins/bassr81/src/circuits/control.rs 74
 typed plugins/bassr81/src/circuits/oscillator.rs 14
@@ -124,4 +127,5 @@ typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/stringa74/src/voicing.rs 66
 
+kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
