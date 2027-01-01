@@ -111,6 +111,7 @@ One stroke of each, from a netlist typed from the sheet apart from our lists, wi
 - **Finer steps:** at 48 kHz the circuits are solved at 96, with FINE at 192. Against 384, no third of an octave within 25 dB of the loudest is off by more than 1 dB, or 0.2 with FINE. The exceptions are the snares with a steady tone, by 3.9 and 1.6 dB in one third; with noise they are within 0.4.
 - **Not explained:** solved at 768 kHz, which only a host at 384 asks for, the snares' first 30 ms come out 0.8 dB louder.
 - **All notes off** brings what sounds to half a percent within 20 ms, and the rhythm runs on.
+- **In a browser** (Chromium, headless) it opens, a key sounds, and START starts and stops the rhythm.
 - **BALANCE** moves the bass drum by +2.8 and -2.4 dB, and hi-hat and cymbals by 3.6 to 4 the other way.
 
 ### What it costs
