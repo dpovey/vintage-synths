@@ -105,7 +105,7 @@ The patches that come with these synths are set again where they needed it. Your
 - **Ring modulators:** moderate sounds are as before. With more than about 2 V at input B, that sound itself comes through: turn it down for a clean ring modulator. The sound is turned over against 0.3.0's, which matters if you mix it with what goes into it.
 - **Sines and triangles:** off the middle, SHAPE gives slightly different waves to the left and to the right. A triangle leaned to the right sits lower, by up to a third of its height, so if you use one as a control voltage, you may have to turn up what it controls. High sines are a little quieter, 0.7 dB at 8 kHz.
 
-**[Drum-R80](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr80/README.md)** plays its hand clap, rim shot, bass drum, cow bell, cymbal and hi-hats from the TR-808's circuits, and its claves fade as a recorded TR-808's do. The clap lasts about twice as long, with a tail. The cymbal is about a quarter shorter and the open hi-hat up to a fifth.
+**[Drum-R80](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr80/README.md)** plays its hand clap, rim shot, bass drum, cow bell, cymbal and hi-hats from the TR-808's circuits, and its claves fade as a recorded TR-808's do. Claves and rim shot are about 0.7 of a semitone lower than in 0.3.0, where recorded ones are. The clap lasts about twice as long, with a tail. The cymbal is about a quarter shorter and the open hi-hat up to a fifth.
 
 - **For the balance you had:** your own kits come out up to 4 dB quieter as a whole. Turn the bass drum up by about 0.09 and the rim shot by 0.13; turn the clap down by 0.08, and cymbal and hi-hats by 0.06. The claves are 5 to 6 dB quieter; the rim shot's LEVEL is theirs too.
 
