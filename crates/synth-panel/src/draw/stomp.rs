@@ -96,7 +96,7 @@ fn buttons(p: &Pen, c: &Placed, names: &[(&str, u8)], down: u8, hot: bool) {
     }
 }
 
-pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
+pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
     let (w, h) = (l.size.x, l.size.y);
     p.grad(Rect::from_min_max(pos2(0.0, 0.0), pos2(w, h)), &[(0.0, def.style.top), (1.0, def.style.bottom)]);
     let (r, paint) = def.rows.iter().flatten().next().and_then(|s| Some((s.place?, s.accent))).unwrap_or((Rect::from_min_size(pos2(80.0, 20.0), vec2(w - 160.0, h - 40.0)), DARK));
@@ -113,6 +113,12 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], v: &View) {
     p.bold(pos2(x, y - 5.0), Align2::CENTER_CENTER, def.name, 34.0, p.ink());
     p.thin(pos2(x, y + 21.0), Align2::CENTER_CENTER, &def.tagline.to_uppercase(), 12.0, true);
 
+    if let (Some(at), Some((_, title, _))) = (l.light, l.sections.first()) {
+        let (glow, red) = (sh.readings()[0].clamp(0.0, 1.0), Color32::from_rgb(0xf0, 0x20, 0x14));
+        for (r, a) in [(13.0, 0.12), (9.0, 0.25)] { p.p.circle_filled(p.at(at), r * p.s, red.gamma_multiply(a * glow)); }
+        p.disc(at, 5.0, mix(Color32::from_rgb(0x5a, 0x18, 0x14), Color32::from_rgb(0xff, 0x8a, 0x6a), glow), mix(Color32::from_rgb(0x34, 0x0c, 0x0a), red, glow));
+        p.thin(at + vec2(0.0, 17.0), Align2::CENTER_CENTER, title, 11.0, true);
+    }
     for c in &l.controls {
         let _own = p.own(c);
         let (q, m) = (&ps[c.index], c.rect.center());

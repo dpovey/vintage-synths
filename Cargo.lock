@@ -451,6 +451,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "compad72"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "compte62"
 version = "0.4.0"
 dependencies = [
@@ -857,6 +869,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumr78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumr80"
 version = "0.4.0"
 dependencies = [
@@ -888,6 +911,18 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
+]
+
+[[package]]
+name = "echoeh78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -2512,6 +2547,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "organh55"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "organvo66"
 version = "0.4.0"
 dependencies = [
@@ -3177,6 +3223,7 @@ dependencies = [
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3194,6 +3241,7 @@ dependencies = [
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organh55",
  "organvo66",
  "png",
  "polyr82",
@@ -3788,6 +3836,7 @@ dependencies = [
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3800,6 +3849,7 @@ dependencies = [
  "monor82",
  "octaob80",
  "octar81",
+ "organh55",
  "organvo66",
  "polyr82",
  "polys78",
@@ -3823,6 +3873,7 @@ dependencies = [
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3839,6 +3890,7 @@ dependencies = [
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organh55",
  "organvo66",
  "polyr82",
  "polys78",
