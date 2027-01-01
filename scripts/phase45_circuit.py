@@ -5,7 +5,7 @@
 notes/phase-mx75.md has the sources. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/phase45_circuit.py            all the tables but `wiring`
-  uv run scripts/phase45_circuit.py NAME...    only these: rest, turns, wave, sweep, spread, bend, chips, tested
+  uv run scripts/phase45_circuit.py NAME...    only these: rest, turns, wave, sweep, spread, bend, chips, stops, tested
   uv run scripts/phase45_circuit.py wiring     whether the circuits that the solver plays have the same parts at the same places as these, and the same gains
 """
 import sys
@@ -21,11 +21,11 @@ HALF, ZENER = 4.0, 0.194 / 0.5e-3
 LOW, HIGH = 1.5, 7.5
 # what the transistors conduct, amperes for a volt squared, and how far above what shuts them the gates are at their lowest, by the trimmer: as fitted to one real pedal by
 # scripts/phase45_recording.py. phase_circuit.py's transistor is from another's
-BETA, LEAST = .5e-3, -.03
+BETA, LEAST = .47e-3, -.03
 # from the trimmer's wiper to the gates: 1 M, and what the trimmer itself comes to where it is set
 TO_WIPER = 1e6 + 60e3
 # the capacitor's lowest volts at the slowest speed
-LOWEST = 3.545
+LOWEST = 3.495
 
 def wiper(least, half=HALF, shut=SHUT, lowest=LOWEST):
     """Volts of the trimmer without its load, that let the gates down to so far above what shuts the transistors."""
@@ -72,7 +72,7 @@ C4 k o 47n
 R11 o 0 150k
 """
 
-def turning(speed=5e3, least=LEAST, swing=(LOW, HIGH), farads=10e-6, series=7.5e3, half=HALF):
+def turning(speed=5e3, least=LEAST, swing=(LOW, HIGH), farads=10e-6, series=7.5e3, half=HALF, like=dict(hertz=3e6, slew=13e6, sharp=True)):
     """The oscillator and what it does to the gates. `speed`: ohms of the pot. The two gates' own resistors and capacitors hang on it too."""
     return f"""* the oscillator
 Vs vcc 0 {SUPPLY}
@@ -85,7 +85,7 @@ C9 m out 10n IC=0
 R21 vcc p 150k
 R23 p 0 150k
 R22 out p 150k
-{chip('6', 'p', 'm', 'out', low=swing[0], high=swing[1], hertz=2e4)}
+{chip('6', 'p', 'm', 'out', low=swing[0], high=swing[1], **like)}
 Vw w 0 {wiper(least, half)}
 R19 w bus {TO_WIPER}
 R25 c bus 3.9meg
@@ -116,6 +116,8 @@ def turns():
     jobs = [(s, k) for k in changes.values() for s in (500e3, 0)]
     found = together(lambda s, k: say(s, **k), jobs)
     for i, n in enumerate(changes): print(f"  {n}:\n    500 k: {found[2 * i]}\n    0:     {found[2 * i + 1]}")
+def stops(): ninety.stops(turning, lambda s: 1.4 * 10e-6 * (7.5e3 + s) + .12, dict(hertz=3e6, slew=13e6))
+
 def wave():
     print("one turn of the oscillator, from its lowest: the capacitor's volts and the gates' above what shuts them, at 16 moments; the first five harmonics of the gates', dB")
     speeds = (500e3, 30e3, 0)
@@ -163,11 +165,11 @@ def wiring():
     mine = spice.ours("synth-dsp", "fx::fortyfive::tests::netlist_of_the_sound_path")
     spice.compare(net(above=.1, ideal=True, first=True), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc", "z", "w", "c"))
     print("\nthe oscillator:"); mine = spice.ours("synth-dsp", "fx::fortyfive::tests::netlist_of_the_oscillator")
-    spice.compare(turning(500e3), mine, inputs=("vcc", "half", "w"))
+    spice.compare(turning(500e3, like=dict(hertz=2e4)), mine, inputs=("vcc", "half", "w"))
 
 # for `scripts/fxmatch.py`, with the gates held
 UNIT = spice.Unit(net=lambda above=.1, shut=SHUT, beta=BETA, **k: net(above=above, shut=shut, beta=beta, **k), out="v(o)", settings={n: dict(above=a, shut=SHUT, beta=BETA) for n, a in (("low", .02), ("mid", .1), ("high", .3))},
                   plays=("synth-dsp", "fx::fortyfive::tests::plays"), alike={"ideal": True}, volts=(.03, .1, .3, 1))
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["rest", "turns", "wave", "sweep", "spread", "bend", "chips", "tested"]: globals()[name]()
+    for name in sys.argv[1:] or ["rest", "turns", "wave", "sweep", "spread", "bend", "chips", "stops", "tested"]: globals()[name]()

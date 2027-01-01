@@ -38,9 +38,9 @@ The two drawings agree on every value of the sound path and the oscillator. No p
 
 | SPEED | The notch |
 |---|---|
-| 0.14 Hz | 171 Hz to 1.44 kHz |
-| 1.8 Hz | 219 Hz to 1.31 kHz |
-| 7.9 Hz | 532 to 991 Hz |
+| 0.14 Hz | 171 Hz to 1.43 kHz |
+| 1.8 Hz | 222 Hz to 1.30 kHz |
+| 7.8 Hz | 535 to 985 Hz |
 
 At the slowest it rises for 56 % of the turn and falls for 44: the 3.9 M to the gates draws from the oscillator's capacitor too.
 
@@ -50,7 +50,7 @@ At the slowest it rises for 56 % of the turn and falls for 44: the 3.9 M to the 
 |---|---|---|---|
 | Half the supply | the redraw's builder: 4.0 V. The Smoothie, built: 3.6 V | 4.0 V | the first has the drawing's 1N5230. The Smoothie's parts list suggests a 1 W type, which falls further short of 4.7 V at half a milliampere. At 3.6 V the sweep is the same once the trimmer is set |
 | How firm that is | not said; the two builders' volts give 0.194 V for each factor e in current | 388 Ω | from those two points |
-| What the transistors conduct | the data sheet: 4 to 8 mA, shut by 1.3 to 3.5 V | 0.5 mA for a volt squared, shut by 2.18 V | [fitted to recordings](#against-recordings-of-a-real-one). With the 2.18 V, which is the Phase 90 transistor's, it makes 2.4 mA with gate and source together, less than the data sheet has; with 3 V it makes 4.5 |
+| What the transistors conduct | the data sheet: 4 to 8 mA, shut by 1.3 to 3.5 V | 0.47 mA for a volt squared, shut by 2.18 V | [fitted to recordings](#against-recordings-of-a-real-one). With the 2.18 V, which is the Phase 90 transistor's, it makes 2.2 mA with gate and source together, less than the data sheet has; with 3 V it makes 4.2 |
 | The trimmer | both builders set it by ear, and the Smoothie's until the sweep rises and falls equally long | 0.03 V below what shuts the transistors, at the slowest speed | fitted to the same recordings of one unit of 1980 |
 | Which chips | TL072s, or others that fit | stops of a TL072 at the input, ideal in the stages | with TL072s everywhere tones up to 1.5 V are no different |
 
@@ -58,19 +58,19 @@ What one step either way does, at the slowest speed:
 
 | Changed | The notch |
 |---|---|
-| nothing | 171 Hz to 1.44 kHz |
+| nothing | 171 Hz to 1.43 kHz |
 | shut by 1.3 or 3.5 V, not 2.18, with the trimmer set anew | the same |
-| 0.33 mA for a volt squared, not 0.5 | 171 Hz to 1.01 kHz |
-| 0.75 mA | 171 Hz to 2.07 kHz |
-| 1.21 mA, as [the Phase 90's](phase-mx74.md#the-transistors) | 171 Hz to 3.24 kHz |
-| the trimmer 20 mV lower | 171 Hz to 1.38 kHz |
-| the trimmer 20 mV higher | 171 Hz to 1.51 kHz |
-| the trimmer 100 mV higher | 423 Hz to 1.78 kHz |
+| 0.33 mA for a volt squared, not 0.47 | 171 Hz to 1.06 kHz |
+| 0.75 mA | 171 Hz to 2.18 kHz |
+| 1.21 mA, as [the Phase 90's](phase-mx74.md#the-transistors) | 171 Hz to 3.42 kHz |
+| the trimmer 20 mV lower | 171 Hz to 1.37 kHz |
+| the trimmer 20 mV higher | 171 Hz to 1.50 kHz |
+| the trimmer 100 mV higher | 408 Hz to 1.75 kHz |
 | two transistors that differ by 25 mV | the same |
-| two that differ by 100 mV | 208 Hz to 1.43 kHz |
-| the oscillator's chip stops at 1 and 8 V, not as ours | 171 Hz to 1.55 kHz |
+| two that differ by 100 mV | 206 Hz to 1.42 kHz |
+| the oscillator's chip stops at 1 and 8 V, not as ours | 171 Hz to 1.54 kHz |
 
-So the top of the sweep follows the transistors and the bottom stays where the 20 k holds it, unless the trimmer is turned up. If the oscillator's capacitor is 8 µF, not 10, SPEED goes from 0.18 to 9.5 Hz.
+So the top of the sweep follows the transistors and the bottom stays where the 20 k holds it, unless the trimmer is turned up. If the oscillator's capacitor is 8 µF, not 10, SPEED goes from 0.17 to 9.4 Hz.
 
 ## Against recordings of a real one
 
@@ -141,7 +141,7 @@ All of these are from the drawings alone. `phase45_recording.py --doubts` prints
 By the tests in `crates/synth-dsp/src/fx/fortyfive_tests.rs`, `scripts/phase45_circuit.py` and `plugins/phasemx75/checks.sh`:
 
 - **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately, with the gates 0.02, 0.1 and 0.3 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.02 dB. In 15 tones of 0.1 to 1 V the tone agrees within 0.02 %, and harmonics louder than -60 dB within 0.1 dB.
-- **The oscillator against ngspice,** at five settings of the pot: its speed within 0.05 %, at the slowest 0.14 %, its volts within 2 mV. The knob gives the speed it shows within 0.1 %.
+- **The oscillator against ngspice,** at five settings of the pot: with a TL072 that stops as sharply as a real one: its speed within 0.2 %, its volts within 3.3 mV. The knob gives the speed it shows within 0.1 %.
 - **Folding,** at full scale and 48 kHz: what comes back is 105 dB below a tone of 1.1 kHz, 88 below 3.1 kHz, 79 below 5 kHz and 65 below 9 kHz.
 - **What could throw it off:** noise far over full scale with the knob jumping. Every sample was solved.
 - **Sample rates:** as loud within 0.01 dB at 44.1 to 192 kHz.
