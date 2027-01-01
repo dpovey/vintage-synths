@@ -80,6 +80,7 @@ drawing stringa74/trigger
 
 typed crates/synth-dsp/src/bass_filter.rs 33
 typed crates/synth-dsp/src/chop.rs 7
+typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
 typed crates/synth-dsp/src/fx/face_circuit.rs 30
 typed crates/synth-dsp/src/fx/flange_circuit.rs 32

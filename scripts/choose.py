@@ -17,7 +17,7 @@ HERE = Path.cwd()
 CHECK = "scripts/check.sh"
 OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
-ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "parts", "learn", "reads")
+ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "parts", "learn", "guide", "reads", "tools")
 
 # Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same. Who reads the lists in circuits/ stands in the programs: see readers().
 READS = [
@@ -233,7 +233,7 @@ class Choice:
         elif re.fullmatch(QUIET, f) or f.startswith("scripts/"):
             pass
         elif f.startswith("learn/"):
-            self.name("learn")
+            self.name("learn"); self.name("guide")
         elif c := self.crates.of(f):
             crates.setdefault(c, f)
         else:
@@ -291,19 +291,23 @@ def audit():
         if (crate, "crate") not in (known := set(crates.readers(f))) and not (how == "tests" and (crate, "tests") in known):
             bad.add(f"FAIL {crate} reads {f}{', and not only in its tests' if (crate, 'tests') in known else ''}: add it to READS in scripts/choose.py")
 
-    for d in Path("target/debug/deps").glob("*.d"):
+    # cargo's folders, as they were before its version 1.100 and since
+    read = 0
+    for d in [*Path("target/debug/deps").glob("*.d"), *Path("target/debug/build").glob("*/*/out/*.d")]:
         if crate := by_file.get(d.stem.rpartition("-")[0]):
+            read += 1
             text = d.read_text()
             how = "crate" if re.search(r"^\S+\.(rlib|dylib):", text, re.M) else "tests"
             for file in re.findall(r"^(\S.*):$", text, re.M):
                 saw(crate, HERE / file, how)
-    for o in Path("target/debug/build").glob("*/output"):
-        if crate := by_file.get(o.parent.name.rpartition("-")[0].replace("-", "_")):
+    scripts = [(o, o.parent.name.rpartition("-")[0]) for o in Path("target/debug/build").glob("*/output")] + [(o, o.parts[-4]) for o in Path("target/debug/build").glob("*/*/run/stdout")]
+    for o, name in scripts:
+        if crate := by_file.get(name.replace("-", "_")):
             folder = next(f for f, c in crates.folder.items() if c == crate)
             for file in re.findall(r"^cargo:rerun-if-changed=(.*)$", o.read_text(), re.M):
                 saw(crate, HERE / folder / file, "crate")
-    if bad:
-        sys.exit("\n".join(sorted(bad)))
+    if bad or not read:
+        sys.exit("\n".join(sorted(bad)) or "FAIL no record of what cargo compiled: has it moved its files again?")
     print(f"ok   scripts/choose.py knows the {len(seen)} files that crates read from outside themselves")
 
 

@@ -84,6 +84,8 @@ pub enum Kind {
     Pad(Color32),
     /// Buttons for one parameter that counts in bits: the first clears it, each other one switches its own bit.
     Set(&'static [&'static str]),
+    /// The same, but a press lets the other buttons out. With Shift or Command held they stay in, as when one holds several down at once. Only the outboard look has it.
+    Latch(&'static [&'static str]),
     /// A slider whose cap has a tip of this colour, with its own printed scale at the right. For `DIAGRAM` and `CONSOLE`.
     Slider(Color32, &'static [(f32, &'static str)]),
     /// A box with the value in it: drag it, or click it if it has only a few. For the drawers of `digital`, `plated`, `keyed` and `sparse`.
@@ -860,7 +862,7 @@ fn width(k: Kind) -> f32 {
         Kind::Knob | Kind::Silver(_) | Kind::Tuning => 58.0,
         Kind::Across => 100.0,
         Kind::Button | Kind::Wave(_) | Kind::Cap(_) | Kind::Value => 38.0,
-        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
+        Kind::Switch(_) | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Rocker(_) | Kind::Pad(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => 66.0,
     }
 }
 
@@ -1634,6 +1636,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 if let Some(Kind::Ring(by)) = kind(i).map(|c| c.kind) {
                     (v.force, v.pressed) = (None, Some(Instant::now()));
                     value = ring(s, sh, p, &ps[by], at, v);
+                } else if let Some(v) = kind(i).filter(|_| fine).and_then(|c| draw::outboard::beside(c, p.value(), at)) {
+                    value = v;
+                    p.set(s, value);
                 } else if let Some(v) = kind(i).and_then(|c| draw::pointed(ed.panel.style.look, c, p, at, false)) {
                     if let (Look::Plated(w), Some(Kind::Column(_))) = (ed.panel.style.look, kind(i).map(|c| c.kind)) { writer::cell(s, w, ps, i, value, v) }
                     value = v;
