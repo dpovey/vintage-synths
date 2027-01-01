@@ -242,6 +242,8 @@ def learned():
         need(not (bad := re.search(r"<audio|<video|<iframe|data:(?:audio|video)|\.(?:m4a|mp3|wav|ogg)\b|/Users/|claude\.ai", inside) or re.search(r"claude\.ai", text)), f"learn's {name} has {bad and bad[0]}, which the site doesn't publish")
         for to in re.findall(r'href="([^"]+)"', said):
             need(re.match(r"https?:|#|\.\./\.\./", to), f"learn's {name} links to {to}, which isn't in `learn` in site/site.json")
+            at = re.sub(r"#.*", "", to)[6:] if to.startswith("../../") else ""
+            need(at in ("", "play/", "icon.svg", *LEARN.values()) or Path("plugins", at).exists(), f"learn's {name} links to {to}, a page that the site doesn't have")
         out[folder] = text
     return out
 
@@ -396,7 +398,7 @@ def page(all_, kinds, learnt):
 
 def original(text):
     """What an article is about, from its title."""
-    return need(re.search(r"<title>(.*?): how it works</title>", text), "an article's title doesn't end with “: how it works”")[1]
+    return need(re.search(r"<title>(.*?): how (?:it works|they work)</title>", text), "an article's title doesn't end with “: how it works” or “: how they work”")[1]
 
 
 def manual(i, learnt):
@@ -452,7 +454,7 @@ def manual(i, learnt):
              + ('<p id="hint" hidden>Click its keys, or play A W S E D F… on your computer’s keyboard; Z and X change octave. A MIDI keyboard works too, except in Safari. '
                 f'Your changes are gone when you leave the page. <a href="../play/#{i["id"]}">Give it the whole window</a></p>' if synth else ""))
     folder = LEARN.get(i["id"])
-    how = f'<p class="how"><a href="../{folder}">How the {original(learnt[folder])} works</a>: its circuits, with parts you can change and hear</p>' if learnt and folder else ""
+    how = f'<p class="how"><a href="../{folder}">How the {original(learnt[folder])} {'work' if ': how they work</title>' in learnt[folder] else 'works'}</a>: its circuits, with parts you can change and hear</p>' if learnt and folder else ""
     text = Template(Path("site/manual.html").read_text()).substitute(
         how=how, id=i["id"], name=i["name"], title=esc(based(i)), about=esc(" ".join(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lead).replace("*", "").split())), address=SITE["address"], source=f"{REPO}/blob/main/{file}",
         style=Path("site/style.css").read_text().replace("url(fonts/", "url(../fonts/"), script=Path("site/page.js").read_text(),

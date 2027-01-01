@@ -69,7 +69,6 @@ typed crates/synth-dsp/src/fx/touch_circuit.rs 20
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
-typed crates/synth-dsp/src/rotary_circuit.rs 23
 typed crates/synth-dsp/src/state_filter.rs 23
 typed crates/synth-dsp/src/tape_echo/circuits.rs 95
 typed crates/synth-dsp/src/transconductance.rs 1
