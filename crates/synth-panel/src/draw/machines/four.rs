@@ -31,13 +31,13 @@ pub fn place(part: Part) -> Option<Rect> {
 pub fn case(p: &Pen, def: &Panel, l: &Layout) {
     let all = Rect::from_min_max(Pos2::ZERO, pos2(W, CASE));
     p.grad(all, &[(0.0, mix(METAL, Color32::WHITE, 0.45)), (0.25, mix(METAL, Color32::WHITE, 0.10)), (0.8, METAL), (1.0, mix(METAL, Color32::BLACK, 0.16))]);
-    // brushed from side to side
+    // brushed from side to side; a white made with its alpha alone comes out far too bright on so light a metal
     let mut rnd = synth_noise(606);
     let mut m = Mesh::default();
     for _ in 0..2600 {
         let (at, long) = (pos2(rnd() * W, rnd() * CASE), 60.0 + 320.0 * rnd());
         let r = Rect::from_min_size(at, vec2(long, 0.7)).intersect(all);
-        m.add_colored_rect(p.r(r), if rnd() > 0.5 { shine((13.0 * rnd()) as u8) } else { shade((11.0 * rnd()) as u8) });
+        m.add_colored_rect(p.r(r), if rnd() > 0.5 { { let a = (15.0 * rnd()) as u8; Color32::from_rgba_premultiplied(a, a, a, a) } } else { shade((11.0 * rnd()) as u8) });
     }
     p.p.add(Shape::mesh(m));
     p.bold(pos2(56.0, 104.0), Align2::LEFT_CENTER, def.name, 46.0, PRINT);
