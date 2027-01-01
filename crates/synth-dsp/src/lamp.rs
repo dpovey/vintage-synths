@@ -2,6 +2,8 @@
 //! shines, and lags behind. A sensor conducts as long as light sets charges free in it: many at once, and then they find each other ever more slowly as they get
 //! fewer, so it is quick to answer light and slow to forget it.
 //!
+//! `Coupled` is an LED with such sensors, a Hamamatsu one; `led_cell` has a Vactec one, with a law of its own.
+//!
 //! The values are those of one unit of 1968, fitted to what was published of it; `notes/phase-se68.md` says how and how well.
 
 /// Of the bulb, 28 V and 40 mA when fully lit: its resistance cold, how hot it is when fully lit, and its power then.

@@ -29,7 +29,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | M | Moog | Mono-M70 |
 | Ma | Maestro | Filter-Ma74 |
 | Mu | Musitronics | Filter-Mu72, Phase-Mu75 |
-| Mx | MXR | Phase-Mx74, Phase-Mx75 |
+| Mx | MXR | Phase-Mx74, Phase-Mx75, Phase-Mx76 |
 | Ob | Oberheim | Mono-Ob74, Drum-Ob80, Octa-Ob80 |
 | Om | ondes Martenot | Wire-Om75 |
 | P | PPG | Table-P82 |
