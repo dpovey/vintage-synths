@@ -13,7 +13,7 @@ Not tried in Logic yet.
 - **VOLUME:** how loud it comes out.
 - **BOOST:** how much the sound is amplified before it is folded. Low, the octave is clear. High, it is a thick fuzz in which the octave all but disappears.
 - **GUITAR:** the volume knob of the guitar. Turned down, it brings the octave out, as a lower BOOST does.
-- **TONE:** the tone knob of the guitar. Turned down, high notes get a clearer octave. For low notes it only takes off the edge.
+- **TONE:** the tone knob of the guitar. Turned down, high notes played softly get a clearer octave. For low notes it only takes off the edge.
 - **OCTAVE:** off, one of the two diodes that make the octave is disconnected. What is left is a fuzz with the note itself on top.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
@@ -28,11 +28,12 @@ Not tried in Logic yet.
 
 The sound goes through the original's circuit, calculated part by part, with the values from its maker's drawing. No usable recording of a real one was found, so it was only checked against its circuit.
 
-- What transformer the original had isn't known. Ours has the number of turns that the drawing suggests and a guessed inductance, which changes the sound with BOOST up.
+- **How clear the octave is rests on a guess.** What transformer the original had isn't known. Ours has the number of turns that the drawing suggests, but its inductance is guessed, and that decides how clear the octave is for all but soft notes, also where the knobs start. For a note of medium loudness the octave is a little louder than the note with our guess; with a third of that inductance it would be clearly softer.
+- The first transistor is the wrong way round, as on the maker's drawing. Most copies have it the other way, which gives a clearer octave up high.
 - The original has two knobs, VOLUME and BOOST. OCTAVE is a change that builders make to it. GUITAR and TONE stand for the guitar's own.
 - Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
 - It doesn't hiss or hum by itself.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It needs more of the computer than our other fuzzes: some 6 to 8 % of one core of an M5 Pro with a guitar. Loud noise takes four times as much, and a note that has died away goes on costing for 3 seconds.
+- It needs more of the computer than our other fuzzes: 9 to 10 % of one core of an M5 Pro with a guitar, and 16 % at 192 kHz. Loud noise takes three to five times as much, and a note that has died away goes on costing for 3 seconds.
 
 [Where each value is from, and how well it fits](../../notes/fuzz-ty75.md).

@@ -132,31 +132,31 @@ At BOOST 20 % this pedal loads the guitar little. Compared with a source without
 | How fine are the steps? | 4 a sample at 44.1 and 48 kHz, 2 at 88.2 and 96, 1 above | [the table below](#cost-and-folding) |
 | Mono or stereo? | two circuits with the same knobs | a wide sound stays wide |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions) |
-| The circuit gives many volts, GUITARVOLTS | it comes out 22 dB lower | so that a loud track stays under full scale where VOLUME starts |
+| The circuit gives many volts, 12 V at the peaks of the demo's guitar with BOOST at 20 % and 18 at full | it comes out 22 dB lower | so that a loud track stays under full scale where VOLUME starts |
 | The steady voltage of a folded wave | taken off, from 7 Hz down | the next unit's input capacitor does that |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
 
 ### Cost and folding
 
-Millions of instructions for a second of stereo sound at 48 kHz, the whole plug-in:
+Percent of one core of an M5 Pro, in stereo, for the circuit with its change of rate, by the test `what_it_costs_at_each_rate`. The Mac was busy, so each block of 256 samples was played five times and the fastest taken:
 
-| | BOOST 20 % | BOOST full |
-|---|---|---|
-| A guitar, lead and chords | 760 to 765 | 806 to 810 |
-| White noise at full scale | 3,004 | 3,720 |
-| The first 3 s of silence | 475 | |
-| Silence after that | 20 | |
+| From a host at | | 48 kHz | 96 | 192 |
+|---|---|---|---|---|
+| The demo's guitar | mean, BOOST 20 % to full | 9 to 10 | 9 | 16 |
+| | 99 of 100 blocks are under | 12 | 12 | 20 |
+| White noise at full scale | mean, BOOST 20 % to full | 24 to 26 | 43 to 45 | 64 to 69 |
+| | 99 of 100 blocks are under | 36 | 76 | 102 |
 
-By the plug-ins with as many instructions in [the table of costs](circuit-solver.md#what-it-costs), a guitar takes some 6 to 8 % of one core of an M5 Pro. Noise at full scale takes some 30 %, over the 10 % that we aim for. Both shares are worked out from the counts, not timed.
+So a guitar is just within the 10 % that we aim for at the usual rates, and noise at full scale isn't at any. Noise costs more at 96 and 192 kHz because it then has sound far above hearing, which the circuit follows. Silence costs about 4 % for the first 3 s, and next to nothing after that.
 
 Folding is the loudest tone that isn't in the sound, against the louder of the tone and its octave. With BOOST all the way up, which is the worst:
 
 | Steps a sample at 48 kHz | In | 442 Hz | 1.1 kHz | 3.1 kHz | 5 kHz |
 |---|---|---|---|---|---|
-| 2 | 0.1 V | −48 dB | −43 | −13 | −7 |
-| **4** | 0.1 V | **−62** | **−55** | **−28** | **−17** |
-| | 1 V | **−60** | **−54** | **−36** | **−29** |
-| 8 | 0.1 V | −74 | −67 | −39 | −38 |
+| 2 | 0.1 V | D1 |
+| **4** | 0.1 V | **−58** | **−52** | **−33** | **−26** |
+| | 1 V | **−65** | **−47** | **−33** | **−27** |
+| 8 | 0.1 V | D3 |
 
 Each step finer costs nearly twice as much. The highest fret of a guitar is a little over 1 kHz, so four steps keep its notes clean, and a bright synth above 3 kHz isn't.
 
@@ -168,15 +168,15 @@ The first base's large capacitor, 33 µF behind 180 k, takes some 5 s to come ba
 
 By the tests in `crates/synth-dsp/src/fx/octave_tests.rs`, `scripts/octave_circuit.py` and the checks in `plugins/fuzzty75/checks.sh`:
 
-- **ngspice,** from a netlist typed from the drawing, with coupled coils for the transformer. Small sounds before the transformer are within 0.05 dB from 30 Hz to 8 kHz at seven settings of the knobs. Fourteen tones of 10 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.6 %, and the first six within 0.5 dB or 0.5 % of the strongest. At 5 kHz that holds at four times the rate that the effect runs at; at its own, what folds back puts harmonics up to 2 dB off.
+- **ngspice,** from a netlist typed from the drawing, with coupled coils for the transformer. Small sounds before the transformer are within 0.05 dB from 30 Hz to 8 kHz at seven settings of the knobs. Fourteen tones of 10 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.3 %, and the first six within 0.5 dB or 0.9 % of the strongest. At 5 kHz that holds at four times the rate that the effect runs at; at its own, what folds back puts harmonics up to 2 dB off.
 - **A steady state is none of these:** the tones are compared 0.4 s after they begin, in both, since a loud one goes on moving the circuit for seconds.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places, but for three resistors of 1 GΩ that the solver needs. There the transformer is written as resistors in both; with coupled coils in its place ngspice gives the same within 1 %.
-- **The octave:** with BOOST at 0 and a tone of 0.1 V it is 11 dB over the note at 196 Hz and 16 to 21 from 330 Hz to 1.3 kHz. With OCTAVE off it is 11 dB under it.
+- **The octave:** with BOOST at 0 and a tone of 0.1 V it is 9 dB over the note at 196 Hz and 15 to 18 from 330 Hz to 1.3 kHz. With OCTAVE off it is 8 dB under it.
 - **The guitar's jack** with nothing in it gives back what came in, within 0.01 dB from 30 Hz to 12 kHz.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
 - **Rates** from 44.1 to 192 kHz: the octave is as loud within 0.1 dB.
 - **What could throw it off:** noise ten times over full scale with the knobs jumping. Every sample was solved, and it came back to rest.
-- **A microvolt** more or less at the input changes a clipped tone by at most 1.5 mV, of some 3 V.
+- **A microvolt** more or less at the input changes a clipped tone by less than 1 mV, of some 3 V.
 - **Tail:** 3 s are reported; it is silent within one.
 
 ## Recordings

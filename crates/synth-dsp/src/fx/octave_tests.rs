@@ -363,11 +363,19 @@ fn what_it_costs_at_each_rate() {
         let sr = 48e3 * times as f32;
         let mut noise = crate::Noise::new(3);
         let between = |i: usize| { let (n, part) = (i / times, (i % times) as f32 / times as f32); lead[n] + (lead[n + 1] - lead[n]) * part };
-        let sounds: [(&str, Vec<f32>); 2] = [("guitar", (0..4 * sr as usize).map(between).collect()), ("noise", (0..4 * sr as usize).map(|_| noise.next()).collect())];
+        let sounds: [(&str, Vec<f32>); 2] = [("guitar", (0..2 * sr as usize).map(between).collect()), ("noise", (0..2 * sr as usize).map(|_| noise.next()).collect())];
         for (name, x) in &sounds {
             for boost in [INFO.knobs[1].default, 1.0] {
-                let mut r = Octave::new(sr);
-                let mut taken: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); std::hint::black_box(through(&mut r, [0.7, boost, 1.0, 1.0, 1.0], x)); 100.0 * t.elapsed().as_secs_f64() * sr as f64 / x.len() as f64 }).collect();
+                // a busy Mac breaks into some blocks: so the same five times over, and of each block the fastest
+                let mut taken = vec![f64::MAX; x.len().div_ceil(256)];
+                for _ in 0..5 {
+                    let mut r = Octave::new(sr);
+                    for (x, best) in x.chunks(256).zip(&mut taken) {
+                        let t = std::time::Instant::now();
+                        std::hint::black_box(through(&mut r, [0.7, boost, 1.0, 1.0, 1.0], x));
+                        *best = best.min(100.0 * t.elapsed().as_secs_f64() * sr as f64 / x.len() as f64);
+                    }
+                }
                 let mean = taken.iter().sum::<f64>() / taken.len() as f64;
                 taken.sort_by(f64::total_cmp);
                 println!("{sr} Hz, {name}, boost {boost}: mean {mean:.1} % of a core, half of the blocks under {:.1}, 99 of 100 under {:.1}", taken[taken.len() / 2], taken[taken.len() * 99 / 100]);
