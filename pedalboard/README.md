@@ -21,7 +21,7 @@ open "target/Vintage Pedalboard.app"
 2. Choose where the guitar comes in and where the sound goes, on the same device if it has both. That is the quickest way.
 3. Press **Let the guitar in**. macOS asks whether the program may use the microphone: to macOS every sound input is one.
 4. Play, and choose the input whose level moves. Choose the interface by name and give the gain that is set on it, as it shows it. (A Scarlett 2i2's lowest gain with INST on is +7 dB.)
-5. Press **Turn the sound on**. The volume starts at −12 dB every time.
+5. Use headphones the first time, or turn the loudspeakers down: see [If it howls](#if-it-howls). Press **Turn the sound on**. The volume starts at −12 dB every time.
 
 **Too loud: turn the gain down** lights at the right when the interface's own input is full. If its gain is at the lowest already, use the input's pad if it has one, or turn the guitar's own volume down a little.
 The output can't clip. **The volume is the loudest that can come out:** pedals that give more than that are held there, and the meter at the left says by how many dB.
@@ -57,7 +57,7 @@ In its "Stereo Mix" mode it sends only its main mix, so use the mode with separa
 
 **Use headphones, and keep the volume low until you know that nothing comes back.** The program listens for its own sound in the input and turns itself off when it finds it, but it can miss a loop. It needs some seconds for the others, and after long playing sometimes more than a minute. It doesn't protect your hearing.
 
-It misses most of all a microphone that hears loudspeakers in a room, sound that comes back two ways at once, a loop behind loud playing, and one that swells and fades several times a second, as through a tremolo or Rotor-Le63 at FAST. Turn the volume down if something rings that you don't play.
+It misses most of all a microphone that hears loudspeakers in a room, sound that comes back two ways at once, a loop behind loud playing, and one that swells and fades several times a second, as through a tremolo, Rotor-Le63 at FAST, or Phase-Mu75 with a fast square sweep. Turn the volume down if something rings that you don't play.
 
 **What you may notice of it:** loud playing without rests, and a long or steady note, can look like a loop. The program then tests it:
 

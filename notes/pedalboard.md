@@ -209,7 +209,7 @@ A look during a question takes about 4 µs, 0.3 % of a block of 64 samples. It c
 | no pedals, 100 to 300 ms late, whether the device says so or not | 1.6 s | 2.4 s |
 | no pedals, 4 to 50 ms late, 20 to 40 dB beyond full | 0.9 s | 2.8 s |
 | a limiter or a compressor on the way back, with no pedals, Comp-Te62 or Fuzz-Se73 | 15.6 s | 13.6 s |
-| each pedal alone at its usual setting | 5.4 s (Phase-Se68) | 8.4 s (Phase-Cm74) |
+| each of the first 26 pedals alone at its usual setting | 5.4 s (Phase-Se68) | 8.4 s (Phase-Cm74) |
 | wah, Drive-Ib79, phaser and chorus; or compressor, chorus and plate | 6.1 s | 5.4 s |
 | Drive-Pc79 all the way up, a loop 46 to 54 dB down | 3.8 s | 4.8 s |
 | no pedals, with chords played softly along | 0.6 s | 1.3 s |
