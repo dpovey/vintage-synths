@@ -6,6 +6,7 @@
   uv run scripts/drumr83_circuits.py bass|snare|low|mid|high|rim|clap   the drawing in ngspice beside the plug-in's own code; without a name: all
   uv run scripts/drumr83_circuits.py twice clap                         a second stroke 30 to 120 ms after the first, in both
   uv run scripts/drumr83_circuits.py numbers                            ngspice's volts for the tests, into plugins/drumr83/src/kit/ngspice.txt
+  uv run scripts/drumr83_circuits.py metal                              the same for hi-hats, crash and ride from their converters on, into plugins/drumr83/src/kit/metal/ngspice.txt
 
 `PLAIN` and `ACCENT` are what the accent converter gives; every knob is 0..1 along its travel.
 """
@@ -566,6 +567,100 @@ def numbers():
     lines = [f"{v} {' '.join(f'{n}={x}' for n, x in k.items())}: {' '.join(f'{x:.4g}' for x in y)}\n" for (v, k), y in zip(jobs, spice.together(stroke, jobs))]
     (spice.ROOT / "plugins/drumr83/src/kit/ngspice.txt").write_text("".join(lines))
 
+# Hi-hats, crash and ride, from the printed values. Their memory has dice in it here, so that no sound of the plug-in's is in what its test expects.
+def dice(count):
+    """Six bits for each address."""
+    s, all = 1, []
+    for _ in range(count):
+        s = (s * 1103515245 + 12345) % 2 ** 31
+        all.append(s >> 16 & 63)
+    return all
+def steps(volts, hz):
+    """A converter's staircase, a step at each tick of `hz` from 1 ms on. The first of `volts` is what it has before."""
+    at = [f"0 {volts[0]:.6g}"]
+    for i, (a, b) in enumerate(zip(volts, volts[1:])): at.append(f"{1e-3 + i / hz - 5e-8:.9g} {a:.6g} {1e-3 + i / hz + 5e-8:.9g} {b:.6g}")
+    return "PWL(" + "\n+ ".join(at) + ")"
+def turned_down(hz, accent, hold, current):
+    """What the three have alike: a converter of 5 V behind 5k, the transistor that turns it down, the pair that makes its current, two low-passes and LEVEL. `current`: the parts that lead to `mi`.
+    The op-amps are a thousand times faster than an M5218, as the plug-in takes them for ideal: a real one is some 50 kHz wide behind Q85, which shows in the crash above 8 kHz."""
+    return f"""* memory voice
+{models().replace("C1 x 0 100p", "C1 x 0 0.2p")}Vlo five 0 5
+Vdac dac0 0 {steps([2.5] + [5 * n / 64 for n in dice(int(.061 * hz))], hz)}
+Rdac dac0 dac 5k
+Cin dac k 10u
+Rin k 0 22
+Vacc acc0 0 {accent}
+Racc acc0 acc 5k
+Ra acc ba 4.7k
+Rh five ba {hold}
+Rrun five ba 2.2k
+Rb five bb 100
+Qa mi ba ee p
+Xi five mi oi amp
+Ci mi oi 1n
+Re oi ee 2.2k
+{current}
+Xo 0 me t amp
+Rf me t 47k
+R1 t f1 5.6k
+R2 f1 g1 5.6k
+C1 g1 0 1000p
+C2 f1 e1 1200p
+Q1 vcc g1 e1 q
+Rq1 e1 vee 10k
+R3 e1 f2 5.6k
+R4 f2 g2 5.6k
+C3 g2 0 390p
+C4 f2 e2 2700p
+Q2 vcc g2 e2 q
+Rq2 e2 vee 10k
+Xl 0 mo out amp
+RVl mo out {pot(50e3, 1)}
+"""
+def hat(accent, open, closed=None):
+    """`open` and `closed`: how much of VR23's and VR21's track is in; without `closed` the open one sounds. The trigger has just ended."""
+    return turned_down(30e3, accent, 150, f"""Vt trig 0 PULSE(5 0 1m 1u 1u 1 2)
+R454 trig b74 22k
+R455 b74 0 10k
+Q74 d b74 0 q
+C135 d 0 1u
+R452 five r452 100k
+RV23 r452 d {pot(1e6, open)}
+Vch ch 0 {0 if closed is None else 5}
+R447 ch b72 22k
+R448 b72 0 10k
+Q72 c72 b72 0 q
+R449 c72 b73 22k
+R450 b73 five 10k
+Q73 c73 b73 five p
+R451 c73 r451 10k
+RV21 r451 d {pot(100e3, closed or 0)}
+R453 d mi 220k
+Qb cb bb ee p
+R485 cb b85 10k
+Q85 k b85 me s
+C134 e2 c134 0.01u
+R444 c134 mo 22k""")
+def cymbal(accent, tune, envelope):
+    """`tune`: how much of VR25's track is out. The clock is 1 / 2.2 RC, halved, which gives the notes' 28.8 to 71 kHz. `envelope`: 270k in the crash, 470k in the ride."""
+    hz = 1 / (2.2 * (6.8e3 + 10e3 * (1 - tune)) * 470e-12) / 2
+    return turned_down(hz, accent, 220, f"""Vfall fall0 0 {steps([5 * n / 64 for n in [0, *range(64)]], hz / 512)}
+Rfall fall0 fall 5k
+R432 fall mi {envelope}
+Qb b71 bb ee p
+Q71 k b71 me s
+C132 e2 c132 10u
+R445 c132 mo 22k""")
+def metal():
+    """One line for each stroke, as in `numbers`, from the first address on."""
+    jobs = [("hat", hat, dict(accent=5.0, open=.3)), ("hat", hat, dict(accent=4.04, open=1.0, closed=.5)), ("hat", hat, dict(accent=5.0, open=0.0, closed=0.0)),
+            ("crash", cymbal, dict(accent=5.0, tune=1.0, envelope="270k")), ("ride", cymbal, dict(accent=4.04, tune=.25, envelope="470k"))]
+    def stroke(name, net, k):
+        r = tran(net(**k), "1u", 61, "v(out)")
+        return np.interp(np.arange(120) * .5e-3 + 1e-3, r[:, 0], r[:, 1])
+    lines = [f"{v} {' '.join(f'{n}={x}' for n, x in k.items() if n != 'envelope')}: {' '.join(f'{x:.5g}' for x in y)}\n" for (v, _, k), y in zip(jobs, spice.together(stroke, jobs))]
+    (spice.ROOT / "plugins/drumr83/src/kit/metal/ngspice.txt").write_text("".join(lines))
+
 def table(voice):
     """Without noise: how much of the drawing's sound is left when ours is taken away, and peaks. With it, the bands' levels, for no two bursts are the same."""
     settings = settings_of(voice)
@@ -596,6 +691,7 @@ if __name__ == "__main__":
     import os
     spice.AT_ONCE = int(os.environ.get("SYNTH_CORES", 4))
     if sys.argv[1:] == ["numbers"]: numbers()
+    elif sys.argv[1:] == ["metal"]: metal()
     elif sys.argv[1:2] == ["twice"]:
         for v in sys.argv[2:] or VOICES: twice(v)
     else:

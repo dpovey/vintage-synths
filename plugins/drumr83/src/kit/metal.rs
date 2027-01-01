@@ -123,8 +123,8 @@ pub struct Knobs { pub tune: f32, pub open: f32, pub closed: f32 }
 pub struct Cymbal {
     kind: Metal,
     dt: f64,
-    /// Which sound of `MEMORY`, where in it, and what share of this address has passed. At its end it stops.
-    sound: usize,
+    /// The sound, where in it, and what share of this address has passed. At its end it stops.
+    memory: &'static [i8],
     at: usize,
     part: f64,
     shut: bool,
@@ -181,12 +181,12 @@ impl Cymbal {
                 ("R458 R460", "they load followers, whose outputs are ideal"), ("IC65a VR24", "LEVEL is a number"),
             ]))
         };
-        Self { kind, dt: 1.0 / sr, sound: 0, at: usize::MAX, part: 0.0, shut: false, decay: 0.0, accent: 0.0, law, filter }
+        Self { kind, dt: 1.0 / sr, memory: &MEMORY[0], at: usize::MAX, part: 0.0, shut: false, decay: 0.0, accent: 0.0, law, filter }
     }
     /// `accent` in volts from its converter; `shut`: the hi-hat is closed, which ends an open one as both are one voice.
     pub fn hit(&mut self, accent: f64, shut: bool) {
         self.shut = shut;
-        self.sound = match self.kind { Metal::Hat => shut as usize, Metal::Crash => 2, Metal::Ride => 3 };
+        self.memory = &MEMORY[match self.kind { Metal::Hat => shut as usize, Metal::Crash => 2, Metal::Ride => 3 }];
         (self.at, self.part, self.decay) = (0, 0.0, 0.0);
         // the pair's first base: the accent, 5 V through R489 or R428, and through R488 or R427 while it runs. The second is at 5 V
         let off = (HIGH - accent) * self.law.accent / self.law.all;
@@ -195,7 +195,7 @@ impl Cymbal {
     /// Volts at the output with LEVEL open.
     #[inline]
     pub fn next(&mut self, k: Knobs) -> f64 {
-        let (memory, law) = (&MEMORY[self.sound], &self.law);
+        let (memory, law) = (self.memory, &self.law);
         if self.at >= memory.len() { return self.filter.process([0.0])[0] as f64 * law.level }
         let clock = match law.moves {
             Moves::Hats { .. } => HAT_HZ,
@@ -264,4 +264,40 @@ mod tests {
             assert!((got / hz - 1.0).abs() < 0.005);
         }
     }
+    /// From the memory to the output, against what ngspice makes of the notes' printed values (`scripts/drumr83_circuits.py metal`, typed on its own), with the same dice in place of our sounds.
+    #[test]
+    fn they_are_their_drawings_in_ngspice() {
+        let mut seed = 1u64;
+        let memory: &'static [i8] = Vec::leak((0..0x2000).map(|_| {
+            seed = (seed * 1103515245 + 12345) % (1 << 31);
+            (seed >> 16 & 63) as i8 - 32
+        }).collect());
+        // so fine that how a step falls between two samples doesn't count
+        let (each, mut wrong) = (768, vec![]);
+        for line in include_str!("metal/ngspice.txt").lines() {
+            let (head, volts) = line.split_once(": ").unwrap();
+            let want: Vec<f64> = volts.split(' ').map(|x| x.parse().unwrap()).collect();
+            let knob = |n: &str| head.split(' ').find_map(|w| w.strip_prefix(n)?.strip_prefix('=')).map(|x| x.parse::<f64>().unwrap());
+            let kind = match &head[..3] { "hat" => Metal::Hat, "cra" => Metal::Crash, _ => Metal::Ride };
+            let mut c = Cymbal::new(each as f64 / 0.5e-3, kind);
+            c.hit(knob("accent").unwrap(), knob("closed").is_some());
+            c.memory = memory;
+            let k = Knobs { tune: knob("tune").unwrap_or(0.0) as f32, open: knob("open").unwrap_or(0.0) as f32, closed: knob("closed").unwrap_or(0.0) as f32 };
+            let y: Vec<f64> = (0..want.len() * each).map(|_| c.next(k)).collect();
+            // a sample is the mean of its span, so a moment between two spans is the mean of both
+            let got: Vec<f64> = (0..want.len()).map(|i| if i == 0 { 0.0 } else { (y[i * each - 1] + y[i * each]) / 2.0 }).collect();
+            let sum = |x: &mut dyn Iterator<Item = f64>| x.sum::<f64>();
+            let [all, both] = [&want, &got].map(|x| sum(&mut x.iter().zip(&want).map(|(a, b)| a * b)));
+            // how many times louder, and what differs when that is taken out
+            let times = both / all;
+            let (loud, far) = (20.0 * times.abs().log10(), 10.0 * (sum(&mut got.iter().zip(&want).map(|(a, b)| (a / times - b).powi(2))) / all).log10());
+            println!("{head}: {loud:.2} dB louder, and what differs then is {far:.1} dB");
+            if far > MOST || !LOUDER.contains(&loud) || times < 0.0 { wrong.push(head) }
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+    /// What may differ, in decibels below the sound: just more than what does.
+    const MOST: f64 = -30.0;
+    /// Ours are 0.28 to 0.72 dB louder, for two things that the sums leave out: what the third transistor takes loads the 22 ohms at the converter, and the converter of crash's and ride's envelope has 5k of its own.
+    const LOUDER: std::ops::Range<f64> = 0.2..0.8;
 }
