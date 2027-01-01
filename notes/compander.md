@@ -44,8 +44,8 @@ Sources: ON Semiconductor's [data sheet](https://www.onsemi.com/download/data-sh
 
 ### Where the makers' curves disagree
 
-After a fall of 30 dB, figure 9 of AND8159 has the gain at −4 dB after one time constant and −19.5 dB after five. The formula in the same note gives −8.2 and −28 dB, and this block −7.5 and −24. With a capacitor 1.4 times as large the block follows the whole figure within 2.2 dB, steps up and down alike.
-Figures 10 and 11 of the note, and its text, go the other way: they are a little faster than the block. The block keeps the formula with the capacitor as it is marked, and the diodes that the same note describes.
+After a fall of 30 dB, figure 9 of AND8159 has the gain at −4 dB after one time constant and −19.5 dB after five. The formula on page 3 of the data sheet, a plain decay with a time constant of 10 k × C, gives −8.2 and −28 dB, and this block −7.5 and −24. AND8159 has the same time constant in words. With a capacitor 1.4 times as large the block follows the whole figure within 2.2 dB, steps up and down alike.
+Figures 10 and 11 of AND8159 go the other way: they are a little faster than the block. The block keeps the data sheet's time constant with the capacitor as it is marked, and the diodes that AND8159 describes.
 
 ## What it leaves out
 

@@ -90,7 +90,7 @@ So the volts that shut them don't matter once the trimmer is set, what they cond
 | Question | Choice | Why |
 |---|---|---|
 | Two versions in one? | yes, a switch | they differ in six resistors |
-| The Phase 45 on the same switch? | no | its input amplifies, its transistors are fed back, its oscillator hangs on other volts, and its mixer is two resistors. It is a pedal of its own |
+| The Phase 45 on the same switch? | no | its input amplifies, its transistors are fed back, its oscillator hangs on other volts, and its mixer is two resistors. It is a pedal of its own, [Phase-Mx75](phase-mx75.md) |
 | The tick | left out | each time the oscillator turns round, its chip pulls at half the supply. ngspice has it at about 4 mV at the output, 48 dB below full scale, if it turns in 5 ms |
 | Mono or stereo? | two circuits, one oscillator | a wide sound stays wide |
 | How fine are the steps? | 2 a sample | with a full-scale tone, [little folds back](#what-was-checked) |
@@ -108,10 +108,10 @@ By the tests in `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circui
 - **At rest,** ngspice has 4.32, 3.75 and 2.56 V at half the supply and at the mixer's base and collector. A builder measured 4.32, 3.77 and 2.65 with a supply of 9.24 V.
 - **Folding,** at full scale and 48 kHz: what comes back is 78 dB below a tone of 1.1 kHz, 73 below 3.1 kHz, 59 below 5 kHz and 48 below 9 kHz.
 - **Clicks:** none when the version is switched, at the fastest speed and in silence. The sweep goes on from where it is: its volts never move further in one step than they do without the switch.
-- **What could throw it off:** noise far over full scale with the knobs jumping, and input that is no number. Every sample was solved.
+- **What could throw it off:** noise far over full scale with the knobs jumping. Every sample was solved.
 - **Sample rates:** as loud within 0.04 dB at 44.1 to 192 kHz.
 - **Loudness** with pink noise: SCRIPT 1.1 dB louder than what comes in, BLOCK 1.6.
-- **Cost:** 4.0 to 5.4 % of one core of an M5 Pro for a chord in stereo, 8.0 to 9.0 % for white noise at full scale, 0.15 % at rest. Other work was running; at the busiest it was 6.1 and 10.4 %.
-- **Silence:** two seconds after the sound ends the output is exactly zero and the effect rests.
+- **Cost:** about 3 % of one core of an M5 Pro for a guitar, 8 % for white noise at full scale and 0.1 % at rest (F-1021), on a busy Mac.
+- **Rests:** about 0.1 s after the sound ends the sound path is no longer worked out, and only the oscillator goes on, for about 0.1 % of a core. Notes of 0.2 s with silence between them are the same within -66 dB as when a hiss keeps everything running.
 
-**What this doesn't show:** nobody has heard it, tried it in Logic or compared it with a recording of a real one. [EGFxSet](https://egfxset.github.io/)'s phaser is a Phase 45. The two versions, the trimmer and one clone's transistor are choices within what the sources allow, not one unit measured as a whole.
+**What this doesn't show:** nobody has heard it, tried it in Logic or compared it with a recording of a real one. [EGFxSet](https://egfxset.github.io/)'s phaser is a Phase 45, and serves [Phase-Mx75](phase-mx75.md#against-recordings-of-a-real-one). The two versions, the trimmer and one clone's transistor are choices within what the sources allow, not one unit measured as a whole.

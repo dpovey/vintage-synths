@@ -215,6 +215,14 @@ impl Mixer {
     pub(super) fn new(rate: f64) -> Self {
         Self { sides: [0; 2].map(|_| [false, true].map(|m| mixed(m, rate))), more: 0.0, step: (1.0 / (FADE_S * rate)) as f32 }
     }
+    /// After silence: button 4 is in or out at once.
+    pub(super) fn settle(&mut self, more: bool) {
+        let goal = more as u8 as f32;
+        for [less, much] in &mut self.sides {
+            if self.more == 0.0 && more { much.take_over(less) } else if self.more == 1.0 && !more { less.take_over(much) }
+        }
+        self.more = goal;
+    }
     #[inline]
     pub(super) fn process(&mut self, dry: [f32; 2], wet: [f32; 2], more: bool) -> [f32; 2] {
         let goal = more as u8 as f32;

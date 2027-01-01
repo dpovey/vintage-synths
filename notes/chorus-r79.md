@@ -56,7 +56,8 @@ A triangle goes to the left channel's clock, and turned over to the right's. But
 | 3, 4 | 1.8 | 2 | 6.0 to 9.1 | 6 to 9 |
 | 1 or 2, with 3 or 4 | 2.9 | not given | as 1 or 2 by itself | not given |
 
-**Several buttons at once.** The drawing has four separate switches, and nothing in it stops two from being in. Followed through, 1 and 2 together are the same as 1, and 3 and 4 the same as 4. One of 1 and 2 with one of 3 and 4 gives something new: the wide sweep at a rate between, and with 4 the widest sound. That makes eight settings in all.
+**Several buttons at once.** The drawing has four separate switches, and nothing in it stops two from being in. Followed through, 1 and 2 together are the same as 1, and 3 and 4 the same as 4. One of 1 and 2 with one of 3 and 4 gives something new: the wide sweep at a rate between, and with 4 the widest sound. That makes eight settings in all, four of them by combinations.
+[Boss says](https://www.boss.info/products/dc-2w/) of the Dimension D that only two more sounds are possible with several buttons. We found nothing that explains the difference: button 1 or 2 changes the delays, and 3 or 4 how much of a side's own delayed sound is taken away. Ours follows the drawing.
 
 Each clock is an oscillator of six logic gates, too fast to be solved beside the sound. ngspice played it at five control voltages, and ours is a parabola through them, within 0.01 ms.
 **One value is fitted:** the gates turn at 0.468 of their supply. With the usual half all delays would be 1.1 ms longer. That one number brings all three printed ranges to within 0.1 ms, but for the short end of button 1, which the notes give in whole milliseconds.
@@ -106,7 +107,7 @@ Each clock is an oscillator of six logic gates, too fast to be solved beside the
 
 **Headroom:** the delayed sound's harmonics are as far below it at the unit's most, 5.5 V, as at the nominal 1.7. At 110 Hz the third is 25 dB below at either: the compander's small capacitors let its gain follow the wave itself.
 
-Beside that: a microvolt at the input changes the output by less than two; noise far too loud with the buttons jumping stays bounded at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; changing buttons bends a steady tone up to 1.7 times as sharply as it is bent anyway, the MONO switch no more than it; after 2 s it is silent. What folds back from loud, high tones is 70 dB below them or lower.
+Beside that: a microvolt at the input changes the output by less than two; noise far too loud at both sides, with the buttons jumping, stays within 5.1 times full scale at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; noise into one side comes out of the other as late as the clocks say, plus 0.2 ms for the filters; changing buttons bends a steady tone up to 2.2 times as sharply at 110 Hz as it is bent anyway, 1.6 at 440 Hz and 2.2 at 2 kHz, the MONO switch no more than it; after 2 s it is silent, and its sweep goes on through the rest. What folds back from loud, high tones is 70 dB below them or lower.
 
 It takes 4.0 to 4.4 % of one core of an M5 Pro for a guitar or a chord, 9.0 to 9.6 % for loud noise, and 0.1 to 0.3 % at rest, at 48 kHz, as the plug-in.
 

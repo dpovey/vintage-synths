@@ -26,6 +26,11 @@ pub(super) const FULL_V: f32 = 5.493;
 /// The first amplifiers can't give more.
 const MOST: f32 = circuit::MOST_V / FULL_V;
 
+/// Which buttons are in, in bits.
+fn buttons(v: &[f32]) -> u8 {
+    v[0].round().clamp(0.0, 15.0) as u8
+}
+
 struct Crossed {
     /// Two channels one way up, and two down.
     rate: [Doubled; 2],
@@ -38,18 +43,24 @@ struct Crossed {
     /// How much of both inputs' middle goes into both channels, and how far that gets in a sample.
     joined: f32,
     fade: f32,
+    /// Nothing played yet, or not for a while: the switch and button 4 are where they are, without a fade.
+    settled: bool,
 }
 impl Crossed {
     fn new(sr: f32) -> Self {
         let (doubled, modulator) = (sr < 80e3, Modulator::new(sr as f64));
         let rate = sr as f64 * if doubled { 2.0 } else { 1.0 };
-        Self { rate: Default::default(), doubled, sides: Sides::new(rate), mixer: Mixer::new(rate), modulator, started: modulator, joined: 0.0, fade: 1.0 / (0.02 * sr) }
+        Self { rate: Default::default(), doubled, sides: Sides::new(rate), mixer: Mixer::new(rate), modulator, started: modulator, joined: 0.0, fade: 1.0 / (0.02 * sr), settled: false }
     }
 }
 
 impl Effect for Crossed {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
-        let (buttons, mono) = (v[0].round().clamp(0.0, 15.0) as u8, v[1] >= 0.5);
+        let (buttons, mono) = (buttons(v), v[1] >= 0.5);
+        if !std::mem::replace(&mut self.settled, true) {
+            self.joined = mono as u8 as f32;
+            self.mixer.settle(buttons & 8 != 0);
+        }
         for (l, r) in left.iter_mut().zip(right) {
             let clocks = self.modulator.step(buttons).map(|s| 512.0 / s);
             self.joined = (self.joined + if mono { self.fade } else { -self.fade }).clamp(0.0, 1.0);
@@ -65,6 +76,13 @@ impl Effect for Crossed {
             [*l, *r] = y.map(|y| y / FULL_V);
         }
     }
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        let buttons = buttons(v);
+        for _ in 0..samples { self.modulator.step(buttons); }
+    }
+    fn wake(&mut self) {
+        self.settled = false;
+    }
     /// The circuit has the dry sound in it.
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
@@ -77,6 +95,7 @@ impl Effect for Crossed {
         self.sides.clear();
         self.mixer.clear();
         self.modulator = self.started;
+        self.settled = false;
     }
 }
 

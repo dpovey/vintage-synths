@@ -31,6 +31,7 @@ scripts/guitar.py -h                  # the guitar and the amplifier in the peda
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
+scripts/cost.py target/bundle OUT.json # what every plug-in costs: fresh, silent after a note, with music and at most; --table compares two
 scripts/fxmatch.py -h                 # an effect against its circuit in ngspice and against recordings of a real one: notes/fxmatch.md
 scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
@@ -49,7 +50,7 @@ started it, so several cargos share one number of jobs. A test's time limit coun
 To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never). A host that doesn't draw in
 real time also sets `VINTAGE_SYNTHS_CLOCK` to the film's time in seconds before each picture, as `film` in `scripts/auhost.m` does.
 
-All from `demo.py` to `cycles.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
+All from `demo.py` to `cost.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
 patches from before as a third argument if they changed too.
 
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.

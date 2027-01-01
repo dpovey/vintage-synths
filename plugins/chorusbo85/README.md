@@ -25,7 +25,7 @@ The four push buttons are MODE in your music software:
 **Things to know:**
 
 - **It has one input,** as the original has, so a stereo track goes in as the sum of its sides. What only differs between left and right is lost.
-- **One button at a time.** On the original two can be pressed together; here they can't.
+- **One button at a time:** pressing one lets the others out. On the original, [says Boss](https://www.boss.info/products/dc-2w/), several at once gave no other sounds.
 - **There is no level knob,** as on the original. Noise comes out 1.7 dB quieter than it went in with STEREO, and 0.7 dB with MONO.
 
 ## What differs from the original

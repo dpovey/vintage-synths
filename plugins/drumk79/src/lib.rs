@@ -242,4 +242,8 @@ mod tests {
     fn panel_and_presets_name_real_parameters() {
         synth_plugin::Synth::<DrumK79>::check_panel_and_presets();
     }
+    #[test]
+    fn every_patch_stays_in_numbers_at_every_rate() {
+        synth_plugin::Synth::<DrumK79>::check_rates();
+    }
 }

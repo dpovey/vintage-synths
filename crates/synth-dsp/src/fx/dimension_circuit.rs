@@ -167,6 +167,8 @@ pub(super) struct Sound {
     mixed: [Filter<3, 2>; 2],
     together: f32,
     fade: f32,
+    /// Nothing played yet, or not for a while: the switch is where it is, without a fade.
+    settled: bool,
 }
 impl Sound {
     pub(super) fn new(rate: f64) -> Self {
@@ -181,6 +183,7 @@ impl Sound {
             mixed: [false, true].map(|together| mixed(together, rate)),
             together: 0.0,
             fade: (1.0 / (FADE_S * rate)) as f32,
+            settled: false,
         }
     }
     /// Left and right: the two outputs, or the first of them twice when it has both delayed sounds.
@@ -193,8 +196,9 @@ impl Sound {
             // the one that starts goes on from where the other's capacitors are
             let [two, one] = &mut self.mixed;
             if self.together == 0.0 { one.take_over(two) } else if self.together == 1.0 { two.take_over(one) }
-            self.together = if stereo { (self.together - self.fade).max(0.0) } else { (self.together + self.fade).min(1.0) };
+            self.together = if !self.settled { goal } else if stereo { (self.together - self.fade).max(0.0) } else { (self.together + self.fade).min(1.0) };
         }
+        self.settled = true;
         let apart = if self.together < 1.0 { self.mixed[0].process(x) } else { [0.0; 2] };
         let [one, _] = if self.together > 0.0 { self.mixed[1].process(x) } else { [0.0; 2] };
         apart.map(|y| y + self.together * (one - y))
@@ -221,7 +225,12 @@ impl Sound {
         });
         [[dry; 2], wet]
     }
+    /// After silence: nobody hears the switch move.
+    pub(super) fn wake(&mut self) {
+        self.settled = false;
+    }
     pub(super) fn clear(&mut self) {
+        self.settled = false;
         self.before.reset();
         self.between.reset();
         self.compressor.clear();

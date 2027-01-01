@@ -18,10 +18,14 @@ fn through(d: &mut Dimension, v: [f32; 2], x: &[f32]) -> [Vec<f32>; 2] {
 }
 const PLACES: [[f32; 2]; 5] = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [1.0, 1.0]];
 
-/// What `scripts/dimension_circuit.py sweep` prints: hertz, and the lowest and highest volts for the first and the second chip's clock.
+/// What `scripts/dimension_circuit.py sweep` prints: hertz, and the lowest and highest volts for the first and the second chip's clock. Then the shortest and longest delay of
+/// each chip in milliseconds, which are those of the note: what ngspice's curves make of ngspice's volts.
 #[test]
 fn the_clocks_are_moved_as_in_ngspice() {
-    for (mode, hertz, theirs) in [(0, 0.2739, [2.7762, 4.3049, 2.3951, 3.9238]), (1, 0.2739, [2.3937, 4.9415, 1.7585, 4.3063]), (2, 0.5605, [2.7587, 4.3339, 2.3661, 3.9413]), (3, 0.7584, [2.7429, 4.3600, 2.3400, 3.9571])] {
+    for (mode, hertz, theirs, delays) in [
+        (0, 0.2739, [2.7762, 4.3049, 2.3951, 3.9238], [[3.30, 6.85], [2.87, 6.75]]), (1, 0.2739, [2.3937, 4.9415, 1.7585, 4.3063], [[2.39, 7.51], [1.32, 7.26]]),
+        (2, 0.5605, [2.7587, 4.3339, 2.3661, 3.9413], [[3.26, 6.88], [2.83, 6.79]]), (3, 0.7584, [2.7429, 4.3600, 2.3400, 3.9571], [[3.22, 6.91], [2.76, 6.82]]),
+    ] {
         let mut m = Modulator::new(48e3);
         for _ in 0..240_000 { m.volts(mode); }
         let v: Vec<[f64; 2]> = (0..960_000).map(|_| m.volts(mode)).collect();
@@ -36,7 +40,32 @@ fn the_clocks_are_moved_as_in_ngspice() {
         assert!(v.windows(2).all(|w| (w[1][0] - w[0][0]) * (w[1][1] - w[0][1]) <= 0.0));
         let ms: Vec<[f64; 2]> = (0..960_000).map(|_| m.step(mode).map(|s| 1e3 * s)).collect();
         let ends = [0, 1].map(|i| ms.iter().fold([f64::MAX, f64::MIN], |e, x| [e[0].min(x[i]), e[1].max(x[i])]));
-        println!("  first chip {:.2?} ms, second {:.2?}", ends[0], ends[1]);
+        println!("  first chip {:.2?} ms, second {:.2?}, for {delays:?}", ends[0], ends[1]);
+        assert!(ends.iter().flatten().zip(delays.iter().flatten()).all(|(a, b)| (a - b).abs() < 0.04));
+    }
+}
+/// And the sound takes that long: in 20 ms of noise each side is most like what went in as long ago as the clocks say, and a little more for the filters. Noise, as a click by itself finds
+/// the expanders shut.
+#[test]
+fn the_sound_comes_as_late_as_the_clocks_say() {
+    let mut noise = crate::Noise::new(7);
+    let x: Vec<f32> = (0..120_000).map(|_| 0.1 * noise.next()).collect();
+    for mode in 0..4 {
+        let y = through(&mut Dimension::new(48e3), [mode as f32, 0.0], &x);
+        for at in [24_000, 60_000, 72_000, 110_000] {
+            let mut m = Modulator::new(48e3);
+            for _ in 0..at { m.step(mode); }
+            // from past the dry sound's own end
+            let back = [0, 1].map(|i| {
+                let alike = |late: usize| (at - 480..at + 480).map(|n| x[n] * y[i][n + late]).sum::<f32>().abs();
+                (50..480).max_by(|a, b| alike(*a).total_cmp(&alike(*b))).unwrap() as f64 / 48.0
+            });
+            // the chip holds as many stages whatever its clock does, so its delay is that of the clocks on the way
+            let clocks: Vec<[f64; 2]> = (0..960).map(|_| m.step(mode)).collect();
+            let due = [0, 1].map(|i| { let mut gone = 0.0; clocks.iter().position(|c| { gone += 1.0 / 48e3 / c[i]; gone >= 1.0 }).unwrap() as f64 / 48.0 });
+            println!("button {}, after {:.2} s: {back:.2?} ms late, by the clocks {due:.2?}", mode + 1, at as f64 / 48e3);
+            assert!(back.iter().zip(due).all(|(a, b)| (-0.05..0.25).contains(&(a - b))));
+        }
     }
 }
 /// What `scripts/fxmatch.py` and `scripts/dimension_circuit.py` need: one output, with the clocks standing still.
@@ -110,28 +139,29 @@ fn a_microvolt_is_not_heard() {
         assert!(far < 3e-5);
     }
 }
-/// Noise far too loud, of which the effect lets ten times full scale in, the buttons jumping, and what is no number: it stays within bounds, and `clear` puts it to rest.
+/// Noise far too loud at both sides, of which the effect lets ten times full scale in, the buttons jumping, and what is no number: it stays within bounds, and `clear` puts it to rest.
 #[test]
 fn nothing_throws_it_off() {
-    for sr in [22_050.0, 48_000.0, 192_000.0] {
+    for (sr, loud) in [(22_050.0, 30.0), (48_000.0, 30.0), (48_000.0, 1e6), (192_000.0, 30.0)] {
         let mut d = Dimension::new(sr);
         let mut noise = crate::Noise::new(3);
         let mut top = 0.0f32;
         for i in 0..2000 {
-            let mut x: Vec<f32> = (0..64).map(|_| 30.0 * noise.next()).collect();
-            let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
+            let mut x: Vec<f32> = (0..64).map(|_| loud * noise.next()).collect();
+            let mut y = x.clone();
             if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
             d.run(&[1.5 + 1.5 * noise.next(), 0.5 + 0.5 * noise.next()], &mut x, &mut y);
             assert!(x.iter().chain(&y).all(|x| x.is_finite()));
             top = top.max(most(&x)).max(most(&y));
         }
-        println!("{sr} Hz: at most {top:.1} V");
-        assert!(top < 30.0);
+        println!("{sr} Hz, {loud:.0e}: at most {top:.1} V");
+        assert!(top < 25.0);
         d.clear();
         assert!(most(&through(&mut d, PLACES[1], &vec![0.0; 48_000])[0]) < 1e-4);
     }
 }
-/// The buttons by themselves make no sound, and hardly click under a tone: a clock that jumps bends the pitch, and leaves the wave whole.
+/// The buttons by themselves make no sound. Under a tone a clock that jumps bends the pitch, and leaves the wave whole; how much sharper it bends than with nothing pressed is most at a low
+/// tone, which bends little by itself.
 #[test]
 fn the_buttons_do_not_click() {
     let play = |x: &[f32], place: &dyn Fn(usize) -> [f32; 2], side: usize| {
@@ -140,19 +170,50 @@ fn the_buttons_do_not_click() {
         for (i, x) in x.chunks(4800).enumerate() { out.extend(through(&mut d, place(i), x)[side].iter()) }
         out
     };
-    let tone = sine(48e3, 440.0, 0.1, 2.0);
     let quick = |x: &[f32]| most(&x.windows(3).map(|w| w[0] - 2.0 * w[1] + w[2]).collect::<Vec<_>>());
     let (mode, switch) = (|i: usize| (i % 4) as f32, |i: usize| (i / 3 % 2) as f32);
     let silent = most(&play(&[0.0; 96_000], &|i| [mode(i), switch(i)], 0));
     assert!(silent < 1e-4);
-    for side in [0, 1] {
+    for (hz, button, turn) in [(110.0, 9.0, 3.5), (440.0, 2.0, 1.5), (2000.0, 1.6, 1.5)] { for side in [0, 1] {
+        let tone = sine(48e3, hz, 0.1, 2.0);
         // the same with nothing pressed, in either position of the switch
         let steady = [0.0, 1.0].map(|o| quick(&play(&tone, &|_| [0.0, o], side)[9600..]));
         for (name, place) in [("MODE", &(|i| [mode(i), 0.0]) as &dyn Fn(usize) -> [f32; 2]), ("MODE in MONO", &|i| [mode(i), 1.0]), ("STEREO / MONO", &|i| [0.0, switch(i)]), ("both", &|i| [mode(i), switch(i)])] {
             let pressed = quick(&play(&tone, place, side)[9600..]);
-            println!("side {side}, {name}: silence {silent:.1e}, a tone bends {pressed:.5} against {steady:.5?}");
-            assert!(pressed < 2.0 * steady[0].max(steady[1]));
+            println!("{hz} Hz, side {side}, {name}: {:.1} times; silence {silent:.1e}, a tone bends {pressed:.5} against {steady:.5?}", pressed / steady[0].max(steady[1]));
+            assert!(pressed < if name == "STEREO / MONO" { turn } else { button } * steady[0].max(steady[1]));
         }
+    } }
+}
+/// What is at the output while the switch fades goes on from the capacitors as they are: after the fade it is what a switch that always was there gives.
+#[test]
+fn the_switch_hands_the_capacitors_over() {
+    for (from, to) in [(0.0, 1.0), (1.0, 0.0)] {
+        let mut worst = 0.0f32;
+        for at in [48_000, 48_300, 48_600, 48_900] {
+            let x = sine(48e3, 40.0, 1.0, 1.5);
+            let always = through(&mut Dimension::new(48e3), [0.0, to], &x);
+            let mut d = Dimension::new(48e3);
+            through(&mut d, [0.0, from], &x[..at]);
+            let moved = through(&mut d, [0.0, to], &x[at..]);
+            for i in 0..2 { worst = moved[i][1000..].iter().zip(&always[i][at + 1000..]).fold(worst, |m, (a, b)| m.max((a - b).abs())) }
+        }
+        println!("{from} to {to}: {worst:.4} V apart after the fade");
+        assert!(worst < 0.02);
+    }
+}
+/// With the switch at MONO from the start, or moved while nothing played, both sides are alike from the first sample.
+#[test]
+fn mono_is_mono_from_the_first_sample() {
+    let (v, x) = ([0.0, 1.0], sine(48e3, 440.0, 0.3, 0.2));
+    let (mut new, mut cleared, mut rested) = (Dimension::new(48e3), Dimension::new(48e3), Dimension::new(48e3));
+    for d in [&mut cleared, &mut rested] { through(d, [0.0, 0.0], &x); }
+    cleared.clear();
+    through(&mut rested, [0.0, 0.0], &vec![0.0; (4.0 * TAIL_S * 48e3) as usize]);
+    rested.wake();
+    for d in [&mut new, &mut cleared, &mut rested] {
+        let [l, r] = through(d, v, &x);
+        assert!(l.iter().zip(&r).all(|(l, r)| (l - r).abs() < 1e-7) && most(&l) > 0.1);
     }
 }
 /// At the usual rates it is as loud as at 48 kHz.

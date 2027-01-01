@@ -1,0 +1,11 @@
+{
+  "name": "Glasshouse",
+  "basis": "our own",
+  "demo": "24:7.82:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_tune": 0.3, "bd_attack": 0.3, "bd_decay": 0.55, "rd_level": 0.6, "rd_tune": 0.35,
+    "oh_decay": 0.35, "shuffle": 2, "accent": 0.5, "a_bd": 4369, "a_cp": 4112, "a_ch": 17476, "a_rs": 9289,
+    "a_ac": 4112, "b_bd": 4369, "b_cp": 4112, "b_oh": 17476, "b_rd": 21845, "b_rs": 9289, "b_ac": 17476, "f_bd": 4369,
+    "f_cp": 53904, "f_oh": 17476, "f_ac": 53248, "tempo": 122, "volume": 0.92
+  }
+}

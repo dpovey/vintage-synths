@@ -195,19 +195,20 @@ fn a_microvolt_is_not_heard() {
 /// Noise far too loud, of which as much gets in as the first amplifiers can give, the buttons jumping, and what is no number: it stays within bounds, and `clear` puts it to rest.
 #[test]
 fn nothing_throws_it_off() {
-    for sr in [22_050.0, 48_000.0, 192_000.0] {
+    for (sr, loud) in [(22_050.0, 30.0), (48_000.0, 30.0), (48_000.0, 1e6), (192_000.0, 30.0)] {
         let mut d = Crossed::new(sr);
         let mut noise = crate::Noise::new(3);
         let mut top = 0.0f32;
         for i in 0..2000 {
-            let mut x: Vec<f32> = (0..64).map(|_| 30.0 * noise.next()).collect();
-            let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
+            let mut x: Vec<f32> = (0..64).map(|_| loud * noise.next()).collect();
+            // both sides as loud: alike, or nothing to do with each other
+            let mut y: Vec<f32> = if i % 200 < 100 { x.clone() } else { (0..64).map(|_| loud * noise.next()).collect() };
             if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
             d.run(&[7.5 + 7.5 * noise.next(), 0.5 + 0.5 * noise.next()], &mut x, &mut y);
             assert!(x.iter().chain(&y).all(|x| x.is_finite()));
             top = top.max(most(&x)).max(most(&y));
         }
-        println!("{sr} Hz: at most {top:.1} times full scale");
+        println!("{sr} Hz, {loud:.0e}: at most {top:.1} times full scale");
         assert!(top < 6.0);
         d.clear();
         assert!(most(&through(&mut d, PLACES[1], &vec![0.0; 48_000])[0]) < 1e-4);
@@ -222,18 +223,56 @@ fn the_buttons_do_not_click() {
         for (i, x) in x.chunks(4800).enumerate() { out.extend(through(&mut d, place(i), x)[side].iter()) }
         out
     };
-    let tone = sine(48e3, 440.0, 0.1, 2.0);
     let quick = |x: &[f32]| most(&x.windows(3).map(|w| w[0] - 2.0 * w[1] + w[2]).collect::<Vec<_>>());
     let (mode, switch) = (|i: usize| [1.0, 2.0, 4.0, 8.0, 5.0, 10.0, 15.0, 0.0][i % 8], |i: usize| (i / 3 % 2) as f32);
     let silent = most(&play(&[0.0; 96_000], &|i| [mode(i), switch(i)], 0));
     assert!(silent < 1e-4);
-    for side in [0, 1] {
+    for (hz, button, turn) in [(110.0, 9.0, 3.5), (440.0, 2.0, 1.5), (2000.0, 3.0, 1.5)] { for side in [0, 1] {
+        let tone = sine(48e3, hz, 0.1, 2.0);
         // the same with nothing pressed, in either position of the switch
         let steady = [0.0, 1.0].map(|o| quick(&play(&tone, &|_| [1.0, o], side)[9600..]));
         for (name, place) in [("MODE", &(|i| [mode(i), 0.0]) as &dyn Fn(usize) -> [f32; 2]), ("button 4", &|i| [if i % 2 == 0 { 4.0 } else { 8.0 }, 0.0]), ("MODE in MONO", &|i| [mode(i), 1.0]), ("STEREO / MONO", &|i| [1.0, switch(i)]), ("both", &|i| [mode(i), switch(i)])] {
             let pressed = quick(&play(&tone, place, side)[9600..]);
-            println!("side {side}, {name}: silence {silent:.1e}, a tone bends {pressed:.5} against {steady:.5?}");
-            assert!(pressed < 2.0 * steady[0].max(steady[1]));
+            println!("{hz} Hz, side {side}, {name}: {:.1} times; silence {silent:.1e}, a tone bends {pressed:.5} against {steady:.5?}", pressed / steady[0].max(steady[1]));
+            assert!(pressed < if name == "STEREO / MONO" { turn } else { button } * steady[0].max(steady[1]));
+        }
+    } }
+}
+/// Button 4 goes on from the capacitors as they are: after the fade it is what a button that always was there gives. 3 and 4 have the same clocks.
+#[test]
+fn button_4_hands_the_capacitors_over() {
+    for (from, to) in [(4.0, 8.0), (8.0, 4.0)] {
+        let mut worst = 0.0f32;
+        for at in [48_000, 48_300, 48_600, 48_900] {
+            let x = sine(48e3, 40.0, 0.5, 1.5);
+            let always = through(&mut Crossed::new(48e3), [to, 0.0], &x);
+            let mut d = Crossed::new(48e3);
+            through(&mut d, [from, 0.0], &x[..at]);
+            let moved = through(&mut d, [to, 0.0], &x[at..]);
+            for i in 0..2 { worst = moved[i][1000..].iter().zip(&always[i][at + 1000..]).fold(worst, |m, (a, b)| m.max((a - b).abs())) }
+        }
+        println!("{from} to {to}: {worst:.5} apart after the fade");
+        assert!(worst < 2e-3);
+    }
+}
+/// The sound takes as long as the clocks say: noise into the left side alone comes out of the right only delayed, and there it is most like what went in so long ago, and a little more for the filters.
+#[test]
+fn the_sound_comes_as_late_as_the_clocks_say() {
+    let mut noise = crate::Noise::new(7);
+    let x: Vec<f32> = (0..120_000).map(|_| 0.1 * noise.next()).collect();
+    for buttons in [1, 2, 4, 9] {
+        let (mut l, mut r) = (x.clone(), vec![0.0; x.len()]);
+        Crossed::new(48e3).run(&[buttons as f32, 0.0], &mut l, &mut r);
+        for at in [24_000, 60_000, 72_000, 110_000] {
+            let mut m = Modulator::new(48e3);
+            for _ in 0..at { m.step(buttons); }
+            let alike = |late: usize| (at - 480..at + 480).map(|n| x[n] * r[n + late]).sum::<f32>().abs();
+            let back = (50..720).max_by(|a, b| alike(*a).total_cmp(&alike(*b))).unwrap() as f64 / 48.0;
+            // the chip holds as many stages whatever its clock does, so its delay is that of the clocks on the way
+            let mut gone = 0.0;
+            let due = (0..960).position(|_| { gone += 1.0 / 48e3 / m.step(buttons)[0]; gone >= 1.0 }).unwrap() as f64 / 48.0;
+            println!("buttons {buttons:04b}, after {:.2} s: {back:.2} ms late, by the clocks {due:.2}", at as f64 / 48e3);
+            assert!((-0.05..0.3).contains(&(back - due)));
         }
     }
 }
@@ -291,6 +330,25 @@ fn what_it_costs() {
             let mut times: Vec<f64> = x.chunks(256).map(|x| { let (mut l, mut r) = ([0.0; 256], [0.0; 256]); for (i, x) in x.iter().enumerate() { (l[i], r[i]) = (loud * x, loud * x) } let t = std::time::Instant::now(); d.run(&PLACES[3], &mut l, &mut r); std::hint::black_box(l); t.elapsed().as_secs_f64() * sr as f64 / 256.0 }).collect();
             times.sort_by(f64::total_cmp);
             println!("{sr} Hz, {name}: {:.1} % of a core at a quarter of the blocks, {:.1} at half", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2]);
+        }
+    }
+}
+/// With the switch at MONO from the start, or moved while nothing played, and with button 4 likewise: the first sample is already as it stays.
+#[test]
+fn it_starts_where_its_switches_are() {
+    let (x, still) = (sine(48e3, 440.0, 0.3, 0.2), vec![0.0; 9600]);
+    for place in [[1.0, 1.0], [8.0, 1.0]] {
+        let play = |d: &mut Crossed| { let (mut l, mut r) = (x.clone(), still.clone()); d.run(&place, &mut l, &mut r); [l, r] };
+        // one side alone in, and the other gets the same: the dry sound is in both
+        let mut woken = Crossed::new(48e3);
+        through(&mut woken, [1.0, 0.0], &x);
+        through(&mut woken, [1.0, 0.0], &vec![0.0; 8 * 48_000]);
+        woken.wake();
+        for y in [play(&mut Crossed::new(48e3)), play(&mut woken)] {
+            // the delayed sounds come after 5 ms at the soonest: until then both sides are the dry sound
+            let off = y[0][..230].iter().zip(&y[1][..230]).fold(0.0f32, |m, (l, r)| m.max((l - r).abs()));
+            println!("{place:?}: {off:.1e} apart before the delayed sounds come, of {:.2}", most(&y[0]));
+            assert!(off < 1e-3 && most(&y[0]) > 0.1);
         }
     }
 }

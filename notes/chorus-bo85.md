@@ -1,14 +1,15 @@
 # Chorus-Bo85: how it is made
 
 An effect plug-in based on the Boss DC-2 Dimension C: a sound mixed with two delayed copies of itself, whose delays move in opposite directions. How to use it is in the [manual](../plugins/chorusbo85/README.md).
-The name: Bo for Boss, 85 for the year that it was first sold, in December, by Aion's document below. Diagram: [chorus-bo85-flow.html](chorus-bo85-flow.html); select a box for what the original does and what ours does.
+The name: Bo for Boss, 85 for 1985, when it came out by Boss and by Aion's document below. Diagram: [chorus-bo85-flow.html](chorus-bo85-flow.html); select a box for what the original does and what ours does.
 
 ## Sources
 
 | Source | Gives |
 |---|---|
 | the [factory drawing](https://generalguitargadgets.com/wp-content/uploads/BossDC-2.gif): "the drawing" | every part and value, the chips' names, the switches |
-| Aion's [trace](https://aionfx.com/app/files/docs/blueshift_documentation.pdf) of the pedal: "the trace" | the same circuit a second time, and when it was sold |
+| Aion's [trace](https://aionfx.com/app/files/docs/blueshift_documentation.pdf) of the pedal: "the trace" | the same circuit a second time, how its buttons work, and that it was made from 1985 to 1989 |
+| [Boss's page](https://www.boss.info/products/dc-2w/) on its successor, the DC-2W | the year, and what several buttons at once did |
 | data sheets of the [NE570](https://www.onsemi.com/download/data-sheet/pdf/ne570-d.pdf), the [MN3207](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3207.pdf) and the [BA728](https://elparts.mekweb.eu/ds/BA728F.pdf), a sister of the pedal's BA718 | [the compander](compander.md), [the delay chip](bucket-brigade.md), how slow the clock's amplifier is |
 | a [forum post](https://forum.fractalaudio.com/threads/mother-of-all-effect-emulation-boss-dc-2-dimension-c-chorus.61780/) by somebody who matched a real one by ear | a hint of its speed and delay |
 
@@ -51,6 +52,7 @@ So **dry and delayed add,** and the output amplifier, which turns everything ove
 | The triangle's capacitor | the drawing: two of 10 µF end to end, 5 µF. The trace: 4.7 µF | 5 µF | the same part in practice; 6 % in speed |
 | The op-amps | the drawing: BA718 or M5218. The trace: other, faster ones | BA718 | its slowness is part of what sets the clock |
 | The delay chips | the forum post: MN3007 and MN3101. The drawing and the trace: MN3207 and MN3102 | MN3207 | two against one |
+| Two buttons at once | the drawing's contacts would allow it. The trace: pressing one releases the others. Boss: players tried, and it gave no other sounds | one at a time | the maker and the trace agree that there is nothing more to get |
 
 ### The clocks
 
@@ -70,7 +72,7 @@ Each clock is an oscillator too fast to be solved beside the sound, so ngspice p
 |---|---|
 | the transistor's base is 30 mV higher or lower than its data sheet's typical 0.62 V | about 10 % |
 | the wiring adds 10 pF to the oscillator's 100 | 8 % more |
-| the op-amp is 1.5 times as fast | 6 % less, and 13 to 20 % at the slow end |
+| the op-amp is 1.5 times as fast | about 1 %, but 12 to 16 % less at the slow end, from 4 V up |
 
 The person on the forum came to 0.305 Hz, 5.0 ms and a plain triangle for a real one, near our 0.27 Hz and 5.1 ms.
 
@@ -87,7 +89,7 @@ The person on the forum came to 0.305 Hz, 5.0 ms and a plain triangle for a real
 | Question | Choice | Why |
 |---|---|---|
 | Stereo in? | no: the sum of both sides goes in | the pedal has one input, and its two outputs are what makes it wide |
-| Two buttons at once? | not offered | the drawing allows it, and what a player did with it isn't in our sources |
+| Two buttons at once? | no: one lets the others out | see [the sources' conflict](#where-the-sources-differ-and-what-decided) |
 | Off | the sound unchanged | the pedal's own dry path is nearly flat |
 | Hiss? | none, though the blocks can do it | the effect would never rest |
 | A level knob? | no | the original has none |
@@ -105,7 +107,16 @@ Against ngspice, where the netlist was typed a second time from the drawing, wit
 | their second and third harmonics | within 1 dB where they are less than 50 dB below, and 3.5 dB down to 60 |
 | The control volts, all four buttons | within 0.01 V, and 0.4 % of the speed |
 
-Beside that (`dimension_tests.rs`): a microvolt at the input changes the output by less than a microvolt; noise far too loud with the buttons jumping stays within 11 V at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; changing buttons bends a steady tone up to twice as sharply as the sweep alone, and the MONO switch no more than it; both are silent by themselves; after 2 s it is silent.
+Beside that (`dimension_tests.rs`): a microvolt at the input changes the output by less than a microvolt; noise far too loud at both sides, with the buttons jumping, comes out at 7 to 21 V at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.01 dB; each chip's shortest and longest delay is the table's within 0.04 ms, and noise comes back that late, plus 0.1 to 0.2 ms for the filters; MONO is the same at both sides from the first sample; after 2 s it is silent, and its sweep goes on through the rest.
+
+The buttons and the switch are silent by themselves. Under a steady tone they bend the wave more sharply than it bends with nothing pressed, most at a low tone, which bends little by itself. The most in two sets of moments:
+
+| Tone | A button | STEREO / MONO |
+|---|---|---|
+| 110 Hz | up to 7 times | up to 2.3 times |
+| 440 Hz | 1.6 | 1.1 |
+| 2 kHz | 1.3 | 1.0 |
+
 What folds back from loud, high tones is 76 dB below them or lower.
 
 It takes 3.2 to 4.0 % of one core of an M5 Pro for a guitar, a chord or loud noise, and 0.2 % at rest, at 48 kHz, as the plug-in.

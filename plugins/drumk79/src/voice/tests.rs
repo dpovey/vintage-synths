@@ -272,7 +272,7 @@ fn anything_goes_without_blowing_up_allocating_or_going_on_for_ever() {
     groups();
     let mut rng = synth_dsp::Noise::new(79);
     let mut dice = |n: usize| ((rng.next() * 0.5 + 0.5) * n as f32) as usize % n;
-    for sr in [44100.0, 48000.0, 96000.0, 192000.0] {
+    for sr in [8000.0, 44100.0, 48000.0, 96000.0, 192000.0] {
         let mut v = Voice::new(sr);
         let mut p = Patch { apart: false, ..patch() };
         let before = COUNT.get();
