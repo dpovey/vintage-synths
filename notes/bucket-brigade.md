@@ -1,7 +1,7 @@
 # The delay chip
 
 For whoever builds a flanger, a chorus or an echo with a bucket-brigade chip: [`bucket.rs`](../crates/synth-dsp/src/bucket.rs) in `synth-dsp`, what it does and doesn't do, and which units it is enough for.
-[Flange-Eh78](flange-eh78.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Echo-Eh78](echo-eh78.md) use it.
+[Flange-Eh78](flange-eh78.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md) and [Echo-Bo81](echo-bo81.md) use it.
 
 A bucket-brigade chip is a row of capacitors. At each tick of a clock every second one hands its charge to the next, so a sound comes out after half as many clock periods as there are stages. The clock sets the delay, and it also decides how high the chip can hear.
 
@@ -26,7 +26,7 @@ chip.put(volts);                                         // then: what goes in
 |---|---|---|
 | It takes a sample at each tick, whatever the host's rate | the volts at that instant, from the 12 samples round it | theory: every fold and image within 0.05 dB, and nothing else above −90 dB |
 | It holds each until the next | steps at the right instants, without what a host's rate can't hold | theory: the treble falls as sin(x)/x, within 0.05 dB |
-| Each stage leaves a little charge behind, so treble gets lost | a blur over 4 samples, before the output | the data sheets' curves of gain by frequency |
+| Each stage leaves a little charge behind, so treble gets lost | a blur over 4 samples, before the output; for the MN3205, whose treble falls early and then stays, a slow pole beside it | the data sheets' curves of gain by frequency |
 | Loud sounds bend, and then clip | one curve for all stages, where a sound goes in | the data sheets' curves of distortion, within 4 to 14 % on average. The worst point: the SAD1024 at 0.354 V rms has 0.60 % where its sheet has 0.45, below the 1 % that the sheet calls its limit; all others are within 11 % |
 | The clock runs behind or ahead as it is swept | each sample keeps its place in the row | theory, for a clock that speeds up steadily: the error is 73 dB below a tone of 1 kHz |
 | Noise | white, as loud in each of the clock's samples | the MN3007's curve of noise by clock; the others go by one number, and the SAD1024's is assumed |
@@ -44,13 +44,14 @@ The idea of going from the host's samples to the clock's and back without an int
 | MN3005, 15 V | 4096 | 1.13 | 2.5 V | 1.9 dB | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3005.pdf) |
 | MN3207, 5 V | 1024 | 1.2 | 1.0 V | 2.3 dB | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3207.pdf) |
 | MN3204, 5 V | 512 | 1.01 | 1.4 V | 1.4 dB | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3204.pdf) |
+| MN3205, 5 V | 4096 | 1.11 | 0.9 V | 2.8 dB, most of it below a third of that | [data sheet](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3205.pdf) |
 
 **A pedal with another supply clips elsewhere.** The MN3207's sheet lets twice the level in at 10 V as at 5; the others give no such curve. Give the pedal's chip its own `window`: `Chip { window: 1.9, ..Chip::MN3207 }`.
 Another chip needs seven numbers from its sheet.
 
 ## What other units need
 
-Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2, the Dimension D and the Deluxe Memory Man are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
+Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2, the Dimension D, the Deluxe Memory Man and the DM-2 are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
 
 | Unit | Chip | What else | Only values and wiring? |
 |---|---|---|---|
@@ -64,15 +65,9 @@ Everything here is a chip that the block has, a circuit that is linear or that [
 | MXR 117 | SAD1024; the clone has an MN3007 | feedback, a wider sweep | yes |
 | A/DA Flanger | SAD1024 | feedback, a very wide sweep, a threshold | probably; its shortest delay isn't checked against the block's |
 | Boss CE-1 | MN3002 | a preamplifier | needs the MN3002's numbers |
-| Boss DM-2 | MN3005, from serial number 182000 an MN3205 | feedback, an NE570 | [nearly](#the-echo-that-is-left) |
+| Boss DM-2 | MN3005, from serial number 182000 an MN3205 | feedback, an NE570 | built: [Echo-Bo81](echo-bo81.md) |
 | Electro-Harmonix Deluxe Memory Man | seen: two MN3005 in a row | feedback, an NE570, a chorus | built: [Echo-Eh78](echo-eh78.md) |
 
-### The echo that is left
-
-The Boss DM-2 ([service notes](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964), both editions) can take the order of things, the feedback and its tests from [Echo-Eh78](echo-eh78.md). It still needs:
-
-- the chip's window at 8 V, where our MN3005 is one at 15 V, or the MN3205's numbers from its sheet;
-- its clock, which the notes set to 6.8 kHz at its slowest. That is 300 ms, and the chip then hears nothing above 3.4 kHz;
-- a look at whether its feedback can run away: the notes have clipping in that loop.
+### An echo's errors add up
 
 An echo goes round and round through the compander, so its errors add up. In Echo-Eh78 eight repeats stay within 2 dB of ngspice's. Two chips in a row on one clock, with nothing between them, are one chip with twice the stages and the spill of both.

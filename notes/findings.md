@@ -2388,6 +2388,25 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-1634** (2027-01-01, sourced) The two redraws of the FY-2 that agree on every value, Castledine's of 2002 and General Guitar Gadgets' of 2008, have the same layout down to the wires. They are one source, and F-1630's "two redraws that agree" is no check of the values.
   Evidence: `notes/fuzz-se73.md` (Sources). Affects: Fuzz-Se73; whoever finds a maker's drawing or opens an original should compare it.
 
+- **F-1836** (2027-01-02, sourced) The two editions of Boss's service notes for the DM-2 (25 June 1981; 25 August 1982, from serial number 182000) have the same circuit in every part that a sound goes through. They differ in the delay chip and its clock (MN3005 and MN3101, then MN3205 and MN3102), in a resistor in the adaptor's line, and in where two resistors at the chip's outputs go.
+  Evidence: `notes/echo-bo81.md` (Sources). Affects: Echo-Bo81, which is the edition of 1982.
+- **F-1837** (2027-01-02, measured) The DM-2's clock, by its parts, gives 17.9 to 299 ms, where the service notes say 20 to 300. The MN3102's gates are assumed: with others the shortest delay is 17.6 to 19.5 ms, and the longest is set by the trimmer.
+  Evidence: `scripts/pedal_echo_circuit.py clock doubts`. Affects: Echo-Bo81.
+- **F-1838** (2027-01-02, measured) The DM-2's circuit runs away by itself: from 50 % of INTENSITY's turn at 18 to 60 ms, 67 % at 120, 76 % at 200 and 89 % at 298 ms. Pitches of 1.4 to 2 kHz go first. It stays bounded, by the chip's clipping and the compander's amplifiers: -10 to -3 dBFS rms and +2.6 at its tops, +4.2 while a loud note goes in, with ECHO all the way up, within 0.1 dB from 8 to 384 kHz.
+  Evidence: `it_runs_away_where_it_says_at_...`, `it_stays_bounded_at_every_rate` in `crates/synth-dsp/src/pedal_echo/tests.rs`. Affects: Echo-Bo81; any echo whose slow clock takes treble at each round needs a limit that goes with the delay.
+- **F-1839** (2027-01-02, measured) Echo-Bo81 agrees with ngspice within 0.1 dB from 60 Hz to 3.6 kHz for small sounds, within 0.07 dB in level from 5 mV to 1 V, and within 1.5 dB over eight repeats, 0.2 dB over the first four.
+  Evidence: `it_passes_what_the_circuit_does`, `it_bends_as_the_circuit_does`, `its_repeats_are_the_circuits`. Affects: Echo-Bo81; the compander and delay chip blocks.
+- **F-1840** (2027-01-02, measured) An echo's netlist that starts from typed volts (`uic`) is still settling when the burst comes, and that made its first echo 0.5 dB louder and its eighth up to 6 dB. From ngspice's own operating point the same comparison agrees within 1.5 dB. Echo-Eh78's comparison starts from typed volts, so some of its 2 dB may be that.
+  Evidence: `scripts/pedal_echo_circuit.py repeats`, before and after. Affects: Echo-Eh78, not run again; any comparison of repeats.
+- **F-1841** (2027-01-02, measured) The transistors' gain and where the delay chip's output rests matter to the DM-2's treble, as its followers' base currents flow through the filters' resistors: a gain of 200 instead of 300 takes 1.9 dB at 2.8 kHz, 400 gives 1.0 dB, and an output that rests at 3.5 V instead of 4.5 takes 1.9 dB. Neither is known.
+  Evidence: `scripts/pedal_echo_circuit.py followers`. Affects: Echo-Bo81, with 300 and 4.5 V.
+- **F-1842** (2027-01-02, measured) The MN3205's treble falls early and then stays, unlike the other chips': a slow pole beside the blur brings our chip within 0.51 dB of its data sheet's curves, and its distortion within 7 %.
+  Evidence: `the_mn3205_loses_treble_early` in `crates/synth-dsp/src/bucket_tests.rs`. Affects: `bucket.rs`; pedals with an MN3205.
+- **F-1843** (2027-01-02, estimate) How loud a sound the MN3205 takes at 9 V is on no sheet. Echo-Bo81 takes 1.78 times the 5 V figure, by the MN3207's sheet. How loud a runaway gets hangs on it.
+  Evidence: `notes/echo-bo81.md` (Assumed). Affects: Echo-Bo81.
+- **F-1844** (2027-01-02, measured) Echo-Bo81 takes 4.6 to 5.5 % of one core of an M5 Pro while something plays, 8.2 to 8.7 % for loud noise and 0.2 % at rest, at 48 kHz, as the plug-in.
+  Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
+
 ## Vocoder
 
 Evidence is `notes/vocoder.md` unless given. "The manual" is the

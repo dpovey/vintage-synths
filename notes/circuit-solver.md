@@ -179,6 +179,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Chorus-Bo85 | the sound path of the [Boss DC-2](chorus-bo85.md) round its two delay chips and its [compander](compander.md), both blocks of their own; the rest is linear | S | |
 | done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |
 | done | Echo-Eh78 | the sound path of the [Deluxe Memory Man](echo-eh78.md) round the same two blocks, with feedback round both; its first amplifier, which cuts sounds off, is solved by hand and the rest is linear | S | |
+| done | Echo-Bo81 | the sound path of the [Boss DM-2](echo-bo81.md) round the same two blocks, as four circuits with four transistors and two op-amps that stop at their supply; the foot switch's transistor is a resistance that moves | S | |
 | done | Echo-R77 | the amplifiers, pots and tone controls of the [RE-301](echo-r77.md); the recording amplifier bends, the rest is linear. Tape, motor, delay chip and spring are models | M | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
 | done | Fuzz-Se73 | the whole sound path of the [FY-2](fuzz-se73.md), two transistors and a filter, with the guitar before it; 4 steps a sample | S | |
