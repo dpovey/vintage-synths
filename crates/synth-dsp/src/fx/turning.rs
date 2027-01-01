@@ -149,9 +149,9 @@ impl Effect for Cabinet {
         self.switch(v);
         self.rotors.rest(self.speed, samples);
     }
-    /// The organ is switched off, and the cabinet isn't.
-    fn off(&mut self, samples: usize) {
-        if self.settled { self.rotors.rest(self.speed, samples) }
+    /// Nor does the switch for the sound stop them.
+    fn pass(&mut self, v: &[f32], left: &[f32], _: &[f32]) {
+        self.rest(v, left.len());
     }
     fn points(&self) -> [f32; 2] {
         self.rotors.points()

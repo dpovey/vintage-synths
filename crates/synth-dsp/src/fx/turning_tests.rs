@@ -51,7 +51,7 @@ fn it_turns_without_a_sound_and_switched_off() {
         c.switch(&fast);
         for x in noise.chunks(32) {
             let (mut l, mut r) = (x.to_vec(), x.to_vec());
-            if off { c.off(x.len()) } else if sounding { c.run(&fast, &mut l, &mut r) } else { c.rest(&fast, x.len()) }
+            if off { c.pass(&fast, x, x) } else if sounding { c.run(&fast, &mut l, &mut r) } else { c.rest(&fast, x.len()) }
         }
         (c.rotors.speeds(), c.points())
     };
