@@ -278,16 +278,28 @@ fn it_rests_where_it_comes_to_rest() {
     println!("{top:.1e}");
     assert!(top < 1e-6);
 }
-/// It rests and wakes at the same sample however long the host's blocks are: bursts of noise with pauses between them, in which it goes to rest.
+/// It rests and wakes at the same sample however long the host's blocks are: bursts of noise with pauses between them, in which it goes to rest and its knobs and its switch are moved.
 #[test]
 fn pauses_sound_the_same_in_any_blocks() {
     for sr in [48e3, 96e3, 192e3] {
         let mut noise = crate::Noise::new(3);
         // the pauses end beside every block's border
         let x: Vec<f32> = [0.0107, 0.9141, 0.8718].iter().flat_map(|s| { let n = (sr * s) as usize; (0..n + (0.1 * sr) as usize).map(|i| if i < n { 0.0 } else { 0.3 * noise.next() }).collect::<Vec<_>>() }).collect();
+        let sets = [Settings { rate: 0.8, depth: 1.0, on: true }, Settings { rate: 0.2, depth: 0.4, on: false }, Settings { rate: 1.0, depth: 0.7, on: true }];
+        // the second and the third come 11 ms before the burst
+        let n = |s: f64| (sr * s) as usize;
+        let second = n(0.0107) + n(0.1) + n(0.9141) - n(0.0113);
+        let moved = [second, second + n(0.0113) + n(0.1) + n(0.8718) - n(0.0113)];
         let play = |size: usize| {
-            let (mut it, mut l, mut r, mut rests) = (PedalChorus::new(sr as f32), x.clone(), x.clone(), 0);
-            for (l, r) in l.chunks_mut(size).zip(r.chunks_mut(size)) { let was = it.resting; it.process(&Settings { rate: 0.8, depth: 1.0, on: true }, l, r); rests += (it.resting && !was) as usize }
+            let (mut it, mut l, mut r, mut rests, mut at) = (PedalChorus::new(sr as f32), x.clone(), x.clone(), 0, 0);
+            while at < x.len() {
+                let k = moved.iter().filter(|m| **m <= at).count();
+                let end = (at + size).min(x.len()).min(*moved.get(k).unwrap_or(&usize::MAX));
+                let was = it.resting;
+                it.process(&sets[k], &mut l[at..end], &mut r[at..end]);
+                rests += (it.resting && !was) as usize;
+                at = end;
+            }
             ([l, r], rests)
         };
         let (one, rests) = play(1);

@@ -392,16 +392,28 @@ fn the_sweep_goes_on_in_silence() {
     println!("{rested}, {awake}: {off:.4} apart of {:.2}", most(&b));
     assert!(rested && !awake && off < 0.1 * most(&b));
 }
-/// It rests and wakes at the same sample however long the host's blocks are: bursts of noise with pauses between them, in which it goes to rest.
+/// It rests and wakes at the same sample however long the host's blocks are: bursts of noise with pauses between them, in which it goes to rest and its knobs and its switch are moved.
 #[test]
 fn pauses_sound_the_same_in_any_blocks() {
     for sr in [48e3, 96e3, 192e3] {
         let mut noise = crate::Noise::new(3);
         // the pauses end beside every block's border
         let x: Vec<f32> = [0.0107, 5.3141, 5.2718].iter().flat_map(|s| { let n = (sr * s) as usize; (0..n + (0.1 * sr) as usize).map(|i| if i < n { 0.0 } else { 0.3 * noise.next() }).collect::<Vec<_>>() }).collect();
+        let sets = [Settings { time: 0.05, feedback: 0.1, depth: 1.0, ..Settings::default() }, Settings { time: 0.1, feedback: 0.0, depth: 0.3, vibrato: true, on: false, ..Settings::default() }, Settings { time: 0.05, feedback: 0.2, level: 3.0, ..Settings::default() }];
+        // the second and the third come 11 ms before the burst
+        let n = |s: f64| (sr * s) as usize;
+        let second = n(0.0107) + n(0.1) + n(5.3141) - n(0.0113);
+        let moved = [second, second + n(0.0113) + n(0.1) + n(5.2718) - n(0.0113)];
         let play = |size: usize| {
-            let (mut it, mut l, mut r, mut rests) = (ChipEcho::new(sr as f32), x.clone(), x.clone(), 0);
-            for (l, r) in l.chunks_mut(size).zip(r.chunks_mut(size)) { let was = it.resting; it.process(&Settings { time: 0.05, feedback: 0.1, depth: 1.0, ..Settings::default() }, l, r); rests += (it.resting && !was) as usize }
+            let (mut it, mut l, mut r, mut rests, mut at) = (ChipEcho::new(sr as f32), x.clone(), x.clone(), 0, 0);
+            while at < x.len() {
+                let k = moved.iter().filter(|m| **m <= at).count();
+                let end = (at + size).min(x.len()).min(*moved.get(k).unwrap_or(&usize::MAX));
+                let was = it.resting;
+                it.process(&sets[k], &mut l[at..end], &mut r[at..end]);
+                rests += (it.resting && !was) as usize;
+                at = end;
+            }
             ([l, r], rests)
         };
         let (one, rests) = play(1);

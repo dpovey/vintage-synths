@@ -42,6 +42,8 @@ impl Effect for Pedal {
         // one by one, or it would round otherwise than while it plays
         for _ in 0..samples { self.chorus.rest(1, v[0]) }
     }
+    /// What is turned while nothing plays is there when the next note comes.
+    fn wake(&mut self) { self.far_s = None }
     fn clear(&mut self) {
         self.chorus.clear();
         self.far_s = None;

@@ -246,16 +246,36 @@ impl Slot {
             return;
         }
         for x in [&mut *left, &mut *right] { door::let_in(x) }
-        let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
-        let hushed = peak(left, right) < HUSH;
-        let gap = ((self.effect.gap_s(values) + 0.05) * self.sr) as usize;
-        if hushed && self.quiet > gap {
-            // resting: nothing to fade either
-            self.now = goal;
-            self.running = false;
-            if on { self.effect.rest(values, left.len()) } else { self.stop() }
-            return;
+        // it goes to rest and wakes at a sample of the sound, not at the edge of a block: an effect would else start at another place in blocks of another size
+        let mut from = 0;
+        while from < left.len() {
+            let gap = ((self.effect.gap_s(&self.values[..self.knobs]) + 0.05) * self.sr) as usize;
+            let (l, r) = (&mut left[from..], &mut right[from..]);
+            if self.quiet > gap {
+                let silent = l.iter().zip(&*r).position(|(l, r)| l.abs().max(r.abs()) >= HUSH).unwrap_or(l.len());
+                if silent > 0 {
+                    // resting: nothing to fade either
+                    self.now = goal;
+                    self.running = false;
+                    if !on { self.stop(); return }
+                    self.effect.rest(&self.values[..self.knobs], silent);
+                    from += silent;
+                    continue;
+                }
+                self.quiet = 0;
+            }
+            // no farther than to where it may rest
+            let n = l.len().min(gap + 1 - self.quiet);
+            self.play(on, goal, &mut l[..n], &mut r[..n]);
+            // faded out: what is left of the block goes past
+            if !self.running { return }
+            from += n;
         }
+    }
+
+    /// The effect itself, and how much of it is heard.
+    fn play(&mut self, on: bool, goal: [f32; 2], left: &mut [f32], right: &mut [f32]) {
+        let values = &self.values[..self.knobs];
         if !std::mem::replace(&mut self.running, true) { self.effect.wake() }
         let n = left.len();
         let (mut l, mut r) = ([0.0; RUN], [0.0; RUN]);
@@ -268,7 +288,8 @@ impl Slot {
             self.effect.clear();
             (l, r) = ([0.0; RUN], [0.0; RUN]);
         }
-        self.quiet = if hushed && peak(&l[..n], &r[..n]) < HUSH { self.quiet.saturating_add(n) } else { 0 };
+        let sounds = |i: &usize| [left[*i], right[*i], l[*i], r[*i]].iter().any(|x| x.abs() >= HUSH);
+        self.quiet = (0..n).rev().find(sounds).map_or(self.quiet.saturating_add(n), |i| n - 1 - i);
         for i in 0..n {
             for (now, goal) in self.now.iter_mut().zip(goal) {
                 *now += (goal - *now) * self.k;
@@ -328,3 +349,5 @@ fn pole(hz: f32, sr: f32) -> f32 {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod rest_tests;
