@@ -1,0 +1,137 @@
+# The TR-909's three toms, one drawing with other capacitors for each: page 11 of Roland's service notes of 15 June 1984. The names are the low tom's. How to read this: circuits/README.md
+versions low mid high
+input trig TRIG
+input accent ACCENT
+input hiss HISS
+output gate GATE
+output out OUT
+
+# the accent, a converter's volts, made larger
+IC18b op-amp 7M accent m18b height
+R120 resistor 4.7k m18b ground
+R119 resistor 10k m18b height
+R118 resistor 220k m18b -15
+# the trigger turned over, and a pulse from it that is as high as the supply
+R93 resistor 22k trig b16
+R94 resistor 10k b16 ground
+Q16 npn small b16 low ground
+R92 resistor 22k low b15
+R90 resistor 10k +15 b15
+R91 resistor 100 +15 e15
+Q15 pnp small b15 pulse e15
+# what charges the envelopes
+R95 resistor 100k height d18
+D18 diode small d18 low
+R97 resistor 100k d18 b17
+R96 resistor 100 height e17
+Q17 pnp small b17 gate e17
+# the envelopes of the pitch, and TUNE
+D15 diode small pulse slow
+C16 capacitor 100n slow ground
+R60 resistor 2.2M slow m14b
+D14 diode small pulse fast
+C17 capacitor 47n fast ground
+R61 resistor 470k fast m14b
+R113 resistor 68k +15 r113
+VR10 pot 10kB r113 wiper r112
+R112 resistor 10k r112 ground
+# which make the two supplies of the inverters in IC16: the 4069 has high at its pin 14 and deep at pin 7
+IC14a op-amp 7M wiper high o14a
+R68 resistor 1k o14a high
+IC14b op-amp 7M ground m14b o14b
+R66 resistor 100k high m14b
+R64 resistor 100k deep m14b
+R65 resistor 1k o14b deep
+D16 diode RD18JB2 deep high
+# the first oscillator: a Schmitt trigger, two inverters side by side, and an integrator that the pulse holds
+D13 diode small pulse d13
+R62 resistor 10k d13 m15a
+R63 resistor 100k triangle1 m15a
+R67 resistor 100k p15a ground
+R69 resistor 100k p15a square1
+IC15a op-amp 7M p15a m15a square1
+R70 resistor 100k square1 gates1
+IC16a inverter 4069UBP gates1 slope1
+IC16f inverter 4069UBP gates1 slope1
+R73 resistor 47k slope1 m15b
+C18 capacitor 22n/18n/15n m15b triangle1
+IC15b op-amp 7M ground m15b triangle1
+R72 resistor 1M pulse b13
+Q13 npn small b13 c13 m15b
+R71 resistor 10k c13 triangle1
+# the second
+D33 diode small pulse d33
+R89 resistor 10k d33 m17a
+R82 resistor 100k triangle2 m17a
+R79 resistor 100k p17a ground
+R81 resistor 100k p17a square2
+IC17a op-amp 7M p17a m17a square2
+R80 resistor 100k square2 gates2
+IC16d inverter 4069UBP gates2 slope2
+IC16e inverter 4069UBP gates2 slope2
+R78 resistor 47k slope2 m17b
+C19 capacitor 33n/27n/22n m17b triangle2
+IC17b op-amp 7M ground m17b triangle2
+R74 resistor 1M pulse b14
+Q14 npn small b14 c14 m17b
+R77 resistor 10k c14 triangle2
+# the third
+D32 diode small pulse d32
+R88 resistor 10k d32 m19a
+R87 resistor 100k triangle3 m19a
+R85 resistor 100k p19a ground
+R86 resistor 100k p19a square3
+IC19a op-amp 7M p19a m19a square3
+R83 resistor 100k square3 gates3
+IC16b inverter 4069UBP gates3 slope3
+IC16c inverter 4069UBP gates3 slope3
+R75 resistor 47k slope3 m19b
+C20 capacitor 12n/10n/8.2n m19b triangle3
+IC19b op-amp 7M ground m19b triangle3
+R76 resistor 1M pulse b22
+Q22 npn small b22 c22 m19b
+R84 resistor 10k c22 triangle3
+# what lets the first past its resistor at the stroke
+D17 diode small pulse open
+C24 capacitor 10n/6.8n/5.6n open ground
+R101 resistor 1M open b18
+R102 resistor 1k triangle1 c18
+Q18 npn small b18 c18 round1
+# the envelopes of the three
+D24 diode small gate env1
+C22 capacitor 220n/150n/150n env1 ground
+R107 resistor 470k env1 b19
+D25 diode small gate env3
+C25 capacitor 56n/56n/47n env3 ground
+R110 resistor 470k env3 b21
+D19 diode small gate c21
+C21 capacitor 680n/470n/470n c21 ground
+VR11 pot 500kB c21 r111
+R111 resistor 56k r111 ground
+R100 resistor 100k c21 env2
+C23 capacitor 680n/470n/470n env2 ground
+R108 resistor 220k env2 b19
+R109 resistor 220k env2 b20
+# the three triangles, each with two diodes round it and a transistor that turns it down
+R103 resistor 10k triangle1 round1
+D20 diode small round1 ground
+D21 diode small ground round1
+R104 resistor 2.2k round1 body1
+R99 resistor 47 body1 ground
+Q19 npn 2SD1469 b19 body1 sum
+R105 resistor 10k triangle2 round2
+D22 diode small round2 ground
+D23 diode small ground round2
+R106 resistor 2.2k round2 body2
+R98 resistor 47 body2 ground
+Q20 npn 2SD1469 b20 body2 sum
+R117 resistor 10k triangle3 round3
+D28 diode small round3 ground
+D27 diode small ground round3
+R116 resistor 2.2k round3 body3
+R115 resistor 47 body3 ground
+R114 resistor 22k hiss body3
+Q21 npn 2SD1469 b21 body3 sum
+# the amplifier with LEVEL
+IC18a op-amp 7M ground sum out
+VR12 pot 50kB sum out
