@@ -1,0 +1,40 @@
+# Comp-Ur70's gain cell and preamplifier, after the UREI 1176LN, revision D. Names and values are those of the drawing in the maker's manual. notes/comp-ur70.md says what decided it where that
+# can't be read, and what was estimated
+input terminals INPUT
+input held GR
+output before-output PREAMP
+# the input transformer. Its turns are those of the replacement that Sowter makes for it; INPUT stands before it
+T1 transformer O-12 terminals ground secondary secondary-tap ground
+R4 resistor 270 secondary ground
+R5 resistor 27k secondary drain
+# the transistor that turns down, picked by the maker. Its gate gets half of the sound that is on its drain, through the preamplifier
+Q1 n-channel 13-0027 gate drain source
+R10 resistor 10k source ground
+R7 resistor 2.2M gate held
+C6 capacitor 200p gate held
+R6 resistor 2.2M gate back
+C3 capacitor 200p gate back
+C9 capacitor 0.22u back feedback
+C1 capacitor 1u drain coupled
+R8 resistor 1k coupled base2
+C2 capacitor 27p base2 ground
+R9 resistor 560k base2 emitter3-low
+Q2 npn 2N3391A base2 collector2 emitter2
+R13 resistor 1M quiet collector2
+R18 resistor 180 emitter2 middle
+R84 resistor 180 middle ground
+# half of the sound at Q2's emitter to the transistor's source
+C28 capacitor 50u middle source
+R85 resistor 150 emitter2 linear
+# the trimmer for the least distortion, where the manual's procedure leaves it
+R86 pot 100 linear feedback at 0.2
+R15 resistor 6.8k feedback emitter14
+Q3 npn 2N3391A collector2 collector3 emitter3
+R14 resistor 22k quiet collector3
+R11 resistor 82 emitter3 emitter3-low
+R12 resistor 910 emitter3-low ground
+C5 capacitor 80u emitter3-low ground
+Q14 npn 2N3391A collector3 +30 emitter14
+R17 resistor 6.8k +30 quiet
+C4 capacitor 80u quiet ground
+C7 capacitor 1u emitter14 before-output

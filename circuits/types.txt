@@ -142,3 +142,12 @@ chip TL022:CE2 hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=100 
 # Filter-Sy75's: the same chip with little to drive, from 7.5 V. Its sheet has nothing of that. By the sheet's own schematic one transistor and a current source or a stage's end lie between its output
 # and each end of the supply, which is about 1 V. It is heard only where GAIN makes it run out of supply, as up to 4 dB of loudness
 chip TL022:light hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=100 most=6e-3 input=1e6 gain=1e4
+# Comp-Ur70's. The maker picked the 13-0027, and the drawing says no more of it: these numbers, which are within the data sheet of a 2N5457, bring the limiter nearest to the four curves printed in the
+# manual (F-1922). The bipolar ones by the middle of their data sheets. The transformers' turns are those of the replacements that Sowter makes; the henries and the output's ohms are a guess
+n-channel 13-0027 amperes=1.62e-3 shut=1.8
+npn 2N3391A is=1e-14 gain=400 reverse=4
+npn 2N3707 is=1e-14 gain=250 reverse=4
+npn 2N3053 is=1e-13 gain=150 reverse=4
+transformer O-12 turns=0.632911392405 henries=10 first=50 second=20
+transformer UA-5002 turns=1 henries=2 first=40 second=40
+transformer UA-5002:fourth turns=0.046547466812 henries=2 first=40 second=0.5

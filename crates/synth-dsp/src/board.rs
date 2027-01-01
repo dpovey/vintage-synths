@@ -95,6 +95,11 @@ impl Board {
         assert!(farads <= 100e-12, "{farads} farads between {a} and {b} are a part");
         self.c(a, b, farads)
     }
+    /// For a circuit without anything that bends, which the solver doesn't take: a diode from a net that stays below a volt, where it carries less than a billionth of an ampere.
+    pub fn straight(&mut self, name: &'static str) {
+        let n = self.at(name);
+        self.c.diode(n, GROUND, 1e-18, 0.05);
+    }
     /// The same of a resistor, of 100 megohms at least.
     pub fn leak(&mut self, a: &'static str, b: &'static str, ohms: f64) {
         assert!(ohms >= 100e6, "{ohms} ohms between {a} and {b} are a part");

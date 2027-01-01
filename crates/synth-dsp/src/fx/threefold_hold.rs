@@ -1,31 +1,7 @@
 //! What ATTACK and RELEASE make of a rectified sound: a diode, a resistor and a capacitor for the compressor, and the same with what stands round it for the
 //! expander. Solved by hand, for both sides at once, because the stereo coupling joins them behind the diodes. `notes/comp-ad72.md` has the drawing's names.
 use super::circuit::{DIODE, EXPANDER_V, SUPPLY_V, trim};
-use super::curves::{Table, zero};
-
-const VT: f64 = DIODE.1;
-/// Diodes that lead to one node, each from volts of its own, where that node's own current is `siemens` times its volts less `rest`. Diodes to one node are as one
-/// from the logarithm of their sum, and what goes through that one, y siemens VT, is where y + ln y = z.
-struct Meet { y: Table, siemens: f64, offset: f64 }
-impl Meet {
-    fn new() -> Self {
-        // from where next to nothing flows to more volts than there are
-        const TO: f64 = 600.0;
-        Self { y: Table::of([-16.0, 0.0, TO], 6160, |z| zero(-20.0, 7.0, |w| w + w.exp() - z).exp()), siemens: 0.0, offset: 0.0 }
-    }
-    /// The current through all of them together, the node's volts, and each one's share.
-    #[inline]
-    fn at<const N: usize>(&mut self, from: [f64; N], siemens: f64, rest: f64) -> (f64, f64, [f64; N]) {
-        if siemens != self.siemens { (self.siemens, self.offset) = (siemens, VT * (DIODE.0 / (siemens * VT)).ln()) }
-        let most = from.iter().fold(f64::MIN, |m, x| m.max(*x));
-        let shares = from.map(|x| if x == most { 1.0 } else if most - x < 20.0 * VT { ((x - most) / VT).exp() } else { 0.0 });
-        let sum: f64 = shares.iter().sum();
-        let more = if sum > 1.0 { VT * sum.ln() } else { 0.0 };
-        let back = N as f64 * DIODE.0;
-        let amps = siemens * VT * self.y.at((most + more + self.offset - (rest - back) / siemens) / VT) - back;
-        (amps, (amps + rest) / siemens, shares.map(|s| s / sum))
-    }
-}
+use super::super::table::Meet;
 
 /// The compressor's: what its second transistor follower sees, and on Auto what the slow part behind it holds.
 pub(super) struct Hold {
@@ -41,7 +17,7 @@ impl Hold {
     const FARADS: f64 = 2.2e-6;
     const SLOW_FARADS: f64 = 10e-6;
     pub(super) fn new(sample_rate: f64) -> Self {
-        Self { per: sample_rate, meet: Meet::new(), volts: [0.0; 2], slow: [0.0; 2] }
+        Self { per: sample_rate, meet: Meet::new(DIODE), volts: [0.0; 2], slow: [0.0; 2] }
     }
     /// From the rectifiers' followers.
     #[inline]
@@ -94,7 +70,7 @@ impl Lift {
     /// The follower's gate conducts to the supply from here, and holds the capacitor there however loud the sound is.
     const TOP_V: f64 = EXPANDER_V + 0.65;
     pub(super) fn new(sample_rate: f64) -> Self {
-        Self { per: sample_rate, meet: Meet::new(), volts: [0.0; 2], range: [0.0; 2], coupled: [[0.0; 2]; 2] }
+        Self { per: sample_rate, meet: Meet::new(DIODE), volts: [0.0; 2], range: [0.0; 2], coupled: [[0.0; 2]; 2] }
     }
     /// At rest with RANGE's volts here, and its two amplifiers' there.
     pub(super) fn rest(&mut self, range: f64, amplifiers: [[f64; 2]; 2]) {

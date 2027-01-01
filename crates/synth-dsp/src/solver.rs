@@ -81,6 +81,10 @@ impl Circuit {
     pub fn soft_p_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
         [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Valve(2.0 * 0.02585, shut, 2.0), (a, gate), vec![(a, b, 1.0)], amperes))
     }
+    /// The same for an n-channel one.
+    pub fn soft_n_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Valve(2.0 * 0.02585, shut, 2.0), (gate, a), vec![(b, a, 1.0)], amperes))
+    }
     /// Holds its anode no more than `volts` below its cathode: what it passes there is `amperes`. The other way round it passes nothing here.
     pub fn zener(&mut self, cathode: Node, anode: Node, volts: f64, amperes: f64) -> Which {
         self.bend(Curve::Limit(volts), (cathode, anode), vec![(cathode, anode, 1.0)], amperes)
