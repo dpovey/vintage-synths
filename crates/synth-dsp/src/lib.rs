@@ -4,6 +4,7 @@ pub mod around;
 pub mod bass_filter;
 pub mod bench;
 pub mod board;
+pub mod breadboard;
 pub mod bucket;
 pub mod cascade;
 pub mod chorus;
