@@ -52,7 +52,7 @@ def board(source, intensity=.5, echo=.5, reverb=.5, gates=False, real=False):
     """All that meets at Q9 and Q10. `source`: which of the four amplifiers gives the sound."""
     inputs = "".join(f"V{n} {n} 0 {'AC 1' if n == source else '0'}\n" for n in ("echo", "sos", "chorus", "spring"))
     gate = 300 if gates else 1e9
-    return HEAD + inputs + "C41 echo t .47u\n" + pot("6", "t", "w6", "0", 1e4, intensity) + pot("18", "w6", "back", "0", 5e4, .82) + "R164 back 0 100k\n" \
+    return HEAD + inputs + "C41 echo t .47u\n" + pot("6", "t", "w6", "0", 1e4, intensity) + pot("18", "w6", "back", "0", 5e4, .52) + "R164 back 0 100k\n" \
         + pot("7", "t", "w7", "0", 1e4, echo) + f"""R147 w7 b 22k
 R125 w7 0 470k
 C44 sos s .1u
