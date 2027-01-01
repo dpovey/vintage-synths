@@ -31,6 +31,15 @@ and patches you made are in your projects.
 | 12 | If you saved a project with your old copies: open it | it opens and sounds as it did | |
 | 13 | Last of all, after the sections below: close Logic and open `Uninstall.command` | the app is gone, and so are ours in `/Library/Audio/Plug-Ins`. The project opens in Logic without its synth, and nothing else is missing | |
 
+## Vintage Pedalboard, if the installer has it
+
+No script could test the first two: only a signed app that was downloaded asks as a visitor's does.
+
+- [ ] Open it from Applications > Vintage Synths and press **Let the guitar in**. macOS asks whether it may use the microphone, and says that it is to hear the guitar
+- [ ] Allow it, with the volume low and the headphones off your ears. Play: the level of your input moves. Press **Turn the sound on**: you hear the guitar
+- [ ] Put a few pedals in another order while you play, quit, and open it again: the board is as you left it
+- [ ] Refuse the microphone once, if you like (System Settings > Privacy & Security > Microphone): it says what to do, and doesn't hang
+
 ## Listen longest to these
 
 Not heard by you yet, as far as we know:

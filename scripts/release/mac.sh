@@ -11,7 +11,7 @@
 #   SIGN=no         leaves signing out; SIGN=must stops if anything for it is missing
 #   NOTARY_PROFILE  another name for the profile
 #   ARCHES          arm64 or x86_64, for one of the two only
-#   BOARD=no        leaves the pedalboard out
+#   BOARD=no        leaves the pedalboard out; what else has to change then is in notes/releasing.md
 # Then check what it made: scripts/release/check-mac.sh FOLDER/out/arm64, and the same for x86_64
 set -euo pipefail
 cd "${0:A:h}/../.."
@@ -20,7 +20,11 @@ D=${1:-target/release-mac}; mkdir -p "$D"; D=${D:A} OUT="${D:A}/out" J=${JOBS:-6
 ID=dev.dpvy.vintage-synths NOTARY_PROFILE=${NOTARY_PROFILE:-vintage-synths}
 SECONDS=0; step() { printf '%-70s %4d s\n' "$1" $SECONDS; }
 v=$(version); plugins=(plugins/*/bundle.env(:h:t))
-board=1 apps="the app and the pedalboard"; [[ "${BOARD:-}" != no ]] || board=0 apps="the app"
+case "${BOARD:-yes}" in
+  yes) board=1 apps="the app and the pedalboard" ;;
+  no) board=0 apps="the app, without the pedalboard" ;;
+  *) echo "FAIL BOARD is yes or no, not $BOARD" >&2; exit 1 ;;
+esac
 command -v xz >/dev/null || { echo "FAIL this needs xz: brew install xz" >&2; exit 1; }
 [[ $v == <->.<->.<-> ]] || { echo "FAIL Cargo.toml's version $v is not three numbers" >&2; exit 1; }
 
@@ -164,7 +168,7 @@ installer_for() {
   # the picture goes into the page itself: productbuild leaves out any file that its script doesn't name
   local logo=""; [[ ! -f scripts/release/mac/logo.png ]] || logo="<img src=\"data:image/png;base64,$(base64 -i scripts/release/mac/logo.png | tr -d '\n')\" width=\"96\" alt=\"\">"
   local for="Macs with Apple silicon"; [[ $a == arm64 ]] || for="Macs with an Intel processor"
-  local without=""; (( board )) || without="s/ A second app[^.]*\\.//;"
+  local without=""; (( board )) || without="s/ A second app[^.]*\\.//; s/lists the apps,/lists the app,/;"
   sed "$without s/NUMBER/$v/; s/PROCESSOR/$for/; s|<p>LOGO</p>|${logo:+<p>$logo</p>}|" scripts/release/mac/welcome.html > "$O/resources/welcome.html"
   cat > "$W/dist.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>

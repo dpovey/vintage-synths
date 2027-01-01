@@ -2,6 +2,7 @@
 # Checks a Mac installer that mac.sh made, without installing it: takes it apart, lets its own script unpack it into a folder in the shape of a
 # disk, and tests those files.
 #   scripts/release/check-mac.sh FOLDER/out/arm64     or x86_64; needs SYNTH_TOOLS (tools.sh), and for arm64 Logic and MainStage closed: see validate.sh
+#   BOARD=yes or no   says whether the pedalboard has to be in it; otherwise it only tells
 # The Intel one runs under Rosetta on Apple silicon, and then without auval. Both can be checked at once.
 set -euo pipefail
 cd "${0:A:h}/../.."
@@ -14,6 +15,9 @@ ok() { echo "ok   $1"; }; fail() { echo "FAIL $1"; bad=1; }
 pkgutil --expand-full "$pkg" "$X"
 installer -pkg "$pkg" -showChoicesXML -target / > "$X/choices.xml" 2>/dev/null
 case "$a ${pkg:t}" in "arm64 "*-apple-silicon*|"x86_64 "*-intel*) ;; *) fail "${pkg:t} holds files for $a" ;; esac
+(( board )) && has=yes || has=no
+[[ "${BOARD:-$has}" == $has ]] && ok "the pedalboard is in it: $has" || fail "the pedalboard is in it: $has, not $BOARD"
+(( board )) || ! grep -qi "pedalboard\|second app\|the apps" "$X/Resources/welcome.html" "$X/Distribution" && ok "its pages say so" || fail "a page speaks of the pedalboard, which is not in it"
 grep -q "== ('$a' == 'arm64')" "$X/Distribution" && ok "it asks for a Mac with $a" || fail "it doesn't ask which processor the Mac has"
 
 # ROOT [NAME ...]: installs into ROOT what was ticked, all if none is named, as the installer would: each part's files where it says, then the script
@@ -108,13 +112,16 @@ if (( board )); then
   B="$A/Vintage Pedalboard.app"
   [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$B/Contents/Info.plist" 2>/dev/null)" && "$(codesign -d --entitlements - --xml "$B" 2>/dev/null)" == *com.apple.security.device.audio-input* ]] \
     && ok "the pedalboard may ask for the guitar" || fail "macOS wouldn't let the pedalboard hear a guitar"
-  said=$(arch -$a "$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data "$X/board-data" --every --for 6 2>/dev/null) || true
-  [[ $said =~ '([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[2] > 0 && match[1] == match[2] )) && ok "the pedalboard, hardened: $said" || fail "the pedalboard: $said"
+  said=$(arch -$a "$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data "$X/board-data" --every --for 6 2>/dev/null) && ended=1 || ended=0   # it saves the board as it closes, after it has said this
+  [[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( ended && match[1] > 0 && match[3] > 0 && match[2] == match[3] )) && ok "the pedalboard, hardened: $said" || fail "the pedalboard: $said$( (( ended )) || echo ", and it did not end well")"
 fi
 rm -rf "$OUT/checks"; mkdir -p "$OUT/checks"
 # Apple's validator is for the Mac's own processor
 [[ $a == "$(uname -m)" ]] || export NO_AUVAL=1
-scripts/release/validate.sh "$P" $a | grep -v '^ok' || true
+[[ -z "${NO_AUVAL:-}" ]] || echo "     without Apple's validator"
+scripts/release/validate.sh "$P" $a > "$X/validated.txt" && validated=1 || validated=0
+grep -v '^ok' "$X/validated.txt" || true
+(( validated )) || fail "the validators"
 ln -sfn "$P/checks/$a" "$OUT/checks/$a"
 cat "$P"/checks/$a/*.formats.txt | grep '^id' | sed 's/^id   //' > "$OUT/ids.txt"
 clang -arch $a -O1 -w -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o "$X/auhost"

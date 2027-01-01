@@ -56,5 +56,6 @@ for j in $jobs; do read -k 1 -u 6; { ( run "${(@s:|:)j}" ) || echo "FAIL ${j/|/ 
 for i in $ids; do wait $i; done; ids=()
 sort "$OUT/summary.txt"
 bad=$(grep -c '^FAIL' "$OUT/summary.txt" || true)
+(( $(wc -l < "$OUT/summary.txt") == $#jobs )) || { echo "FAIL $#jobs jobs, and answers from $(( $(wc -l < "$OUT/summary.txt") ))"; exit 1; }
 echo "$arch: $(( $#jobs - bad )) of $#jobs passed in $SECONDS s"
 (( bad == 0 ))

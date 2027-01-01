@@ -5,6 +5,12 @@ on:
   push:
     paths: [scripts/release/mac.sh, scripts/release/mac/**, scripts/bundles.sh, .github/workflows/mac-installers.yml]
   workflow_dispatch:
+    inputs:
+      board:
+        description: With Vintage Pedalboard
+        type: choice
+        options: ['yes', 'no']
+        default: 'yes'
 permissions:
   contents: read
 concurrency:
@@ -23,6 +29,8 @@ jobs:
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: command -v xz || brew install xz
       - run: ARCHES=${{ matrix.arch }} SIGN=no JOBS=3 scripts/release/mac.sh "$RUNNER_TEMP/made"
+        env:
+          BOARD: ${{ inputs.board || 'yes' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mac-${{ matrix.arch }}
