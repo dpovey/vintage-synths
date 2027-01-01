@@ -24,7 +24,7 @@ const SR: f64 = 48000.0;
 #[test] fn patches_on_a_track() { INSERT.patches("talke77") }
 
 /// A vowel is held with FROZEN, and then the host resets, or stops and starts, or loads the project's state again.
-/// FAULT, printed and not asserted: F-1432, as in Talk-E76.
+/// It stays through a reset, and not through the other two, as the manual says (F-1432).
 #[test]
 fn what_is_frozen() {
     for what in ["nothing", "reset", "stop and start processing", "deactivate and activate", "the state loaded again"] {
@@ -43,6 +43,7 @@ fn what_is_frozen() {
         }
         let after = rms(&r.play(&Take::silence(24000))[0]);
         println!("FROZEN Talk-E77 {what}: rms {before:.5} before, {after:.5} after");
+        if matches!(what, "nothing" | "reset" | "stop and start processing") { assert!((after / before - 1.0).abs() < 0.1, "{what}") }
     }
 }
 /// It holds: the level after a minute, and through another voice.
