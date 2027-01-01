@@ -1175,10 +1175,10 @@ fn searching(c: &Circuit) -> bool {
 }
 #[cfg(not(debug_assertions))]
 fn searching(_: &Circuit) -> bool { false }
-/// Between which sizes a part moves: from next to nothing to a third of an ohm, if nobody said it of a resistor (`Circuit::goes`).
+/// Between which sizes a part moves: from a photocell in the dark to a contact of a tenth of an ohm, if nobody said it of a resistor (`Circuit::goes`).
 #[cfg(debug_assertions)]
 fn ends(b: &crate::solver::Bend) -> Option<[f64; 2]> {
-    b.ends.or(matches!(b.curve, Curve::Swept).then_some([1e-10, 3.0]))
+    b.ends.or(matches!(b.curve, Curve::Swept).then_some([1e-12, 10.0]))
 }
 /// The circuit with what moves no further than it goes: some are drawn with nothing.
 #[cfg(debug_assertions)]

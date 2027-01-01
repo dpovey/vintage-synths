@@ -49,36 +49,36 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 ## What it costs
 
 Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the millions of instructions: they repeat to half a percent. The share of one core of an M5 Pro, in brackets, varies by 8 % and is from a busy Mac, whose cores ran at about 2.3 GHz.
-"Before" is main at a878e362, with the first solver (Fuzz-Eh70: 6ad4b5ae). "0.4.0" is main at 29099b2e, just before that release, with the cheaper rounds (F-1021, F-1025). "Now" has written code for the whole sample, and shorter chains of sums (F-1033, F-1034, F-1035).
+"Before" is main at a878e362, with the first solver (Fuzz-Eh70: 6ad4b5ae). "0.4.0" is main at 29099b2e, just before that release, with the cheaper rounds (F-1021, F-1025). "Now" has written code for the whole sample, and shorter chains of sums (F-1033 to F-1037).
 
 | | Before, music | 0.4.0, music | Now, music | Now, everything at once | Now, silent after a note |
 |---|---|---|---|---|---|
-| Drive-Pc79 | 1,825 | 977 | 778 (7.6 %) | 2,226 (24.3 %) | 17 (0.1 %) |
-| Fuzz-Eh70 | 1,488 | 619 | 541 (5.0 %) | 1,253 (11.8 %) | 17 (0.1 %) |
-| Fuzz-Da66 |  | 480 | 372 (4.3 %) | 773 (11.4 %) | 17 (0.1 %) |
-| Fuzz-Se73, whose shares are from the other rows |  |  | 445 (4 %) | 981 (8 %) | 20 |
-| Fuzz-Ty75, whose shares were [timed by themselves](fuzz-ty75.md#cost-and-folding) |  |  | 754 (9 %) | 2,670 (26 %) | 20, after 3 s at 475 |
-| Drive-Ib79 |  | 832 | 550 (5.5 %) | 890 (13.7 %) | 17 (0.1 %) |
-| Phase-Se68 | 1,325 | 580 | 568 (4.5 %) | 2,398 (19.5 %) | 48 (0.4 %) |
-| Phase-Mx74 |  | 292 | 248 (2.1 %) | 614 (5.7 %) | 24 (0.2 %) |
-| Phase-Mx75 |  | 190 | 148 (1.4 %) | 223 (2.5 %) | 26 (0.2 %) |
+| Drive-Pc79 | 1,825 | 977 | 792 (7.2 %) | 2,291 (23.2 %) | 17 (0.1 %) |
+| Fuzz-Eh70 | 1,488 | 619 | 538 (5.2 %) | 1,251 (11.4 %) | 17 (0.1 %) |
+| Fuzz-Da66 |  | 480 | 371 (4.0 %) | 770 (10.7 %) | 17 (0.1 %) |
+| Fuzz-Se73 |  |  | 346 (3.7 %) | 567 (7.6 %) | 17 (0.1 %) |
+| Fuzz-Ty75 |  |  | 634 (6.4 %) | 2,097 (21.8 %) | 17 (0.1 %) |
+| Drive-Ib79 |  | 832 | 548 (5.4 %) | 889 (13.7 %) | 17 (0.1 %) |
+| Phase-Se68 | 1,325 | 580 | 577 (4.7 %) | 2,438 (19.1 %) | 48 (0.4 %) |
+| Phase-Mx74 |  | 292 | 244 (2.1 %) | 603 (5.5 %) | 25 (0.2 %) |
+| Phase-Mx75 |  | 190 | 147 (1.4 %) | 218 (2.5 %) | 26 (0.2 %) |
 | Filter-Ma74 |  | 253 | 214 (1.8 %) | 387 (3.9 %) | 18 (0.1 %) |
 | Flange-Eh78, which has no part that bends |  | 279 | 279 (2.1 %) | 292 (2.2 %) | 20 (0.2 %) |
-| Wah-Du82 | 543 | 233 | 204 (1.8 %) | 490 (4.9 %) | 17 (0.1 %) |
-| Bass-R81 | 1,415 | 975 | 686 (6.0 %) | 753 (6.8 %) | 178 (1.3 %) |
-| Octa-R81 | 1,264 | 715 | 578 (4.7 %) | 1,257 (10.9 %) | 71 (0.5 %) |
-| String-A74, whose circuit grew in between | 886 | 516 | 423 (3.3 %) | 550 (4.2 %) | 10 (0.1 %) |
-| Desk-E71 | 1,139 | 707 | 581 (4.7 %) | 601 (4.7 %) | 581 (4.6 %) |
-| Grid-E71, whose oscillators and output channels also changed | 1,166 | 743 | 634 (7.7 %) | 656 (7.5 %) | 657 (7.8 %) |
-| Drum-K79 | 450 | 403 | 333 (3.2 %) | 1,488 (14.9 %) | 73 (0.5 %) |
-| Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,405 (33.9 %) | 54 (0.4 %) |
-| Drum-R78 |  |  | 627 (5 %) | 2,757 (22 %) | 109 (0.7 %) |
-| Drum-R83 |  | 87 | 94 (0.6 %) | 2,287 (21.1 %) | 92 (0.7 %) |
-| Comp-Te62 |  | 298 | 268 (3.1 %) | 404 (5.1 %) | 180 (1.9 %) |
+| Wah-Du82 | 543 | 233 | 206 (1.8 %) | 496 (4.9 %) | 17 (0.1 %) |
+| Bass-R81 | 1,415 | 975 | 694 (6.2 %) | 761 (6.9 %) | 182 (1.3 %) |
+| Octa-R81 | 1,264 | 715 | 578 (4.7 %) | 1,258 (10.5 %) | 70 (0.5 %) |
+| String-A74, whose circuit grew in between | 886 | 516 | 420 (3.1 %) | 546 (4.2 %) | 10 (0.1 %) |
+| Desk-E71 | 1,139 | 707 | 580 (4.6 %) | 601 (4.7 %) | 581 (4.6 %) |
+| Grid-E71, whose oscillators and output channels also changed | 1,166 | 743 | 633 (6.7 %) | 655 (6.6 %) | 656 (6.8 %) |
+| Drum-K79 | 450 | 403 | 330 (3.2 %) | 1,491 (14.6 %) | 72 (0.5 %) |
+| Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,433 (31.7 %) | 55 (0.3 %) |
+| Drum-R78 |  |  | 444 (4.4 %) | 1,951 (20.4 %) | 60 (0.4 %) |
+| Drum-R83 |  | 87 | 84 (0.6 %) | 2,269 (20.9 %) | 82 (0.6 %) |
+| Comp-Te62 |  | 298 | 269 (3.1 %) | 406 (5.1 %) | 181 (1.9 %) |
 
 Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
 
-Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,756 all the time, 16 % of a core.
+Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,755 all the time, 15 % of a core.
 
 ## While it runs
 
@@ -120,7 +120,7 @@ All voices go as many rounds as the slowest needs, but one that is done stays as
 - **What a round needs of the parts lies side by side,** sorted by kind, four at a time, and each kind has a loop without a question inside.
 - **Moving resistors go by written code too.**
 - **Written code works out the whole sample,** not only the sums: every loop over parts, voices and capacitors then has a length that the compiler knows, and runs without asking (F-1033).
-- **Few sums wait for each other.** A round takes as long as its longest chain of sums that each need the one before, rather than as long as there are sums. So a long sum is added in pairs, and the test that writes the code tries 300 orders of divisors and keeps the one with the shortest chain among those that are sound (F-1034).
+- **Few sums wait for each other.** A round takes as long as its longest chain of sums that each need the one before, rather than as long as there are sums. So a long sum is added in pairs, and the test that writes the code tries 300 orders of divisors and keeps the one with the shortest chain among those that are sound wherever a knob stands (F-1034, F-1037).
 - **The same goes for what is round the circuit.** A filter that adds 47 products one after the other waits 47 times. The halving filters and the springs' all-passes took more of Desk-E71 and Grid-E71 than their circuits did (F-1035).
 
 Not worth it: a looser limit (F-1023). Don't stop a filter while nobody hears it: the next note begins with a thump (F-1029).
@@ -148,7 +148,9 @@ Then `scripts/written.py`: the code of every circuit says how many kinds there a
 
 Code written at one sample rate has to fit at all of them, and with every value of the parts. So the lists may depend on how the parts are joined, never on what a number comes to. A 1 that stands in the equations, as an op-amp's do, needs no multiplication. A number that only comes out as 1 is multiplied like any other (F-1030).
 To take a part out, leave its place: a resistor of 10^12 Ω, a capacitor of 10^-18 F, and `Curve::gone` with a size of 0 for a part that bends. Turned into another kind, it would get another place in the lists, and the code wouldn't fit.
-**To write it anew,** after a change to a circuit or to the solver, or for code from an older branch: `scripts/written.py`, with the names of crates or without. Code that still fits its circuit stays as it is; for the rest it looks for an order of divisors and writes the code. `--new` searches all of them again. The search runs only in a build with debug assertions, so not with `--release`.
+**To write it anew,** after a change to a circuit or to the solver, or for code from an older branch: `scripts/written.py`, with the names of crates or without. Code that still fits its circuit stays as it is; for the rest it looks for an order of divisors and writes the code. `--new` searches all of them again. The search runs only in a build with debug assertions, so not with `--release`. The script ends with an error if a file stays empty or a test fails; the test that writes a file has to be named `the_code_is…`.
+**Say how far a knob goes** where that isn't far: `Circuit::goes`. While written code plays, nothing looks at its divisors, so its test does: none may come under 10^-4 of the largest in its place, or change its sign, with every moving resistor at either end. Without `goes` that is from 10^-12 to 10 siemens, and some circuits have no order that is sound all over that: Phase-Mx74's switch goes from 1 TΩ to 24 kΩ. A build with debug assertions stops where a part goes further than was said.
+**One file for several circuits,** whose parts only have other values: `bench::code_is_current_for` takes them all, and looks for an order that is sound in each.
 
 Code also says which divisor to take next, and one that was large in the circuit as drawn may be next to nothing once a part is out. `Steps::by` then goes by the lists in the solver's own order: as exact, and slower (F-1031).
 
