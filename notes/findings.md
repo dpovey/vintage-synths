@@ -218,6 +218,10 @@ and three effects.
 - **F-482** (2026-12-29, measured) A plug-in can be renamed without losing projects: 24 were, with the maker's code put in the name. All 508 renders of `same_sound.py` are the same to the bit, and states saved
   by the build before, of every synth with random settings and with up to three of its patches, load in the renamed one with the same values and sound. That was in our own host, not in Logic. What finds
   them, the Audio Unit code and the CLAP ID, did not change. Evidence: `notes/names.md`.
+- **F-1013** (2027-01-01, measured, fixed) Nothing checked that a released parameter goes on meaning the same: `scripts/release/ids.py` compares only IDs and their order. Now each plug-in's tests compare its parameters with 0.3.0's: unit, steps,
+  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step or unit has changed. One means something else: String-A74's `sustain`,** whose places give other times since it follows the Solina's circuit (0.5 says 222 ms and said 0.68 s, 0.9 says 1.84 s and said 2.15 s); a project of 0.3.0 keeps the place, so its notes end sooner, as the release notes say. Seven defaults differ: that one (0.5 to 0.67), `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
+  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice a default. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
+  Evidence: `crates/synth-plugin/src/released.rs`, `scripts/release/parameters.txt`, `parameters-changed.txt`. Affects: saved projects, automation.
 
 ## Sound
 
@@ -1523,6 +1527,11 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
 - **F-374** (2026-12-29, unverified) Neither the Launchkey nor the microKEY has been checked for sending aftertouch, so nothing in Wire-75 depends on it.
 - **F-375** (2026-12-29, unverified, sourced) Wire-75's panel has the original's table, wire with ring, dimples and studs, keyboard, left-hand drawer and four speakers. Ours: EASY, ATTACK, FALL, FEEL, vibrato, section, VALVES, and
   that the transposition buttons latch. Evidence: `demo/wireom75.png`.
+- **F-1010** (2027-01-01, measured, fixed) A host's reset was silent in 11 of 24 synths. In the other 13, 192 of 278 patches were still louder than -40 dB a tenth of a second later, up to 4 s: `Engine::reset` had a default that only let the notes go. It has none now.
+  **After a reset nothing is heard, and the next notes are a new synth's first,** with every patch and with the wheels and the pedal where the player has them: to the last bit, but for a trace under -140 dB in Bass-R81, Desk-E71 and Wire-Om75, whose
+  circuits rest only nearly where they began. In Grid-E71 a loop of two oscillators made more of such a trace: 2e-6 mostly, and once 1.7e-3, until its filter and ring modulator kept a copy of how they begin. The effects start anew too, also one that rests while its sweep
+  goes on: before, a chorus was up to 0.47 off and the ensemble 0.26. Two came out last: Table-P82 forgot a pedal that is held if its arpeggio was running, and Drum-K79's open hi-hat was 2.8e-5 off. No reset takes memory. Four things stay on purpose: RECORD, if it is down, in Grid-E71 and Desk-E71, as a host may reset when its song starts; what the vocoders' FREEZE holds; the sounds and recordings a player has loaded; and Duo-A78's AUTO REPEAT, which plays without a key, waits for one as after "all notes off". Talk-E76's frequency shifter leaks its carrier, after a reset as when new.
+  Not tried: when Logic sends a reset. Evidence: `check_reset` in `crates/synth-plugin/src/check.rs` and `outboard.rs`, `after_a_reset_it_is_as_a_new_one`, `a_reset_leaves_record_as_it_is`, `a_reset_does_not_allocate` in the app. Affects: every synth.
 
 ## Controllers
 
@@ -1538,6 +1547,8 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   held: in eight synths. On the four drum machines loop is the FILL pad, and rewind and fast forward step through the patches while the window is open. Tested in the offline host with those numbers; not in a host that has its own
   use for the buttons. InControl mode's are not bound. Evidence: `LAUNCHKEY_61` in `crates/synth-surface`, `druml82` in `scripts/check.sh`. Affects: `docs/using.md`.
 - **F-1410** (2027-01-01, measured) Desk-E71's sequencer never heard a Launchkey MK2's PLAY and STOP, also not in 0.3.0, though its manual said so: they were bound to a parameter called `run`, and its is `seq_run`. Bound now. Evidence: `plugins/deske71/checks.sh`, which fails without the change. Affects: Desk-E71, `docs/using.md`, which was right about what it should do.
+- **F-1433** (2027-01-01, measured, fixed) A Launchkey MK2's STOP froze Talk-E76, Talk-E77 and both Inserts, also in 0.3.0, because any parameter called `run` was bound to PLAY and STOP, and that is what their freeze switch is called. The frozen sound went on at -23 to -28 dB (rms) after the voice had ended, and a project saved then opened frozen, while the host went on showing the switch as off.
+  Each plug-in with something to start and stop now says so (`Instrument::RUN`), and the list in `docs/using.md` is tested against the nine that do. Evidence: `play_and_stop_of_a_launchkey` in both vocoders' `src/voice/review.rs`, `the_manual_names_what_play_and_stop_work_on` in `crates/synth-plugin/src/lib.rs`. Not tried with the keyboard itself. Fixed in a9c83eb3. Affects: both vocoders, F-1410.
 - **F-556** (2026-12-30, measured) The rest of a Launchkey MK2 61's keymap in Basic mode, recorded, also agrees with Novation's guide. All on channel 1, 127 when pressed and 0 when let go: rewind CC 112 and fast forward 113, which F-555 left open; track left
   103 and right 102; the nine buttons under the faders 51 to 59; the round buttons beside the pads 104 and 105. The pads send notes on channel 10: 40 to 43 and 48 to 51 in the upper row, 36 to 39 and 44 to 47 in the lower. The
   octave buttons send nothing. Neither a key nor a pad that was held and pressed hard sent aftertouch, two tries on one key and one on one pad, so this keyboard most likely has none (F-374, F-488). Only 112 to 116 are bound.
@@ -1559,6 +1570,10 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   volume, so there it is the ninth fader's control. In a host it stays unbound (F-488). Evidence: `load_bindings` in `crates/synth-plugin`, `a_volume_slider_works` in `app`. Affects: `docs/using.md`.
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
   (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
+- **F-1014** (2027-01-01, measured, fixed) CLAP's note-off for any key (-1) reached the engines as key 255, which nobody holds, so the notes sounded on. It now does what MIDI's "all notes off" does, and so does a choke; other keys above 127 are taken as
+  keys 0 to 127 in that one place. With a note's number beside the -1 it ends that note alone. No host was seen to send one. Evidence: `check_every_key` in `crates/synth-plugin/src/check.rs`, for every synth.
+- **F-1012** (2027-01-01, measured) A parameter that the host automates moves in steps of the host's block, as `SAMPLE_ACCURATE_AUTOMATION` is off. A one-second filter sweep with a value every 64 samples differs from the one in blocks of 64 by 47 to 49 dB under the sound with blocks of 128, 30 to 32 dB
+  with 512 and 10 to 13 dB with 4,096 (Mono-R82, Poly-R82, Quad-R78). MIDI controllers aren't affected. Open: whether Logic sends more than one value in a block; if not, turning it on gains nothing there.
 
 ## Sample-F83, based on the Fairlight CMI Series IIx
 
@@ -1727,6 +1742,8 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   before the change, but for moving lights that differ as much between two runs of one build; with it on, only what plays is lit, on every synth and drum machine, in every state of the panel. Counting strikes on the audio thread costs less than can be measured: the difference is within 0.02 % of a core, inside the spread between runs.
   Its brightness goes up in even steps: 0.012 to 0.016 in OKLab for every 22 of velocity on a white key. Photographed and filmed in our own host with simulated messages; not tried with a keyboard connected, nor in Logic.
   Evidence: `crates/synth-panel/src/check.rs`, `crates/synth-panel/src/glow.rs`, the glow job of `scripts/check.sh`.
+- **F-1330** (2027-01-01, measured) Listing the pins of a matrix (`Board::cables`) looked at every pair of jacks. It now looks at the holes there are, and Desk-E71's panel asks once a picture instead of up to four times. For two matrices of 60 by 60 with 60 pins, one list takes 6 to 7 µs
+  instead of 61 to 67 in a release build, and 0.13 to 0.18 ms instead of 3.0 to 5.6 in a test build. Evidence: `a_matrix_takes_a_pin_in_every_hole` and `a_pin_stays_within_its_matrix` show the same lists in the same order; pictures of Desk-E71 and Grid-E71 with the 16 patches of most pins are the same to the byte.
 
 ## Effects
 
@@ -1797,6 +1814,10 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 - **F-149** (2026-12-29, estimate) Assumed in Tape-70, not sourced: the wow's rates and depths, the saturation curve and treble loss of DRIVE,
   the shape of the motor's curve, and that the sound fades below an eighth of the speed. There is no hiss, and no real machine was
   measured. Affects: any claim that it sounds like a particular recorder.
+- **F-1430** (2027-01-01, measured, fixed) When a host says that it plays while the song stands still, Tape-70 at SONG played the same bit of its phrase over and over, and in the recorded bar it recorded over the phrase with blocks of 64 samples. Now it is silent, as the synths' patterns are, and keeps the phrase. Filter-Ma74's SONG SYNC goes on at the song's tempo then.
+  Where the song first stands can't be told from a start, nor where it goes on from the same place from standing: one block may sound or be recorded at the first, and is missing at the second. Evidence: `a_song_that_plays_without_moving` in `plugins/tape70/src/review.rs`. Whether a real host does this isn't known. Fixed in cced7cde.
+- **F-1434** (2027-01-01, measured, fixed) When the tempo jumped in the middle of a block while Tape-70 recorded bars of the song, what it had recorded before was lost: from 120 to 180 or 90 bpm with blocks of 1,024 samples and more, to 60 from 512. Now the first half of the phrase is as loud with every block size from 64 to 2,048, for seven tempi from 60 to 180. Bars and tape still drift apart, as the manual says.
+  Evidence: `a_tempo_that_jumps_while_it_records` in `plugins/tape70/src/review.rs`. Fixed in 371df9e6. Affects: Tape-70, also in 0.3.0.
 - **F-150** (2026-12-29, unverified) While Tape-70 has a phrase to play or a bar to wait for, it reports a tail without end so that a host keeps
   calling it in silence. The offline host reads that back; how Logic treats it, in playing and in a bounce, has not been tried.
 
@@ -1805,11 +1826,17 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   a splice that fades to a copy 512 samples later and back over 1024 samples of the output, whatever the sound does. An Eventide engineer says 11 bits; the
   manual's counter goes to 1024. Not found in any source: the compressor's timing, the rate of the anti-feedback circuit, the output filter.
   Evidence: `notes/pitch-shifter.md` (The machine), with links. Affects: Pitch-Ev75.
-- **F-515** (2026-12-30, measured) One pass through Pitch-Ev75 shifts by what it is set to within 0.1 cent, from -1200 to +1200 at 22.05 to 192 kHz, in both sounds. CLEAN is the
+- **F-515** (2026-12-30, measured) One pass through Pitch-Ev75 shifts by what it is set to within 0.1 cent, from -1200 to +1200 at 22.05 to 192 kHz, in both sounds, for steady sines that turn a whole number of times in a splice; for others see F-1437. CLEAN is the
   same as the pass-by-pass calculation of two fading read points to -96 dB, at 48 kHz, with 3 cents down each 90 ms at 84 % and 14 up each 65 ms at 88 %: what
   rings on sinks on one side and climbs on the other. 1975 is flat within 0.8 dB from 30 Hz to 12 kHz, and its grain is 55 dB below a sine near full level and 47 dB below one 20 dB
   softer. Its loop loses 1.5 % more each time round than FEEDBACK says, so that it ends: at up to 98.5 %, and at 98.9 % below 48 kHz, both sounds are gone in the time the host is told, at 22.05 to 192 kHz. At 110 % either stays below 12 dB over full scale. One
   instance costs about 0.6 % of a core of an M5 Pro. Evidence: `crates/synth-dsp/src/shifter/tests.rs`, `scripts/check.sh` (`pitchev75`).
+- **F-1437** (2027-01-01, measured) F-515's 0.1 cent is true only for a steady sine that turns a whole number of times in a splice. For any other, the splices make neighbours that can be stronger than the pitch that was asked for. A sine of 440 Hz an octave down has its strongest partial 57 cents above it in 1975 and 165 below it in CLEAN; at +702 cents, 23 above and 53 below. At -9 cents it is right within 1 cent.
+  Evidence: `the_strongest_partial` in `plugins/pitchev75/src/review.rs`. Affects: F-515. The manual claims no figure.
+- **F-1436** (2027-01-01, measured, fixed) If a host gave an effect no main input, the effect took what the host had left in the output buffer for its input: 0.5 left there came out of Tape-70 as 0.5, and louder out of Pitch-Ev75. That was in our copy of nih-plug, so it was true of every effect and Insert. Now it is silence.
+  Evidence: `inputs` in `crates/review-host/src/checks.rs`, in five plug-ins, with no input, with input and output in the same memory, and with a side chain alone; `a_used_output_buffer` in `plugins/monok78/src/review.rs` for a synth without an input, which was right before too. Whether a real host leaves the input out isn't known. Fixed in 618833ba. Affects: `vendor/nih_plug`.
+- **F-1435** (2027-01-01, measured, fixed) After a host's reset a synth with its chorus or reverb on played the same notes differently: the chorus by up to 0.34 in a sound that peaks at 0.38, the reverb by 0.11 in 0.36. Their sweeps went on from where they were. So did those of Chorus-R82 and Ensemble-A74, and the clock of Flange-Eh78's delay chip. Now all of them start anew, and the take is the same to the last bit with any pedal on and with all eight.
+  Without a reset nothing changes: `Effect::renew` is called only by `Slot::clear`. Evidence: `after_a_reset_it_is_as_a_new_one` in `crates/synth-dsp/src/fx/tests.rs`, `a_cleared_board_is_as_new` in `crates/synth-plugin/src/effects/tests.rs`, `a_reset_with_a_pedal_on` in `plugins/monok78/src/review.rs`. Fixed in fc87be79. Affects: F-1010, every synth with the pedalboard.
 - **F-516** (2026-12-30, measured) At the same FEEDBACK, noise in 1975 rings on longer than in CLEAN, whose fades between two unlike places take some level off each
   pass: at 84 % and 90 ms it falls 14 against 19 dB a second, at 88 % and 65 ms 15 against 18. 1975 matches CLEAN with FEEDBACK 3 to 6 % lower; a held
   note differs more, by its pitch. Evidence: measured through the plug-in, 1 s of noise. Affects: Pitch-Ev75's manual.
@@ -1825,6 +1852,11 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   It is off by default. Its curve and its slight lean, which adds even harmonics, are ours and follow no particular pedal. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
 - **F-184** (2026-12-29, measured) The other synths and Talk-77 are unchanged by Bass-81's shared parts and the Drive pedal: their 197 patches with a demo phrase render the same
   files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
+- **F-1011** (2027-01-01, measured, fixed) One sample that isn't a number silenced eight of the 13 effects there were until a reset and stopped the compressor compressing (0.200 at the peak instead of 0.119); one of 1e30 left an echo 60 dB too loud after 20 s. Now whatever isn't a number, or is
+  louder than 1,000 times full scale, is silence to every effect and to every synth that hears a track, and an effect that breaks all the same is cleared. All of them, and Fuzz-Eh70 since, then play as if the sample had been silence, to the last bit, also while bad samples last.
+  The same goes for a synth's engine: if what it gives isn't a sound, it is silent for that block and starts anew. A note's velocity, and pressure, count as 1 at most: one of 1e30 had made Poly-R82, Poly-S78, Frankensynth-26 and Wire-Om75 give no numbers until a reset.
+  14 guards of single effects went; the pedals' limits of 10 times full scale and Mono-K78 Insert's of 14 stay, as their circuits are solved within those. 130 renders of ordinary sounds, ten settings of each effect, are the same to the last bit.
+  Evidence: `crates/synth-dsp/src/door.rs`, `a_bad_sample_is_silence_to_every_effect`, `check_door` for each effect's plug-in. Affects: every new effect, which needs no guard of its own.
 
 ## Vintage choruses
 
@@ -1845,6 +1877,18 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 ## Effects to build
 
 For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
+
+- **F-1160** (2026-12-31, measured) The solver has valves, and with them an amplifier of four triodes under feedback and a side chain with a 6AQ5A agree with ngspice: gains within 0.03 dB from 20 Hz to 15 kHz, and eleven tones, far into clipping, within 0.3 % in level and 0.5 dB in every harmonic above −80 dB.
+  Koren's equation has to be changed for it: how softly a valve opens is a number of volts, so that a valve bends with one voltage. Fitted to General Electric's data sheets within 1 % of full scale (12AX7A), about 12 (12BH7A) and 5 (6AQ5A). With Koren's own 12AX7 a stage's plate rests at 130 V, with ours at 110; the LA-2A's drawing says 115. Evidence: `scripts/valve_stages.py`, `scripts/leveler_circuit.py`, `crates/synth-dsp/src/solver/valves.rs`. Affects: the Fairchild, the Pultec, Fender's tremolos.
+- **F-1161** (2027-01-01, measured) A T4 cell can be fitted from recordings of a whole LA-2A, dry and compressed: its output, taken back through the amplifier's curve, gives the volts at the sensor, and so what its side chain heard. The loop is then open.
+  The light grows with the power of 4.5 of the panel's volts and falls below 240 Hz; the sensor needs one kind of trap to remember. Fitted to COMPRESS at four places of PEAK REDUCTION. Not fitted, and so the check: another minute of sound at all eight places from 3 to 10, 0.5 to 0.9 dB rms from the recorded gain in COMPRESS and 0.45 to 1.8 in LIMIT. Limit: one unit. Evidence: `notes/comp-te62.md`, `scripts/leveler_match.py`. Affects: Comp-Te62, other light cells.
+- **F-1162** (2027-01-01, measured) Five excerpts of SignalTrain are published by themselves, 10 s each, with the paper on [its neural model](https://csteinmetz1.github.io/tcn-audio-effects/). Comp-Te62's gain is within 0.27 to 0.92 dB rms of that unit's, with only our PEAK REDUCTION set to fit, and what is left of the sound is 22 to 28 dB down. The full archive was not fetched. Evidence: `scripts/leveler_match.py`. Affects: F-712, F-564.
+- **F-1163** (2027-01-01, measured) The recorded LA-2A behaves in LIMIT as if R7 had about 1.2 kΩ; the drawing of 1965 has 2.7 kΩ. With 1.2 the worst of eight places is 1.25 dB rms off, with 2.7 it is 1.79. Ours has the drawing's. Evidence: `scripts/leveler_match.py --r7 1200`. Affects: Comp-Te62.
+- **F-1164** (2027-01-01, measured) An LA-2A is quicker than its reputation: the recorded unit falls by 8 dB within 3 ms, and lets go of half its decibels in well under 0.1 s. The 10 µs of the manual of 1966 and the 10 ms and up to 15 s of Universal Audio's manual for its later 2-LA-2 describe neither. Limit: one unit, and sounds of a minute; what a cell remembers for longer isn't known. Evidence: `notes/comp-te62.md`. Affects: Comp-Te62.
+- **F-1166** (2027-01-01, measured) An amplifier of four triodes under feedback can be played as its curve between linear filters. Up to 2 dB below full scale what is left against the solved circuit is about 45 to 52 dB below the sound, with the second and third harmonic within 1.5 dB; in clipping only 16 dB, as grid current moves the bias there. The curve has to come from a ramp that is slower than the treble's lift and quicker than the bass, with the step in its middle taken out, or a quiet sound gets a third harmonic of −48 dB in place of −109. Evidence: `the_quick_amplifier_is_the_circuit` in `crates/synth-dsp/src/fx/leveler_tests.rs`. Affects: Comp-Te62; clean line amplifiers in the Pultec and the Neve.
+- **F-1165** (2027-01-01, measured) At PEAK REDUCTION 0 the recorded LA-2A's transformers add little: a third harmonic of 0.1 % at 30 Hz, 0.04 % at 50 and 0.01 % from 100, at 8 to 12 dB below digital full scale. Limit: how many volts that was isn't known; about 2.5 at full scale fits our model. Affects: Comp-Te62, whose transformers are ideal; the Pultec and the Neve.
+- **F-1167** (2027-01-01, hypothesis) Something in the recorded LA-2A runs out at the highest settings, perhaps the panel's light: in the tenth of the test file that it turns down most, its LIMIT adds only 0.4 to 2 dB over COMPRESS from PEAK REDUCTION 6 up. In COMPRESS the steps from 8 to 9 and 10 are 2.8 and 2.6 dB, or 3.4 and 1.8 by another reckoning: each file has its own make-up gain, so the steps depend on what is taken as its rest. Ours turns loud bass down up to 6 dB more there. A limit on the light, fitted, lowers the fit's cost by 13 % and the open loop's error at LIMIT 10 from 5.4 to 4.7 dB rms; a limit on the sensor changes next to nothing.
+  Unlikely: light from volts that stand still as the cause, because without it the fit costs 12 % more and LIMIT gets worse at every place. Not tried: a source for the panel that sags, and the recorder's own clipping. Evidence: `notes/comp-te62.md`. Affects: Comp-Te62.
 
 - **F-564** (2026-12-30, unverified, sourced) Free recordings of a real studio compressor exist: the LA-2A in [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A), CC BY 4.0, about 20 GB, with the dry sound. Not downloaded.
   None found for the 1176, the Fairchild, the Pultec or a tape recorder. Affects: the order in `notes/next-effects.md`.
@@ -2048,6 +2092,8 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   Not run on the Apple silicon build, nor tried in Logic or MainStage. Evidence: `auval -v aumf Tk76 Dpvy` and `auval -v aufx Ti76 Dpvy`.
 - **F-533** (2026-12-30, estimate) Set by us, not sourced: how the filters are built and the corners of the outer two, that pins in one column add up, the balance of the bands, the threshold between voiced and unvoiced, how the pitch extractor counts, the
   shifter's method and squelch, and all levels. Affects: any claim that it sounds like the original.
+- **F-1431** (2027-01-01, measured, fixed) With a vowel frozen and SPEECH PATH at EQUALISER, Talk-E76's voice went on ringing after a host's reset, up to 4 dB above its level before and for up to 66 ms until 60 dB below it. Now it is silent at once, and what is frozen stays. Evidence: `the_voice_after_a_reset_while_frozen` in `plugins/talke76/src/voice/review.rs`. Fixed in 287b00db.
+- **F-1432** (2027-01-01, measured) A frozen vowel survives a host's reset, but not the host switching the plug-in off and on, nor a project that is opened again: the switch is still at FROZEN and nothing is heard, in Talk-E76 and Talk-E77. The manuals say so since 3e876a22; keeping it would mean saving the bands' levels with the project. Evidence: `what_is_frozen` in both `src/voice/review.rs`.
 
 ## Doctor Who theme (1980)
 

@@ -253,9 +253,10 @@ impl<D: Drums> Engine for Kit<D> {
         for v in self.voices.iter_mut().filter(|v| v.awake) { v.end(1.0 / (FADE_S * 2.0 * self.sr)) }
     }
     fn reset(&mut self) {
-        self.run_key = false;
         for v in &mut self.voices { v.rest() }
         (self.mix, self.apart) = Default::default();
+        (self.drummer, self.news, self.playing, self.own) = (Drummer::default(), None, false, false);
+        (self.run_key, self.fill_was, self.fresh_keys, self.smooth) = (false, false, 0, Smooth::new(self.sr));
     }
     fn transport(&mut self, t: &Transport) {
         self.news = Some(*t);

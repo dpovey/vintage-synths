@@ -8,7 +8,7 @@ pub const WRITTEN: Written<2> = Written {
     shape: SHAPE,
     play: |s| s.play(SHAPE, sample, round, end),
 };
-const SHAPE: Shape = Shape { registers: 250, bunches: 4, kinds: [1, 2, 4], side: Side { slope: 8, rest: 16, solved: 24, now: 32, next: 37, divisors: 42, end: 49 }, outputs: 2 };
+const SHAPE: Shape = Shape { registers: 250, bunches: 4, kinds: [1, 2, 4, 4, 4], side: Side { slope: 8, rest: 16, solved: 24, now: 32, next: 37, divisors: 42, end: 49 }, outputs: 2 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 250] = r.first_chunk_mut().unwrap();

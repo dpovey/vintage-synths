@@ -538,11 +538,15 @@ fn a_bunch_of_parts_is_as_each_by_itself() {
         let part = Part { curve, size: 0, slope: 0, rest: 0, solved: 0, knee: f64::INFINITY, index: Some(0) };
         Bunch::all::<1>(&[part; LANES], &[[0.0]; LANES]).remove(0)
     };
-    for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585), Curve::Square(3.0), Curve::Square(-2.1), Curve::Limit(4.2)] {
+    let at = |b: &Bunch, curve: Curve, v: &Lanes| match Kind::of(curve) {
+        Kind::Diode => b.diodes(v), Kind::Pair => b.pairs(v), Kind::Bent => b.bent(v), Kind::Valve => b.valves(v), Kind::Soft => b.opened(v), Kind::Mean => unreachable!(),
+    };
+    let valves = [Curve::Valve(0.3037, 0.4648, 1.4534), Curve::Valve(1.47, 0.0, 1.4707), Curve::Valve(0.1, 0.0, 1.0), Curve::Valve(4.0, 15.0, 1.0)];
+    for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585), Curve::Square(3.0), Curve::Square(-2.1), Curve::Limit(4.2)].into_iter().chain(valves) {
         let b = bunch(curve);
         for i in -1500..1500 {
             let v: Lanes = std::array::from_fn(|l| i as f64 * 4e-3 + l as f64 * 1e-3);
-            let (amps, slope) = match Kind::of(curve) { Kind::Diode => b.diodes(&v), Kind::Pair => b.pairs(&v), _ => b.bent(&v) };
+            let (amps, slope) = at(&b, curve, &v);
             for l in 0..LANES {
                 let (a, s) = curve.at(v[l]);
                 assert!((a - amps[l]).abs() <= 1e-12 * (1.0 + a.abs()) && (s - slope[l]).abs() <= 1e-12 * (1.0 / curve.volts() + s.abs()), "{curve:?} at {}: {a} {s}, {} {}", v[l], amps[l], slope[l]);
@@ -550,14 +554,21 @@ fn a_bunch_of_parts_is_as_each_by_itself() {
         }
         // what is no number stays none
         let (v, size, mut slope, mut rest) = ([[f64::NAN; LANES]], [[1e-9; LANES]], [[0.0; LANES]], [[0.0; LANES]]);
-        lines(std::slice::from_ref(&b), [&v, &size], [&mut slope, &mut rest], |_, b, v, _| match Kind::of(curve) { Kind::Diode => b.diodes(v), Kind::Pair => b.pairs(v), _ => b.bent(v) });
+        lines(std::slice::from_ref(&b), [&v, &size], [&mut slope, &mut rest], |_, b, v, _| at(b, curve, v));
         assert!(rest[0].iter().all(|x| x.is_nan()), "{curve:?}: {rest:?}");
+    }
+    // a valve far below where it opens, and far above
+    for curve in valves {
+        for v in [-1e9, -70.0, 90.0, 1e4] {
+            let ((a, s), (amps, slope)) = (curve.at(v), at(&bunch(curve), curve, &[v; LANES]));
+            assert!((a - amps[0]).abs() <= 1e-12 * a && (s - slope[0]).abs() <= 1e-12 * s, "{curve:?} at {v}: {a} {s}, {amps:?} {slope:?}");
+        }
     }
 }
 /// A part that is still may be left where it was: the line through it is off by no more than was asked for, wherever it was and goes below that.
 #[test]
 fn a_still_part_conducts_next_to_nothing() {
-    for (curve, size) in [(Curve::Diode(0.02585), 1e-14), (Curve::Diode(0.045), 2.5e-9), (Curve::Square(3.0), 1e-3), (Curve::Limit(4.2), 0.1)] {
+    for (curve, size) in [(Curve::Diode(0.02585), 1e-14), (Curve::Diode(0.045), 2.5e-9), (Curve::Square(3.0), 1e-3), (Curve::Limit(4.2), 0.1), (Curve::Valve(0.3037, 0.4648, 1.4534), 1.2e-3), (Curve::Valve(4.0, 15.0, 1.0), 1.1e-3)] {
         for amperes in [1e-15, 1e-12] {
             let still = curve.still(size, amperes);
             assert!(still.is_finite());

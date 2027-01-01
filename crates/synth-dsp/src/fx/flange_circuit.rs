@@ -120,6 +120,10 @@ impl Sound {
         for p in &mut self.paths { p.clear() }
         self.chips.clear();
     }
+    pub(super) fn renew(&mut self) {
+        self.clear();
+        self.chips.renew();
+    }
 }
 
 /// The supply after its 27 ohms, and how near to it and to ground the amplifiers of the modulator get.

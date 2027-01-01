@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parent.parent
 EMPTY = """use {home}::steps::{{Shape, Side, Written}};
 
 pub const WRITTEN: Written<{voices}> = Written {{ mark: 0, order: &[], lists: [|_| (); 4], shape: NONE, play: |s| s.play(NONE, |_| (), |_| (), |_| ()) }};
-const NONE: Shape = Shape {{ registers: 0, bunches: 0, kinds: [0; 3], side: Side {{ slope: 0, rest: 0, solved: 0, now: 0, next: 0, divisors: 0, end: 0 }}, outputs: 0 }};
+const NONE: Shape = Shape {{ registers: 0, bunches: 0, kinds: [0; {kinds}], side: Side {{ slope: 0, rest: 0, solved: 0, now: 0, next: 0, divisors: 0, end: 0 }}, outputs: 0 }};
 """
+# how many kinds of part the solver knows: one more, and code from before doesn't compile
+KINDS = int(re.search(r"pub kinds: \[usize; (\d+)\]", (ROOT / "crates/synth-dsp/src/steps.rs").read_text())[1])
 CODE = re.compile(r"^pub const WRITTEN: Written<(\d+)>", re.M)
 
 
@@ -36,9 +38,10 @@ def main():
         if code:
             name = crate(path)
             found.setdefault(name, []).append(path)
-            if " shape: " not in text or ("--new" in sys.argv and (not named or name in named)):
+            shape = re.search(r"kinds: \[([^\]]*)\]", text)
+            if not shape or shape[1].count(",") + 1 != KINDS or ("--new" in sys.argv and (not named or name in named)):
                 home = "crate" if name == "synth-dsp" else "synth_dsp"
-                path.write_text(text.split("\n")[0] + "\n" + EMPTY.format(home=home, voices=code[1]))
+                path.write_text(text.split("\n")[0] + "\n" + EMPTY.format(home=home, voices=code[1], kinds=KINDS))
         elif "steps::{{Written, sums::*}}" in text:
             # a test that writes the first lines itself
             path.write_text(text.replace("steps::{{Written, sums::*}}", "steps::{{Shape, Side, Written, sums::*}}"))
@@ -47,12 +50,20 @@ def main():
         sys.exit(f"no written code in {', '.join(sorted(missing))}")
     # synth-dsp first: the others are built with it
     todo = sorted(named or found, key=lambda c: (c != "synth-dsp", c))
-    for env in ({"WRITE": "1"}, {}):
-        for c in todo:
-            print(c, "written" if env else "checked", flush=True)
-            # not with --release: the search is only in builds with debug assertions
-            if subprocess.run(["cargo", "test", "-q", "-p", c, "--lib", "the_code_is"], cwd=ROOT, env={**os.environ, **env}).returncode:
-                sys.exit(f"{c}: failed")
+    def tested(crate, **env):
+        # not with --release: the search is only in builds with debug assertions
+        return not subprocess.run(["cargo", "test", "-q", "-p", crate, "--lib", "the_code_is"], cwd=ROOT, env={**os.environ, **env}).returncode
+
+    for c in todo:
+        # a test may ask whether one file fits before it writes the next, so it fails until that one is compiled in
+        now, was = [p.read_text() for p in found[c]], None
+        print(c, "written", flush=True)
+        while not tested(c, WRITE="1") and now != was:
+            now, was = [p.read_text() for p in found[c]], now
+    for c in todo:
+        print(c, "checked", flush=True)
+        if not tested(c):
+            sys.exit(f"{c}: failed")
     empty = [str(p.relative_to(ROOT)) for c in todo for p in found[c] if "mark: 0," in p.read_text()]
     if empty:
         sys.exit(f"no test named the_code_is… writes {', '.join(empty)}")

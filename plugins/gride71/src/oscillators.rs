@@ -80,6 +80,10 @@ impl First {
     pub fn new(sr: f32, phase: f32) -> Self {
         Self { wave: SineRamp::new(&BENT, phase), round: Rounded::new(sr) }
     }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self, phase: f32) {
+        (self.wave, self.round.was) = (SineRamp::new(&BENT, phase), [0.0; 2]);
+    }
     /// Volts at its two level knobs. `dt`: frequency over sample rate. `shape`: 0..1.
     #[inline]
     pub fn waves(&mut self, dt: f32, shape: f32) -> [f32; 2] {

@@ -68,6 +68,10 @@ impl Resample {
     pub fn reset(&mut self) {
         self.z = [0.0; 2 * TAPS];
     }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        (self.z, self.at, self.phase) = ([0.0; 2 * TAPS], 0, 0.0);
+    }
 }
 
 #[cfg(test)]

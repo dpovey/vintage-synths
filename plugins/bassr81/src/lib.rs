@@ -80,6 +80,7 @@ impl Instrument for BassR81 {
         Ix::cutoff as usize, Ix::resonance as usize, Ix::env_mod as usize, Ix::decay as usize, Ix::accent as usize,
         Ix::tuning as usize, Ix::tempo as usize, Ix::last as usize, Ix::volume as usize,
     ];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[
         Ix::cutoff as usize, Ix::resonance as usize, Ix::env_mod as usize, Ix::decay as usize, Ix::accent as usize,
         Ix::tuning as usize, Ix::tempo as usize, Ix::last as usize,
