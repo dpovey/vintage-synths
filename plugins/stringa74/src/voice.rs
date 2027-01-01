@@ -49,11 +49,13 @@ impl Key {
         static KEY: LazyLock<Key> = LazyLock::new(|| {
             let [list] = Parts::read(include_str!("../../../circuits/stringa74/key.txt")).cut(["C279 R296 R394 R435 SUS R3K3"], &[
                 ("C8 R18a D8 R22a R5a C4 R18b D4 R22b R5b", "the spikes are `Spikes`, all with one share of the cycle"),
-                ("R99 R81 Q8 C404 Q4 C403 R198 R180", "the gates: `SPIKE_A`, `HELD` and `GATES_S` are what they come to"),
+                ("R99 R81 Q8 C404 Q4 C403 R198 R180", "the gates: `SPIKE_A` and `HELD` are what they come to, and `GATES_S` is what R198 and R180 do with C279, so it changes with C279 too"),
                 ("KEY R431 D434", "what a new key does to the others: `CUT_S` and `CUT_V`"),
                 ("D345", "the diode is `DIODE_V`"),
             ]);
             let of = |name| list.part(name).number();
+            // `Wire::at` has the slider's ohms go evenly along it
+            assert_eq!(list.part("SUS").taper(), "B");
             Key { memory: of("C279") as f32, opens_s: (of("R296") * of("C279")) as f32, own: of("R394") as f32, shared: of("R435") as f32, slider: of("SUS") as f32, below: of("R3K3") as f32 }
         });
         &KEY

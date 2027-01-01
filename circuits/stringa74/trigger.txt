@@ -42,6 +42,7 @@ C174 capacitor 680n c10 c174
 R175 resistor 5.6k c174 b9
 D176 diode small ground b9
 TR9 npn BC173B b9 c9 ground
+# String-A74 types what C168 comes to in `plugins/stringa74/src/swell.rs`: R167 empties it in `EMPTY_S`, and CRE, R69 and D70 fill it in `FILL_S`. Whoever changes one of these changes those
 R167 resistor 100 c9 swell
 C168 capacitor 22u swell ground
 # the crescendo itself

@@ -54,6 +54,8 @@ fn loaded(register: Parts, tab: &str) -> Parts {
 /// The bass's way in as a load: R57, and behind it VOLUME BASS, which never lets go of ground.
 fn bass(list: &Parts, b: &mut Board) {
     let (r, slider) = (list.take("R57"), list.take("VOL"));
+    // `SLIDER` stands for its curve, and `voice` squares the knob
+    assert_eq!(slider.taper(), "A");
     b.r(r.other(slider.ends[1]), "gnd", r.number() + SLIDER * slider.number());
 }
 /// How much of its track stands between its wiper and ground: a quarter in the middle, nothing at the ends, and this for all places.

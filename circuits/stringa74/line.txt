@@ -58,7 +58,7 @@ R45 resistor 1k r48 b4
 C47 capacitor 560p r48 ground
 C46 capacitor 2.7n r50 e4
 TR4 npn BC169B b4 +21 e4
-# this line's volume, a trimmer. The sheet has a second resistor of 15k, R17, from a point B to the way out, and the board a place for a wire from there to A, which is R38's other end. We left both out (F-1705)
+# this line's volume, a trimmer. The board has a second resistor of 15k, R17, from a point B to the way out. It is not connected on the sheet: the line from B to A, which is R38's other end, is the board's edge. So it isn't here (F-1705)
 P39 pot 2.2kB e4 p39 ground at 0.7
 C42 capacitor 330n p39 c42
 R41 resistor 10k c42 ground
