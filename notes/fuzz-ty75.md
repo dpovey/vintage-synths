@@ -71,10 +71,10 @@ From ngspice, 0.4 s into a plain sine. So for these sines the tone knob helps hi
 | Other evidence | Says |
 |---|---|
 | A forum's member who traced three originals; an owner of Chicago Iron's reissue, who measured it | emitter at the 220 k |
-| Volts of copies with the emitter at the 1 k, turned to a supply below ground | the first base at −3.6, as ours would be |
+| Volts of copies with the emitter at the 1 k, turned to a supply below ground | the first base at −3.6, as ours would be. At 9.4 V General Guitar Gadgets' copy has 1.7 and 5.0 V at the third transistor's emitter and collector, and ngspice 1.73 and 4.97 |
 | The pedal that Tycobrahe traced, whose transistors were taken out and measured | emitter at the 1 k. But its first base was at −4.3, which its resistors don't give either |
 
-The last row can't be explained by us. It is another pedal, and it takes the edge off the argument by volts, not off the arrow.
+We can't explain the last row. It is another pedal, and it takes the edge off the argument by volts, not off the arrow.
 
 **The gain backwards is fitted.** No data sheet has it. From 10 to 20 all four volts are within 0.2 V, and the first base, which depends on it most, asks for 11 to 12. National's model of the type has 5.8, which would put that base at −4.47.
 
@@ -97,11 +97,11 @@ What it was isn't printed anywhere that we found. The maker's drawing has two nu
 
 | Inductance | BOOST 20 %, 330 Hz at 0.1 V | 1 kHz at 0.1 V | 330 Hz at 10 mV | BOOST full, 330 Hz at 0.1 V |
 |---|---|---|---|---|
-| 0.1 H | −12.0 dB | −10.5 | +13.7 | |
+| 0.1 H | −12.0 dB | −10.5 | +13.7 | not tried |
 | 0.3 H | −4.3 | −2.5 | +37.5 | −11.8 |
 | **1 H, ours** | **+2.8** | **+0.1** | **+55.0** | **−11.0** |
-| 3 H | +6.2 | −1.2 | +56.7 | |
-| 10 H | +3.0 | −2.0 | +53.5 | |
+| 3 H | +6.2 | −1.2 | +56.7 | not tried |
+| 10 H | +3.0 | −2.0 | +53.5 | not tried |
 
 Only soft notes are an octave with any of them. Nothing on the maker's drawing favours a value: beside the two numbers it says nothing of the transformer, and all four of his volts are steady ones, which the coil doesn't touch. A recording of an original with its dry sound, or a meter on its transformer, would settle it.
 
