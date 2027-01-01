@@ -53,6 +53,7 @@ macro_rules! synths {
 }
 
 synths! {
+    organh55 Organ,
     organvo66 Organ,
     monom70 Monophonic,
     deske71 Patching,
@@ -61,6 +62,7 @@ synths! {
     stringa74 Strings,
     wireom75 Monophonic,
     twiny77 Polyphonic,
+    drumr78 Drums,
     duoa78 Duophonic,
     monok78 Monophonic,
     polys78 Polyphonic,
@@ -105,8 +107,8 @@ pub fn find(id: &str) -> Option<&'static Entry> {
 #[cfg(test)]
 #[test]
 fn they_are_in_the_order_of_their_years() {
-    // the name ends in the year: 66 is 1966, 26 is 2026
-    let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 40) % 100, name) };
+    // the name ends in the year: 55 is 1955, 26 is 2026
+    let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 50) % 100, name) };
     assert!(ALL.is_sorted_by_key(key));
 }
 

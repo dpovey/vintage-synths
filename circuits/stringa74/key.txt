@@ -1,0 +1,39 @@
+# The Solina's key with its two gates, 8' and 4': the divider and gate circuits of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+input square-8 SQ-8
+input square-4 SQ-4
+input cut CUT
+output out-8 OUT-8
+output out-4 OUT-4
+
+# each octave's parts for a spike have numbers of their own on the sheet, so these names are ours. C8 and C4 are the lowest key's: a table on the sheet has those of the others, down to 5.6n
+C8 capacitor 180n square-8 edge-8
+R18a resistor 18k edge-8 -12
+D8 diode small edge-8 spike-8
+R22a resistor 22k spike-8 r5a
+R5a resistor 5.6k r5a -12
+R99 resistor 100k spike-8 gate-8
+C4 capacitor 100n square-4 edge-4
+R18b resistor 18k edge-4 -12
+D4 diode small edge-4 spike-4
+R22b resistor 22k spike-4 r5b
+R5b resistor 5.6k r5b -12
+R81 resistor 100k spike-4 gate-4
+# one transistor each of a TDA0470, IC414 and IC413, by our reading of the chip
+Q8 npn small -11.3 out-8 gate-8
+C404 capacitor 100p -11.3 out-8
+Q4 npn small -11.3 out-4 gate-4
+C403 capacitor 100p -11.3 out-4
+# the memory, which the key fills, and the two gates empty
+R198 resistor 100k gate-8 memory
+R180 resistor 100k gate-4 memory
+C279 capacitor 15u memory ground
+R296 resistor 820 memory contact
+KEY contact KEY=down contact rail
+R431 resistor 47 rail -18
+# what empties it when the key is up: SUSTAIN LENGTH
+D345 diode small d345 contact
+R394 resistor 5.6k d345 sustain
+R435 resistor 2.2k sustain slider
+SUS pot 10kB -15 slider r3k3
+R3K3 resistor 3.3k r3k3 ground
+D434 diode small cut sustain

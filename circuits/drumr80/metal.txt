@@ -1,0 +1,56 @@
+# The TR-808's six oscillators and the two bands of their sum, for the cow bell, the cymbal and the hi-hats: page 13 of Roland's service notes, on the voicing board, as it is from
+# serial number 000300 on. How to read this: circuits/README.md
+output osc1 OSC-1
+output osc2 OSC-2
+output osc3 OSC-3
+output osc4 OSC-4
+output osc5 OSC-5
+output osc6 OSC-6
+output high HIGH
+output low LOW
+
+# the first two are the cow bell's, whose trimmers stand where they give the notes' 540 and 800 Hz
+C6 capacitor 22n in1 ground
+IC1a inverter HD14584 in1 osc1
+R44 resistor 150k in1 r44
+TM1 pot 220kB r44 osc1 at 0.11
+C5 capacitor 18n in2 ground
+IC1b inverter HD14584 in2 osc2
+R45 resistor 100k in2 r45
+TM2 pot 220kB r45 osc2 at 0.199
+C4 capacitor 18n in3 ground
+IC1c inverter HD14584 in3 osc3
+R43 resistor 220k in3 osc3
+C3 capacitor 10n in4 ground
+IC1d inverter HD14584 in4 osc4
+R42 resistor 680k in4 osc4
+C2 capacitor 10n in5 ground
+IC1e inverter HD14584 in5 osc5
+R41 resistor 560k in5 osc5
+C1 capacitor 18n in6 ground
+IC1f inverter HD14584 in6 osc6
+R40 resistor 560k in6 osc6
+# their sum
+R50 resistor 120k osc1 sum
+R48 resistor 120k osc2 sum
+R46 resistor 120k osc3 sum
+R39 resistor 120k osc4 sum
+R37 resistor 120k osc5 sum
+R35 resistor 120k osc6 sum
+R53 resistor 1k sum ground
+# the high band, about 7 kHz
+IC3b op-amp 3M ground minusb high
+R59 resistor 82k minusb high
+C15 capacitor 3.3n minusb midb
+C16 capacitor 3.3n midb high
+R58 resistor 560 midb ground
+C11 capacitor 1n sum c11
+R55 resistor 22k c11 minusb
+# and the low one, about 3.5 kHz
+IC3a op-amp 3M ground minusa low
+R57 resistor 82k minusa low
+C13 capacitor 6.8n minusa mida
+C14 capacitor 6.8n mida low
+R56 resistor 560 mida ground
+C10 capacitor 3.3n sum c10
+R52 resistor 33k c10 minusa

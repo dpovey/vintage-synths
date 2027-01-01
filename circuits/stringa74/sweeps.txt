@@ -1,0 +1,70 @@
+# The Solina's two sweeps, three phases of each: the control circuit of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+article-only the plug-in's sweeps are sines with the speeds and depths of a recorded unit
+output sweep-1 SWEEP-1
+output sweep-2 SWEEP-2
+output sweep-3 SWEEP-3
+
+# the fast sweep. Its trimmer stands where the speed is that of a recorded unit (F-119), and so does the slow sweep's
+IC98 op-amp 1M plus98 minus98 square-fast
+C100 capacitor 68n minus98 ground
+R101 resistor 2.2M minus98 r101
+P71 pot 1MB r101 square-fast at 0.585
+R97 resistor 56k plus98 square-fast
+R99 resistor 15k plus98 ground
+R68 resistor 5.6k square-fast r68
+R96 resistor 6.8k r68 ground
+R65 resistor 680k r68 c95
+C95 capacitor 56n c95 ground
+R64 resistor 680k c95 c94
+C94 capacitor 180n c94 ground
+R93 resistor 680k c94 minus88
+C92 capacitor 5.6n minus88 fast-1-out
+R61 resistor 680k c94 fast-1-out
+IC88 op-amp 1M plus88 minus88 fast-1-out
+# the slow sweep
+IC47 op-amp 1M plus47 minus47 square-slow
+C46 capacitor 680n minus47 ground
+R43 resistor 1.8M minus47 r43
+P48 pot 1MB r43 square-slow at 0.61
+R50 resistor 56k plus47 square-slow
+R49 resistor 15k plus47 ground
+R45 resistor 8.2k square-slow r45
+R42 resistor 6.8k r45 ground
+R44 resistor 1M r45 c40
+C40 capacitor 120n c40 ground
+R39 resistor 1M c40 c38
+C38 capacitor 680n c38 ground
+R37 resistor 1M c38 minus26
+C30 capacitor 56n minus26 phase-1
+R35 resistor 1M c38 phase-1
+IC26 op-amp 1M fast-1 minus26 phase-1
+# the second phase of the fast sweep, and both of them on their way to the slow one
+R90 resistor 10k plus88 ground
+R84 resistor 470k fast-1-out minus78
+IC78 op-amp 1M plus78 minus78 fast-2-out
+C83 capacitor 47n minus78 fast-2-out
+R82 resistor 820k minus78 fast-2-out
+R79 resistor 10k plus78 ground
+C59 capacitor 15u fast-1-out c59
+R34 resistor 22k c59 fast-1
+C23 capacitor 15u fast-2-out c23
+R22 resistor 22k c23 fast-2
+R33 resistor 10k fast-1 ground
+R31 resistor 22k fast-1 ground
+# the second and third phases. The sheet calls two resistors R16: R16a is the one of 1.5M, which the picture of the board has as 10
+R20 resistor 820k phase-1 minus15
+IC15 op-amp 1M fast-2 minus15 phase-2
+C13 capacitor 220n minus15 phase-2
+R16a resistor 1.5M minus15 phase-2
+R25 resistor 10k fast-2 ground
+R21 resistor 22k fast-2 ground
+R12 resistor 33k phase-2 minus3
+R16 resistor 33k phase-1 minus3
+R11 resistor 33k minus3 phase-3
+IC3 op-amp 1M plus3 minus3 phase-3
+R7 resistor 27k plus3 ground
+R6 resistor 10k plus3 ground
+C2 capacitor 680n plus3 ground
+R28 resistor 220 phase-1 sweep-1
+R19 resistor 220 phase-2 sweep-2
+R9 resistor 220 phase-3 sweep-3

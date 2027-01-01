@@ -2,7 +2,9 @@
 //! register its own network after that. The stages load each other, so they are kept as circuits. The three transistors of the brass bend, and are solved.
 
 use synth_dsp::{
-    circuit::{Circuit, Filter, GROUND, Node},
+    board::Board,
+    circuit::Filter,
+    parts::{LeftOut, Parts},
     solver::{In, Out},
     steps::Steps,
 };
@@ -10,30 +12,61 @@ use synth_dsp::{
 mod eight_code;
 
 pub const GROUPS: usize = 5;
-/// The capacitor across each group's 10 k, and the resistor to one of two rails; the lowest keys first.
-const EIGHT: [(f64, f64); GROUPS] = [(18e-9, 5.6e3), (12e-9, 8.2e3), (10e-9, 10e3), (4.7e-9, 12e3), (2.2e-9, 18e3)];
-const FOUR: [(f64, f64); GROUPS] = [(68e-9, 5.6e3), (47e-9, 8.2e3), (22e-9, 5.6e3), (10e-9, 8.2e3), (5.6e-9, 10e3)];
+/// The resistor to ground in each group, the lowest keys' first: the keys' current comes in where it stands.
+const EIGHT: [&str; GROUPS] = ["R29", "R27", "R25", "R23", "R21"];
+const FOUR: [&str; GROUPS] = ["R85", "R83", "R81", "R79", "R77"];
 
-/// The groups' inputs and the two rails: the two lowest groups are on the first.
-fn groups(c: &mut Circuit, parts: &[(f64, f64); GROUPS]) -> ([Node; GROUPS], [Node; 2]) {
-    let rails = [c.node(), c.node()];
-    let inputs = std::array::from_fn(|i| {
-        let (farads, ohms) = parts[i];
-        let n = c.node();
-        c.resistor(n, GROUND, 10e3);
-        c.capacitor(n, GROUND, farads);
-        c.resistor(n, rails[(i > 1) as usize], ohms);
-        n
-    });
-    (inputs, rails)
+/// The diodes before the groups.
+const GATES: LeftOut = ("D43 D41 D39 D37 D35 D105 D103 D101 D99 D97", "the keys' current comes in behind them, and they only keep the gates from loading each other");
+
+/// Why a tab is a wire.
+const HEARD: &str = "what is heard of a register is in `voice`";
+
+/// The 8' filters with the viola's tab, and the 4' ones with the violin's.
+fn tabs() -> [Parts; 2] {
+    Parts::read(include_str!("../../../circuits/stringa74/tabs.txt")).cut([
+        "R29 C30 R44 R27 C28 R42 R25 C26 R40 R23 C24 R38 R21 C22 R36 C32 R34 R47 C31 R33 R45 R46 VIOLA",
+        "R85 C86 R106 R83 C84 R104 R81 C82 R102 R79 C80 R100 R77 C78 R98 C107 R87 R111 C112 C108 R88 R109 C110 VIOLIN",
+    ], &[GATES])
 }
+/// What the tabs work into, the brass's preamplifier, and the amplifier that `swell` plays.
+pub fn amplifier() -> [Parts; 3] {
+    Parts::read(include_str!("../../../circuits/stringa74/amplifier.txt")).cut(["R58 C49 R59 C50", "R156 C153 R154 R142 TR6 R155 R143 C145 R144 R76", "IC60 R65 C67 R145 R73 C74 R72"], &[
+        ("TR3 C66 R68", "`Swell::path` is what TR3 conducts, without what it adds to loud sounds"),
+        ("R55 R56 R71 C75 C54 TR2 R53", "the filter in front of the delay lines is in `Ensemble`"),
+    ])
+}
+/// A register with what hangs on the tabs behind its own.
+fn loaded(register: Parts, tab: &str) -> Parts {
+    let [end] = Parts::read(include_str!("../../../circuits/stringa74/bass.txt")).cut(["VOL R57 C48"], &[
+        ("IC4 R7 bR8 bR3 C5 bR6 bR14 C13", "the clipper: the bass's tone comes from the clock"),
+        ("R10 bR15 D16 bR17 C34 R19 bTR1 R22 C24 bR20 R23 R21 TR5 TR4 R35 C36 R35a R38 C37 D27 R32 C30", "the divider and the gates: the clock has both octaves"),
+        ("TR2 R25 R28 R11 C29 R33 TR3 R31 R26", "the envelope, in `voice` with times of its own"),
+        ("C1 R13 D2 rR14 rR3 CELLO C4 rR15 D5 R16 R16a CONTRABASS", "the spikes, in `voice` with a formula of their own"),
+        ("rR17 C7 rR6 R18 rR8 R9 R12 C19 C10 rTR1 rR20 C11", "the bass's filter, in `voice` with a formula of its own"),
+    ]);
+    let [load, ..] = amplifier();
+    let mut all = register.with(load).with(end);
+    all.as_wire(tab, HEARD);
+    all.as_wire("C49", "47 uF pass everything that a key makes");
+    all
+}
+/// The bass's way in as a load: R57, and behind it VOLUME BASS, which never lets go of ground.
+fn bass(list: &Parts, b: &mut Board) {
+    let (r, slider) = (list.take("R57"), list.take("VOL"));
+    // `SLIDER` stands for its curve, and `voice` squares the knob
+    assert_eq!(slider.taper(), "A");
+    b.r(r.other(slider.ends[1]), "gnd", r.number() + SLIDER * slider.number());
+}
+/// How much of its track stands between its wiper and ground: a quarter in the middle, nothing at the ends, and this for all places.
+const SLIDER: f64 = 0.2;
 
-/// The supply of the three transistors, in volts.
-const SUPPLY: f64 = 13.0;
-/// A small transistor's saturation current, its gain backwards, and its Early voltage, which is an estimate.
-const SATURATION: f64 = 1.5e-14;
-const BACK: f64 = 4.0;
+/// A transistor's Early voltage, which is an estimate, and what flows through the three at rest, in amperes.
 const EARLY: f64 = 100.0;
+const STEADY: [(&str, f64); 3] = [("TR4", 0.7e-3), ("TR5", 3.8e-3), ("TR6", 0.7e-3)];
+/// A contact's ohms when it is shut, and a tab's when it is off.
+const SHUT: f64 = 1.0;
+const OFF: f64 = 1e9;
 
 /// The 8' filters, which start as they are at rest.
 #[derive(Clone)]
@@ -44,94 +77,38 @@ pub struct Eight {
 
 /// Out come the viola and the brass behind its preamplifier. The horn is the trumpet with four more parts switched in.
 /// `alone`: the viola's tab is off, so its filter ends in nothing and takes less from the brass.
-fn drawn(horn: bool, alone: bool) -> (Circuit, [In; 6], [Out; 2]) {
-    let mut c = Circuit::default();
-    let transistor = |c: &mut Circuit, [b, k, e]: [Node; 3], gain: f64, amperes: f64| {
-        c.npn(b, k, e, SATURATION, gain, BACK);
-        c.resistor(k, e, EARLY / amperes);
-    };
-    let supply = c.source();
-    let rails = [c.node(), c.node()];
-    let inputs: [Node; GROUPS] = std::array::from_fn(|i| {
-        let (farads, ohms) = EIGHT[i];
-        let n = c.node();
-        c.resistor(n, GROUND, 10e3);
-        c.capacitor(n, GROUND, farads);
-        c.resistor(n, rails[(i > 1) as usize], ohms);
-        n
-    });
-    let [low, high] = rails;
-    let mut n = || c.node();
-    let (low2, high2, mix, viola, load) = (n(), n(), n(), n(), n());
-    let (t, b4, c4, e4, x, b5, c5, e5, h5, h6) = (n(), n(), n(), n(), n(), n(), n(), n(), n(), n());
-    let (m, h8, h9, h12, t1, t2, b6, c6, e6, out) = (n(), n(), n(), n(), n(), n(), n(), n(), n(), n());
-    let switch = if horn { 1.0 } else { 100e3 };
-    // the viola
-    c.capacitor(low, low2, 180e-9);
-    c.resistor(low2, GROUND, 22e3);
-    c.resistor(low2, mix, 10e3);
-    c.capacitor(high, high2, 270e-9);
-    c.resistor(high2, GROUND, 22e3);
-    c.resistor(high2, mix, 10e3);
-    c.resistor(mix, viola, if alone { 1e9 } else { 6.8e3 });
-    c.resistor(viola, GROUND, 5.6e3 * 2.2e3 / 7.8e3);
-    c.capacitor(viola, GROUND, 1e-9);
-    c.capacitor(viola, load, 220e-9);
-    c.resistor(load, GROUND, 11e3);
-    // the brass: TR4, then TR5 with a resonance of its own
-    c.resistor(low, t, 120e3);
-    c.resistor(high, t, 120e3);
-    c.capacitor(t, b4, 220e-9);
-    c.resistor(b4, supply, 100e3);
-    c.resistor(b4, GROUND, 8.2e3);
-    c.resistor(c4, supply, 10e3);
-    c.resistor(e4, GROUND, 470.0);
-    transistor(&mut c, [b4, c4, e4], 350.0, 0.7e-3);
-    c.capacitor(c4, x, 220e-9);
-    c.resistor(x, b5, 10e3);
-    c.capacitor(b5, GROUND, 10e-9);
-    c.resistor(b5, GROUND, 5.6e3);
-    c.resistor(b5, c5, 47e3);
-    c.resistor(b5, supply, 27e3);
-    c.resistor(b5, h5, switch);
-    c.resistor(h5, h6, 2.2e3);
-    c.capacitor(h6, GROUND, 12e-9);
-    transistor(&mut c, [b5, c5, e5], 350.0, 3.8e-3);
-    c.resistor(e5, GROUND, 470.0);
-    c.capacitor(e5, m, 0.47e-6);
-    c.resistor(c5, m, 1e3);
-    c.resistor(m, supply, 1e3);
-    c.resistor(e5, h8, 220.0);
-    c.capacitor(c5, h8, 47e-9);
-    c.capacitor(c5, h12, 120e-9);
-    c.resistor(h8, h12, switch);
-    c.capacitor(h8, GROUND, 47e-9);
-    c.capacitor(h9, GROUND, 120e-9);
-    c.resistor(h8, h9, switch);
-    c.capacitor(c5, t1, 100e-9);
-    c.resistor(t1, GROUND, 100e3);
-    c.resistor(t1, t2, 22e3);
-    c.resistor(t2, GROUND, 100e3);
-    // the preamplifier, TR6, into the input of an op-amp that is held at ground
-    c.capacitor(t2, b6, 1e-6);
-    c.resistor(b6, supply, 100e3);
-    c.resistor(b6, GROUND, 8.2e3);
-    c.resistor(c6, supply, 10e3);
-    c.resistor(e6, GROUND, 470.0);
-    transistor(&mut c, [b6, c6, e6], 550.0, 0.7e-3);
-    c.capacitor(c6, out, 47e-6);
-    c.resistor(out, GROUND, 22e3);
-    c.resistor(out, GROUND, 100e3);
-    let net = c;
-    let [a, b, c, d, e] = inputs.map(In::Amps);
-    (net, [a, b, c, d, e, In::Volts(supply)], [viola, out].map(|n| Out::Volts(n, GROUND)))
+fn drawn(horn: bool, alone: bool) -> (Board, [In; GROUPS], [Out; 2]) {
+    let brass = Parts::read(include_str!("../../../circuits/stringa74/brass.txt"));
+    let [eight, _] = tabs();
+    let [_, preamplifier, _] = amplifier();
+    let mut list = loaded(eight.with(brass).with(preamplifier), "VIOLA");
+    list.as_wire("TRUMPET", HEARD);
+    let mut b = list.board();
+    let keys = EIGHT.map(|r| In::Amps(b.at(list.part(r).other("gnd"))));
+    let viola = list.take("R46");
+    b.r(viola.ends[0], viola.ends[1], if alone { OFF } else { viola.number() });
+    bass(&list, &mut b);
+    // each of HORN's contacts has a resistor beside it, which is all that is left while it is open
+    for r in ["R140a", "R0", "R1"] {
+        let r = list.take(r);
+        b.r(r.ends[0], r.ends[1], if horn { SHUT } else { r.number() });
+    }
+    for (name, amperes) in STEADY {
+        let t = list.part(name);
+        b.r(t.ends[1], t.ends[2], EARLY / amperes);
+    }
+    let (to, out) = (list.take("R76"), list.part("R144").other("gnd"));
+    b.r(out, "gnd", to.number());
+    let outputs = [b.volts(list.edge("STRINGS")), b.volts(out)];
+    list.place(&mut b, &[("HORNa HORNb HORNc HORNd", "the first does what TRUMPET does, and the others are one with the resistors beside them")]);
+    (b, keys, outputs)
 }
 
 impl Eight {
+    /// It allocates.
     pub fn new(horn: bool, alone: bool, sample_rate: f32) -> Self {
-        let (c, inputs, outputs) = drawn(horn, alone);
-        let mut net = Steps::at_rest(Some(eight_code::WRITTEN), &c, &inputs, &outputs, sample_rate as f64, &[0.0, 0.0, 0.0, 0.0, 0.0, SUPPLY]).expect("every node has a way through fixed parts");
-        net.opens_at(1e-7);
+        let (b, keys, outputs) = drawn(horn, alone);
+        let mut net = b.rested(eight_code::WRITTEN, &keys.map(|k| (k, 0.0)), &outputs, &[], sample_rate as f64);
         net.process();
         let rest = [net.output(0)[0], net.output(1)[0]];
         net.reset();
@@ -144,7 +121,8 @@ impl Eight {
     /// From the current into each group, in amperes, the viola and the brass behind its preamplifier, in volts. The keys draw current out.
     #[inline]
     pub fn process(&mut self, amperes: [f32; GROUPS]) -> [f32; 2] {
-        for (i, x) in amperes.into_iter().enumerate() { self.net.input(i, 0, x as f64) }
+        // the first input is the supply
+        for (i, x) in amperes.into_iter().enumerate() { self.net.input(1 + i, 0, x as f64) }
         self.net.process();
         let [viola, brass] = [0, 1].map(|i| self.net.output(i)[0]);
         [(viola - self.rest[0]) as f32, (brass - self.rest[1]) as f32]
@@ -153,21 +131,17 @@ impl Eight {
 
 /// The 4' register, the violin.
 pub fn four(sample_rate: f32) -> Filter<GROUPS, 1> {
-    let mut c = Circuit::default();
-    let (inputs, rails) = groups(&mut c, &FOUR);
-    let (violin, load) = (c.node(), c.node());
-    for (rail, farads, ohms) in [(rails[0], 4.7e-9, 10e3), (rails[1], 1e-9, 18e3)] {
-        let n = c.node();
-        c.capacitor(rail, n, 47e-9);
-        c.resistor(n, GROUND, 22e3);
-        c.capacitor(n, violin, farads);
-        c.resistor(n, violin, ohms);
-    }
-    c.resistor(violin, GROUND, 1.58e3);
-    c.capacitor(violin, GROUND, 1e-9);
-    c.capacitor(violin, load, 220e-9);
-    c.resistor(load, GROUND, 11e3);
-    c.build(inputs, [violin], sample_rate as f64)
+    let [_, violin] = tabs();
+    let list = loaded(violin, "VIOLIN");
+    let mut b = list.board();
+    bass(&list, &mut b);
+    let out = list.edge("STRINGS");
+    // to three figures, as it was before it came from the list: 1580 ohms for 1579.5, which is under 0.003 dB
+    list.as_one(&mut b, "R58 R59", [out, "gnd"], |r| (r[0] * r[1] / (r[0] + r[1]) / 10.0).round() * 10.0);
+    let inputs = FOUR.map(|r| b.at(list.part(r).other("gnd")));
+    let out = b.at(out);
+    list.place(&mut b, &[]);
+    b.c.build(inputs, [out], sample_rate as f64)
 }
 
 #[cfg(test)]
@@ -184,6 +158,21 @@ mod tests {
     fn the_code_is_that_of_the_circuit() {
         for (horn, alone) in [(false, false), (true, false), (false, true), (true, true)] {
             synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/voicing/eight_code.rs"), "voicing.rs", |rate| Eight::new(horn, alone, rate as f32).net);
+        }
+    }
+    /// `STEADY`, which the Early effect hangs on.
+    #[test]
+    fn its_steady_currents_are_those_of_the_parts() {
+        let (brass, [_, preamplifier, _]) = (Parts::read(include_str!("../../../circuits/stringa74/brass.txt")), amplifier());
+        let (mut b, keys, _) = drawn(false, false);
+        let emitters = [brass.part("TR4"), brass.part("TR5"), preamplifier.part("TR6")].map(|t| b.volts(t.ends[2]));
+        let mut s = b.rested(eight_code::WRITTEN, &keys.map(|k| (k, 0.0)), &emitters, &[], 96e3);
+        s.process();
+        // all of it flows through the resistor at the emitter
+        let ohms = [brass.part("R93"), brass.part("R139"), preamplifier.part("R143")].map(|r| r.number());
+        for (i, (name, amperes)) in STEADY.into_iter().enumerate() {
+            let is = s.output(i)[0] / ohms[i];
+            assert!((is / amperes - 1.0).abs() < 0.05, "{name}: {is}, not {amperes}");
         }
     }
     #[test]

@@ -18,7 +18,7 @@ The maker's own drawing wasn't found. The two redraws have the same layout down 
 
 ## The circuit
 
-It is solved part by part, all in one piece with the guitar: [`scoop_circuit.rs`](../crates/synth-dsp/src/fx/scoop_circuit.rs), by [the circuit solver](circuit-solver.md).
+It is solved part by part, all in one piece with the guitar: [`scoop_circuit.rs`](../crates/synth-dsp/src/fx/scoop_circuit.rs), by [the circuit solver](circuit-solver.md). Its parts are in [one list](../circuits/fuzzse73/sound.txt).
 
 | Part | Value |
 |---|---|

@@ -394,7 +394,7 @@ fn it_goes_on_moving_in_silence() {
         assert!(rests.is_some());
     }
 }
-/// With everything up, the chips' lag nearly makes the filter howl, in ngspice too. A click dies away at every rate, wherever the lamp puts the peak.
+/// A soft click dies away at every rate with PEAK full, wherever the lamp puts the peak. What comes after something loud is in `nothing_howls_at`.
 #[test]
 fn it_never_howls() {
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 192e3] {
@@ -412,4 +412,83 @@ fn it_never_howls() {
             assert!(last < 1e-3 * first);
         }
     }
+}
+
+/// Something loud, and then silence or a trace of hiss, through the whole effect with GAIN full: whatever SWEEP and PEAK are, nothing goes on sounding. A howl is 8 V.
+/// `FINER=1` tries more places of both.
+fn nothing_howls_at(sr: f64) {
+    let (sweeps, peaks): (&[f32], &[f32]) = if std::env::var("FINER").is_ok() {
+        (&[0.33, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0], &[0.0, 0.5, 0.6, 0.7, 0.85, 1.0])
+    } else { (&[0.6, 0.7, 0.8, 0.9, 1.0], &[0.5, 0.7, 1.0]) };
+    let mut worst = (0.0f32, String::new());
+    let mut far = 0;
+    for down in [true, false] {
+        for (kind, name) in ["a full-scale click", "a burst of 5 V", "noise at 3 times full scale"].into_iter().enumerate() {
+            // a click is too short for the lamp: in UP the filter stays shut
+            if kind == 0 && !down { continue }
+            // after something loud DOWN takes a while to open again
+            let after = if down && kind > 0 { 1.6 } else { 0.25 };
+            for &sweep in sweeps {
+                for &peak in peaks {
+                    for hiss in [0.0, 3e-5] {
+                        let mut noise = crate::Noise::new(9);
+                        let (loud, end) = ((0.12 * sr) as usize, ((0.12 + after) * sr) as usize);
+                        let x: Vec<f32> = (0..end).map(|i| {
+                            let t = i as f64 / sr;
+                            hiss * noise.next() + if i >= loud { 0.0 } else {
+                                match kind { 0 => (i == loud - 1) as u8 as f32, 1 => if t % 250e-6 < 100e-6 { 5.0 } else { 0.0 }, _ => 3.0 * noise.next() }
+                            }
+                        }).collect();
+                        let mut r = Touch::new(sr as f32);
+                        let y = through(&mut r, [1.0, peak, 1.0, 1.0, !down as u8 as f32, sweep, 0.0], &x);
+                        let left = most(&y[end - (0.04 * sr) as usize..]);
+                        let case = format!("DOWN {down}, {name}, SWEEP {sweep}, PEAK {peak}, hiss {hiss:.0e}: {left:.1e} V, peak at {:.0} Hz", peak_hz(r.siemens as f64, false));
+                        if left > worst.0 { worst = (left, case.clone()) }
+                        if left > 1.0 { far += 1; println!("{sr} Hz, {case}") }
+                    }
+                }
+            }
+        }
+    }
+    println!("{sr} Hz: {far} howl; the loudest left is {}", worst.1);
+    assert_eq!(far, 0);
+}
+#[test]
+fn nothing_loud_starts_a_howl_at_44100() { nothing_howls_at(44.1e3) }
+#[test]
+fn nothing_loud_starts_a_howl_at_48000() { nothing_howls_at(48e3) }
+#[test]
+fn nothing_loud_starts_a_howl_at_88200() { nothing_howls_at(88.2e3) }
+#[test]
+fn nothing_loud_starts_a_howl_at_96000() { nothing_howls_at(96e3) }
+#[test]
+fn nothing_loud_starts_a_howl_at_192000() { nothing_howls_at(192e3) }
+/// A voltage that stood at the input is still in GAIN's capacitor when the effect goes to rest: that it is gone then is no loud note. A soft note meets the filter where it is after a
+/// trace of hiss, with which the effect never rests.
+#[test]
+fn a_voltage_that_stood_is_no_note() {
+    let mut far = false;
+    for volts in [0.5, 1.0, -1.0] {
+        for gain in [0.0, 0.1, 0.3, 0.6, 1.0] {
+            for (mode, drive) in [(0.0, 1.0), (1.0, 1.0), (0.0, 0.0)] {
+                for gap in [1.0, 2.15, 3.0] {
+                    let soft = |hiss: f32| {
+                        let mut s = Slot::new(&INFO, 48e3);
+                        let v = with(PLAYING, &[(0, gain), (2, mode), (4, drive)]);
+                        let mut play = |x: Vec<f32>| { let (mut l, mut r) = (x.clone(), x); for (l, r) in l.chunks_mut(256).zip(r.chunks_mut(256)) { s.process(true, &v, l, r) } l };
+                        play(vec![volts; 96_000]);
+                        play((0..(gap * 48e3) as usize).map(|i| if i % 2 == 0 { hiss } else { -hiss }).collect());
+                        let y = play(sine(48e3, 300.0, 0.01, 0.1));
+                        // without what stands
+                        [&y[160..960], &y[1920..4800]].map(|y| { let m = y.iter().sum::<f32>() / y.len() as f32; rms(&y.iter().map(|x| x - m).collect::<Vec<_>>()) })
+                    };
+                    let (silence, hiss) = (soft(0.0), soft(3e-6));
+                    let off = silence.iter().zip(hiss).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+                    if off > 0.5 { println!("{volts} V, GAIN {gain}, mode {mode}, DRIVE {drive}, {gap} s: {off:.1} dB off") }
+                    far |= off > 1.5;
+                }
+            }
+        }
+    }
+    assert!(!far);
 }

@@ -7,14 +7,14 @@ const named = id => /^[a-z]/.test(id) ? { name: id.replace(/^[a-z]+/, '') } : {}
 const part = t => (id, x, y, v, turn, says, more) => ({ id, ...named(id), t, x, y, v, turn, says, ...more });
 const r = part('R'), c = part('C');
 const d = (id, x, y, turn, says, more) => ({ id, ...named(id), t: 'D', x, y, turn, says, ...more });
-/* The circuit diagram prints each transistor's type; its last letter gives the gain's class. The middle of the class: */
-const GAINS = { B: 350, C: 550 };
-const CLASSES = {
-  B: ['fTR4', 'fTR5', 'aTR3', 'bTR2', 'mTR1', 'mTR2', 'mTR3', 'mTR4', 'mTR5', 'tTR1', 'tTR9', 'tTR10'],
-  C: ['aTR2', 'aTR6', 'rTR1', 'bTR1', 'bTR3', 'bTR4', 'bTR5', 'bTR6', 'bTR7', 'bTR9', 'oTR7', 'oTR8', 'oTR11'],
+/* The transistors by the types that the circuit diagram prints. The last letter gives the gain's class, and ours has the middle of it. `is`: circuits/types.txt */
+const B = { beta: 350 }, C = { beta: 550 }, is = 1.5e-14;
+const TYPES = {
+  BC169B: [{ ...B, is }, 'fTR4 fTR5 mTR4 mTR5'], BC172C: [{ ...C, is }, 'aTR2 aTR6 rTR1 bTR1 bTR3 bTR4 bTR5 bTR6 bTR7 bTR9 oTR7 oTR8 oTR11'],
+  BC107B: [B, 'tTR1'], BC170B: [B, 'tTR10'], BC173B: [B, 'aTR3 tTR9'], BC260B: [B, 'bTR2 mTR1 mTR2 mTR3'],
 };
-const gain = id => { const it = Object.entries(CLASSES).find(([, ids]) => ids.includes(id)); return it && { beta: GAINS[it[0]] }; };
-const q = (id, x, y, says, more) => ({ id, ...named(id), t: 'Q', x, y, says, ...gain(id), ...more });
+const type = id => { const it = Object.entries(TYPES).find(([, [, ids]]) => ids.split(' ').includes(id)); return it && { kind: it[0], ...it[1][0] }; };
+const q = (id, x, y, says, more) => ({ id, ...named(id), t: 'Q', x, y, says, ...type(id), ...more });
 const SWING = [13.6, -13.6];   // how far a 741 or a 709 goes with 15 V on either side
 const op = (id, x, y, says, more) => ({ id, ...named(id), t: 'A', x, y, says, ...more });
 const pot = (id, x, y, v, taper, knob, says, more) => ({ id, ...named(id), t: 'P', x, y, v, taper, knob, at: 0.5, says, ...more });
@@ -149,7 +149,7 @@ export const trigger = sheet({
     r('tR166', 34, 18, 47e3, 'v', 'Pulls the line up while no key is down.'), r('tR164', 39, 21, 4.7e3, 'h', 'Into TR10’s base.'), d('tD173', 43, 25, 'v', 'Keeps TR10’s base from going far below ground.', back), q('tTR10', 47, 21, 'On while no key is down. The first key turns it off, and its collector jumps up to half of the 25 V.'),
     r('tR165', 48, 15, 4.7e3, 'v', 'Its load.'), r('tR5', 52, 21, 4.7e3, 'v', 'It halves the jump. It belongs to the GATE socket, and is there whether anything is plugged in or not.', { name: 'R5' }), c('tC174', 56, 18, 680e-9, 'h', 'Passes only the jump.'), r('tR175', 62, 18, 5.6e3, 'h', 'Into TR9’s base.'), d('tD176', 66, 22, 'v', 'Empties C174 when TR10 turns on again.', back),
     q('tTR9', 70, 18, 'Empties the crescendo’s capacitor, for a few milliseconds.'), r('tR167', 74, 14, 100, 'h', 'Keeps that current within bounds.'), c('tC168', 78, 18, 22e-6, 'v', 'The crescendo itself: it fills through the slider, in about a second.'),
-    pot('tCRE', 82, 10, 25e3, 'A', 'CRESCENDO', 'At one end it takes its voltage from C168, and the strings swell. At the other it takes it from the supply side, and nothing swells.', { name: 'Slider', down: true, note: 'The print says “25K log”.' }), r('tR69', 86, 5, 5.6e3, 'h', 'Fills the capacitor.'), d('tD70', 78, 5, 'h', 'Holds the top of the slider at 15.6 V.', back),
+    pot('tCRE', 82, 10, 25e3, 'A', 'CRESCENDO', 'At one end it takes its voltage from C168, and the strings swell. At the other it takes it from the supply side, and nothing swells.', { name: 'Slider', down: true, note: 'The print says “25k log”.' }), r('tR69', 86, 5, 5.6e3, 'h', 'Fills the capacitor.'), d('tD70', 78, 5, 'h', 'Holds the top of the slider at 15.6 V.', back),
   ],
   wires: ['3,0 6,0', '3,0 3,1', '3,5 3,7', '3,6 6,6 6,4 8,4', '3,17 6,17', '3,17 3,18', '3,22 3,24', '3,23 6,23 6,21 8,21', '10,0 18,0 18,4', '14,0 14,17 10,17', '18,3 21,3', '25,3 29,3', '27,3 27,4', '18,8 18,13', '18,9 29,9', '27,8 27,9', '33,3 35,3 35,5 37,5', '33,9 35,9', '35,9 35,10', '35,7 37,7', '35,7 35,9', '43,6 46,6',
     '9,42 9,43', '9,47 9,48', '11,45 14,45', '15,15 14,15 14,47', '18,17 18,24', '18,20 25,20 25,25 26,25', '23,20 23,21', '23,25 23,26', '23,30 23,32', '30,25 31,25', '34,20 34,23', '34,21 37,21', '41,21 45,21', '43,21 43,23', '48,17 48,19', '48,18 52,18', '52,18 54,18', '52,18 52,19', '58,18 60,18', '64,18 68,18', '66,18 66,20', '71,16 71,14 72,14', '76,14 82,14 82,12', '78,14 78,16', '80,5 84,5', '82,5 82,8', '84,10 88,10', '88,5 90,5'],
@@ -270,7 +270,7 @@ export const line = sheet({
     r('mR32', 40, 38, 1e3, 'v', 'With R35, TR3’s bias.'), r('mR33', 45, 38, 1e3, 'v', 'Sets TR3’s current.'), q('mTR3', 44, 42, 'A steady current for the last transistor in the chip.', pnp), r('mR35', 40, 50, 15e3, 'v', 'See R32.'),
     r('mR36', 49, 44, 22e3, 'h', 'This filter and the next one take the clock’s steps off the sound, and all above some 6 kHz with them.'), r('mR52', 56, 44, 22e3, 'h', 'See R36.'), r('mR51', 63, 44, 1e3, 'h', 'Keeps the transistor from oscillating.'), c('mC44', 60, 47, 47e-12, 'v', 'See R36.'), c('mC37', 61, 51, 8.2e-9, 'h', 'See R36.'), q('mTR5', 68, 44, 'Repeats the voltage with more current.'), r('mR49', 69, 56, 10e3, 'v', 'Its load.'),
     r('mR50', 26, 64, 22e3, 'h', 'See R36.'), r('mR48', 33, 64, 22e3, 'h', 'See R36.'), r('mR45', 40, 64, 1e3, 'h', 'Keeps the transistor from oscillating.'), c('mC47', 37, 67, 560e-12, 'v', 'See R36.'), c('mC46', 38, 72, 2.7e-9, 'h', 'See R36.'), q('mTR4', 45, 64, 'Repeats the voltage with more current.'),
-    pot('mP39', 46, 77, 2.2e3, 'B', null, 'Trimmer: this line’s volume beside the other two.', { at: 0.7, trim: true }), c('mC42', 51, 77, 330e-9, 'h', 'Takes off the steady voltage.'), r('mR41', 55, 80, 10e3, 'v', 'Holds this end at ground.'), r('mR38', 60, 77, 15e3, 'h', 'Joins the three lines.'),
+    pot('mP39', 46, 77, 2.2e3, 'B', null, 'Trimmer: this line’s volume beside the other two.', { at: 0.7, trim: true }), c('mC42', 51, 77, 330e-9, 'h', 'Takes off the steady voltage.'), r('mR41', 55, 80, 10e3, 'v', 'Holds this end at ground.'), r('mR38', 60, 77, 15e3, 'h', 'Joins the three lines.', { note: 'The board has a second one of 15 kΩ, R17, which is not connected on the sheet: the line between its point B and this one’s point A is the board’s edge, not a wire. So it isn’t drawn.' }),
   ],
   wires: ['0,0 8,0', '2,0 2,1', '6,0 6,1', '12,0 14,0', '18,0 67,0', '20,-2 20,0', '24,0 24,1', '39,0 39,2', '51,0 51,2', '67,0 67,2', '67,6 67,8', '20,8 67,8', '23,8 23,9', '27,8 27,12', '31,8 31,9', '59,8 59,9', '63,8 63,12', '30,14 33,14', '31,13 31,14', '37,14 39,14', '39,13 39,14', '39,6 39,9', '60,14 57,14', '59,13 59,14', '53,14 51,14', '51,13 51,14', '51,6 51,9',
     '39,14 39,18 48,18 48,21 55,21', '51,14 51,16 42,16 42,21 35,21', '39,21 39,24', '51,21 51,24', '27,16 27,24', '27,21 31,21', '63,16 63,24', '59,21 63,21', '27,22 23,22 23,33 28,33 28,41', '63,22 68,22 68,31 32,31 32,41',

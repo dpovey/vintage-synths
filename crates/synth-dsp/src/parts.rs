@@ -70,6 +70,7 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         "resistor" | "capacitor" | "coil" | "diode" | "contact" | "buffer" | "inverter" => 2..=2,
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
+        "transformer" => 5..=5,
         "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" => 3..=3,
         "ota" | "delay-line" | "chip" => 4..=4,
         _ => panic!("{kind} is no kind of part"),
@@ -115,6 +116,8 @@ impl Parts {
             }
             let drawn = words.iter().position(|w| *w == "printed").unwrap_or(words.len());
             assert!(words.len() == drawn || words.len() == drawn + 2, "{}: after `printed` comes one value", words[0]);
+            let printed = words.get(drawn + 1).map_or(1, |p| p.split('/').count());
+            assert!(printed == 1 || printed == versions.len(), "{} is printed with {printed} values for {} versions", words[0], versions.len());
             let set = words[..drawn].iter().skip(3).position(|w| *w == "at").map(|i| i + 3);
             let at = set.map(|i| {
                 assert!(i + 2 == drawn, "{}: after `at` comes where its trimmer stands", words[0]);
@@ -381,7 +384,7 @@ mod tests {
     }
     #[test]
     fn mistakes_stop_it() {
-        for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
+        for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b printed 1k/2k", "versions p q\nR1 resistor 1k a b printed 1k/2k/3k", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
             assert!(fails(|| { Parts::read(text); }), "{text}");
         }
     }
@@ -412,6 +415,7 @@ mod tests {
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
             let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
+            let needs = if w[0] == "transformer" { &["turns", "henries", "first", "second"] } else { needs };
             for what in needs { assert!(of_type(w[0], w[1], what).is_some_and(|x| x > 0.0), "{} {} has no {what}", w[0], w[1]) }
         }
         // the one that `board` has too

@@ -1,0 +1,107 @@
+# The TR-808's cymbal: page 13 of Roland's service notes, on the voicing board. How to read this: circuits/README.md
+input pulse T
+input high HIGH
+input low LOW
+output slow SLOW
+output socket CY-OUT
+
+# the pulse fills three capacitors at once
+R83 resistor 22k pulse ground
+R86 resistor 100 +15 charge
+C35 capacitor 47u charge ground
+R85 resistor 100 charge c19
+R84 resistor 10k pulse b19
+Q19 npn small b19 c19 top
+# the first envelope, which the high band chops, and a high-pass
+D6 diode small top c38
+C38 capacitor 1u c38 ground
+R87 resistor 22k c38 c37
+C37 capacitor 2.2u c37 ground
+R94 resistor 39k c38 first
+D5 diode small first c16
+Q16 npn small b16 c16 e16
+R95 resistor 100 e16 ground
+R96 resistor 1M +15 r96
+R97 resistor 1M r96 b16
+C42 capacitor 22n high b16
+C47 capacitor 1.5n first ground
+C36 capacitor 1.5n c16 ground
+C49 capacitor 3.3n first c49
+R106 resistor 6.8k c49 ground
+# the second, chopped by the high band too
+D7 diode small top c40
+C40 capacitor 1u c40 ground
+R88 resistor 33k c40 c39
+C39 capacitor 470n c39 ground
+R90 resistor 33k c39 second
+R91 resistor 33k slow second
+D11 diode small second c17
+Q17 npn small b17 c17 e17
+R98 resistor 100 e17 ground
+R99 resistor 1M b17 r99
+R100 resistor 1M r99 +15
+C44 capacitor 22n high b17
+C50 capacitor 1.5n second ground
+C43 capacitor 1.5n c17 ground
+# the long one, which DECAY empties and the low band chops
+D8 diode small top c41
+C41 capacitor 1u c41 ground
+R93 resistor 470k c41 vr2
+VR2 pot 2MB vr2 ground
+Q20 npn small c41 +15 e20
+R92 resistor 33k e20 slow
+R89 resistor 10k slow ground
+R105 resistor 33k e20 c45
+C45 capacitor 2.2u c45 ground
+R104 resistor 22k c45 third
+D12 diode small third c18
+Q18 npn small b18 c18 e18
+R101 resistor 100 e18 ground
+R102 resistor 1M +15 r102
+R103 resistor 1M r102 b18
+C46 capacitor 22n low b18
+# the first band's high-pass
+C53 capacitor 1n c49 c53
+C54 capacitor 1n c53 plusa
+R109 resistor 18k plusa ground
+R108 resistor 18k c53 outa
+R110 resistor 39k outa minusa
+R111 resistor 22k minusa ground
+IC5a op-amp 3M plusa minusa outa
+# the second's
+C51 capacitor 1n second c51
+C52 capacitor 1n c51 plusb
+R113 resistor 18k plusb ground
+R107 resistor 18k c51 outb
+R114 resistor 39k outb minusb
+R115 resistor 39k minusb ground
+IC5b op-amp 3M plusb minusb outb
+# the third's
+C48 capacitor 1.5n third c48
+C59 capacitor 1.5n c48 b25
+R124 resistor 22k c48 e25
+R127 resistor 82k b25 ground
+Q25 npn small b25 +15 e25
+R126 resistor 22k e25 -15
+# TONE shorts the first at one end and the other two at the other
+C55 capacitor 10n outa c55
+R112 resistor 22k c55 bright
+C56 capacitor 10n outb c56
+R120 resistor 10k c56 dark
+C58 capacitor 10n e25 c58
+R123 resistor 100k c58 c57
+C57 capacitor 3.3n c57 ground
+R121 resistor 10k c57 dark
+VR4 pot 20kB r125 ground bright
+R125 resistor 2.2k r125 dark
+R119 resistor 22k bright both
+R129 resistor 15k dark both
+C90 capacitor 10n both minus
+# the amplifier with LEVEL
+IC6b op-amp 3M plus minus out
+R128 resistor 470k minus out
+C77 capacitor 220p minus out
+VR6 pot 100kA vr6 out
+C78 capacitor 33u minus vr6
+R118 resistor 47k plus ground
+R166 resistor 1k out socket

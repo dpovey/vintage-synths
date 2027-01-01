@@ -47,7 +47,7 @@ The names are our plug-ins'; [names.md](names.md) has the originals.
 
 | Kind | What the circuit part shows | Which |
 |---|---|---|
-| **Drawn** | every block that makes the sound, from its parts | Bass-R81, Drum-R80, Mono-K78, String-A74, Drum-K79, Grid-E71 and Desk-E71 (done), Mono-M70, Mono-Ob74, Organ-Vo66, Phase-Se68, Phase-Cm74, Chorus-R82 |
+| **Drawn** | every block that makes the sound, from its parts | Bass-R81, Drum-R80, Mono-K78, String-A74, Drum-K79, Grid-E71 and Desk-E71 (done), Mono-M70, Mono-Ob74, Organ-H55, Organ-Vo66, Phase-Se68, Phase-Cm74, Chorus-R82 |
 | **Chips in the middle** | one voice from its parts; a filter or oscillator chip is drawn from its data sheet, or as what is published of it, and marked so | Duo-A78, Quad-R78, Octa-R81, Octa-Ob80, Mono-R82, Poly-R82, Poly-S78, Twin-Y77, Table-P82 |
 | **Digital** | the algorithm as a diagram that runs, sample by sample; then the converters and filters from their parts | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80 |
 
