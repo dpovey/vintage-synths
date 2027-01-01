@@ -18,11 +18,13 @@ pub enum Turning { Still, Slow, Fast }
 pub struct Amplifier {
     solved: circuit::Solved,
     volume: crate::solver::Which,
+    /// What the output transformer turns its volts down by.
+    down: f64,
 }
 impl Amplifier {
     pub fn new(rate: f64) -> Self {
-        let (solved, volume) = circuit::amplifier(rate);
-        let mut it = Self { solved, volume };
+        let (solved, volume, turns) = circuit::amplifier(rate);
+        let mut it = Self { solved, volume, down: 1.0 / turns };
         it.volume(1.0);
         it
     }
@@ -30,7 +32,7 @@ impl Amplifier {
     pub fn volume(&mut self, at: f64) { self.solved.size(self.volume, trimmed(at)) }
     #[inline]
     pub fn process(&mut self, volts: f64) -> f64 {
-        self.solved.process([0.5 * volts, -0.5 * volts])[0] * (1.0 / circuit::TURNS)
+        self.solved.process([0.5 * volts, -0.5 * volts])[0] * self.down
     }
     pub fn clear(&mut self) { self.solved.reset() }
     /// Samples that weren't solved.
@@ -135,6 +137,8 @@ pub struct Rotors {
     by: [[Way; WAYS + 1]; 2],
     until: usize,
     fresh: bool,
+    /// How loud the horn and the drum are.
+    loud: [f32; 2],
 }
 impl Rotors {
     pub fn new(sr: f32) -> Self {
@@ -144,9 +148,11 @@ impl Rotors {
             sr, horn: Turner::horn(), drum: Turner::drum(),
             cross: [svf(CROSSOVER_HZ, FRAC_1_SQRT_2), svf(CROSSOVER_HZ, FRAC_1_SQRT_2)], mouth: HORN.map(|(hz, q, _)| svf(hz, q)),
             split: SPLIT_HZ.map(|hz| Soft::new(hz, sr)), vented: svf(BOX_HZ, FRAC_1_SQRT_2), above: Soft::new(DRUM_HZ, sr),
-            air: std::array::from_fn(|_| vec![[0.0; 4]; room].into()), at: 0, ways: Default::default(), by: Default::default(), until: 0, fresh: true,
+            air: std::array::from_fn(|_| vec![[0.0; 4]; room].into()), at: 0, ways: Default::default(), by: Default::default(), until: 0, fresh: true, loud: [1.0; 2],
         }
     }
+    /// How loud the horn and the drum are to be, 1 as they are. It takes `LOOK` samples to get there.
+    pub fn balance(&mut self, loud: [f32; 2]) { self.loud = loud }
     /// Turns a second of the horn and the drum.
     pub fn speeds(&self) -> [f32; 2] { [self.horn.hz, self.drum.hz] }
     /// Where they point, in turns: for a picture of them.
@@ -192,11 +198,12 @@ impl Rotors {
             std::array::from_fn(|i| {
                 if i == WAYS {
                     let (late, loud, facing) = way(&self.drum, RADIUS[1], None);
-                    return Way { late, loud: [1.0, loud.min(2.0) * (1.0 + DRUM * facing), 0.0, 0.0] };
+                    let [deep, scoop] = [1.0, loud.min(2.0) * (1.0 + DRUM * facing)].map(|x| x * self.loud[1]);
+                    return Way { late, loud: [deep, scoop, 0.0, 0.0] };
                 }
                 let wall = [None, Some((0, 1.0)), Some((0, -1.0)), Some((1, 1.0)), Some((1, -1.0))][i];
                 let (late, loud, facing) = way(&self.horn, RADIUS[0], wall);
-                let loud = loud * if wall.is_some() { WALL } else { 1.0 };
+                let loud = loud * if wall.is_some() { WALL } else { 1.0 } * self.loud[0];
                 // the series in cos(n a), from cos(a)
                 let (mut last, mut now, mut sums) = (1.0, facing, ROUND.map(|r| r[0]));
                 for n in 1..5 {
