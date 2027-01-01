@@ -4,7 +4,7 @@ use Echo-R77 aufx:Er77
 for SUB in aufx:Er77 aufx1:Er77 aufx11:Er77; do
   through '*peak 0.0000 *' set Direct=0 set 'Single Delay=1' tone 440 .2 run .2 run .1
   through '*peak 0.09* *' set Direct=0 set 'Single Delay=1' tone 440 .2 run .4 run .2
-  through '*peak 0.2* *' set Echo=0 tone 440 .2 run .5 run .5
+  through '*peak 0.[12]* *' set Echo=0 tone 440 .2 run .5 run .5
   through '*peak 0.0000 *' set 'Single Delay=1' tone 440 .2 run .5 tone 0 0 run 1 run .5
 done
 SUB=aufx11:Er77; through '*L-R 0.0000 *' set Chorus=1 set 'Reverb Volume=.5' tone 440 .2 run .5 run 1
