@@ -10,6 +10,7 @@ pub enum Kind {
     Duophonic,
     Polyphonic,
     Strings,
+    Organ,
     Digital,
     Patching,
     Drums,
@@ -22,6 +23,7 @@ impl Kind {
             Kind::Duophonic => "Duophonic",
             Kind::Polyphonic => "Polyphonic",
             Kind::Strings => "Strings",
+            Kind::Organ => "Organ",
             Kind::Digital => "Digital",
             Kind::Patching => "Cables and pins",
             Kind::Drums => "Drums",
@@ -51,6 +53,7 @@ macro_rules! synths {
 }
 
 synths! {
+    organvo66 Organ,
     monom70 Monophonic,
     deske71 Patching,
     gride71 Patching,

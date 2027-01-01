@@ -1,0 +1,16 @@
+{
+  "name": "Long Drone",
+  "basis": "our own",
+  "notes": "For a fifth held low.",
+  "demo": "36+43:2.2:.1 38+45:2.6",
+  "values": {
+    "feet16": 8,
+    "feet8": 8,
+    "feet4": 0,
+    "mixture": 2,
+    "flutes": 8,
+    "reeds": 5,
+    "volume": 0.949,
+    "gain": 0.812
+  }
+}

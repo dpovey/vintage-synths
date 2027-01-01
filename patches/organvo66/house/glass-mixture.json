@@ -1,0 +1,16 @@
+{
+  "name": "Glass Mixture",
+  "basis": "our own",
+  "notes": "The mixture with a little of the 4': its ranks thin out from four to two towards the top, as on the original.",
+  "demo": "60+67:.4 64+72:.4 67+76:.4 72+79:.4 71+74:.4 64+67+72:1.6",
+  "values": {
+    "feet16": 0,
+    "feet8": 0,
+    "feet4": 7,
+    "mixture": 8,
+    "flutes": 8,
+    "reeds": 8,
+    "volume": 1,
+    "gain": 1
+  }
+}

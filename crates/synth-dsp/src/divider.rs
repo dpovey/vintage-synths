@@ -5,7 +5,7 @@
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
 
-/// Twelve running clocks, one for each pitch class. The phase of any note is taken from its own.
+/// Twelve running clocks, one for each pitch class. The phase of any note is taken from its own. They follow one master clock, or each its own.
 #[derive(Clone)]
 pub struct Divider {
     /// Of notes 0 to 11, a whole turn being 2^64.
@@ -25,8 +25,12 @@ impl Default for Divider {
 impl Divider {
     /// `tune` in semitones moves the master clock, and so every note.
     pub fn tune(&mut self, tune: f32, sample_rate: f32) {
-        for (i, s) in self.step.iter_mut().enumerate() {
-            let hz = 440.0 * ((i as f64 + tune as f64 - 69.0) / 12.0).exp2();
+        self.tune_each(&[tune; 12], sample_rate);
+    }
+    /// The same where every pitch class has a master clock of its own: C first.
+    pub fn tune_each(&mut self, tune: &[f32; 12], sample_rate: f32) {
+        for (i, (s, tune)) in self.step.iter_mut().zip(tune).enumerate() {
+            let hz = 440.0 * ((i as f64 + *tune as f64 - 69.0) / 12.0).exp2();
             *s = (hz / sample_rate as f64 * 2f64.powi(64)) as u64;
         }
     }
@@ -158,6 +162,10 @@ mod tests {
         assert!((hz - 440.0).abs() < 1e-3, "{hz}");
         d.tune(1.0, SR);
         assert!((d.rate(69) * SR - 466.164).abs() < 1e-2);
+        let mut each = [0.0; 12];
+        each[9] = -1.0;
+        d.tune_each(&each, SR);
+        assert!((d.rate(69) * SR - 415.305).abs() < 1e-2 && (d.rate(72) * SR - 523.251).abs() < 1e-2);
     }
 
     #[test]

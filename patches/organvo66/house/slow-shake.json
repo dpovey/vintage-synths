@@ -1,0 +1,18 @@
+{
+  "name": "Slow Shake",
+  "basis": "our own",
+  "notes": "The vibrato as slow as its trimmer goes.",
+  "demo": "64+67:.8 65+69:.8 67+71:.8 64+72:1.8",
+  "values": {
+    "feet16": 5,
+    "feet8": 8,
+    "feet4": 7,
+    "mixture": 0,
+    "flutes": 8,
+    "reeds": 6,
+    "vibrato": 1,
+    "speed": 0,
+    "volume": 1,
+    "gain": 1
+  }
+}

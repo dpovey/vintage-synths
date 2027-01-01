@@ -10,6 +10,7 @@ publish.workspace = true
 synth-plugin.workspace = true
 monor82 = { path = "../plugins/monor82" }
 polys78 = { path = "../plugins/polys78" }
+organvo66 = { path = "../plugins/organvo66" }
 monom70 = { path = "../plugins/monom70" }
 polyr82 = { path = "../plugins/polyr82" }
 duoa78 = { path = "../plugins/duoa78" }

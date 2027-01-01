@@ -1,0 +1,16 @@
+{
+  "name": "Hot Preamp",
+  "basis": "our own",
+  "notes": "The trimmer inside turned up, so that the second amplifier runs out of volts.",
+  "demo": "45+52:.3 45+54:.3 45+52:.3 45+55:.3 48+55+60:1.4",
+  "values": {
+    "feet16": 8,
+    "feet8": 8,
+    "feet4": 8,
+    "mixture": 5,
+    "flutes": 6,
+    "reeds": 8,
+    "gain": 0.75,
+    "volume": 0.782
+  }
+}

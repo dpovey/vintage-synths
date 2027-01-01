@@ -32,6 +32,7 @@ pub mod measure;
 pub mod multimode;
 pub mod osc;
 pub mod oversample;
+pub mod partials;
 pub mod pattern;
 pub mod pitch_reader;
 pub mod rhythm;

@@ -234,6 +234,9 @@ enum Look {
     Sparse(&'static Menu),
     /// A wooden table with a ring on a wire over six octaves of keys, an ivory drawer for the left hand, and loudspeakers standing behind it.
     Table,
+    /// A combo organ: a lid of orange-red leathercloth, a dark strip with drawbars that come out towards the player, and four octaves of keys
+    /// with black and white the wrong way round.
+    Drawbars,
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -475,6 +478,11 @@ pub const SUITCASE: Style = Style {
 /// them. The engine's readings are where the ring is, how loud it plays, and how much the second and third and the fourth speaker move, all 0..1.
 pub const TABLE: Style = Style {
     top: Color32::from_rgb(0xec, 0xe4, 0xcc), bottom: Color32::from_rgb(0xd6, 0xca, 0xaa), ink: Color32::from_rgb(0x2a, 0x1c, 0x12), look: Look::Table,
+};
+/// A dark strip with white print between a leathercloth lid and the keys, for a panel of 1360 by 476. Every control has a place of its own around y 192, where
+/// `Paddle`s are drawbars with a tip of that colour, a `Cap` is a rocker switch, and a `Tuning` a small knob.
+pub const DRAWBARS: Style = Style {
+    top: Color32::from_rgb(0x2e, 0x2f, 0x33), bottom: Color32::from_rgb(0x1e, 0x1f, 0x22), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Drawbars,
 };
 pub const TABLE_RING: (f32, f32) = (843.0, 413.0);
 
@@ -807,6 +815,7 @@ impl Look {
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
             Look::Table => draw::table::frame(w, h),
+            Look::Drawbars => draw::drawbars::frame(w, h),
         }
     }
     fn wood(w: f32, h: f32) -> Frame {
@@ -1696,6 +1705,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     k => {
                         let travel = match k {
                             Kind::Fader | Kind::Centred | Kind::Slider(..) => draw::fader_travel(ed.panel.style.look, c.rect),
+                            Kind::Paddle(..) if ed.panel.style.look == Look::Drawbars => draw::drawbars::THROW,
                             Kind::Paddle(..) => draw::touring::THROW,
                             // a long scale moves at least 1.5 points a step
                             Kind::Stepper => (1.5 * p.steps().unwrap_or(0) as f32).max(180.0),
