@@ -34,7 +34,7 @@ Drag from a jack to another to plug a cable; the jacks that can take it light up
 | Cables | What it does |
 |---|---|
 | MG triangle to the modulation amplifier's IN, its OUT to TOTAL | vibrato that arrives after EG 1's DELAY TIME |
-| WHITE to SAMPLE & HOLD IN, MG rectangle to CLOCK, OUT to the low-pass's CUTOFF FREQ | a new random brightness at each step, with a hiss between that the MG's WAVE FORM nearer 10 shortens |
+| WHITE to SAMPLE & HOLD IN, MG rectangle to CLOCK, OUT to the low-pass's CUTOFF FREQ | a new random brightness at each step. It hisses while the clock is high; the MG's WAVE FORM nearer 10 makes that shorter |
 | the wheel's jack to the low-pass's CUTOFF FREQ | the wheel opens the filter |
 
 [How the cables work](../../notes/cables.md).
