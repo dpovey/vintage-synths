@@ -258,7 +258,8 @@ mod tests {
                     let x: Vec<f32> = (0..(0.1 * sr) as usize).map(|i| ring.next(if i < 20 { -1e-4 } else { 0.0 }, 0.0)).collect();
                     let top = |x: &[f32]| x.iter().fold(0.0f32, |m, x| m.max(x.abs()));
                     let (all, end) = (top(&x), top(&x[9 * x.len() / 10..]));
-                    assert!(end.is_finite() && end < all, "{sr} {long} {high}: {end} of {all}");
+                    // max leaves out what is no number
+                    assert!(x.iter().all(|x| x.is_finite()) && end < all, "{sr} {long} {high}: {end} of {all}");
                 }
             }
         }
