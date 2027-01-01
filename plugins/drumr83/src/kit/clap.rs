@@ -3,7 +3,7 @@
 //!
 //! The comparators only ever pull a node to -15 V or let it go, and between those moments every capacitor goes up or down by itself, so they are plain sums here. What is heard is solved.
 
-use super::drawn::{Drawn, S, into_level, turns_down};
+use super::drawn::{Drawn, S, old_into_level, turns_down};
 use synth_dsp::{board::Board, circuit::GROUND};
 
 mod sound_code;
@@ -42,8 +42,8 @@ fn sound(sr: f64) -> Drawn<0> {
     b.r("s", "gnd", 47.0); // R203
     b.r("room", "b37", 470e3); // R234
     turns_down(&mut b, "s", "b37", "sum", S); // Q37
-    into_level(&mut b, "sum", LEVEL); // IC28a, VR20
-    Drawn::new(b, sound_code::WRITTEN, 1, &[("noise", 7.5), ("passed", 0.0), ("room", 0.0)], &["out", "in"], [], sr)
+    old_into_level(&mut b, "sum", LEVEL); // IC28a, VR20
+    Drawn::new(b, sound_code::WRITTEN, &[("noise", 7.5), ("passed", 0.0), ("room", 0.0)], &["out", "in"], [], sr)
 }
 
 /// The capacitors' volts.

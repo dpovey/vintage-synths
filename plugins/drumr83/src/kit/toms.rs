@@ -2,7 +2,7 @@
 //!
 //! Divided as the snare drum is: `control` makes the envelopes, `Triangle` the oscillators, `body` rounds them, and `Hiss` is the noise that all three get.
 
-use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
+use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, old_into_level, round, old_takes, track, turns_down};
 use synth_dsp::{board::{Board, TRANSISTOR}, circuit::GROUND};
 
 mod body_code;
@@ -66,14 +66,14 @@ fn control(sr: f64, p: &Parts) -> Drawn<1> {
     b.c("env2", "gnd", p.decay); // C23
     b.r("env2", "b19", 220e3); // R108
     b.r("env2", "b20", 220e3); // R109
-    for (n, reverse) in [("b18", TRANSISTOR.2), ("b19", S), ("b20", S), ("b21", S)] { takes(&mut b, n, reverse) }
+    for (n, reverse) in [("b18", TRANSISTOR.2), ("b19", S), ("b20", S), ("b21", S)] { old_takes(&mut b, n, reverse) }
     // each of the diodes has some 4 pF while it is shut. What these hold is gone within a sample or two
     for (n, farads) in [("pulse", WITHIN + 3.0 * 4e-12), ("g", WITHIN + 3.0 * 4e-12), ("t", WITHIN), ("c17", WITHIN), ("b18", WITHIN), ("b19", WITHIN), ("b20", WITHIN), ("b21", WITHIN)] {
         b.c(n, "gnd", farads);
         let n = b.at(n);
         b.c.emptied(n, GROUND);
     }
-    Drawn::new(b, control_code::WRITTEN, 1, &[("trig", 0.0), ("charge", 0.0)], &["pulse", "slow", "fast", "open", "env1", "env2", "env3", "g"], [(decay, track(500e3, 0.5))], sr)
+    Drawn::new(b, control_code::WRITTEN, &[("trig", 0.0), ("charge", 0.0)], &["pulse", "slow", "fast", "open", "env1", "env2", "env3", "g"], [(decay, track(500e3, 0.5))], sr)
 }
 
 fn body(sr: f64) -> Drawn<0> {
@@ -97,8 +97,8 @@ fn body(sr: f64) -> Drawn<0> {
     b.r("env2", "b20", 220e3); // R109
     b.r("env3", "b21", 470e3); // R110
     for (y, base) in [("y1", "b19"), ("y2", "b20"), ("y3", "b21")] { turns_down(&mut b, y, base, "sum", S); }
-    into_level(&mut b, "sum", LEVEL); // IC18a, VR12
-    Drawn::new(b, body_code::WRITTEN, 1, &["tri1", "tri2", "tri3", "hiss", "open", "env1", "env2", "env3"].map(|n| (n, 0.0)), &["out"], [], sr)
+    old_into_level(&mut b, "sum", LEVEL); // IC18a, VR12
+    Drawn::new(b, body_code::WRITTEN, &["tri1", "tri2", "tri3", "hiss", "open", "env1", "env2", "env3"].map(|n| (n, 0.0)), &["out"], [], sr)
 }
 
 /// The toms' noise. R194 and C54 as they are from serial number 426700 on; before, 47k and 2200p.
@@ -134,8 +134,8 @@ impl Hiss {
         b.npn("c34", "b34", "gnd"); // Q34
         b.c("c34", "gnd", WITHIN);
         turns_down(&mut b, "y", "b33", "sum", S); // Q33
-        into_level(&mut b, "sum", 22e3); // IC27a, R193
-        let circuit = Drawn::new(b, hiss_code::WRITTEN, 1, &[("noise", 7.5), ("g", 0.0), ("trig", 0.0)], &["out"], [], sr);
+        old_into_level(&mut b, "sum", 22e3); // IC27a, R193
+        let circuit = Drawn::new(b, hiss_code::WRITTEN, &[("noise", 7.5), ("g", 0.0), ("trig", 0.0)], &["out"], [], sr);
         Self { circuit, shut: 0, rests: (0.08 * sr) as u32 }
     }
     /// Volts of noise for the toms. `gate`: the highest of their `Tom::gate`, and `trigger` of their triggers.

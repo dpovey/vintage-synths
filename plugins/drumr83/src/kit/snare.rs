@@ -3,7 +3,7 @@
 //! `control` makes the envelopes, `Triangle` the oscillators, `body` rounds them and `snares` has the noise. All that is heard ends at the input of one amplifier, which stays at
 //! ground, so the two add up as numbers, and SNAPPY and LEVEL are numbers too. What the transistors' bases take is in `control` as well: a junction to ground for each.
 
-use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
+use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, old_into_level, round, old_takes, track, turns_down};
 use synth_dsp::{board::Board, circuit::GROUND};
 
 mod body_code;
@@ -74,9 +74,9 @@ fn control(sr: f64) -> Drawn<2> {
         let collector = b.at(collector);
         b.c.emptied(collector, GROUND);
     }
-    for (n, reverse) in [("b48", NAMED), ("b47", NAMED), ("b50", S), ("b51", S)] { takes(&mut b, n, reverse) }
+    for (n, reverse) in [("b48", NAMED), ("b47", NAMED), ("b50", S), ("b51", S)] { old_takes(&mut b, n, reverse) }
     for n in ["t", "k42", "k41", "c42", "g", "b47", "b48", "b50", "b51"] { b.c(n, "gnd", WITHIN); }
-    Drawn::new(b, control_code::WRITTEN, 1, &[("trig", 0.0), ("acc", 5.0), ("wiper", 1.8), ("neg", -0.5)], &["pulse", "cv", "env4", "env5", "f3", "f2"], [(tone, track(500e3, 0.5)), (tune, 1.0 / (100e3 + beside(wiper(0.5))))], sr)
+    Drawn::new(b, control_code::WRITTEN, &[("trig", 0.0), ("acc", 5.0), ("wiper", 1.8), ("neg", -0.5)], &["pulse", "cv", "env4", "env5", "f3", "f2"], [(tone, track(500e3, 0.5)), (tune, 1.0 / (100e3 + beside(wiper(0.5))))], sr)
 }
 
 fn body(sr: f64) -> Drawn<0> {
@@ -92,8 +92,8 @@ fn body(sr: f64) -> Drawn<0> {
         b.r(env, base, on);
         turns_down(&mut b, y, base, "sum", S);
     }
-    into_level(&mut b, "sum", LEVEL); // IC40b, VR8
-    Drawn::new(b, body_code::WRITTEN, 1, &[("tri1", 0.0), ("f3", 0.0), ("tri2", 0.0), ("f2", 0.0)], &["out"], [], sr)
+    old_into_level(&mut b, "sum", LEVEL); // IC40b, VR8
+    Drawn::new(b, body_code::WRITTEN, &[("tri1", 0.0), ("f3", 0.0), ("tri2", 0.0), ("f2", 0.0)], &["out"], [], sr)
 }
 
 /// Out of a second amplifier of its own, for the resistor that leads into the first.
@@ -131,8 +131,8 @@ fn snares(sr: f64) -> Drawn<0> {
     b.c("n", "o39", 10e-12); // C77
     b.c("o39", "c78", 0.47e-6); // C78
     b.r("c78", "sum", 47e3); // R294
-    into_level(&mut b, "sum", LEVEL); // IC40b, VR8
-    Drawn::new(b, snares_code::WRITTEN, 1, &[("noise", 7.5), ("env4", 0.0), ("env5", 0.0)], &["out"], [], sr)
+    old_into_level(&mut b, "sum", LEVEL); // IC40b, VR8
+    Drawn::new(b, snares_code::WRITTEN, &[("noise", 7.5), ("env4", 0.0), ("env5", 0.0)], &["out"], [], sr)
 }
 
 /// The knobs as shares of their tracks.

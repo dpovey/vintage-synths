@@ -54,7 +54,7 @@ fn rim(sr: f64) -> Drawn<1> {
     b.r("n", "gnd", 4.7e3); // R419
     b.r("n", "out", 4.7e3); // R421
     b.r("h", "n", 22e3); // R422
-    Drawn::new(b, rim_code::WRITTEN, 1, &[("trig", 0.0), ("acc", 5.0)], &["out"], [(level, track(LEVEL, 0.5))], sr)
+    Drawn::new(b, rim_code::WRITTEN, &[("trig", 0.0), ("acc", 5.0)], &["out"], [(level, track(LEVEL, 0.5))], sr)
 }
 
 #[derive(Clone)]

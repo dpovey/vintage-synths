@@ -3,8 +3,8 @@
 //! Three pieces that only look at each other's voltages: `control` makes the envelopes, `Triangle` the oscillator, and `sound` all that is heard. What the
 //! envelopes' transistors take is in both: `control` has their bases at a junction to ground, where the amplifier's input holds their emitters.
 
-use super::drawn::{Control, Drawn, S, SWING, Triangle, WITHIN, into_level, round, takes, track, turns_down};
-use synth_dsp::{board::{Board, TRANSISTOR}, circuit::GROUND};
+use super::drawn::{Control, Drawn, SWING, Triangle, held, into_level, takes, track, within};
+use synth_dsp::{circuit::GROUND, parts::Parts};
 
 mod control_code;
 mod sound_code;
@@ -15,119 +15,68 @@ const PULSE: usize = 2;
 const E1: usize = 3;
 const E2: usize = 4;
 
+pub fn list() -> Parts {
+    Parts::read(include_str!("../../../../circuits/drumr83/bass.txt"))
+}
+// What each circuit leaves to the others. R54, R42 and R495 with the transistors that they lead to are in both.
+const ACCENT: (&str, &str) = ("IC11b R38 R37", "the accent comes at the height that they make of it: `kit::lifted`");
+const WAVE: (&str, &str) = ("R27 R28 R25 IC12a R29 R31 R30 R23 R24 Q10 IC12b R59 C14 R51 IC13a IC13b", "the oscillator goes by its law: `Bass::next`");
+
 /// Pitch envelope, reset pulse, trigger pulse, and the envelopes of the body and of the click.
 fn control(sr: f64) -> Drawn<2> {
-    let mut b = Board::new(&[("+15", 15.0), ("+14", SWING)]);
-    for n in ["trig", "acc"] { b.source(n); }
-    b.r("trig", "b1", 22e3); // R1
-    b.r("b1", "gnd", 10e3); // R2
-    b.npn("t", "b1", "gnd"); // Q1
-    b.d("k", "t"); // D4
-    b.r("b2", "k", 100e3); // R3
-    b.r("+15", "b2", 47e3); // R4
-    b.r("k", "c6", 4.7e3); // R11
-    b.c("c6", "gnd", 2200e-12); // C6
-    b.pnp("pulse", "b2", "+15"); // Q2
-    b.r("pulse", "gnd", 2.2e3); // R19
-    b.c("t", "c1", 0.068e-6); // C1
-    b.r("c1", "b7", 100e3); // R12
-    b.r("+15", "b7", 47e3); // R13
-    b.pnp("s", "b7", "+15"); // Q7
-    b.c("s", "gnd", WITHIN);
-    b.r("s", "b11", 330e3); // R47
-    b.c("b11", "gnd", WITHIN);
-    takes(&mut b, "b11", TRANSISTOR.2); // Q11
-    // it also holds the Schmitt trigger high
-    b.r("s", "d12", 22e3); // R48
-    b.d("d12", "p13"); // D12
-    b.r("+14", "p13", 100e3); // R49
-    b.r("p13", "gnd", 47e3); // R50
-    // pitch
-    b.d("pulse", "d7"); // D7
-    b.r("d7", "e3", 2.2e3); // R21
-    b.c("e3", "gnd", 0.33e-6); // C9
-    b.r("e3", "tune", 22e3); // R57
-    let tune = b.moving("tune", "gnd"); // VR2
-    b.r("e3", "gnd", 330e3); // R26, to an amplifier's input
-    // body
-    b.r("d6", "c7", 6.8e3); // R20
-    b.d("pulse", "d6"); // D6
-    b.c("c7", "gnd", 0.033e-6); // C7
-    b.r("c7", "b3", 470e3); // R18
-    b.r("b3", "gnd", 470e3); // R17
-    b.npn("c3", "b3", "gnd"); // Q3
-    b.r("c3", "b4", 47e3); // R32
-    b.r("acc", "b4", 1e6); // R33
-    b.pnp("c4", "b4", "acc"); // Q4
-    b.r("c4", "z", 1.8e3); // R35
-    b.d("z", "w"); // D8
-    b.r("+15", "w", 47e3); // R36
-    b.r("w", "gnd", 10e3); // R22
-    b.d("z", "e1"); // D9
-    b.c("e1", "gnd", 0.33e-6); // C8
-    let decay = b.moving("e1", "r58"); // VR5
-    b.r("r58", "gnd", 47e3); // R58
-    b.r("e1", "b12", 470e3); // R54
-    // click
-    b.d("k5", "t"); // D5
-    b.r("b5", "k5", 100e3); // R34
-    b.r("acc", "b5", 1e6); // R39
-    b.pnp("c5", "b5", "acc"); // Q5
-    b.r("c5", "e2", 22e3); // R41
-    b.c("e2", "gnd", 0.033e-6); // C12
-    b.r("e2", "b6", 470e3); // R42
-    b.r("b6", "gnd", 150e3); // R495
-    for n in ["b12", "b6"] { takes(&mut b, n, S) }
-    for n in ["t", "c4", "c3", "c5", "b12"] { b.c(n, "gnd", WITHIN); }
-    Drawn::new(b, control_code::WRITTEN, 2, &[("trig", 0.0), ("acc", 5.0)], &["e3", "s", "pulse", "e1", "e2"], [(tune, track(100e3, 0.15)), (decay, track(1e6, 0.15))], sr)
+    let (list, mut b) = (list(), list().board());
+    let (trig, height) = (list.edge("TRIG"), list.part("Q4").ends[2]);
+    for n in [trig, height, "square"] { b.source(n); }
+    let ((tune, all_tune), (decay, all_decay)) = (list.track(&mut b, "VR2", "A"), list.track(&mut b, "VR5", "A"));
+    // into an amplifier's input, which stays at ground
+    let r26 = list.take("R26");
+    b.r(r26.other("m12a"), "gnd", r26.number());
+    for q in ["Q11", "Q12", "Q6"] { takes(&list, &mut b, q) }
+    within(&mut b, &["hold", "b11", "low", "c4", "c3", "c5", "b12"]);
+    list.place(&mut b, &[
+        ACCENT, WAVE,
+        ("R52 D10 D11 R53 R43 R5 R6 Q8 C5 R14 C2 R7 R15 R16 C4 C3 Q9 R8 C11 R44 R10 R9 C15 R46 C13 R45 R56 VR3 R55 IC11a VR4", "what is heard: `sound`"),
+    ]);
+    // Q7 also holds the Schmitt trigger high, as it is at rest
+    Drawn::new(b, control_code::WRITTEN, &[(trig, 0.0), (height, 5.0), ("square", SWING)], &["env3", "hold", "pulse", "env1", "env2"], [(tune, track(all_tune, 0.15)), (decay, track(all_decay, 0.15))], sr)
 }
 
 /// From the triangle, the envelopes, the trigger's pulse and the noise to the drum.
 fn sound(sr: f64) -> Drawn<1> {
-    let mut b = Board::new(&[("+15", 15.0), ("-15", -15.0)]);
-    for n in ["tri", "e1", "e2", "pulse", "noise"] { b.source(n); }
-    b.r("tri", "x", 10e3); // R52
-    round(&mut b, "x"); // D10, D11
-    b.r("x", "y", 2.2e3); // R53
-    b.r("y", "gnd", 47.0); // R43
-    b.r("e1", "b12", 470e3); // R54
-    turns_down(&mut b, "y", "b12", "sum", S); // Q12
-    // the click: the pulse through a follower and a band-pass
-    b.r("pulse", "b8", 100e3); // R5
-    b.r("+15", "b8", 22e3); // R6
-    b.follower("b8", "p8"); // Q8
-    let p8 = b.at("p8");
-    b.c("p8", "gnd", 0.0068e-6); // C5
-    b.c.emptied(p8, GROUND);
-    b.r("p8", "gnd", 22e3); // R14
-    b.c("p8", "c2", 0.0033e-6); // C2
-    b.r("c2", "n", 100e3); // R7
-    b.r("n", "gnd", 100e3); // R15
-    b.r("n", "b9", 39e3); // R16
-    b.c("b9", "gnd", 100e-12); // C4
-    b.c("n", "e9", 0.0047e-6); // C3
-    b.follower("b9", "e9"); // Q9
-    b.r("e9", "-15", 10e3); // R8
-    b.c("e9", "c11", 0.47e-6); // C11
-    b.r("c11", "mix", 22e3); // R44
-    // the noise through a low-pass
-    b.r("noise", "n1", 12e3); // R10
-    b.r("n1", "gnd", 4.7e3); // R9
-    b.c("n1", "c15", 0.47e-6); // C15
-    b.r("c15", "n2", 4.7e3); // R46
-    b.c("n2", "gnd", 0.1e-6); // C13
-    b.r("n2", "mix", 4.7e3); // R45
-    b.r("mix", "gnd", 330.0); // R56
-    let attack = b.moving("mix", "k"); // VR3
-    b.r("k", "gnd", 47.0); // R55
-    b.r("e2", "b6", 470e3); // R42
-    b.r("b6", "gnd", 150e3); // R495
-    turns_down(&mut b, "k", "b6", "sum", S); // Q6
-    into_level(&mut b, "sum", LEVEL); // IC11a, VR4
-    Drawn::new(b, sound_code::WRITTEN, 2, &[("tri", 0.0), ("e1", 0.0), ("e2", 0.0), ("pulse", 0.0), ("noise", 7.5)], &["out"], [(attack, track(500.0, 0.5))], sr)
+    let (list, mut b) = (list(), list().board());
+    let inputs = [("triangle", 0.0), ("env1", 0.0), ("env2", 0.0), ("pulse", 0.0), (list.edge("NOISE"), 7.5)];
+    for (n, _) in inputs { b.source(n); }
+    for q in ["Q8", "Q9"] { list.real_follower(&mut b, q); }
+    let (attack, all_attack) = list.track(&mut b, "VR3", "B falls");
+    into_level(&list, &mut b, "IC11a", "VR4");
+    within(&mut b, &["b12", "b6"]);
+    let e8 = b.at("e8");
+    b.c.emptied(e8, GROUND);
+    let out = list.edge("OUT");
+    list.place(&mut b, &[
+        ACCENT, WAVE,
+        ("R1 R2 Q1 D4 R3 R4 R11 C6 Q2 R19 C1 R12 R13 Q7 R47 Q11 R48 D12 R49 R50 D7 R21 C9 R57 VR2 R26 D6 R20 C7 R18 R17 Q3 R32 R33 Q4 R35 D8 R36 R22 D9 C8 VR5 R58 D5 R34 R39 Q5 R41 C12", "the envelopes: `control`"),
+    ]);
+    Drawn::new(b, sound_code::WRITTEN, &inputs, &[out], [(attack, track(all_attack, 0.5))], sr)
 }
-/// LEVEL's track.
-const LEVEL: f64 = 100e3;
+
+/// What the oscillator's law takes from its parts.
+#[derive(Clone, Copy)]
+struct Law {
+    /// What IC12a makes of the envelope's volts, and its volts without one: R26 and R27 on R28.
+    bend: f64,
+    still: f64,
+    /// Seconds in which the integrator goes as far as its input is high: R59 and C14.
+    seconds: f64,
+    /// Where the Schmitt trigger turns, on both sides of ground: R49 and R50.
+    turns: f64,
+    /// Where R51 with Q11 holds the integrator, in shares of what IC12a gives; and how much of the way its capacitor goes there in a sample.
+    rest: f64,
+    held: f64,
+    /// The tracks of TUNE and DECAY.
+    tune: f64,
+    decay: f64,
+}
 
 #[derive(Clone)]
 pub struct Bass {
@@ -135,8 +84,7 @@ pub struct Bass {
     wave: Triangle,
     sound: Drawn<1>,
     each: f64,
-    /// How much of the way the integrator's capacitor goes in a sample while it is held.
-    held: f64,
+    law: Law,
 }
 /// The knobs as shares of their tracks, tapers done.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -144,21 +92,26 @@ pub struct Knobs { pub tune: f32, pub attack: f32, pub decay: f32 }
 
 impl Bass {
     pub fn new(sr: f64) -> Self {
-        Self { control: Control::new(control, sr), wave: Triangle::default(), sound: sound(sr), each: 1.0 / sr, held: 1.0 - (-1.0 / (2.2e3 * 0.033e-6 * sr)).exp() }
+        let list = list();
+        let of = |name: &str| list.part(name).number();
+        let law = Law {
+            bend: of("R28") / of("R26"), still: of("R28") / of("R27") * 15.0, seconds: of("R59") * of("C14"), turns: SWING * of("R50") / (of("R49") + of("R50")),
+            rest: of("R51") / of("R59"), held: held(of("R51"), of("C14"), sr), tune: of("VR2"), decay: of("VR5"),
+        };
+        Self { control: Control::new(control, sr), wave: Triangle::default(), sound: sound(sr), each: 1.0 / sr, law }
     }
     /// Volts at the output with LEVEL open. `trigger` in volts, and `accent` at the emitters of the transistors that charge the envelopes.
     #[inline]
     pub fn next(&mut self, trigger: f64, accent: f64, noise: f64, k: Knobs) -> f64 {
-        let c: [f64; 5] = self.control.next([trigger, accent], [track(100e3, k.tune), track(1e6, k.decay)]);
-        // IC12a adds up R26 and R27 on R28; IC12b turns that over as the Schmitt trigger says, for IC13a with R59 and C14
-        let bend = 150e3 / 330e3 * c[E3] + 150e3 / 1.5e6 * 15.0;
-        let slope = bend / (47e3 * 0.033e-6) * self.each;
-        const TURNS: f64 = SWING * 47.0 / 147.0; // R49, R50
-        // R51 and Q11
+        let law = &self.law;
+        let c: [f64; 5] = self.control.next([trigger, accent], [track(law.tune, k.tune), track(law.decay, k.decay)]);
+        // IC12b turns that over as the Schmitt trigger says, for the integrator
+        let bend = law.bend * c[E3] + law.still;
+        let slope = bend / law.seconds * self.each;
         let tri = if c[HOLD] > 1.0 {
             self.wave.down = false;
-            self.wave.held(bend * 2.2 / 47.0, self.held)
-        } else { self.wave.next(slope, slope, -TURNS, TURNS) };
+            self.wave.held(bend * law.rest, law.held)
+        } else { self.wave.next(slope, slope, -law.turns, law.turns) };
         let [y] = self.sound.next([tri, c[E1], c[E2], c[PULSE], noise]);
         y
     }
