@@ -50,6 +50,32 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     }
 }
 
+/// Those that lead the sound of one side to the other, as what they are made after does.
+const ACROSS: [&str; 6] = ["reverb", "ensemble", "dimension", "crossed", "plate", "rotor"];
+/// A tone at one side only: it stays there, unless the effect is one that spreads it, and the two sides are as loud.
+#[test]
+fn a_sound_at_one_side_stays_there() {
+    let tone: Vec<f32> = sine(440.0, 1.0).iter().map(|x| 0.3 * x).collect();
+    for info in every() {
+        let v = set(info, &[]);
+        let [left, right] = [0, 1].map(|side| {
+            let mut x = [vec![0.0; tone.len()], vec![0.0; tone.len()]];
+            x[side].copy_from_slice(&tone);
+            let mut s = Slot::new(info, SR);
+            let [l, r] = &mut x;
+            l.chunks_mut(100).zip(r.chunks_mut(100)).for_each(|(l, r)| s.process(true, &v, l, r));
+            [db(&x[side]), db(&x[1 - side])]
+        });
+        println!("{}: {left:.1?} from the left, {right:.1?} from the right", info.id);
+        if ACROSS.contains(&info.id) {
+            assert!(left[1].min(right[1]) > -40.0, "{} spreads nothing", info.id);
+        } else {
+            // the sides of some drift against each other by themselves, which is heard in a chorus and not in its level
+            assert!((left[0] - right[0]).abs() < 1.0 && [left, right].iter().all(|x| x[0] > -40.0 && x[1] < x[0] - 45.0), "{}: {left:.1?}, {right:.1?}", info.id);
+        }
+    }
+}
+
 /// Whatever was played, and however the knobs were: reset in the middle of a sound, and while it rests, when a sweep may still go on.
 #[test]
 fn after_a_reset_it_is_as_a_new_one() {

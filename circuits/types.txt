@@ -139,3 +139,6 @@ diode 1S2473 is=2.5e-9 slope=1.75
 # real one's clock was measured to go with DEPTH at noon: 1 V from either end, where the sheet's 10 k leave 2
 npn 2SC945-P is=1e-14 gain=300 reverse=4
 chip TL022:CE2 hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=100 most=6e-3 input=1e6 gain=1e4
+# Filter-Sy75's: the same chip with little to drive, from 7.5 V. Its sheet has nothing of that. By the sheet's own schematic one transistor and a current source or a stage's end lie between its output
+# and each end of the supply, which is about 1 V. It is heard only where GAIN makes it run out of supply, as up to 4 dB of loudness
+chip TL022:light hertz=0.5e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=100 most=6e-3 input=1e6 gain=1e4

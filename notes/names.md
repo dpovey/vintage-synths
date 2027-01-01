@@ -39,6 +39,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | R | Roland | Echo-R77, Quad-R78, Drum-R78, Chorus-R79, Drum-R80, Bass-R81, Octa-R81, Mono-R82, Poly-R82, Chorus-R82, Drum-R83, Hybrid-R87 |
 | S | Sequential Circuits | Poly-S78 |
 | Se | Shin-ei | Phase-Se68, Fuzz-Se73 |
+| Sy | Systech | Filter-Sy75 |
 | Te | Teletronix | Comp-Te62 |
 | Ty | Tycobrahe | Fuzz-Ty75 |
 | Vo | Vox | Organ-Vo66 |

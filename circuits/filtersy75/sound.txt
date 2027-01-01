@@ -1,0 +1,46 @@
+# Filter-Sy75's sound path, after the Systech Harmonic Energizer. Values and connections are those of a tracing of one original, whose board says "STM 1300 rev. 2 12/75"; it has no numbers, so
+# these are Aion FX's, who drew it again. notes/filter-sy75.md says where the two differ.
+input input IN
+output output OUT
+# what a transistor leaves of a 9 V battery, and two resistors of 10 k make half of: both steady, so the supply's own parts aren't here
+supply supply 7.5
+supply half-supply 3.75
+
+# what goes in, and a follower
+R1 resistor 1k input coupled
+C1 capacitor 2.2n coupled gate
+R2 resistor 10M gate ground
+Q1 n-channel 2N5458 gate supply source
+R3 resistor 22k source ground
+
+# the filter: three amplifiers in a ring. The first adds what comes in to what comes round, and BANDWIDTH sets how much of it is lost there. The third sets how much comes round, and so how high it rings
+R4 resistor 22k source in
+# 1 uF in Aion FX's drawing: nothing to hear
+C2 capacitor 10u in sum
+IC1A chip TL022:light half-supply sum band supply
+C3 capacitor 47n sum band
+R5 resistor 27k sum band
+# 51 k on the tracing, a band of another colour. With that BANDWIDTH does next to nothing, and the copies' makers have 5.1 k
+R6 resistor 5.1k sum width-wiper printed 51k
+BANDWIDTH pot 5kB width-foot width-wiper band
+C4 capacitor 10u width-foot ground
+R7 resistor 10k band low-minus
+IC2B chip TL022:light half-supply low-minus low supply
+C5 capacitor 47n low-minus low
+R8 resistor 20k low round-minus
+IC2A chip TL022:light half-supply round-minus round supply
+FREQUENCY pot 50kA round-minus round-pot
+R9 resistor 510 round-pot round-far
+C6 capacitor 10u round-far round-middle
+R10 resistor 100k round-middle ground
+C7 capacitor 10u round round-middle
+R11 resistor 2.2k round sum
+
+# the last amplifier, which runs out of supply when GAIN is up
+IC1B chip TL022:light band gain-minus loud supply
+GAIN pot 50kA gain-minus loud
+R12 resistor 1k gain-minus gain-foot
+C8 capacitor 10u gain-foot ground
+R13 resistor 1k loud driven
+C9 capacitor 100n driven output
+R17 resistor 1M output ground
