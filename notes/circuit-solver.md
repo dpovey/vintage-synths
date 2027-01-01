@@ -46,9 +46,9 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 
 | | Before | Between | Now, music | Now, everything at once | Now, silent after a note |
 |---|---|---|---|---|---|
-| Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,853 (26 %) | 16 |
+| Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,843 (28 %) | 16 |
 | Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
-| Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,325 (21 %) | 16 |
+| Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,322 (23 %) | 16 |
 | Wah-Du82 | 543 | 458 | 226 (2 %) | 570 (6 %) | 16 |
 | Bass-R81 | 1,415 | 1,265 | 945 (8 %) | 1,046 (9 %) | 185 (1.5 %) |
 | Octa-R81 | 1,264 | 1,346 | 696 (5.5 %) | 1,415 (11 %) | 128 (0.9 %) |
@@ -103,8 +103,8 @@ A valve, for example. What it does is a `Curve` in `crates/synth-dsp/src/solver/
 | `Curve::gone` | the same kind, carrying nothing |
 | `Curve::still` | the voltage below which it carries nothing that counts; minus infinity if there is none. If its size moves, `Steps::size` has to work that out again, as it does for diodes |
 | `Kind::of` in `steps.rs` | a `Kind` of its own, unless its sums are exactly another's |
-| `steps.rs`, where `slots` is filled | the new `Kind` in the row. Left out, the circuit isn't made: a check counts the parts |
-| `Steps::bend` | a loop over its bunches. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower |
+| `steps.rs`, where `slots` is filled | the new `Kind` at the end of the row, and where it ends in `kinds`. Left out, the circuit isn't made: a check counts the parts |
+| `Steps::bend` | a loop over its bunches. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower. A build for tests checks each circuit's parts against `Curve::since`, as a part in another kind's loop carries the wrong current |
 | `Steps::compare` | the jumps of its `step`, for the quick rounds |
 | `a_bunch_of_parts_is_as_each_by_itself`, `a_still_part_conducts_next_to_nothing` | the new curve in their lists |
 
@@ -114,6 +114,7 @@ A new kind changes the written code only of the circuits that have one.
 
 Code written at one sample rate has to fit at all of them, and with every value of the parts. So the lists may depend on how the parts are joined, never on what a number comes to. A 1 that stands in the equations, as an op-amp's do, needs no multiplication. A number that only comes out as 1 is multiplied like any other (F-1030).
 To take a part out, leave its place: a resistor of 10^12 Ω, a capacitor of 10^-18 F, and `Curve::gone` with a size of 0 for a part that bends. Turned into another kind, it would get another place in the lists, and the code wouldn't fit.
+Code also says which divisor to take next, and one that was large in the circuit as drawn may be next to nothing once a part is out. `Steps::by` then goes by the lists in the solver's own order: as exact, and slower (F-1031).
 
 ## Which synths can have it
 

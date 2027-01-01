@@ -354,8 +354,9 @@ impl<const N: usize> Steps<N> {
     pub fn new(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         Self::made(c, inputs, outputs, sample_rate, None)
     }
-    /// The same, going by code that was written from this circuit instead of by the lists. It goes by the lists if the parts are joined in another way by now.
-    /// Their values and the sample rate can be any.
+    /// The same, going by code that was written from this circuit instead of by the lists. The sample rate can be any. It goes by the lists, which is right
+    /// but slower, if the parts are joined in another way by now, or if their values are so far from what they were that the code's order of divisors is no longer `SOUND`: with some
+    /// parts taken out, as a resistor that alone holds a node.
     pub fn by(written: Written<N>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         let made = |order| Self::made(c, inputs, outputs, sample_rate, Some(order));
         match made(written.order) {
@@ -549,11 +550,27 @@ impl<const N: usize> Steps<N> {
         assert!(forgets.iter().all(|f| c.steps(f.0) == 2.0), "a `switched` pair needs the trapezoidal rule");
         let first = vec![0.0; states.len() + 2 * bends];
         let spare = vec![[0.0; N]; 2 * states.len() + 4 * bends + outs];
-        Some(Self {
+        let it = Self {
             most, side, moved, sample, round, end, r, parts, bunches, kinds, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], gone: vec![[0.0; N]; bends], more: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
             dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
-        })
+        };
+        #[cfg(debug_assertions)]
+        it.clone().each_is_its_kind();
+        Some(it)
+    }
+    /// That every part is in the loop of its own kind: in another's it would carry the wrong current, and nothing would say so.
+    #[cfg(debug_assertions)]
+    fn each_is_its_kind(&mut self) {
+        for volts in [-0.3, 0.02, 0.6, 5.0] {
+            self.v.fill([volts; N]);
+            self.bend();
+            for (i, p) in self.parts.iter().enumerate().filter(|p| p.1.index.is_some()) {
+                let (size, slope) = (self.r[p.size as usize][0], self.r[p.slope as usize][0]);
+                let right = size * p.curve.since(self.before[i][0], volts, size).1;
+                assert!((slope - right).abs() <= 1e-9 * (right.abs() + size.abs() / p.curve.volts()), "{:?} is worked out as another kind of part: a slope of {slope} for {right}", p.curve);
+            }
+        }
     }
     /// How many steps: when a resistor moved, in a sample, in every round, and when all is settled.
     pub fn count(&self) -> [usize; 4] {
@@ -863,8 +880,14 @@ impl<const N: usize> Steps<N> {
     }
 }
 
+/// How large a divisor has to be, beside the largest that could be taken in its place. Smaller ones lose that much of every number's precision.
+const SOUND: f64 = 1e-3;
+/// The same where the order is given: less, so that written code serves at any sample rate. In our circuits as drawn it is 2.6e-5 or more from 8 kHz to 1.6 MHz. With one part taken out,
+/// bridged or changed, answers were off by up to 27 V, all of them at 4e-7 and below.
+const SOUND_GIVEN: f64 = 1e-6;
+
 /// Every node's voltage, and the divisors that change from round to round. Takes next what makes the fewest steps in every round, among the divisors that vanish in none of the trials; or what
-/// `given` says, if that is for so many equations. Says what it took.
+/// `given` says, if that is for so many equations. Says what it took. None if there is no way, or none that is sound in the given order.
 fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usize, usize)]) -> Option<(Vec<Val>, Vec<Reg>, Vec<(usize, usize)>)> {
     let n = b.len();
     let (mut rows, mut columns): (Vec<usize>, Vec<usize>) = ((0..n).collect(), (0..n).collect());
@@ -879,7 +902,9 @@ fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usi
                 if a[r][c].is_nothing() { continue }
                 let trial = k.trial(a[r][c]);
                 if trial.iter().any(|x| !(x.abs() > 1e-18)) { continue }
-                let sound = trial.iter().zip(most).all(|(x, most)| x.abs() >= 1e-3 * most);
+                let sound = |least: f64| trial.iter().zip(most).all(|(x, most)| x.abs() >= least * most);
+                if next.is_some() && !sound(SOUND_GIVEN) { return None }
+                let sound = sound(SOUND);
                 let p = k.when(a[r][c]);
                 let mut sum = cost(p);
                 for &q in rows.iter().filter(|q| **q != r && !a[**q][c].is_nothing()) {

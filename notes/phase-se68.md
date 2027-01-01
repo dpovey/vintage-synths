@@ -146,7 +146,7 @@ By the tests in `crates/synth-dsp/src/fx/throb_tests.rs` and the checks in `plug
 - **What could throw it off:** noise 30 dB over full scale with the sensors jumping, and input that is no number. Every sample was solved.
 - **Loudness** with pink noise: CHORUS 1.8 dB softer than what comes in, VIBRATO as loud.
 - **CANCEL** sends the sensors to 3 to 36 M in 3 s. In CHORUS one notch stays at about 80 Hz, 16 dB deep, which a bass shows.
-- **Cost:** about 5 % of one core of an M5 Pro for a guitar and 21 % for white noise at full scale (F-1021), on a busy Mac. It runs on for some seconds after a sound, until the circuit is at rest.
+- **Cost:** about 5 % of one core of an M5 Pro for a guitar and 23 % for white noise at full scale (F-1021), on a busy Mac. It runs on for some seconds after a sound, until the circuit is at rest.
 - **Silence:** after 50 ms of it the effect rests and the lamp waits, so the next note starts where the pulse stood.
 
 ## Against a recording of a real one
