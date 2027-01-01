@@ -1,0 +1,219 @@
+# Everything that scripts/check.sh checks, in parts that run side by side: scripts/parts.py says what is in each and on which computer.
+# On each push to main; on each pull request into main, as GitHub would merge it; and by hand for any pushed branch: gh workflow run tests.yml --ref BRANCH.
+# "Tests passed" at the end is green only if every part ran and passed. It publishes nothing, signs nothing and has no access to a secret.
+# What a run means, and what to do when main moves on: CONTRIBUTING.md, "Checked by GitHub".
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      intel:
+        description: The Mac parts on Macs with Intel
+        type: boolean
+        default: false
+permissions:
+  contents: read
+# On main one run at a time, which is never stopped; while it goes only the newest push waits. A new push to a pull request ends its older run
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0   # quicker to compile and to keep, and no test sees it
+  CARGO_TERM_COLOR: never
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+  # main always works out every article. A pull request may leave out what main has worked out from the same files (scripts/articles.py)
+  SYNTH_AGAIN: ${{ github.event_name != 'pull_request' && '1' || '' }}
+jobs:
+  what:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      all: ${{ steps.what.outputs.all }}
+      linux: ${{ steps.what.outputs.linux }}
+      mac: ${{ steps.what.outputs.mac }}
+      tested: ${{ steps.what.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # If only documents changed, only they are checked. On main that is counted from the last run that passed, not from the last push: that one may have
+      # been skipped, or have failed. In a pull request, from the main it is merged with
+      - id: what
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INTEL: ${{ inputs.intel }}
+        run: |
+          last= all=yes
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            last=$(git rev-parse HEAD^1)
+            echo "tested=$last-$(git rev-parse HEAD^2)" >> "$GITHUB_OUTPUT"
+            echo "Tested: $(git rev-parse HEAD^2) merged with main at $last." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || last=
+            [ -z "$last" ] || git fetch -q --depth 1 origin "$last" || last=
+          fi
+          if [ -n "$last" ] && scripts/parts.py --only-documents "$last"; then all=no; fi
+          { echo "all=$all"; echo "linux=$(scripts/parts.py --matrix linux)"; echo "mac=$(scripts/parts.py --matrix mac $([ "$INTEL" != true ] || echo --intel))"; } >> "$GITHUB_OUTPUT"
+          if [ $all = yes ]; then echo "Everything is checked."; else echo "Only documents differ from $last: only they are checked."; fi | tee -a "$GITHUB_STEP_SUMMARY"
+
+  documents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends zsh
+      - run: scripts/check.sh --part documents
+
+  part:
+    needs: what
+    if: needs.what.outputs.all == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.what.outputs.linux) }}
+    name: ${{ matrix.part }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 45
+    steps: &steps
+      - *source
+      - name: What the part needs
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends $(scripts/parts.py --system "$PART"); fi
+          case $PART in learn-*|fxmatch|numbers)
+            eval "$($(command -v brew || echo /home/linuxbrew/.linuxbrew/bin/brew) shellenv)"; echo "$HOMEBREW_PREFIX/bin" >> "$GITHUB_PATH"
+            brew install -q ngspice $([ "$PART" != fxmatch ] || echo uv) ;;
+          esac
+          [ "$PART" != windows ] || rustup target add x86_64-pc-windows-msvc
+          case $PART in tests-*|mac-tests) kind=tests ;; mac-*) kind=mac ;; *) kind=$PART ;; esac
+          echo "KEPT=$(scripts/parts.py --key "$RUNNER_OS-$RUNNER_ARCH-$kind")" >> "$GITHUB_ENV"
+      # the libraries from elsewhere. They are kept with the time they were compiled, so ours in vendor/ must look older than that; the key has their content
+      - id: kept
+        if: ${{ !startsWith(matrix.part, 'learn-') && matrix.part != 'numbers' && matrix.part != 'fxmatch' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ env.KEPT }}
+      - run: git ls-files -z vendor | xargs -0 touch -t 202001010000
+      # what main has worked out. GitHub lets no pull request write where main reads
+      - if: ${{ github.event_name == 'pull_request' && (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: passes
+          key: passes-${{ matrix.part }}.
+      - name: Check
+        env:
+          PART: ${{ matrix.part }}
+          SYNTH_PASSES: ${{ github.workspace }}/passes
+        run: |
+          rustc -V; node -v; ! command -v ngspice > /dev/null || ngspice -v | sed -n 2p
+          export SYNTH_CORES=$(getconf _NPROCESSORS_ONLN)
+          scripts/check.sh --part "$PART"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: said-${{ matrix.part }}
+          path: |
+            target/check/*.txt
+            target/check/*.png
+            target/check/jobs/*
+            target/test-times.json
+          retention-days: 5
+      - if: ${{ runner.os == 'macOS' && startsWith(matrix.part, 'mac-') && matrix.part != 'mac-tests' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: made-${{ matrix.part }}
+          path: target/bundle
+          retention-days: 1
+          compression-level: 1
+      - if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && github.event_name == 'push' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: passes
+          key: passes-${{ matrix.part }}.${{ github.run_id }}-${{ github.run_attempt }}
+      # only main's are kept, or the branches' would push them out of the 10 GB that GitHub gives us
+      - id: trim
+        if: ${{ steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+        run: scripts/parts.py --trim; du -sh target ~/.cargo/registry/cache ~/.cargo/git/db
+      - if: ${{ steps.trim.outcome == 'success' }}
+        continue-on-error: true   # another part with the same libraries may have been quicker
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ env.KEPT }}
+
+  mac:
+    needs: what
+    if: needs.what.outputs.all == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.what.outputs.mac) }}
+    name: ${{ matrix.part }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 45
+    steps: *steps
+
+  # what needs all the plug-ins in one place
+  together:
+    needs: [what, mac]
+    runs-on: ${{ inputs.intel && 'macos-15-intel' || 'macos-26' }}
+    timeout-minutes: 15
+    steps:
+      - *source
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: made-*
+          path: target/bundle
+          merge-multiple: true
+      - run: chmod +x target/bundle/*/Contents/MacOS/*   # an artifact doesn't keep that
+      - run: SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --part together
+
+  # The one to look at, and to require. A job that was skipped counts for GitHub as if it had passed, so this one looks at each
+  passed:
+    name: Tests passed
+    needs: [what, documents, part, mac, together]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          ALL: ${{ needs.what.outputs.all }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS" | tee -a "$GITHUB_STEP_SUMMARY"
+          case $ALL in yes) rest=success ;; no) rest=skipped ;; *) echo "It isn't known what had to run."; exit 1 ;; esac
+          jq -e --arg rest $rest '.what.result == "success" and .documents.result == "success" and ([.part, .mac, .together] | all(.result == $rest))' <<< "$NEEDS" > /dev/null || { echo "Not everything passed."; exit 1; }
+      # scripts/tested.py reads the name: which main, which branch, and whether only documents were checked
+      - if: ${{ needs.what.outputs.tested != '' }}
+        run: echo "${{ needs.what.outputs.tested }}" > tested.txt
+      - if: ${{ needs.what.outputs.tested != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ needs.what.outputs.tested }}${{ needs.what.outputs.all == 'no' && '-documents' || '' }}
+          path: tested.txt
+          overwrite: true

@@ -3,7 +3,7 @@
 import contextlib, io, tomllib, unittest
 from pathlib import Path
 
-import choose
+import choose, parts
 
 CRATES, JOBS = choose.Crates(), choose.Jobs()
 
@@ -52,7 +52,7 @@ class Chosen(unittest.TestCase):
 
     def test_a_script_brings_the_job_that_runs_it(self):
         self.assertEqual(after("scripts/fxmatch.py").run, {"fxmatch"})
-        self.assertEqual(after("learn/engine/solver.js").run, {"learn"})
+        self.assertEqual(after("learn/engine/solver.js").run, {"learn", "guide"})
         self.assertTrue(after("scripts/auhost.m").why_all)
 
     def test_a_plug_ins_own_checks_run_when_they_change(self):
@@ -74,6 +74,55 @@ class Chosen(unittest.TestCase):
         self.assertEqual(of(lambda t: t["profile"]["dev"]["package"].update(wahdu82={"opt-level": 3})), ({"wahdu82"}, False))
         self.assertEqual(of(lambda t: t["profile"]["release"].update(lto=False)), (set(), True))
         self.assertEqual(of(lambda t: t["workspace"].update(members=[m for m in t["workspace"]["members"] if m != "app"])), ({"synth-app"}, False))
+
+
+class Parts(unittest.TestCase):
+    """GitHub's parts and what is left for our Mac are, together, what scripts/check.sh does without a name."""
+    def setUp(self):
+        self.all, self.ours = parts.parts(), parts.ours()
+
+    def of(self, what):
+        return [x for p in (*self.all.values(), self.ours) for x in p[what]]
+
+    def test_nothing_is_left_out(self):
+        self.assertEqual(set(self.of("chosen")), set(JOBS.body))
+        twice = self.all["tests-x64"]["crates"]
+        self.assertEqual(sorted(self.of("crates")), sorted([*CRATES.members, *twice]))
+        self.assertEqual(set(self.of("first")), {"documents", "compile_tests", "compile_plugins", "compile_windows", "no_gpl"})
+        self.assertEqual({p for part in self.all.values() if "formats" in part["chosen"] for p in part["P"]}, set(JOBS.plugins))
+        self.assertEqual(self.all["windows"]["P"], JOBS.plugins)
+
+    def test_both_kinds_of_processor(self):
+        """Our Mac is ARM, and so is each crate's test; the solver has other sums for Intel and Windows."""
+        self.assertEqual({p["on"] for n, p in self.all.items() if p["crates"] and n != "tests-x64"}, {parts.ARM, parts.MAC})
+        self.assertEqual(self.all["tests-x64"]["on"], parts.X64)
+        self.assertLessEqual({"synth-dsp", "bassr81", "deske71", "stringa74"}, set(self.all["tests-x64"]["crates"]))
+
+    def test_a_job_has_the_plug_ins_it_plays(self):
+        for name, p in (*self.all.items(), ("ours", self.ours)):
+            for j in p["chosen"]:
+                self.assertLessEqual(JOBS.plays[j], set(p["P"]), f"{j} in {name}")
+        self.assertEqual(self.all["together"]["P"], JOBS.plugins)
+
+    def test_every_check_of_every_article(self):
+        said = [(a, k) for p in self.all.values() if "learn" in p["chosen"] for a in p["articles"] for k in p["kinds"]]
+        # a check that is shared out counts once all its shares are there
+        for a, n in parts.SHARES.items():
+            shares = [(a, f"figures.{i + 1}of{n}") for i in range(n)]
+            self.assertLessEqual(set(shares), set(said))
+            said = [s for s in said if s not in shares] + [(a, "figures")]
+        self.assertEqual(sorted(said), sorted((f.parent.name, k) for f in Path("learn").glob("*/article.html") for k in parts.KINDS))
+        self.assertIn(f"kinds=({' '.join(parts.KINDS)})", Path("scripts/check.sh").read_text())
+
+    def test_what_our_mac_does_exists_and_github_leaves_it(self):
+        self.assertLessEqual(set(parts.OURS), set(JOBS.body))
+        self.assertFalse(set(parts.OURS) & {j for p in self.all.values() for j in p["chosen"]})
+
+    def test_only_documents(self):
+        self.assertTrue(parts.only_documents(["notes/names.md", "plugins/wahdu82/README.md", "site/site.json"]))
+        for f in ".github/workflows/tests.yml", "README.md", "learn/build.mjs", "crates/synth-dsp/src/lib.rs", "Cargo.toml", "scripts/docs.py", "patches/polys78/house/x.json":
+            self.assertFalse(parts.only_documents(["notes/names.md", f]), f)
+        self.assertFalse(parts.only_documents([]))
 
 
 if __name__ == "__main__":
