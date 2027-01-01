@@ -4,6 +4,8 @@
 # npn, pnp      is: saturation current in amperes. gain and reverse: current gain, forwards and backwards
 # diode         is: the same. slope: how many times the thermal voltage, 25.85 mV, makes its current e times larger
 # n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
+# A transistor may have more. cb, be: farads from collector to base and from base to emitter. forward, backward: the slopes of its two junctions, as a diode's. leak: amperes from
+# collector to emitter with its base open. Only a plug-in that asks for them has them in its sound
 
 # a small silicon transistor and switching diode, where the original's own type makes no difference that we know of
 npn small is=1e-14 gain=210 reverse=4
@@ -17,3 +19,6 @@ n-channel 2SK30A-Y amperes=2e-3 shut=1.6
 # What the usual models of a 1N914 and of a 2N5088 have
 diode 1N914 is=2.52e-9 slope=1.752
 npn 2N5088 is=5.9e-15 gain=600 reverse=1.3
+
+# Fuzz-Se73's. A maker's sheet gives the 2SC536 of its rank a gain of 160 to 320; its farads are assumed, and change 0.4 dB at most
+npn 2SC536 is=1e-14 gain=200 reverse=4 cb=3e-12 be=10e-12

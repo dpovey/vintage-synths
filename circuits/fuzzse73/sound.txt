@@ -1,0 +1,31 @@
+# Fuzz-Se73's sound path, after the Shin-ei FY-2. Names and values are those of General Guitar Gadgets' redraw; its R11, 1.5 M from the input to ground, was added there against switch pops
+# and isn't here. notes/fuzz-se73.md has what isn't known. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
+input input IN
+output output OUT
+
+C1 capacitor 47n input base1
+R1 resistor 2.2M collector1 base1
+C2 capacitor 1n collector1 base1
+Q1 npn 2SC536 base1 collector1 ground
+R2 resistor 22k +9 collector1
+
+C3 capacitor 47n collector1 base2
+R3 resistor 1.2M collector2 base2
+Q2 npn 2SC536 base2 collector2 ground
+R4 resistor 47k feed collector2
+R9 resistor 100k +9 feed
+C8 capacitor 47n +9 feed
+
+# FUZZ goes from the second transistor's sound to the first's, and all the way up that goes straight to the filter
+C5 capacitor 3.3n collector2 fuzz-bottom
+C4 capacitor 2.2n collector1 fuzz-wiper
+FUZZ pot 50kB filter fuzz-wiper fuzz-bottom
+
+# the filter that takes the middle out
+R5 resistor 10k filter filter-middle
+C6 capacitor 1n filter volume-top
+R6 resistor 15k volume-top filter-middle
+C7 capacitor 100n filter-middle filter-foot
+# a builders' change: the pedal has a wire here
+SCOOP pot 5kB filter-foot ground falls printed nothing
+VOLUME pot 50kB volume-top output ground
