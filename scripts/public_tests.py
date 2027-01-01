@@ -80,6 +80,33 @@ class Public(unittest.TestCase):
         bad = self.commit("merge", {"notes/a.md": f"ours\ntheirs\n{WORD}\n"})
         self.finds(f"{bad}  notes/a.md:3: a private word")
 
+    def test_keys_and_passwords(self):
+        # put together here, or this file would be stopped itself
+        bad = ["gh" "p_" + "a1B2" * 9, "github" "_pat_" + "a1B2" * 9, "-----BEGIN OPENSSH PRIV" "ATE KEY-----", "-----BEGIN PRIV" "ATE KEY-----", "AKI" "A" + "ABCD2345" * 2, "otp" "auth://totp/x?secret=ABC", "CERTUM_OTP" "AUTH=otp" "auth://totp",
+               "pass" "word=hunter", "pass" "word: hunter2hunter", 'API_' 'KEY = "abcdefgh"', "SIGN_TO" "KEN='abcdefgh'", '"client_sec' 'ret": "abcdefgh"', "export APP_PASS" "WORD=correcthorse"]
+        commit = self.commit("keys", {"notes/b.md": "".join(f"{b}\n" for b in bad)})
+        out = self.look()[1]
+        for n in range(1, len(bad) + 1):
+            self.assertIn(f"{commit}  notes/b.md:{n}: a key or a password", out, bad[n - 1])
+        self.assertNotIn("hunter", out)
+
+    def test_naming_a_secret_is_no_secret(self):
+        self.commit("workflow", {"notes/b.md": "password: ${{ secrets.CERTUM_PASSWORD }}\nGH_TOKEN: ${{ github.token }}\ngh secret set CERTUM_EMAIL --env windows-signing\nlet token = tokens.next();\n"
+                                 "PASSWORD=$1\nPASSWORD=\"$PASSWORD\"\nthe password: ask for it\ntoken=<yours>\ncode(f\"otpauth://totp/x?secret={secret}\")\npublicKeyToken=\"6595b64144ccf1df\"\npersist-credentials: false\n"})
+        self.assertEqual(self.look()[0], 0, self.look()[1])
+
+    def test_files_that_hold_keys(self):
+        names = "app/.env", ".env.local", "notes/a.p12", "notes/a.p8", "notes/a.pem"
+        bad = self.commit("files", {n: "x\n" for n in names})
+        self.git("rm", "-q", *names); self.commit("tidy")
+        self.finds(*(f"{bad}  {n}: a kind of file that holds keys" for n in names))
+
+    def test_a_tags_message(self):
+        self.git("tag", "-a", "v1", "-m", f"for {WORD}", "main"); self.git("tag", "-a", "v2", "-m", "fine", "main")
+        code, out = self.look("v1", "--since", "main")
+        self.assertEqual(code, 1); self.assertIn("tag  message: a private word", out)
+        self.assertEqual(self.look("v2", "--since", "main")[0], 0)
+
     def test_without_the_list_it_fails(self):
         self.assertEqual(self.look(SYNTH_PRIVATE_WORDS="")[0], 1)
         self.assertEqual(self.look(SYNTH_PRIVATE_WORDS=str(self.at / "none"))[0], 1)

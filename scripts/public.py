@@ -5,8 +5,8 @@
   scripts/public.py REF --since COMMIT    what COMMIT lacks, instead of origin/main
   scripts/public.py --text FILE           a text for the public, such as a pull request's, which isn't in a commit
 
-It reads the added lines, names of files, messages, author, committer and the branch's name, for private words, paths of somebody's computer and email addresses;
-and it stops at files whose kind or size main hasn't got in such a folder: scans, recordings, ROM data. A new kind that does belong is named in KINDS below.
+It reads the added lines, names of files, messages, author, committer and the branch's name, for private words, keys and passwords, paths of somebody's computer and email addresses;
+the message of an annotated tag too, if REF is one. It stops at files that hold keys by their name (.env, .p12, .pem), and at files whose kind or size main hasn't got in such a folder: scans, recordings, ROM data. A new kind that does belong is named in KINDS below.
 
 The private words are in a file outside the repository, one to a line, named by SYNTH_PRIVATE_WORDS or `git config synth.privateWords`. Without it the check fails.
 What it says names the commit, the file and the word's line in that file, never the word. It can't see into compressed files, and it doesn't read pictures.
@@ -18,6 +18,10 @@ from pathlib import Path
 PATHS = re.compile(rb"/Users/(?!Shared\b)\w|/home/(?!(?:runner|linuxbrew)\b)\w|/Volumes/\w|/private/(?:tmp|var)/|[A-Z]:\\Users\\\w|~/(?:src|\.claude|\.t3|\.codex)\b|\b192\.168\.\d+\.\d+\b", re.I)
 EMAIL = re.compile(rb"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 NOBODY = re.compile(rb"no-?reply@|@users\.noreply\.|@(?:[\w-]+\.)*example\.\w+$|^git@|@[23]x\.", re.I)
+KEYS = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY|\bgh[pousr]_\w{20}|\bgithub_pat_\w{20}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\botpauth(?:-migration)?://[^\s\x22'`{}]*[?&](?:secret|data)=\w|=\s*[\x22']?otpauth(?:-migration)?://\w|\bsk-[\w-]{20}|\bxox[abprs]-\w{8}|\bAIza[\w-]{35}|\beyJ[\w-]{10,}\.eyJ[\w-]{10}")
+# a name for a secret with a value: in quotes, or as in a shell or a settings file. What only names one ($SECRET, ${{ secrets.X }}, <yours>) has none
+GIVEN = re.compile(rb"""(?:passw(?:or)?d|passphrase|secret|(?<!publickey)token|api[_-]?key|private[_-]?key|credentials?)[\w-]*["']?\s*(?::|=|=>)\s*(?:"(?![$<{(%])[^"\s]{6,}"|'(?![$<{(%])[^'\s]{6,}'|(?=[\w+/=.-]*\d)[\w+/=-][\w+/=.-]{7,}(?=\s|$))|\b[\w-]*(?:passw(?:or)?d|passphrase|secret|token|api[_-]?key)[\w-]*=[\w+/-]{6,}(?=\s|$)""", re.I)
+KEY_FILES = re.compile(r"(?:.*/)?(?:\.env[^/]*|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]*\.(?:p12|pfx|p8|pem|key|jks|keychain(?:-db)?|ppk))", re.I)
 # (a file's path, its largest size) for kinds that main hasn't got in such a folder yet
 KINDS = []
 LICENCES = r"THIRD-PARTY\.txt|vendor/.*|(.*/)?(LICENSE|OFL)[^/]*"   # these name their authors
@@ -91,6 +95,8 @@ class Look:
         low = data.lower()
         if hit := [n for n, w in self.words if w in low]:
             yield f"a private word (line {hit[0]} of the list)"
+        elif KEYS.search(data) or self.is_text(data) and GIVEN.search(data):
+            yield "a key or a password"
         elif PATHS.search(data):
             yield "a path or address of somebody's computer"
         if self.is_text(data) and any(not NOBODY.search(m) and m.lower() not in self.public for m in EMAIL.findall(data)):
@@ -119,6 +125,17 @@ class Look:
             for name in filter(None, names):
                 for what in self.names(name):
                     self.say(commit.decode()[:10], "the name of a file", what)
+                if KEY_FILES.fullmatch(name.decode(errors="replace")):
+                    self.say(commit.decode()[:10], self.file(name.decode(errors="replace")), "a kind of file that holds keys")
+        # a tag with a message of its own is no commit, and is pushed as well
+        while git("cat-file", "-t", ref).strip() == b"tag":
+            head, _, message = git("cat-file", "tag", ref).partition(b"\n\n")
+            who = re.search(rb"^tagger (.*>)", head, re.M)
+            if who and who[1] not in known:
+                self.say("tag", "tagger", "a tagger whom main doesn't have")
+            for what in self.names(message):
+                self.say("tag", "message", what)
+            ref = re.match(rb"object (\w+)", head)[1].decode()
         self.lines(asked)
         self.kinds(since, ref)
         return len(fields)
