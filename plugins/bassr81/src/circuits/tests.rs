@@ -198,11 +198,10 @@ fn cases() {
 #[test]
 fn the_code_is_that_of_the_circuits() {
     let all = |sr: f64| [("control", Control::new(sr).steps), ("oscillator", Oscillator::new(2.0 * sr).steps), ("amplifier", Amplifier::new(2.0 * sr).steps)];
-    for (name, steps) in all(48e3) {
-        let code = format!("//! Made by `the_code_is_that_of_the_circuits` in `tests.rs`: change `{name}.rs` instead.\nuse synth_dsp::steps::{{Shape, Side, Written, sums::*}};\n\n{}", steps.write());
-        let path = format!("{}/src/circuits/{name}_code.rs", env!("CARGO_MANIFEST_DIR"));
-        if std::env::var_os("WRITE").is_some() { std::fs::write(path, code).unwrap(); continue }
-        assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
+    for (i, name) in ["control", "oscillator", "amplifier"].into_iter().enumerate() {
+        // the second and the third run at double the rate of the first
+        let of = |rate: f64| all(if i == 0 { rate } else { 0.5 * rate }).into_iter().nth(i).unwrap().1;
+        synth_dsp::bench::code_is_current(&format!("{}/src/circuits/{name}_code.rs", env!("CARGO_MANIFEST_DIR")), &format!("{name}.rs"), of);
     }
     if std::env::var_os("WRITE").is_some() { return }
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { for (name, steps) in all(sr) { assert!(steps.is_written(), "{name}, {sr} Hz") } }

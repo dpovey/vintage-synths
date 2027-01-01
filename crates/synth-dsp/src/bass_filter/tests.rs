@@ -195,9 +195,7 @@ fn its_steady_currents_are_those_of_the_parts() {
 #[test]
 fn the_code_is_that_of_the_loaded_filter() {
     let of = |sr| Loaded::new(Parts::STOCK, sr).unwrap().circuit;
-    let code = format!("//! Made by `the_code_is_that_of_the_loaded_filter` in `tests.rs`: change `Loaded` instead.\nuse crate::steps::{{Shape, Side, Written, sums::*}};\n\n{}", of(96e3).write());
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/bass_filter/loaded_code.rs");
-    if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
-    assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
+    crate::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bass_filter/loaded_code.rs"), "bass_filter.rs", of);
+    if std::env::var_os("WRITE").is_some() { return }
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { for steps in [2.0, 4.0, 8.0] { assert!(of(steps * sr).is_written(), "{sr} Hz, {steps} steps") } }
 }

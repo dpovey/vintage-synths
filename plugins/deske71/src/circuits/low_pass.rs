@@ -5,7 +5,7 @@
 //! transistor takes a bit more of the feedback away. From the middle on the pass band sinks, and a little past the middle the filter sings.
 
 use super::low_pass_code;
-use synth_dsp::matrix_filter::{MatrixFilter, Parts};
+use synth_dsp::{made::Made, matrix_filter::{MatrixFilter, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 12.0,
@@ -37,7 +37,8 @@ impl LowPass {
     pub const TUNE: f32 = 1.0 / 0.9389;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixFilter::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixFilter> = Made::new();
+        Self(MADE.at(sample_rate, |rate| MatrixFilter::new(&PARTS, rate)))
     }
     pub fn settle(&mut self, hz: f32, knob: f32) {
         self.0.settle(hz, knob);
@@ -53,14 +54,35 @@ impl LowPass {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// After a reset a copy is as a new one after its own, and it is as one that came to rest by itself at odd rates too.
+    #[test]
+    fn copies_start_anew_and_at_odd_rates() {
+        let alone = |sr: f32| LowPass(MatrixFilter::new(&PARTS, sr));
+        let play = |f: &mut LowPass| -> Vec<f32> {
+            let mut noise = synth_dsp::Noise::new(7);
+            f.settle(300.0, 0.6);
+            (0..3000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        };
+        for sr in [2e3, 22.05e3, 96001.5, 1.536e6] {
+            let (mut a, mut b) = (alone(sr), LowPass::new(sr));
+            assert!(play(&mut a) == play(&mut b), "{sr}");
+            a.renew();
+            b.renew();
+            assert!(play(&mut a) == play(&mut b) && play(&mut LowPass::new(sr)) == play(&mut alone(sr)), "{sr} after a reset");
+        }
+    }
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| LowPass(MatrixFilter::new(&PARTS, sr)), LowPass::new, |f| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        });
+    }
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_circuits() {
-        let code = format!("//! Made by `the_code_is_the_circuits` in `low_pass.rs`: change that instead.\nuse synth_dsp::steps::{{Shape, Side, Written, sums::*}};\n\n{}", MatrixFilter::code(&PARTS, 96e3).0);
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/low_pass_code.rs");
-        if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
-        assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
-        for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { assert!(MatrixFilter::code(&PARTS, 2.0 * sr).1, "{sr} Hz") }
+        synth_dsp::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/low_pass_code.rs"), "low_pass.rs", |rate| MatrixFilter::steps(&PARTS, rate));
     }
     /// Written code says which divisor to take next, and one that is good in the whole circuit may be next to nothing when a part is out.
     #[test]

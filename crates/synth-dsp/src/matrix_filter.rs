@@ -314,11 +314,10 @@ impl MatrixFilter {
     pub fn missed(&self) -> usize {
         self.net.missed as usize
     }
-    /// Its sums as Rust code, for `Parts::written`, and whether what is there now fits at this sample rate.
-    pub fn code(parts: &Parts, sample_rate: f64) -> (String, bool) {
+    /// The circuit alone, by `Parts::written` where that fits: for the test that writes it.
+    pub fn steps(parts: &Parts, sample_rate: f64) -> Steps<1> {
         let (c, inputs, level) = drawn(parts, false);
-        let is = Steps::<1>::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate).unwrap();
-        (is.write(), is.is_written())
+        Steps::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate).expect("every node is held")
     }
     /// For a test: with one of its resistors taken out, how many of 2000 loud samples the written code's way and the solver's own don't solve, and the most volts between them.
     pub fn without(parts: &'static Parts, resistor: usize, sample_rate: f32) -> ([usize; 2], f32) {

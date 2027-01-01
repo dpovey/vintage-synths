@@ -3252,6 +3252,7 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-dsp",
  "synth-host",
  "synth-plugin",
  "tablep82",

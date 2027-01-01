@@ -133,11 +133,12 @@ It is about small sounds, and knobs that stand still. How to read it: [fxmatch](
 
 Every circuit so far has the same tests; copy them from [`throb_tests.rs`](../crates/synth-dsp/src/fx/throb_tests.rs):
 
+- how loud small sounds come out, against ngspice: `bench::answers` plays all the tones at once, as a circuit that bends nothing does to each what it does to it alone;
 - the harmonics of a tone at several levels, against ngspice: `scripts/fxmatch.py drive vibe mean` prints them as rows for the test, how far ours is off, and what folds back;
 - a microvolt more at the input changes nothing that can be heard;
 - noise far too loud, with the knobs jumping: no sample is missed, and it comes back to rest;
 - silence stays silent while the knobs move;
-- a clipper's folding, at each number of steps a sample. A pedal that clips hard needs 8 at 48 kHz: `Raised` in [`oversample.rs`](../crates/synth-dsp/src/oversample.rs) does that (F-812);
+- a clipper's folding, at each number of steps a sample: `bench::heard` tells how much there is of each of a thousand frequencies without working out a sine for each sample. A pedal that clips hard needs 8 at 48 kHz: `Raised` in [`oversample.rs`](../crates/synth-dsp/src/oversample.rs) does that (F-812);
 - `code_is_current`, once the circuit stays as it is: `scripts/written.py synth-dsp` makes the file, once an empty one is there: copy `EMPTY` from that script. It takes about a quarter of the time of the lists.
 
 ## 7. What no drawing says
