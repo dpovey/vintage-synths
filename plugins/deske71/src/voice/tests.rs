@@ -681,7 +681,7 @@ fn an_engine_is_as_new_after_another_has_played() {
     let new = || with("noise1 > filter1_in, filter1 > filter5_in, filter5 > ring1_a, osc2_sine > ring1_b, ring1 > ch1, filter1 > ch2, filter5 > ch3");
     let mut first = new();
     let (mut beside, made) = (new(), synth_dsp::made::asked());
-    let mut play = |v: &mut Desk| {
+    let play = |v: &mut Desk| {
         v.note_on(48, 1.0, &p);
         render(v, &p, 0.3)
     };

@@ -35,7 +35,7 @@ struct Host {
 }
 
 pub struct Synth {
-    plugin: *const clap_plugin,
+    pub(crate) plugin: *const clap_plugin,
     /// Ours to free; the plug-in and `Face` point to it too.
     host: *mut Host,
     rate: Option<f64>,
@@ -62,6 +62,8 @@ struct Events {
 macro_rules! call {
     ($p:expr, $f:ident $(, $a:expr)*) => { unsafe { ((*$p).$f.expect("CLAP requires it"))($p $(, $a)*) } };
 }
+#[cfg(feature = "trials")]
+pub(crate) use call;
 
 impl Synth {
     /// Main thread.
@@ -159,7 +161,7 @@ impl Face {
         unsafe { &*self.host }
     }
 
-    fn extension<T>(&self, id: &CStr) -> &T {
+    pub(crate) fn extension<T>(&self, id: &CStr) -> &T {
         let p = call!(self.plugin, get_extension, id.as_ptr()) as *const T;
         unsafe { p.as_ref() }.expect("every synth here has it")
     }
@@ -241,8 +243,8 @@ unsafe extern "C" fn is_audio(_: *const clap_host) -> bool {
     !MAIN.get()
 }
 unsafe extern "C" fn rescan(_: *const clap_host, _flags: clap_param_rescan_flags) {
-    #[cfg(test)]
-    tests::RESCANS.with_borrow_mut(|r| r.push(_flags));
+    #[cfg(feature = "trials")]
+    crate::trials::RESCANS.with_borrow_mut(|r| r.push(_flags));
 }
 unsafe extern "C" fn clear(_: *const clap_host, _: u32, _: clap_param_clear_flags) {}
 unsafe extern "C" fn request_resize(h: *const clap_host, w: u32, height: u32) -> bool {
@@ -275,7 +277,7 @@ unsafe extern "C" fn events_len(l: *const clap_input_events) -> u32 {
 unsafe extern "C" fn events_get(l: *const clap_input_events, i: u32) -> *const clap_event_header {
     unsafe { &raw const (*((*l).ctx as *const Events)).list[i as usize] as *const clap_event_header }
 }
-unsafe extern "C" fn events_ignore(_: *const clap_output_events, _: *const clap_event_header) -> bool {
+pub(crate) unsafe extern "C" fn events_ignore(_: *const clap_output_events, _: *const clap_event_header) -> bool {
     true
 }
 unsafe extern "C" fn write(s: *const clap_ostream, data: *const c_void, n: u64) -> i64 {
@@ -291,6 +293,3 @@ unsafe extern "C" fn read(s: *const clap_istream, to: *mut c_void, n: u64) -> i6
         n as i64
     }
 }
-
-#[cfg(test)]
-mod tests;

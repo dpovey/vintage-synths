@@ -1,8 +1,16 @@
-//! Saved settings that are damaged, given to every synth. A crash ends the whole test program, as it would a host.
+//! What a program that hosts plug-ins tests with those it has: saved settings that are damaged, and values that aren't numbers.
+//! A crash ends the whole test program, as it would a host.
 
-use super::*;
-use crate::synths;
+use crate::clap::{MAX_FRAMES, Synth, call, events_ignore};
+use clap_sys::audio_buffer::clap_audio_buffer;
+use clap_sys::events::*;
+use clap_sys::ext::params::*;
+use clap_sys::process::clap_process;
 use serde_json::{Value, json};
+use std::cell::RefCell;
+use std::ffi::c_void;
+use std::ptr::{null, null_mut};
+use synth_plugin::Linked;
 
 thread_local! {
     /// What each synth has told this thread's host to read again.
@@ -35,16 +43,15 @@ fn plays(s: &mut Synth) {
     assert!(l.iter().chain(&r).all(|x| x.is_finite()));
 }
 
-#[test]
-fn unreadable_settings_leave_the_defaults() {
+pub fn unreadable_settings_leave_the_defaults(all: &[Linked]) {
     let mut random = random(1);
-    for e in synths::ALL {
-        let mut s = Synth::new(&e.synth);
+    for e in all {
+        let mut s = Synth::new(e);
         s.activate(48000.0);
         let (f, good) = (s.face(), s.face().save());
         let refused = |bad: &[u8], what: &str| {
-            assert!(!f.load(bad), "{}: {what} was accepted", e.id);
-            assert!(f.save() == good, "{}: {what} changed something", e.id);
+            assert!(!f.load(bad), "{}: {what} was accepted", e.name);
+            assert!(f.save() == good, "{}: {what} changed something", e.name);
         };
         for n in (0..20).chain((20..good.len()).step_by(97)).chain([good.len() - 1]) { refused(&good[..n], &format!("the first {n} bytes")) }
         // a length that isn't true, on real settings and on noise
@@ -60,11 +67,10 @@ fn unreadable_settings_leave_the_defaults() {
     }
 }
 
-#[test]
-fn wrong_values_become_right_ones() {
+pub fn wrong_values_become_right_ones(all: &[Linked]) {
     let mut random = random(2);
-    for e in synths::ALL {
-        let mut s = Synth::new(&e.synth);
+    for e in all {
+        let mut s = Synth::new(e);
         s.activate(48000.0);
         let (f, good) = (s.face(), s.face().save());
         let (all, size) = (json_of(&good), f.size());
@@ -72,15 +78,15 @@ fn wrong_values_become_right_ones() {
         let mut sound = |bad: &[u8], what: &str| {
             if !f.load(bad) { return }
             let again = f.save();
-            assert!(f.load(&again), "{}: {what} was saved as something unreadable", e.id);
-            assert!(f.save() == again, "{}: {what} does not settle", e.id);
+            assert!(f.load(&again), "{}: {what} was saved as something unreadable", e.name);
+            assert!(f.save() == again, "{}: {what} does not settle", e.name);
             for (id, v) in json_of(&again)["params"].as_object().unwrap() {
                 let kind = |v: &Value| v.as_object().unwrap().keys().next().unwrap().clone();
-                assert_eq!(kind(v), kind(&all["params"][id]), "{}: {what}: {id}", e.id);
-                assert!(v[kind(v)].is_number(), "{}: {what}: {id} is {v}", e.id);
+                assert_eq!(kind(v), kind(&all["params"][id]), "{}: {what}: {id}", e.name);
+                assert!(v[kind(v)].is_number(), "{}: {what}: {id} is {v}", e.name);
             }
             let (w, h) = f.size();
-            assert!(w >= size.0 / 2 && w <= size.0 * 2 && h >= size.1 / 2 && h <= size.1 * 2, "{}: {what}: a window of {w} x {h}", e.id);
+            assert!(w >= size.0 / 2 && w <= size.0 * 2 && h >= size.1 / 2 && h <= size.1 * 2, "{}: {what}: a window of {w} x {h}", e.name);
             plays(&mut s);
         };
         for v in [json!({"f32": 1e300}), json!({"f32": -1e300}), json!({"f32": 0}), json!({"i32": i32::MAX}), json!({"i32": i32::MIN}), json!({"i32": 3e9}), json!({"f32": null}), json!({"string": "x"})] {
@@ -97,7 +103,7 @@ fn wrong_values_become_right_ones() {
             // the default comes back through its rounded place on the dial
             let number = |v: &Value| v["f32"].as_f64().or(v["i32"].as_f64()).unwrap();
             let (a, b) = (number(v), number(&now["params"][id]));
-            assert!((a - b).abs() <= 1e-3 * a.abs().max(1e-3), "{}: {id} is {b}, not {a}", e.id);
+            assert!((a - b).abs() <= 1e-3 * a.abs().max(1e-3), "{}: {id} is {b}, not {a}", e.name);
         }
         let fields = [
             ("window", r#"{"size":[4294967295,4294967295]}"#), ("window", r#"{"size":[0,0]}"#), ("window", r#"{"size":[-1,"x"]}"#), ("window", "\u{0}"),
@@ -124,14 +130,13 @@ fn wrong_values_become_right_ones() {
     }
 }
 
-#[test]
-fn the_host_is_told_to_read_the_values_after_a_load() {
-    for e in synths::ALL {
-        let s = Synth::new(&e.synth);
+pub fn the_host_is_told_to_read_the_values_after_a_load(all: &[Linked]) {
+    for e in all {
+        let s = Synth::new(e);
         let good = s.face().save();
         RESCANS.take();
         assert!(s.face().load(&good));
-        assert_eq!(RESCANS.take(), [CLAP_PARAM_RESCAN_VALUES], "{}", e.id);
+        assert_eq!(RESCANS.take(), [CLAP_PARAM_RESCAN_VALUES], "{}", e.name);
     }
 }
 
@@ -160,11 +165,10 @@ fn header<T>(type_: u16) -> clap_event_header {
 
 /// A host may send what isn't a number: as a parameter's value or modulation, with a note, or as the song's tempo. A synth that takes it
 /// may calculate for ever, and the host's audio with it.
-#[test]
-fn what_is_not_a_number_changes_nothing() {
-    fn one(e: &synths::Entry) {
-        let mut s = Synth::new(&e.synth);
-        for rate in [f64::NAN, f64::INFINITY, 0.0, -48000.0, 1e-30, 1e30] { assert!(!call!(s.plugin, activate, rate, 1, MAX_FRAMES as u32), "{} plays at {rate} Hz", e.id) }
+pub fn what_is_not_a_number_changes_nothing(all: &[Linked]) {
+    fn one(e: &Linked) {
+        let mut s = Synth::new(e);
+        for rate in [f64::NAN, f64::INFINITY, 0.0, -48000.0, 1e-30, 1e30] { assert!(!call!(s.plugin, activate, rate, 1, MAX_FRAMES as u32), "{} plays at {rate} Hz", e.name) }
         s.activate(48000.0);
         let (f, good) = (s.face(), s.face().save());
         let params = f.extension::<clap_plugin_params>(CLAP_EXT_PARAMS);
@@ -212,31 +216,32 @@ fn what_is_not_a_number_changes_nothing() {
         }
         send(&mut s, &[&off.header], None);
         s.stop();
-        assert!(f.save() == good, "{}: a setting has changed", e.id);
+        assert!(f.save() == good, "{}: a setting has changed", e.name);
         plays(&mut s);
     }
-    for e in synths::ALL {
+    for e in all {
         // on a thread of its own, or a synth that never comes back would take the test with it
         let (done, wait) = std::sync::mpsc::channel();
-        std::thread::spawn(move || { one(e); let _ = done.send(()); });
+        let e = *e;
+        std::thread::spawn(move || { one(&e); let _ = done.send(()); });
         match wait.recv_timeout(std::time::Duration::from_secs(600)) {
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("{} hangs", e.id),
-            r => assert!(r.is_ok(), "{} failed: see above", e.id),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("{} hangs", e.name),
+            r => assert!(r.is_ok(), "{} failed: see above", e.name),
         }
     }
 }
 
 /// What takes long to make is made on the main thread, as a synth is made, loaded or given a rate: none waits for that, or for another synth's, as it plays.
-#[test]
-fn nothing_slow_is_made_on_the_audio_thread() {
-    for e in synths::ALL {
-        let mut s = Synth::new(&e.synth);
+/// `asked`: how often this thread has asked for such a part, `synth_dsp::made::asked`.
+pub fn nothing_slow_is_made_on_the_audio_thread(all: &[Linked], asked: fn() -> usize) {
+    for e in all {
+        let mut s = Synth::new(e);
         s.activate(48000.0);
-        let made = synth_dsp::made::asked();
+        let made = asked();
         plays(&mut s);
         call!(s.plugin, reset);
         plays(&mut s);
-        assert_eq!(synth_dsp::made::asked(), made, "{}", e.id);
+        assert_eq!(asked(), made, "{}", e.name);
     }
-    assert!(synth_dsp::made::asked() > 0);
+    assert!(asked() > 0);
 }

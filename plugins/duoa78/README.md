@@ -40,7 +40,7 @@ under a slider chooses which of two things that is. The slider sets how much.
 | Ring Bells | the ring modulator alone |
 | Sample Rain | random steps in the filter |
 | Tin Staircase | oscillator 1 at L.F., sampled into a staircase of notes |
-| Robot Chatter | envelopes that repeat without a key |
+| Robot Chatter | an envelope that repeats without a key |
 
 ## Launchkey 61
 
@@ -54,5 +54,5 @@ sample-and-hold or envelope amount, and portamento. In a host, the MK2's ninth f
 - **HPF CUTOFF FREQ** ends at 4.4 kHz, which is what the original's parts give; its panel says 16.
 
 Ranges are set from the service manual and schematics. The filter's slope and the glide up agree with [samples of an Odyssey](../../notes/recordings.md#duo-a78-and-the-odyssey);
-the rest of its sound has not been compared with a real unit. Where the numbers come from:
+a pulse wave and a glide down in them differ a little from ours, and the rest of its sound has not been compared with a real unit. Where the numbers come from:
 [findings](../../notes/findings.md#duo-a78-based-on-the-arp-odyssey-mk-iii).
