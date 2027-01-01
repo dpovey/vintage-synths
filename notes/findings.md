@@ -1703,6 +1703,31 @@ How it is made, and every source: `notes/organ-h55.md`.
 - **F-1658** (2027-01-01, measured) Organ-H55 takes 5.3 % of one core of an M5 Pro for one key with its cabinet and 6.3 for ten; 7.9 for ten with all drawbars out, 12.0 with the chorus too, 15.4 with all keys and everything on, and 0.2 when silent. Cycles of the release build in the offline host at 48 kHz, 12 s less 2 s, the least of three, counted at 4.5 GHz. Limit: not timed in Logic. Evidence: `notes/organ-h55.md#how-it-stays-quick`.
 - **F-1659** (2027-01-01, measured) Organ-H55's tests notice 31 of 31 faults put into it one at a time; before the review they noticed 13. Limit: the faults were the reviewer's, and the new tests were written with their list at hand. Evidence: `plugins/organh55/src`, `crates/synth-dsp/src/rotary_tests.rs`.
 
+### Rotor-Le63 (based on the Leslie 122)
+
+How it is made: `notes/rotor-le63.md`.
+
+- **F-1890** (2027-01-02, measured) Organ-H55's cabinet is now an effect too, and the organ sounds the same to the last bit: its opening sound and its 12 patches, rendered before and after, give the same 13 digests. That holds only while the list's parts go on the board in the order in which they were typed.
+  Evidence: `scripts/same_sound.py`; `crates/synth-dsp/src/rotary_circuit.rs`. Affects: Organ-H55, Rotor-Le63, whoever moves another circuit's parts to a list.
+- **F-1891** (2027-01-02, measured) With digital full scale as 40 V and DRIVE as the chassis' trimmer, a 250 Hz tone with a peak of 0.25 has its third harmonic at −52 dB at DRIVE 0 and at −11 dB at 100 %; with a peak of 1, −28 and −1 dB. So a track at ordinary levels reaches both ends. The 40 V are an assumption.
+  Evidence: `crates/synth-dsp/src/fx/turning_tests.rs` (it_goes_from_clean_to_a_growl). Affects: Rotor-Le63.
+- **F-1892** (2027-01-02, measured) Turning the way out down by as much as the amplifier turns an ordinary sound up holds the loudness: pink noise and a chord of −18 dB stay within 1 dB of their own over all of DRIVE, at FAST.
+  Evidence: the same file (the_drive_keeps_the_loudness). Affects: Rotor-Le63.
+  Superseded by F-1895 (2027-01-02): it holds at that loudness and speed only.
+- **F-1893** (2027-01-02, measured) At FAST the horn makes a tone of 3 kHz swing by 22 dB for a microphone at 0.3 m and by 7 dB at 3 m, in our model. No recording of a 122 with its dry sound was found to hold that against.
+  Evidence: the same file (the_microphones_and_the_level). Affects: Rotor-Le63, Organ-H55.
+- **F-1894** (2027-01-02, measured) Rotor-Le63 takes 1.8 % of one core of an M5 Pro for a clean guitar at 48 kHz, 2.2 with DRIVE at 100 %, 6.0 and 8.3 for full-scale noise, and 0.1 in silence, where only the motors turn.
+  Evidence: cycles of 8 s less those of 2 s in `auhost`, the least of three, as % of 4.5 GHz. Affects: Rotor-Le63.
+  Superseded by F-1896 (2027-01-02): the amplifier runs at four times the host's rate since.
+- **F-1895** (2027-01-02, measured) Rotor-Le63's loudness over all of DRIVE, against what went in, for pink noise and a chord: at −18 dB −0.9 to +1.0 dB at FAST and −1.0 to +2.4 at STOP; at FAST −3.6 to 0 dB at −12 dB, and −0.9 to +3.3 at −24. One gain can hold only one loudness.
+  Evidence: `crates/synth-dsp/src/fx/turning_tests.rs` (the_drive_keeps_the_loudness). Affects: Rotor-Le63.
+- **F-1896** (2027-01-02, measured) With its amplifier at four times 48 kHz Rotor-Le63 takes 3.5 % of one core of an M5 Pro for a clean guitar, 4.0 with DRIVE at 100 %, 10.4 and 13.0 for full-scale noise, and 0.1 in silence.
+  Evidence: cycles of 8 s less those of 2 s in `auhost`, the least of three, as % of 4.5 GHz. Affects: Rotor-Le63.
+- **F-1897** (2027-01-02, measured) What Rotor-Le63's growl folds back has to be measured against the tone as the cabinet gives it back, which at 13 kHz is some 30 dB softer than it went in. With the amplifier at twice 44.1 kHz the worst of seven tones was 16 dB below its tone at DRIVE 40 % and a peak of 0.5, and 12 dB above it at 100 % and full scale. At four times it is 47 and 9 dB below.
+  Evidence: the same tests (little_folds_back_from_the_amplifier). Affects: Rotor-Le63; any effect that clips before a cabinet or a filter that takes the treble away: measure a fold against what comes out.
+- **F-1898** (2027-01-02, measured) A gain that makes up for a drive belongs before the echoes, not after them. After them, a soft sound dropped by 2 dB while DRIVE went up: the walls' echoes of the quieter sound got the later, lower gain.
+  Evidence: the same tests (a_drive_that_moves_gets_there). Affects: Rotor-Le63, and effects with a make-up gain behind a delay.
+
 ### Organ-Vo66 (based on the Vox Continental)
 
 How it is made, and every source: `notes/organ-vo66.md`.
