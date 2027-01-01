@@ -45,6 +45,7 @@ struct Stone {
     color: Option<f32>,
     over: f32,
     /// Samples since the last that wasn't silent, and how much of what the circuit then still says is let out: the sweep itself comes through a little, and would keep it from ever resting.
+    /// It is shut by the end of the tail.
     silent: usize,
     open: f32,
     tail: usize,
@@ -54,7 +55,7 @@ impl Stone {
         let every = (sr / 3000.0).round().max(1.0) as usize;
         let sweep = Sweep::new();
         let amperes = sweep::ENDS[0][0];
-        Self { doubled: Default::default(), path: Path::new(amperes, 0.0, 2.0 * sr as f64), sweep, amperes, slope: 0.0, left: 0, every, sr: sr as f64, color: None, over: 1.0 / (0.01 * sr), silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize }
+        Self { doubled: Default::default(), path: Path::new(amperes, 0.0, 2.0 * sr as f64), sweep, amperes, slope: 0.0, left: 0, every, sr: sr as f64, color: None, over: 1.0 / (0.01 * sr), silent: 0, open: 1.0, tail: ((TAIL_S - 0.1) * sr) as usize }
     }
     /// Moves the sweep on by so many samples, no more than are left until its next step.
     #[inline]

@@ -36,9 +36,9 @@ impl Effect for PhaseEh74 {
             size: (460, 500),
             style: STOMP,
             rows: vec![vec![
-                Section::new("", Color32::from_rgb(0x8f, 0x96, 0x9a), vec![]).at(80.0, 22.0, 300.0, 452.0)
+                Section::new("", Color32::from_rgb(0x62, 0x6b, 0x72), vec![]).at(80.0, 22.0, 300.0, 452.0)
                     .place(230.0, 100.0, c(Ix::rate, "RATE", Kind::Knob))
-                    .place(230.0, 330.0, c(Ix::color, "COLOR", Kind::Switch(&["OFF", "ON"])))
+                    .place(230.0, 330.0, c(Ix::color, "", Kind::Switch(&["COLOR OFF", "COLOR ON"])))
                     .place(230.0, 402.0, c(Ix::on, "ON", Kind::Button)),
             ]],
         }
