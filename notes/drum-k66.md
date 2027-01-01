@@ -1,7 +1,7 @@
 # Drum-K66: how it is made
 
 A drum machine based on the Korg Mini Pops 7 (MP-7) of 1966. Its fifteen voices, the noise and the preamplifier are solved from Korg's drawing; the rhythms are our own, in the styles that the original's keys name.
-All voices agree with the drawing in ngspice within 1 dB in loudness, and all but the tambourine with a recording of one unit within 2 dB in each third of an octave. **How long the coils ring is fitted to that recording,** because the drawing doesn't give their losses.
+All voices agree with the drawing in ngspice within 1 dB in loudness, and those that hiss or scrape with a recording of one unit within 2 dB rms, over the thirds of an octave that are within 20 dB of the loudest; only the tambourine is further off, 3.4 dB. **How long the coils ring is fitted to that recording,** because the drawing doesn't give their losses.
 How to use it is in the [manual](../plugins/drumk66/README.md).
 Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the original does there and what ours does.
 
@@ -27,7 +27,7 @@ Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the ori
 | Scrapes | quijada, guiro | two transistors that switch each other: the quijada's always, 23 times a second, the guiro's as long as its stroke lasts, 65 times |
 | Bus | all | every voice's last resistor and what is behind it, the three sliders, BALANCE, and the preamplifier's two transistors |
 
-**Voices and bus are solved apart, and come to the same as one circuit:** a voice plays into ground through its last resistor, and that current goes into the bus, which has the same resistor with the capacitors behind it. With plain resistors in their place the bass drum was 4 to 10 dB too soft (F-1849).
+**Voices and bus are solved apart, and come to the same as one circuit:** a voice plays into ground through its last resistor, and that current goes into the bus, which has the same resistor with the capacitors behind it. With plain resistors in their place the bass drum was 4 to 10 dB too soft (F-1862).
 
 **The guiro's fall is put in by hand.** When its pair switches on, a capacitor empties within nanoseconds, far within any step. `Guiro` finds the moment from the parts, moves the charges to where an ideal switch leaves them, and lets the two real transistors go on from there. Solved in steps, the capacitor went to -2 V where ngspice has +0.5, and the scrapes came every 26 ms, not 18 (F-1850).
 
@@ -35,8 +35,8 @@ Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the ori
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| How much do the coils lose? | the sheet doesn't say | 100 ohms for each henry; the bass drum 50, the small bongo 25 | the recording: [below](#against-a-recording). 100 fits the conga, the large bongo and the cow bell's low tone; the coils that the recording doesn't settle have it too (F-1857) |
-| The snares' coils | the sheet prints 5.5 kHz, and 250 mH with 10 nF, which ring at 3.2 if nothing is lost. Only these two coils are drawn with the lines of a laminated core | the parts, and such a core | see below (F-1856) |
+| How much do the coils lose? | the sheet doesn't say | 100 ohms for each henry; the bass drum 50, the small bongo 25 | the recording: [below](#against-a-recording). 100 is a middle: it leaves the conga 19 % too short, the large bongo 12, and the cow bell's two tones 36 and 81 % too long. The coils that the recording doesn't settle have it too. These numbers stand for everything that a voice loses, not for the wire alone: bass drum, conga, both bongos and rim shot are all drawn with a 4 H coil, which would be one part with one wire, and have 200, 400, 400, 100 and 400 ohms here (F-1863) |
+| The snares' coils | the sheet prints 5.5 kHz, and 250 mH with 10 nF, which ring at 3.2 if nothing is lost. Only these two coils are drawn with the lines of a laminated core | the parts, and such a core | see below (F-1864) |
 | The rim shot's pitch | the sheet prints 860 Hz, and parts that ring at about 1.55 kHz | the parts | the recorded unit has 1578 Hz. 860 is printed for the cow bell too, and two owners who refitted the rim shot used these parts |
 | The guiro's transistor | drawn as an NPN, with the double ring of the 2SA564, a PNP | a PNP | the table of symbols counts one, and as an NPN the pair doesn't fire |
 | Gain of the transistors | types only: 2SC828, 2SC644, 2SA564 | 250, 250 and 120 | rank R of a later 2SC828 has 180 to 360; the 2SA564's is assumed |
@@ -45,8 +45,8 @@ Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the ori
 
 **The snares' cores.** Currents in a core's iron sheets push the field out of them, the more the higher the pitch: the coil has less inductance, and loses more. In the theory of such a sheet that is a row of coils, with 8/π² of the inductance, a ninth of that, a 25th and so on, each with the same resistor across it.
 So one number, that resistor, says it all. Fitted to the recordings it is 2 kilohms for either snare, and three things come out right at once: the noise is as broad as the recorded one, both snares fit, and with Korg's own 250 mH and 10 nF the middle moves from 3.2 to 4.4 kHz, towards the printed 5.5.
-A plain resistor across the coil fits less well (2.8 and 2.2 dB off in each third of an octave, against 1.7 and 1.3 in the same sum), and a capacitor of 3.3 nF, which would give 5.5 kHz, has nothing but that number for it. Ours has the row's first coil, and the rest as a second, which is within 0.4 dB of the whole row from 1 to 15 kHz.
-**Left open:** how thick the sheets are and of what iron, so 2 kilohms is a fit to one unit; and the last of the way from 4.4 to 5.5 kHz.
+A plain resistor across the coil fits less well (2.8 and 2.2 dB off in each third of an octave, against 1.7 and 1.3 in the same sum), and a capacitor of 3.3 nF, which would give 5.5 kHz, has nothing but that number for it. Ours has the row's first coil, and the rest as a second, which is within 0.4 dB of the whole row from 1 to 15 kHz. Its peak is flat, so that little moves it: the whole row's is at 4.9 kHz, and ours at 4.4 (F-1864).
+**Left open:** how thick the sheets are and of what iron, so 2 kilohms is a fit to one unit; and the way from the row's 4.9 kHz to Korg's 5.5.
 
 **Left out:** the mains supply, whose volts are taken as printed (in ngspice, with every voice connected, they come within 2 %); the lamps and the foot switch; the jack LOW, which is HIGH divided by eleven; and the second pair of the guiro's gate, which does what the first does.
 

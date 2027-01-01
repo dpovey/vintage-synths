@@ -144,4 +144,10 @@ impl Hiss {
     }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.amplifier.steps.missed }
+    /// Its noise from so many samples after the beginning on, with the amplifier as it is.
+    #[cfg(test)]
+    pub fn skip(&mut self, samples: usize) {
+        self.white = synth_dsp::Noise::new(SEED);
+        for _ in 0..samples { self.white.next(); }
+    }
 }

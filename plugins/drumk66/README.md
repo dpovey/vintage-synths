@@ -18,7 +18,7 @@ Another rhythm begins with the next measure.
 | Control | What it does |
 |---|---|
 | QUIJADA, GUIRO, TAMBOURINE | how loud these three are, in any rhythm that has them. A quijada is a donkey's jawbone, whose teeth rattle; a guiro is a gourd with notches that a stick scrapes |
-| VOLUME | of everything |
+| VOLUME | of everything. Near the top, many voices struck together are rounded off |
 | BALANCE | down: more bass drum, and softer hi-hat and cymbals; up: the other way round, by about 4 dB each. The other voices stay |
 | TEMPO | 34 to 410 beats a minute |
 | START BY | SONG: it also runs whenever the song plays |
@@ -69,7 +69,7 @@ The MK2's PLAY and STOP turn START on and off; REWIND and FAST FORWARD load the 
 ## What differs from the original
 
 - **Rhythms** are ours, as above.
-- **How long it rings** is set by the losses of its coils, which Korg's drawing leaves out. Bass drum, small bongo and snares are fitted to a recording of one unit; the other coils have a usual loss, which fits most of them.
+- **How long it rings** is set by the losses of its coils, which Korg's drawing leaves out. Bass drum, small bongo and snares are fitted to a recording of one unit; the other coils share one middling loss, which leaves the conga a fifth too short and the cow bell a third too long.
 - **The rim shot misses the pitch that Korg printed,** because the parts that Korg printed do: it rings at 1.55 kHz and not 860 Hz, as the recorded unit does.
 - **The quijada's rattle stops** while no quijada sounds; the original's runs on unheard. So where in a tooth a stroke begins differs. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
 - **Added:** keys and pads, softer strokes, START BY, and the effects.
