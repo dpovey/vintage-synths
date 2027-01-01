@@ -4,9 +4,10 @@
 use crate::{
     board::{Board, VT, halves},
     circuit::{Circuit, GROUND, Node},
+    iron::Iron,
     parts::{Part, Parts},
     solver::{In, Out, Pentode, Triode, Which},
-    steps::{Steps, Written},
+    steps::Steps,
 };
 
 #[path = "variable_written/stage.rs"]
@@ -46,14 +47,9 @@ fn triode(b: &mut Board, list: &Parts, name: &str) {
     b.c.triode(g, a, k, valve(p), 1.0);
 }
 
-/// A track of AC THRESHOLD with what hangs on its tap, as three resistors between its two ends and its wiper: siemens from the top to the wiper, from there to ground, and from the top to ground.
-pub(super) fn track(at: f64) -> [f64; 3] {
-    let list = control_list();
-    let [whole, tap] = ["R115a", "R113a"].map(|n| list.part(n).number());
-    Track { whole, tap }.at(at)
-}
+/// A track of AC THRESHOLD with what hangs on its tap, as three resistors between its two ends and its wiper.
 #[derive(Clone, Copy)]
-pub(super) struct Track { whole: f64, tap: f64 }
+struct Track { whole: f64, tap: f64 }
 impl Track {
     /// The fixed tap in the middle.
     const TAP: f64 = 0.5;
@@ -61,14 +57,14 @@ impl Track {
         for (a, b) in [("R115a", "R115b"), ("R113a", "R113b")] { assert_eq!(list.part(a).value, list.part(b).value) }
         Self { whole: list.part("R115a").number(), tap: list.part("R113a").number() }
     }
-    pub(super) fn at(self, at: f64) -> [f64; 3] {
+    /// Siemens from the top to the wiper, from there to ground, and from the top to ground.
+    fn at(self, at: f64) -> [f64; 3] {
         let ohm = |share: f64| 1.0 / (self.whole * share + 1.0);
-        let low = |share: f64| 1.0 / (self.whole * share + 1.0);
         let over = (at - Self::TAP).abs();
         let tap = 1.0 / self.tap;
         if at >= Self::TAP {
             // top, wiper, tap, ground
-            let (top, mid, end) = (ohm(1.0 - at), ohm(over), low(Self::TAP) + tap);
+            let (top, mid, end) = (ohm(1.0 - at), ohm(over), ohm(Self::TAP) + tap);
             [top, mid * end / (mid + end), OFF]
         } else {
             // top, tap, wiper, ground: the tap is the star's middle
@@ -104,16 +100,13 @@ fn stage() -> Drawn<6> {
     b.c.resistor(out, GROUND, LINE);
     b.call(list.edge("CONTROL"), line);
     // eight halves of one kind, four side by side on each side
-    for (names, strays) in [(["V101a", "V102a", "V103a", "V104a"], true), (["V101b", "V102b", "V103b", "V104b"], true)] {
+    for names in [["V101a", "V102a", "V103a", "V104a"], ["V101b", "V102b", "V103b", "V104b"]] {
         let all = names.map(|n| list.take(n).clone());
         assert!(all.iter().all(|p| (p.value, &p.ends) == (all[0].value, &all[0].ends)));
         let [g, a, k] = [0, 1, 2].map(|i| b.at(all[0].ends[i]));
         let within = ["6386:2", "6386:3", "6386:4"].map(|value| valve(&Part { value, ..all[0].clone() }));
         b.c.triodes(g, a, k, &[&[valve(&all[0])][..], &within].concat(), all.len() as f64);
-        if strays {
-            let n = all.len() as f64;
-            b.stray(all[0].ends[0], all[0].ends[1], 1.2e-12 * n);
-        }
+        b.stray(all[0].ends[0], all[0].ends[1], 1.2e-12 * all.len() as f64);
     }
     let t = list.take("T101").clone();
     let n = |what: &str| t.of_type(what);
@@ -146,15 +139,40 @@ fn stage() -> Drawn<6> {
         b.c.grid(wiper, common, valve(other.part(name)).grid);
     }
     let supplies: Vec<(In, f64)> = list.supplies().iter().map(|s| (In::Volts(b.at(s.0)), s.1)).collect();
-    let (mut inputs, mut given) = (vec![In::Volts(input), In::Volts(line), In::Volts(common)], vec![0.0, 0.0, 10.0]);
+    let cores = ["core-1", "core-2"].map(|n| b.at(n));
+    let (mut inputs, mut given) = (vec![In::Volts(input), In::Volts(line), In::Volts(common), In::Amps(cores[0]), In::Amps(cores[1])], vec![0.0, 0.0, 10.0, 0.0, 0.0]);
     for (i, v) in supplies { inputs.push(i); given.push(v) }
-    let outputs = ["line", "wiper-a", "wiper-b"].map(|n| b.volts(n)).to_vec();
+    let mut outputs = ["line", "wiper-a", "wiper-b", "core-1", "core-2"].map(|n| b.volts(n)).to_vec();
+    // both halves' current, for the meter
+    let feed = list.part("R111").ends.iter().map(|n| b.at(n)).collect::<Vec<_>>();
+    outputs.push(Out::Volts(feed[0], feed[1]));
     list.place(&mut b, &[]);
     Drawn { board: b, inputs, given, outputs, moves }
 }
 
+/// The iron of a transformer in the sound path, whose first coil has two halves of one turn each in the circuit: the ampere-turns that it takes beyond its henries, by the sum of its volts.
+/// Both halves of every valve are alike here, so no steady current magnetises it.
+#[derive(Clone)]
+struct Core { iron: Iron, flux: f64, was: f64, half: f64, takes: f64 }
+impl Core {
+    fn new(name: &str, rate: f64) -> Self {
+        let list = stage_list();
+        let t = list.part(name);
+        Self { iron: Iron::new(t.of_type("henries"), t.of_type("full"), 0.0), flux: 0.0, was: 0.0, half: 0.5 / rate, takes: 0.0 }
+    }
+    /// From the volts of one turn.
+    #[inline]
+    fn follow(&mut self, turn: f64) {
+        let volts = 2.0 * turn;
+        self.flux += (volts + self.was) * self.half;
+        self.was = volts;
+        self.takes = 2.0 * self.iron.process(self.flux);
+    }
+    fn clear(&mut self) { self.iron.clear(); (self.flux, self.was, self.takes) = (0.0, 0.0, 0.0) }
+}
+
 /// The control amplifier, up to the control line. What holds the line but for its first capacitor and resistor is a resistor and a current, which `Hold` gives.
-fn control() -> Drawn<3> {
+fn control() -> (Drawn<3>, [usize; 2]) {
     let list = control_list();
     let mut b = list.board();
     let wipers = ["wiper-a", "wiper-b"].map(|n| b.source(n));
@@ -182,7 +200,7 @@ fn control() -> Drawn<3> {
         b.c.diode(a, k, p.of_type("is"), p.of_type("slope") * VT);
     }
     b.leak("rectified-a", "gnd", 1e9);
-    // the rectifiers' own, two for four: without them nothing holds the coil while all four are shut, and samples aren't solved
+    // the rectifiers' own, two for four: without them nothing holds the coil while all four are shut, and samples aren't solved.
     for end in ["rectified-a", "rectified-b"] { b.stray(end, "zero", 40e-12); }
     let ([upper, lower], ohms) = list.divider(&mut b, "R117", "B");
     for which in [upper, lower] { b.c.goes(which, [0.9 / (ohms + 10.0), 1.1 / 10.0]) }
@@ -193,21 +211,22 @@ fn control() -> Drawn<3> {
     let mut inputs = vec![In::Volts(wipers[0]), In::Volts(wipers[1]), In::Amps(line), In::Amps(zero)];
     let mut given = vec![0.0; 4];
     for (i, v) in supplies { inputs.push(i); given.push(v) }
-    let outputs = vec![b.volts("control"), b.volts("common"), Out::Volts(line, zero)];
+    let outputs = vec![b.volts("control"), b.volts("common"), Out::Volts(line, zero), b.volts("first-a")];
+    let coupling = [("C103", "first-a"), ("C104", "first-b")].map(|(name, plus)| list.numbered(&mut b, name, plus));
     for name in ["S102-1", "R141", "S102-2", "R138", "S102-3", "C113", "S102-4", "C111", "S102-5", "R139", "C110", "S102-6", "R140", "C112", "R115a", "R113a", "R115b", "R113b"] { list.take(name); }
     list.place(&mut b, &[]);
-    Drawn { board: b, inputs, given, outputs, moves: [upper, lower, held] }
+    (Drawn { board: b, inputs, given, outputs, moves: [upper, lower, held] }, coupling)
 }
 
 /// What TIME CONSTANT hangs on the control line, by hand: four capacitors, two of them behind resistors, and two resistors. To the line it is one resistor and one current.
 #[derive(Clone)]
-pub(super) struct Hold { farads: [f64; 4], ohms: [f64; 4], volts: [f64; 4], siemens: [f64; 4], own: [f64; 2], on: [bool; 4], per: f64, pub(super) position: usize }
+pub(super) struct Hold { farads: [f64; 4], volts: [f64; 4], siemens: [f64; 4], own: [f64; 2], on: [bool; 4], per: f64, pub(super) position: usize }
 impl Hold {
     fn new(rate: f64) -> Self {
         let list = control_list();
         let n = |name: &str| list.part(name).number();
         let (farads, ohms) = (["C113", "C111", "C110", "C112"].map(n), [1.0, 1.0, n("R139"), n("R140")]);
-        let mut it = Self { farads, ohms, volts: [0.0; 4], siemens: std::array::from_fn(|i| 1.0 / (ohms[i] + 1.0 / (farads[i] * rate))), own: ["R141", "R138"].map(|name| 1.0 / n(name)), on: [false; 4], per: 1.0 / rate, position: 0 };
+        let mut it = Self { farads, volts: [0.0; 4], siemens: std::array::from_fn(|i| 1.0 / (ohms[i] + 1.0 / (farads[i] * rate))), own: ["R141", "R138"].map(|name| 1.0 / n(name)), on: [false; 4], per: 1.0 / rate, position: 0 };
         it.turn(0);
         it
     }
@@ -224,8 +243,25 @@ impl Hold {
     }
     fn follow(&mut self, line: f64) {
         for i in 0..4 { if self.on[i] { self.volts[i] += (line - self.volts[i]) * self.siemens[i] * self.per / self.farads[i] } }
-        debug_assert!(self.ohms[0] > 0.0);
     }
+}
+
+/// How many places of DC THRESHOLD the rest is worked out at.
+const PLACES: usize = 64;
+/// What the first plates of the control amplifier, and their cathodes, rest at with DC THRESHOLD from 0 to 1. Only these move with a knob.
+fn rests(c: &Drawn<3>, ohms: f64) -> Vec<[f64; 2]> {
+    let mut slow = c.board.c.clone();
+    slow.all_emptied();
+    let mut slow = Steps::<1>::new(&slow, &c.inputs, &c.outputs, 1.0).expect("every node has a way through fixed parts");
+    slow.size(c.moves[2], 0, 1.0 / 68e3);
+    let mut at = |k: usize, times: usize| {
+        let [top, bottom] = halves(ohms, 1.0 - k as f64 / PLACES as f64);
+        for (which, g) in c.moves[..2].iter().zip([top, bottom]) { slow.size(*which, 0, g) }
+        for _ in 0..times { for (i, x) in c.given.iter().enumerate() { slow.input(i, 0, *x) } slow.process() }
+        [slow.output(3)[0], slow.output(1)[0]]
+    };
+    at(0, 400);
+    (0..=PLACES).map(|k| at(k, 40)).collect()
 }
 
 /// Both circuits, for two channels.
@@ -237,7 +273,13 @@ pub(super) struct Limiter {
     threshold: [Which; 3],
     track: Track,
     dc: f64,
+    coupling: [usize; 2],
+    rests: std::sync::Arc<[[f64; 2]]>,
+    /// Volts over R111 at rest.
+    feed: f64,
     holds: [Hold; 2],
+    /// T101's and T102's of each channel.
+    cores: [[Core; 2]; 2],
     /// The control line's volts, and the first cathodes'.
     pub(super) line: [f64; 2],
     common: [f64; 2],
@@ -247,14 +289,36 @@ impl Limiter {
     pub(super) fn new(rate: f64) -> Self {
         let s = stage();
         let stage = Steps::at_rest(Some(stage_written::WRITTEN), &s.board.c, &s.inputs, &s.outputs, rate, &s.given).expect("every node has a way through fixed parts");
-        let c = control();
+        let (c, coupling) = control();
         let mut control = Steps::at_rest(Some(control_written::WRITTEN), &c.board.c, &c.inputs, &c.outputs, rate, &c.given).expect("every node has a way through fixed parts");
-        control.opens_at(1e-5);
+        control.opens_at(1e-4);
         let list = control_list();
-        let mut it = Self { stage, control, moves: s.moves, threshold: c.moves, track: Track::read(&list), dc: list.part("R117").number(), holds: std::array::from_fn(|_| Hold::new(rate)), line: [0.0; 2], common: [0.0; 2], was: [0.0; 2] };
+        let ohms = list.part("R117").number();
+        let mut it = Self { stage, control, coupling, rests: rests(&c, ohms).into(), feed: 0.0, moves: s.moves, threshold: c.moves, track: Track::read(&list), dc: ohms, holds: std::array::from_fn(|_| Hold::new(rate)), cores: std::array::from_fn(|_| ["T101", "T102"].map(|n| Core::new(n, rate))), line: [0.0; 2], common: [0.0; 2], was: [0.0; 2] };
         for l in 0..2 { it.turn(l, 0.0, 0.5, 0) }
+        it.rest([0.5; 2]);
+        it.feed = it.stage.output(5)[0];
         it
     }
+    /// As it stands when nothing has come in for long, with DC THRESHOLD where it is in each channel. The knobs' parts have been set by `turn`.
+    pub(super) fn rest(&mut self, dc: [f64; 2]) {
+        self.stage.reset();
+        self.control.reset();
+        for l in 0..2 {
+            let at = dc[l].clamp(0.0, 1.0) * PLACES as f64;
+            let i = (at as usize).min(PLACES - 1);
+            let of = |k: usize| self.rests[i][k] + (self.rests[i + 1][k] - self.rests[i][k]) * (at - i as f64);
+            for c in self.coupling { self.control.charge(c, l, of(0)) }
+            self.common[l] = of(1);
+            self.holds[l].volts = [0.0; 4];
+            for c in &mut self.cores[l] { c.clear() }
+        }
+        (self.line, self.was) = ([0.0; 2], [0.0; 2]);
+        // the few microvolts between two places go in these
+        for _ in 0..8 { self.process([0.0; 2]); }
+    }
+    /// The share of its current at rest that a channel's pair still draws: what the original's meter shows.
+    pub(super) fn draws(&self) -> [f64; 2] { self.stage.output(5).map(|v| v / self.feed) }
     /// AC and DC THRESHOLD from 0, all the way down, to 1, and TIME CONSTANT from 0 to 5, of one channel.
     pub(super) fn turn(&mut self, l: usize, ac: f64, dc: f64, time: usize) {
         for (i, g) in self.track.at(ac).into_iter().enumerate() { for k in 0..2 { self.stage.size(self.moves[3 * k + i], l, g) } }
@@ -271,9 +335,11 @@ impl Limiter {
             self.stage.input(0, l, x[l]);
             self.stage.input(1, l, self.line[l] + (self.line[l] - self.was[l]));
             self.stage.input(2, l, self.common[l]);
+            for (i, c) in self.cores[l].iter().enumerate() { self.stage.input(3 + i, l, -c.takes) }
         }
         self.was = self.line;
         self.stage.process();
+        for (i, turns) in [self.stage.output(3), self.stage.output(4)].into_iter().enumerate() { for l in 0..2 { self.cores[l][i].follow(turns[l]) } }
         let wipers = [self.stage.output(1), self.stage.output(2)];
         for l in 0..2 {
             let amperes = self.holds[l].loads()[1];
@@ -285,11 +351,18 @@ impl Limiter {
         for l in 0..2 { self.holds[l].follow(held[l]) }
         self.stage.output(0)
     }
+    /// The iron left out, to compare with a netlist that has none.
+    #[cfg(test)]
+    pub(super) fn without_iron(mut self) -> Self {
+        for c in self.cores.iter_mut().flatten() { c.iron = Iron::new(1e12, 1e12, 0.0) }
+        self
+    }
+    #[cfg(test)]
     pub(super) fn troubles(&self) -> [usize; 4] { [self.stage.strayed, self.stage.missed, self.control.strayed, self.control.missed] }
 }
 
 #[cfg(test)]
 pub(super) fn bare(rate: f64) -> (Steps<2>, Steps<2>) {
-    let (s, c) = (stage(), control());
+    let (s, (c, _)) = (stage(), control());
     (Steps::at_rest(Some(stage_written::WRITTEN), &s.board.c, &s.inputs, &s.outputs, rate, &s.given).unwrap(), Steps::at_rest(Some(control_written::WRITTEN), &c.board.c, &c.inputs, &c.outputs, rate, &c.given).unwrap())
 }

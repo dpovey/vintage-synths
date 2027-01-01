@@ -4,7 +4,7 @@
 """One channel of the limiter after the Fairchild 670 in ngspice, typed from the maker's drawing A-96039 in its book of December 1959, against what the book prints.
 notes/comp-fa59.md says what passes, written before the first run.
 
-  uv run scripts/variable_mu_circuit.py [MILLIAMPERES] rest | straight | curves | times | others ...      24 first: the second run
+  uv run scripts/variable_mu_circuit.py [MILLIAMPERES] rest | straight | curves | times | low | others ...      24 first: the second run
 """
 import sys
 import numpy as np
@@ -271,6 +271,17 @@ def second():
             if abs(yb) < .05: break
         x = sorted(CHART[2]); off = stairs(x, loss=12.1, zero=z, dc=dc, ac=b)[:, 0] - [CHART[2][i] for i in x]
         print(f"DC at {dc}: AC at {b:.2f}, off {np.round(off, 2)}", flush=True)
+
+def low():
+    """Low tones, limited and not: level, and the second to fifth harmonics in dB below the tone."""
+    z = zero_for()
+    for hz, level, ac in ((40, 15, 1.), (40, 20, 0.), (100, 15, 1.)):
+        end = .4
+        got = spice.run(channel(f"2*{volts(level)}*sin({2 * np.pi * hz}*time)", zero=z, loss=12.1, dc=.598, ac=ac), f"tran 10u {end} 0 20u", "v(o) v(c,z)")
+        u = end - .1 + np.arange(50000) * 2e-6
+        y = np.interp(u, got[:, 0], got[:, 1])
+        h = [spice.part(y, hz * n, 5e5) for n in range(1, 6)]
+        print(f"{hz} Hz at {level} dBm, AC {ac}: {dbm(h[0] / 2 ** .5):.2f} dBm, harmonics {np.round(spice.db(np.array(h[1:]) / h[0]), 1)}, control {np.interp(u, got[:, 0], got[:, 2]).mean():.2f} V", flush=True)
 
 if __name__ == "__main__":
     names = sys.argv[1:]

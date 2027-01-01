@@ -191,6 +191,8 @@ enum Look {
     Louvred,
     /// An effect on its own: an enamelled blue-grey plate three rack spaces high, engraved in white.
     Engraved,
+    /// An effect on its own: a black plate with a row for each of two channels, a meter in a grey case at its left.
+    Twin,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
@@ -411,6 +413,12 @@ pub const SHEET: Style = Style {
 /// one, a `Switch` with three places is a lever on half a moon, and the `Knob`s with the labels DISTANCE and WIDTH also place the microphones in the picture.
 pub const LOUVRED: Style = Style {
     top: Color32::from_rgb(0x26, 0x22, 0x1e), bottom: Color32::from_rgb(0x18, 0x15, 0x12), ink: Color32::from_rgb(0xf0, 0xe4, 0xc8), look: Look::Louvred,
+};
+/// A black plate for two channels, for the valve limiter's own plug-in, of 940 by 432. The first two readings are where the needles are: 1 at 0 VU. `Button` is the switch at the left, `BigDial` a large
+/// knob, `Rotary` a pointer with its numbers round its upper half, `Knob` a shaft for a screwdriver, `Dial` a small knob and `Switch` a toggle of two. One with the label `GANG` dims the lower row, and
+/// one with the label `MODE` gives the rows other names.
+pub const TWIN: Style = Style {
+    top: Color32::from_rgb(0x22, 0x22, 0x23), bottom: Color32::from_rgb(0x16, 0x16, 0x17), ink: Color32::from_rgb(0xec, 0xea, 0xe2), look: Look::Twin,
 };
 /// A blue-grey enamelled plate engraved in white, for the equalizer's own plug-in, of 940 by 290. `Silver` is a black knob over a dial of 0 to 10, and with `true` one between SHARP and BROAD; `Rotary`
 /// is a pointer with its numbers round its upper half, `Switch` a key with two places, and `Knob` a small one with its value below.
@@ -905,7 +913,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Twin)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -915,7 +923,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Twin => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
