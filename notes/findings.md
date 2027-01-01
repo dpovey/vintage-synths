@@ -104,6 +104,10 @@ and three effects.
   pluginval at level 10. Through clap-validator, which reaches the CLAP inside each VST 3 (F-619: none is shipped), two fail. Bass-R81 tells the host of REPORT LATENCY's change while it runs, which CLAP forbids
   and the Audio Unit needs (`vendor/README.md`); `check-windows.sh` now lets that one reason pass, for that one synth. String-A74 gives a NaN at a host rate of 12,345.68 Hz; the other rates tried were sound. Evidence:
   GitHub's run 53064150153. Affects: the release, String-A74 (not fixed here).
+- **F-1571** (2027-01-01, measured) All 519 sounds of 0.3.0, its patches and each synth as it opens, through 0.3.0's plug-ins and those of 6c5768fb. Fifteen synths give the same samples. Talk-E77 differs in one patch, 37 dB under the sound, whose chorus now goes on through a rest.
+  Meant to sound different, and changed in level by: Bass-R81 −2.5 to +5.9 dB, Desk-E71 −1.3 to +1.2, Drum-K79 −0.1 to +0.2, Drum-R80 −3.9 to 0, Frankensynth-26 up to +0.6 (8 sounds), Grid-E71 −9.6 to +17.1, Hybrid-R87 −0.5 to +1.1 (20 sounds), Mono-K78 −2.1 to +4.1, String-A74 −0.7 to +2.9.
+  The faster solver and the limit after the effects change nothing to hear: against c34c8a3f, from before both, what differs is at least 83 dB under the sound, apart from that patch and String-A74's opening sound, whose SUSTAIN LENGTH now starts at 0.69.
+  Bass-R81 against 0.3.0 by VOLUME, over six patches: −3.5 to +0.4 dB at 0.5, −2.5 to +1.5 at 0.8, −1.1 to +2.9 at 0.9, +1.3 to +5.9 at 1. Evidence: `scripts/same_sound.py`'s renders with 0.3.0's patches, level as the mean power of the whole render. Limits: the effects as plug-ins of their own aren't in it. Affects: the release notes.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.

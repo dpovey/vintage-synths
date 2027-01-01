@@ -84,7 +84,7 @@ The patches that come with these synths are set again where they needed it. Your
 
 **[Bass-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/bassr81/README.md)** plays from the whole of the TB-303's circuit: envelopes, accent, oscillator, filter and amplifier. It takes about 6 % of one core of an M5 Pro, where it took 1.
 
-- **VOLUME** turns as the original's does. At its top the synth is 3 to 5 dB louder than in 0.3.0, at 0.8 about as loud, and at 0.5 up to 2 dB quieter.
+- **VOLUME** turns as the original's does. How much that matters depends on the patch: at its top most are 1 to 6 dB louder than in 0.3.0, at 0.9 about as loud, and from 0.5 to 0.8 mostly 1 to 3 dB quieter.
 - **Notes start later and more softly,** as the circuit's do: about 15 ms after the key or step, and accents after about 9. Your music software is told of the 15 ms and plays the synth that much earlier, so in a song plain notes stay on the beat and accents come about 6 ms before it. We haven't tried that in Logic or with the VST 3 yet. Played live, you hear the delay. The new switch REPORT LATENCY, turned off, leaves the line behind the beat.
 
 ### Smaller changes
