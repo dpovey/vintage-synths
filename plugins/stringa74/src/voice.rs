@@ -339,7 +339,8 @@ impl Engine for Strings {
         self.clock.advance(2 * n);
         let spike_fall = BASS_SPIKE_S.map(|s| (-1.0 / (s * sr2)).exp());
         let bass_k = rate(bass_to.1);
-        let top_g = (0.5 * TAU * TOP.0 / sr2).tan();
+        // below 20 kHz the corner would lie beyond half the rate, where the tangent is negative and the filter grows without end
+        let top_g = (0.5 * TAU * TOP.0.min(0.45 * sr2) / sr2).tan();
 
         for (i, (l, r)) in left.iter_mut().zip(right.iter_mut()).enumerate() {
             let [viola, violin, brass, contrabass, cello, bass_level, crescendo, volume, plain, wet, low_output] = self.smooth.next(&goal);
