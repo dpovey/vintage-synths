@@ -67,7 +67,7 @@ fn of_type(kind: &str, name: &str, what: &str) -> Option<f64> {
 /// How many ends a part of this kind may have.
 fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
     match kind {
-        "resistor" | "capacitor" | "coil" | "diode" | "contact" | "buffer" | "inverter" => 2..=2,
+        "resistor" | "capacitor" | "coil" | "diode" | "contact" | "light-sensor" | "buffer" | "inverter" => 2..=2,
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
         "transformer" => 5..=5,
@@ -250,6 +250,11 @@ impl Parts {
         let (x, y) = (self.at(b, x), self.at(b, y));
         (b.c.swept(x, y, 1e4), p.number())
     }
+    /// A contact of a switch that is thrown by hand, for the caller to open and close.
+    pub fn contact(&self, b: &mut Board, name: &str) -> Which {
+        let (_, [x, y]) = self.taken(b, name, &["contact"]);
+        b.c.swept(x, y, 1e4)
+    }
     /// A capacitor placed as it is drawn, and its number, for `Steps::charge`, whose volts are those of the net `plus` over its other end.
     pub fn numbered(&self, b: &mut Board, name: &str, plus: &str) -> usize {
         let (p, ends) = self.taken::<2>(b, name, &["capacitor"]);
@@ -316,6 +321,11 @@ impl Parts {
         assert!(late.is_none(), "{} is taken already, at a net that {name} joins to another: as_wire comes first", late.unwrap().name);
         drop(taken);
         for e in self.all.iter_mut().flat_map(|p| &mut p.ends).chain(self.edges.iter_mut().map(|e| &mut e.1)) { if *e == goes { *e = stays } }
+    }
+    /// Every part is taken: for a sound that has formulas for all of its circuit, and no board.
+    pub fn spent(self) {
+        let left: Vec<_> = { let taken = self.taken.borrow(); self.all.iter().filter(|p| p.value != NONE && !taken.contains(p.name)).map(|p| p.name).collect() };
+        assert!(left.is_empty(), "not in the sound: {}", left.join(" "));
     }
     /// Puts every part on the board as it is drawn that wasn't taken before and isn't left out.
     pub fn place(self, b: &mut Board, left_out: &[LeftOut]) {
@@ -401,6 +411,24 @@ mod tests {
         assert!(fails(|| all(|l, b| { l.ideal(b, "U1"); l.track(b, "VR1", "A"); }, &[("VR1", "why not")])), "twice");
         assert!(fails(|| all(|l, b| { l.ideal(b, "U1"); l.track(b, "VR1", "A"); }, &[("R1", "")])), "the reason");
         assert!(fails(|| all(|l, b| { l.ideal(b, "U1"); l.track(b, "VR1", "A"); }, &[("R2", "gone")])), "the name");
+    }
+    #[test]
+    fn a_contact_is_the_callers_to_move() {
+        let l = Parts::read("supply +9 9\nR1 resistor 1k +9 a\nR2 resistor 1k a ground\nSW1 contact S=2 a b\nR3 resistor 500 b ground");
+        let mut b = l.board();
+        let which = l.contact(&mut b, "SW1");
+        l.place(&mut b, &[]);
+        b.stands(which, 1e3);
+        let l = Parts::read("R1 resistor 1k a ground");
+        assert!(fails(|| { l.contact(&mut l.board(), "R1"); }), "a resistor is no contact");
+    }
+    #[test]
+    fn a_sound_by_formulas_has_every_part() {
+        let text = "R1 resistor 1k a b\nC1 capacitor 1n b ground";
+        let l = Parts::read(text);
+        for name in ["R1", "C1"] { l.take(name); }
+        l.spent();
+        assert!(fails(|| { let l = Parts::read(text); l.take("R1"); l.spent() }));
     }
     #[test]
     fn a_wire_joins_its_nets() {
