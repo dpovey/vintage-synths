@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Sixteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Plate-Et57](plate-et57.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Seventeen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Plate-Et57](plate-et57.md) and [Phase-Eh74](phase-eh74.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -49,7 +49,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Shin-ei Uni-Vibe | Hendrix at Woodstock, Robin Trower's "Bridge of Sighs", Pink Floyd's "Breathe" | seen: [paper](https://ccrma.stanford.edu/~champ/files/DAFx2019_paper_31.pdf) and [Keen's drawings with values](http://web.archive.org/web/20080124044136/http://geofex.com/Article_Folders/univibe/univtech.htm) | S-M |
 | Mu-Tron Bi-Phase | Lee Perry's Black Ark, Smashing Pumpkins' "Siamese Dream" ([dealer](https://soundgas.com/products/musitronics-mutron-bi-phase)) | seen: [the maker's three schematics](http://m.bareille.free.fr/biphase/the_vintage.htm) of 1979, with values; on ARP's drawing sheets. An LED lights its light sensors, not a lamp. The second scan is cut off at the bottom | M |
 | MXR Phase 45, 90 and 100 | [Eddie Van Halen, "Eruption"](https://en.wikipedia.org/wiki/MXR_Phase_90) (the 90) | seen: redraws of the [45](https://generalguitargadgets.com/pdf/ggg_p45_sc.pdf), [90](https://generalguitargadgets.com/pdf/ggg_p90_sc.pdf) and [100](https://generalguitargadgets.com/pdf/ggg_p100_sc.pdf); [paper on a Phase 90 clone](https://dafx14.fau.de/papers/dafx14_felix_eichas_physical_modeling_of_the_.pdf), whose transistors were measured | S each |
-| Electro-Harmonix Small Stone | Jean-Michel Jarre (from memory) | seen: [R. G. Keen's schematic of issue J](https://generalguitargadgets.com/wp-content/uploads/ggg_smallstj_sc.pdf), with [a list of misprints](https://generalguitargadgets.com/wp-content/uploads/smallstj.txt) | S |
+| Electro-Harmonix Small Stone | [Jean-Michel Jarre](https://www.soundonsound.com/people/jean-michel-jarre-30-years-oxygene) | built: [Phase-Eh74](phase-eh74.md#sources) has the sources | S |
 | EMS Synthi Hi-Fli | [David Gilmour, 1972 and 1973](https://soundgas.com/blogs/news/ems-synthi-hifli) | seen: [EMS's circuits and test notes](http://jbemond.free.fr/SDIY/EMS/EMS_Hifli.pdf), 20 pages: every card's schematic, how each works, and the waveforms at its test points. The phase card's values are hard to read | L |
 | **Wahs and moving filters** | | | |
 | Dunlop Cry Baby, Vox V847 | [Jimi Hendrix, "Voodoo Child"; "Theme from Shaft"](https://en.wikipedia.org/wiki/Wah-wah_pedal), for wahs in general | seen: [paper with the main circuit's values and the measured curves](https://www.hsu-hh.de/ant/wp-content/uploads/sites/699/2017/10/Holters-Z%C3%B6lzer-2011-Physical-Modelling-of-a-Wah-wah-Effect-Pedal-as-a-Case-Study-for-Application-of-the-Nodal-DK-Method-to-Circuit.pdf); [stage by stage](https://electrosmash.com/posts/crybaby-gcb-95-analysis/), which has the input stage that the paper leaves out, and puts the peak at 450 Hz to 1.6 kHz; [Vox redraw](https://generalguitargadgets.com/pdf/ggg_wah_vox847_sc.pdf), without the inductor's value | S |
@@ -124,7 +124,7 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 - **DigiTech Whammy:** its program isn't published.
 - **MXR 117:** forum posts mention a maker's schematic of 1980; we have only a clone's.
 - **Boss BF-2:** the factory schematic is listed, not opened; we have a clone's.
-- **Boss OC-2, Small Clone, Small Stone, Harmonic Percolator, Systech, Echorec:** the maker's own drawings. Copies by others will do.
+- **Boss OC-2, Small Clone, Harmonic Percolator, Systech, Echorec:** the maker's own drawings. Copies by others will do.
 
 ## Recordings to compare with
 
@@ -146,6 +146,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | Part | First needed by | Then |
 |---|---|---|
 | A lamp and its light sensors, with their lag | Uni-Vibe, Mu-Tron III: built, `lamp.rs` in `synth-dsp` | the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A transconductance amplifier, CA3094 or CA3080 | Small Stone: built, `transconductance.rs` in `synth-dsp`; without its follower it is `Circuit::pair` | the Mu-Tron III, compressors such as the Dyna Comp, synth filters |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
 | A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |
 | Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |

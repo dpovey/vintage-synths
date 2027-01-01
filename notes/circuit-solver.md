@@ -157,6 +157,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
+| done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 

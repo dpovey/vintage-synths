@@ -69,6 +69,7 @@ pub mod tape;
 pub mod tape_echo;
 pub mod tape_loop;
 pub mod taper;
+pub mod transconductance;
 pub mod trapezoid;
 pub mod unit;
 pub mod value;
