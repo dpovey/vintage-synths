@@ -53,6 +53,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,843 (28 %) | 16 |
 | Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
 | Fuzz-Da66 | | | 469 (4 %) | 1,057 (13 %) | 16 |
+| Fuzz-Ty75, whose shares were [timed by themselves](fuzz-ty75.md#cost-and-folding) | | | 754 (9 %) | 2,670 (26 %) | 20, after 3 s at 475 |
 | Drive-Ib79 | | | 815 (6 %) | 1,482 (15 %) | 16 |
 | Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,319 (23 %) | 47 (0.4 %) |
 | Phase-Mx74 | | 706 | 287 (3 %) | 743 (8 %) | 23 (0.2 %) |
@@ -156,6 +157,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |
 | done | Echo-R77 | the amplifiers, pots and tone controls of the [RE-301](echo-r77.md); the recording amplifier bends, the rest is linear. Tape, motor, delay chip and spring are models | M | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
+| done | Fuzz-Ty75 | the whole sound path of the [Octavia](fuzz-ty75.md), three transistors, a transformer as resistors round one coil, and two diodes, with the guitar before it; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |

@@ -100,7 +100,7 @@ fn it_is_the_circuit_that_ngspice_has() {
 #[test]
 fn an_open_jack_gives_back_what_came_in() {
     for hz in [30.0, 1000.0, 3000.0, 4000.0, 5000.0, 8000.0, 12_000.0] {
-        let [first] = bench::harmonics(RATE, hz, 1.0, 0.1, Path::open_jack(1.0, RATE));
+        let [first] = bench::harmonics(RATE, hz, 1.0, 0.1, guitar::open_jack(1.0, None, RATE));
         println!("{hz} Hz: {:+.4} dB", db(first));
         assert!(db(first).abs() < 0.01);
     }

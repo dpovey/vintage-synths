@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Seventeen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Plate-Et57](plate-et57.md) and [Phase-Eh74](phase-eh74.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Eighteen are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Plate-Et57](plate-et57.md) and [Phase-Eh74](phase-eh74.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -75,7 +75,8 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Dallas Arbiter Fuzz Face, Rangemaster | Jimi Hendrix; Brian May (from memory) | built: [Fuzz-Da66](fuzz-da66.md#sources) has the sources. Both are one plug-in | S each |
 | Shin-ei FY-2 | [William Reid of The Jesus and Mary Chain](https://en.wikipedia.org/wiki/Shin-ei_Companion_FY-2) | [redraw](https://generalguitargadgets.com/pdf/ggg_secf_sc.pdf) | S |
 | Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | none of the maker's found; seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/1590A/pdf/PepperSpray2018.pdf), with two sets of values: Albini's and the usual | S |
-| Octavia, Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Octavia](https://generalguitargadgets.com/pdf/ggg_toct_sc.pdf), [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf), [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf) and [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |
+| Tycobrahe Octavia | Roger Mayer's, after which it was made: Jimi Hendrix | built: [Fuzz-Ty75](fuzz-ty75.md#sources) has the sources | S |
+| Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf), [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf) and [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |
 | **Overdrive and distortion** | | | |
 | ProCo Rat | [Jeff Beck, Kurt Cobain, Graham Coxon](https://en.wikipedia.org/wiki/Pro_Co_RAT) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_rodent_sc.pdf); a second one and a clone's parts list agree. Its chip's gain-bandwidth shapes the treble; its famous slowness [decides little up to half a volt](drive-pc79.md#the-chip), in our model. ProCo had changed to the OD07DP by 1996 | S |
 | Ibanez Tube Screamer | [Stevie Ray Vaughan](https://en.wikipedia.org/wiki/Ibanez_Tube_Screamer) | seen: [redraw](https://generalguitargadgets.com/pdf/ggg_its8_sc.pdf); [stage by stage](https://electrosmash.com/posts/tube-screamer-analysis/); [a trace of a TS9](https://kanengomibako.github.io/pages/00336.html); [Boss's diagram of the SD-1](https://www.hobby-hour.com/electronics/s/sd1-super-overdrive.php), the same circuit with other values. [Where they differ](drive-ib79.md#where-the-sources-differ-and-what-decided) | S for all three |
@@ -152,7 +153,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
 | A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
-| A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `guitar` in `fx/face_circuit.rs` | pedals with a low input: the Tone Bender, the Octavia |
+| A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `fx/guitar.rs`, with or without a tone pot | pedals with a low input: the Tone Bender |
 | A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender, the Harmonic Percolator |
 | A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
 | An envelope follower of an op-amp and two diodes | Maestro FSH-1, Mu-Tron III: built, `follower.rs` | other pedals that follow the playing |
@@ -160,6 +161,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, DM-2, Memory Man; the filters and the feedback are each pedal's own |
 | A compander, the NE570's: a compressor before a noisy chip and an expander after it | Boss DC-2: built, [`compander.rs`](compander.md) in `synth-dsp` | the Dimension D, which has it too; the Memory Man, other chip echoes |
 | A tape loop with several heads | RE-301: built, [`tape_loop.rs`](echo-r77.md#the-tape-loop) | Echoplex, Echorec, studio tape |
+| A transformer whose coils share all of their field, without iron that saturates | Octavia: built, `transformer` in `fx/octave_circuit.rs` | other pedals with one |
 | A transformer whose iron saturates | Pultec | Neve, Fairchild. The LA-2A's are ideal but for the bass of one |
 
 ## Rules for these sources
