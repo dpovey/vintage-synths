@@ -16,7 +16,7 @@ use super::{screen, *};
 use picture::{Picture, paint};
 use std::sync::{OnceLock, atomic::AtomicBool};
 use synth_dsp::{
-    breadboard::{Change, Changes, GROUND, Kind as Is, List, Shown as Seen, Workbench, read_changes},
+    breadboard::{Change, Changes, GROUND, Kind as Is, Left, List, Shown as Seen, Workbench, read_changes},
     fx::Effect,
 };
 use synth_schematic::{Item, Sheet};
@@ -107,7 +107,7 @@ impl Circuit {
         self.sheet.get_or_init(|| Sheet::listed(self.bench.stock(), self.wiring.drawing).expect("the unit's test draws it"))
     }
     /// Shows it, in a window with room for it if the host allows one.
-    pub(super) fn show(&self, window: &EguiState, panel: (u32, u32)) {
+    pub fn show(&self, window: &EguiState, panel: (u32, u32)) {
         self.open.store(true, Relaxed);
         let now = window.size();
         *self.before.lock().unwrap() = Some(now);
@@ -175,7 +175,9 @@ struct Grab {
     value: f32,
     pan: Vec2,
     fine: bool,
-    /// The next change belongs to one that can be undone by itself.
+    /// Where the mouse was last. Outside the window nobody knows, and a drag goes on all the same.
+    last: Pos2,
+    /// A change was taken, and the next one belongs to it: they can be undone together.
     begun: bool,
     resize: Option<Vec2>,
 }
@@ -187,6 +189,8 @@ pub(super) struct Desk {
     ask: Option<Ask>,
     /// What is being typed for the chosen part's value.
     typing: Option<String>,
+    /// What was typed last and is no value, with what one looks like.
+    misread: Option<(String, &'static str)>,
     ready: Option<usize>,
     /// How much nearer than the whole drawing, as a power of 2, and by how much it is moved.
     near: f32,
@@ -197,7 +201,7 @@ pub(super) struct Desk {
     last_click: Option<(Spot, Instant)>,
     seen: Option<(u32, Seen)>,
     /// The changes that the host has heard of.
-    told: Option<(Changes, bool)>,
+    told: Option<(Changes, bool, Left)>,
     picture: Picture,
     drawn: Option<Key>,
 }
@@ -212,6 +216,7 @@ struct Key {
     pick: Option<Pick>,
     ask: Option<Ask>,
     typing: Option<String>,
+    misread: Option<(String, &'static str)>,
     ready: Option<usize>,
     hover: Option<Spot>,
     resize: Option<Vec2>,
@@ -234,7 +239,7 @@ pub(super) fn frame<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor
     if busy { ctx.request_repaint_after(std::time::Duration::from_millis(30)) } else if c.bench.is_changed() { ctx.request_repaint_after(std::time::Duration::from_millis(250)) }
     let key = Key {
         version: c.bench.version(), values: ps.iter().map(|p| p.value().to_bits()).collect(), size: (full, ctx.pixels_per_point()), at: (d.near, d.pan, d.scroll), pick: d.pick.clone(), ask: d.ask.clone(),
-        typing: d.typing.clone(), ready: d.ready, hover: d.hover.clone(), resize: d.grab.as_ref().and_then(|g| g.resize),
+        typing: d.typing.clone(), misread: d.misread.clone(), ready: d.ready, hover: d.hover.clone(), resize: d.grab.as_ref().and_then(|g| g.resize),
     };
     if d.drawn.as_ref() == Some(&key) { return }
     d.drawn = Some(key);
@@ -280,11 +285,11 @@ fn tidy(stock: &List, mut changes: Changes) -> Changes {
     }
 }
 /// A new part in line with this one: its first end comes off its wire, and the new one goes between the two.
-fn in_line(stock: &List, changes: &Changes, part: &str, kind: Is) -> Option<(String, Changes)> {
+fn in_line(stock: &List, changes: &Changes, left: &Left, part: &str, kind: Is) -> Option<(String, Changes)> {
     let (p, _) = stock.after(changes, part)?;
     let all = nets(stock, changes);
     let between = ('a'..='z').map(|c| format!("{part}-{c}")).find(|n| !all.contains(n))?;
-    let name = List::free_name(changes);
+    let name = List::free_name(changes, left);
     let moved = stock.with(changes, part, Change::Move(0, between.clone()));
     Some((name.clone(), stock.with(&moved, &name, Change::Add(kind, vec![p.ends[0].clone(), between]))))
 }
@@ -301,8 +306,9 @@ fn be(c: &Circuit, d: &mut Desk, kind: Is, step: bool) {
 }
 /// Takes what was typed, if it is a value.
 fn take_typed(c: &Circuit, d: &mut Desk) {
-    let Some(text) = d.typing.take() else { return };
-    if let Some(kind) = chosen(c, d).and_then(|(p, _)| p.kind.with(&text)) { be(c, d, kind, true) }
+    let Some(text) = d.typing.take().filter(|t| !t.is_empty()) else { return };
+    let Some((p, _)) = chosen(c, d) else { return };
+    match values::typed(&p.kind, &text) { Some(kind) => be(c, d, kind, true), None => d.misread = Some((text, values::example(&p.kind))) }
 }
 
 fn typed(ctx: &egui::Context, c: &Circuit, d: &mut Desk) {
@@ -335,6 +341,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         (i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_down(), i.modifiers.shift || i.modifiers.command, wheel, i.key_pressed(egui::Key::Escape))
     });
     if escape {
+        d.misread = None;
         // one step back each time, and never out of the editor
         if d.typing.take().is_none() && d.ask.take().is_none() { d.pick = None }
     }
@@ -344,14 +351,17 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     d.hover = d.grab.as_ref().map(|g| g.spot.clone()).or(under.clone());
     if let (Some(at), Some(spot)) = (at, &under) && wheel != 0.0 && d.grab.is_none() { scrolled(s, ps, c, d, spot, at, wheel, fine) }
     if pressed && let (Some(at), Some(spot)) = (at, under) {
+        d.misread = None;
         if spot != Spot::Value { take_typed(c, d) }
         let twice = d.last_click.take().is_some_and(|(x, t)| x == spot && t.elapsed().as_millis() < 350);
         d.last_click = Some((spot.clone(), Instant::now()));
         press(s, ed, ps, c, d, &spot, twice);
         let value = match &spot { Spot::Slide => d.picture.along(at), Spot::Knob(i) => ps[*i].value(), _ => 0.0 };
-        d.grab = Some(Grab { spot, from: at, value, pan: d.pan, fine, begun: false, resize: None });
+        d.grab = Some(Grab { spot, from: at, value, pan: d.pan, fine, last: at, begun: false, resize: None });
         if let Some(Spot::Slide) = d.grab.as_ref().map(|g| g.spot.clone()) && !twice { slide(c, d, value, fine) }
-    } else if let (Some(mut g), Some(at)) = (d.grab.take(), at.or(pos)) {
+    } else if let Some(mut g) = d.grab.take() {
+        let at = at.unwrap_or(g.last);
+        g.last = at;
         if fine != g.fine {
             g.value = match &g.spot { Spot::Knob(i) => ps[*i].value(), Spot::Slide => chosen(c, d).map_or(0.0, |p| values::place(&p.0.kind)), _ => g.value };
             (g.from, g.fine) = (at, fine);
@@ -387,8 +397,8 @@ fn tell(s: &ParamSetter, ps: &[P1], c: &Circuit, d: &mut Desk) {
     if d.grab.as_ref().is_some_and(|g| g.spot == Spot::Slide) { return }
     look(c, d);
     let seen = &d.seen.as_ref().unwrap().1;
-    if d.told.as_ref().is_some_and(|t| t.0 == seen.changes && t.1 == seen.even) { return }
-    if d.told.replace((seen.changes.clone(), seen.even)).is_some() { cables::changed(s, ps) }
+    if d.told.as_ref().is_some_and(|t| t.0 == seen.changes && t.1 == seen.even && t.2 == seen.left) { return }
+    if d.told.replace((seen.changes.clone(), seen.even, seen.left.clone())).is_some() { cables::changed(s, ps) }
 }
 
 /// The slider is at this place. A drag is one step to undo.
@@ -397,8 +407,8 @@ fn slide(c: &Circuit, d: &mut Desk, to: f32, fine: bool) {
     let Some((p, _)) = chosen(c, d) else { return };
     let kind = values::at(&p.kind, to, fine);
     if kind == p.kind { return }
-    let begun = d.grab.as_mut().is_some_and(|g| std::mem::replace(&mut g.begun, true));
-    c.bench.change(&p.name, Change::Be(kind), !begun);
+    let begun = d.grab.as_ref().is_some_and(|g| g.begun);
+    if c.bench.change(&p.name, Change::Be(kind), !begun) && let Some(g) = &mut d.grab { g.begun = true }
 }
 
 fn scrolled(s: &ParamSetter, ps: &[P1], c: &Circuit, d: &mut Desk, spot: &Spot, at: Pos2, wheel: f32, fine: bool) {
@@ -431,7 +441,7 @@ fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], c: &Circuit, d: 
         Spot::Undo => bench.undo(),
         Spot::Redo => bench.redo(),
         Spot::Even => bench.even(!now.even),
-        Spot::Stock => { bench.set(vec![], true); }
+        Spot::Stock => bench.original(),
         Spot::Nearer => nearer(d, middle, 0.5),
         Spot::Further => nearer(d, middle, -0.5),
         Spot::Fit => (d.near, d.pan) = (0.0, Vec2::ZERO),
@@ -441,7 +451,7 @@ fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], c: &Circuit, d: 
             Some(Ask::Move(p, end)) => { bench.set(tidy(stock, stock.with(&now.changes, &p, Change::Move(end, n.clone()))), true); }
             Some(Ask::Add(kind, mut ends)) => {
                 ends.push(n.clone());
-                if ends.len() < kind.ends() { d.ask = Some(Ask::Add(kind, ends)) } else { add(bench, d, &now.changes, kind, ends) }
+                if ends.len() < kind.ends() { d.ask = Some(Ask::Add(kind, ends)) } else { add(bench, d, &now, kind, ends) }
             }
         },
         Spot::Leave => pick(d, None),
@@ -458,8 +468,8 @@ fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], c: &Circuit, d: 
         Spot::Back => if let Some(p) = part { bench.set(tidy(stock, now.changes.iter().filter(|c| c.0 != p.name).cloned().collect()), true); },
         Spot::Move(end) => if let Some(p) = part { d.ask = Some(Ask::Move(p.name, *end)) },
         Spot::Add(kind) => if let Some(Pick::Net(n)) = &d.pick { d.ask = Some(Ask::Add(*kind, vec![n.clone()])) },
-        Spot::Beside(kind) => if let Some(p) = part { add(bench, d, &now.changes, *kind, p.ends.clone()) },
-        Spot::Series(kind) => if let Some(p) = part && let Some((name, to)) = in_line(stock, &now.changes, &p.name, *kind) && bench.set(to, true) { pick(d, Some(Pick::Part(name))) },
+        Spot::Beside(kind) => if let Some(p) = part { add(bench, d, &now, *kind, p.ends.clone()) },
+        Spot::Series(kind) => if let Some(p) = part && let Some((name, to)) = in_line(stock, &now.changes, &now.left, &p.name, *kind) && bench.set(to, true) { pick(d, Some(Pick::Part(name))) },
         Spot::Ready(i) => d.ready = if d.ready == Some(*i) { None } else { Some(*i) },
         Spot::Try(i) => {
             let (w, now) = (c.wiring, &now.changes);
@@ -477,8 +487,8 @@ fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], c: &Circuit, d: 
         Spot::Slide | Spot::Paper | Spot::Side | Spot::Corner => {}
     }
 }
-fn add(bench: &Arc<Workbench>, d: &mut Desk, now: &Changes, kind: Is, ends: Vec<String>) {
-    let name = List::free_name(now);
+fn add(bench: &Arc<Workbench>, d: &mut Desk, now: &Seen, kind: Is, ends: Vec<String>) {
+    let name = List::free_name(&now.changes, &now.left);
     if bench.change(&name, Change::Add(kind, ends), true) { (d.pick, d.ask, d.scroll) = (Some(Pick::Part(name)), None, 0.0) }
 }
 
@@ -492,6 +502,6 @@ pub(super) fn hit(c: &Circuit, at: Pos2) -> Option<Hit> {
 }
 /// One click, and the circuit is the original again.
 pub(super) fn stock(s: &ParamSetter, ps: &[P1], c: &Circuit) {
-    c.bench.set(vec![], true);
+    c.bench.original();
     cables::changed(s, ps);
 }

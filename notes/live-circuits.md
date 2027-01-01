@@ -18,7 +18,8 @@ Nobody has listened to it yet.
 
 ## The circuit is a list
 
-A `List` holds parts: a name, a kind with its value or type, and the net at each end. Nets have names too. Drive-Pc79's own circuit is now such a list ([`sound.txt`](../circuits/drivepc79/sound.txt), in [the form that all circuits have](../circuits/README.md)), and plays the same to the bit as before.
+A `List` holds parts: a name, a kind with its value or type, and the net at each end. Nets have names too. Drive-Pc79's own circuit is now such a list ([`sound.txt`](../circuits/drivepc79/sound.txt), in [the form that all circuits have](../circuits/README.md)), and is the same circuit to the last bit as before (F-1053).
+The pedal begins up to 35 µV elsewhere than it did, 3.5e-5 of full scale, because where it rests is now worked out with its pots at 15 % of their ohms.
 The sound is made from it, and the drawings are held against it:
 
 - **Sound:** `List::wired` makes the solver's circuit. It adds the board's leakage, 1 GΩ, to a net that nothing else holds, without which the solver has no answer.
@@ -64,7 +65,7 @@ X1 + capacitor 47n clipped ground
 
 **A capacitor that was out or tiny** gets at most ten times the charge it had when it is put back. Otherwise a current through next to no farads is taken for tens of volts.
 
-**What leaves a changed circuit goes through a capacitor,** 2 Hz, as into whatever a pedal is plugged into. `C10 bridged` would send the follower's 1.58 V out. The stock circuit has nothing after it, and is the same to the bit as before.
+**What leaves a changed circuit goes through a capacitor,** 2 Hz, as into whatever a pedal is plugged into. `C10 bridged` would send the follower's 1.58 V out. The stock circuit has nothing after it, and is the same circuit to the last bit as before.
 
 | Instead of step 2 | Why not |
 |---|---|
@@ -97,7 +98,7 @@ Three measures, because each misses something: how quickly the output bends, for
 | takes more than the limit on average, or twice the limit in the trial's first noise | refused by the number of sums it needs, before the trial if one round is already too many. A clock would allow on one computer what it refuses on another |
 | fails later, while it plays, or then takes twice the limit | [a good one](#what-comes-back) comes back within 2 ms, and the editor is told. No player waits for a circuit: a sample gets a fixed number of rounds and then goes on |
 | is silent, or sings by itself | it plays, because that is its true answer. The editor says so, with the pitch, and undo is one click |
-| is much louder | what leaves the circuit stops at 20 V, and VOLUME comes after it. A switch brings every change to the stock circuit's loudness, so that louder isn't taken for better |
+| is much louder | what leaves the circuit stops at 20 V, and VOLUME comes after it. The filter back to the host's rate swings past what it is given, so a unit holds its own output to the same 20 V. A switch brings every change to the stock circuit's loudness, so that louder isn't taken for better |
 
 Without that limit, refusals are rare. Of 200 with up to four parts added by chance, some between supplies, the trial refused three, and six were refused by looking because a junction would lie straight across a supply.
 
@@ -115,10 +116,13 @@ Not covered: a part that gets too hot. Only a junction straight across a supply 
 ## Where it is kept
 
 **In the project,** as the lines above, with the plug-in's saved parameters and not in the sound, so that they outlive the window and a new sample rate. No change writes nothing, so old projects are untouched.
-Each line is held against the circuit by itself: one that doesn't fit is told and left out, and the others stay.
+Each line is held against the circuit by itself: one that doesn't fit is told and isn't played, and the others are.
 A circuit isn't a parameter, so a host can't automate it, and the host's undo doesn't know it: the editor has its own.
 
-**When a project opens,** the circuit is built with its changes before the first block, without a fade. So an offline render begins with the changed circuit. What can't be played of them is left out, and told.
+**When a project opens,** the circuit is built with its changes before the first block, without a fade. So an offline render begins with the changed circuit. What can't be played of them is left out, and told until the player changes something.
+
+- **Only a start judges a project.** A host may give a project to a plug-in that runs, and start it anew right after. What was read waits for that start, and the sound goes on as it was until then.
+- **The project keeps what isn't played:** lines that this version can't read, its first line if a later version wrote that, and parts that are too dear with the knobs where they are. They are saved again as they were, and each start tries them again. The lines about a part go when the player changes that part, and all of them with STOCK CIRCUIT.
 
 - **One line at fault takes no other with it.** Among wires and supplies it is the line without which the rest can be connected. Otherwise it is found by halves, as above, and the search goes on behind it.
 - **A text can't hold the host up.** At most 300 lines are read, 40 parts added with 48 bends between them (a diode has one, a chip six), and 10 circuits tried. What wasn't reached by then is left out too, and told.
@@ -130,7 +134,8 @@ A circuit isn't a parameter, so a host can't automate it, and the host's undo do
 **After a reset by the host** (`Player::renew`) it sounds as if the project had just been opened, from the first sample and without a fade: with a circuit that nobody has heard yet, if one waits, and with the one that the project has, if that had fallen back. So a song sounds the same each time.
 
 - **It begins at rest, with the knobs as they are now.** A few times a second the thread asks the host's parameters where the knobs are, not the player, which hears of them only when it plays. When they have moved and stood still for two looks, it works out where each circuit rests (`Board::look`). The reset takes that first.
-  Without it, a knob that has moved the balance makes a reset thump: 3.0 V in a Rat with 100 kΩ from the chip's input to ground and no diodes, 6.0 V in a fuzz with one transistor. A reset within a third of a second of the turn still can. No knob moves the stock Rat's balance, so its plug-in has no such thread until something is changed.
+  Without it, a knob that has moved the balance makes a reset thump: 3.0 V in a Rat with 100 kΩ from the chip's input to ground and no diodes, 6.0 V in a fuzz with one transistor. 
+  Within a third of a second of the turn nobody has worked out the new rest. Then it begins at the old one, and the knobs go from there to where they are in 0.2 s: 4 to 27 dB softer than the turn itself (F-1056). No knob moves the stock Rat's balance, so its plug-in has no such thread until something is changed.
 - **When the host plays to a file** no circuit is too dear, since nobody waits for it. One that can't be solved still gives way.
 
 **What fell back stays in the project.** The editor shows its changes, and says that the circuit from before is heard, and why. The next change and the next start try them again.

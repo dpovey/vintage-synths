@@ -75,11 +75,20 @@ pub fn says(kind: &Kind) -> String {
     match kind {
         // how many volts at a milliampere
         Kind::Diode(d) => format!("Conducts from about {:.1} V", d.volts * (1e-3 / d.amperes).ln()),
-        Kind::Npn(t) | Kind::Pnp(t) => format!("Conducts from about {:.1} V, amplifies up to {} times", 0.02585 * (1e-3 / t.amperes).ln(), t.gain),
+        Kind::Npn(t) | Kind::Pnp(t) => format!("From about {:.1} V, amplifies {} times", 0.02585 * (1e-3 / t.amperes).ln(), t.gain),
         Kind::NChannel(t) => format!("{} mA at most, and none at {} V", t.amperes * 1e3, -t.shut),
         Kind::Chip(c) => format!("Its output moves at most {:.2} V in a µs", c.slew[0].max(c.slew[1]) * 1e-6),
         _ => String::new(),
     }
+}
+/// The same kind of part as it was typed. Many write `4,7k`; but `4,700` is 4.7 to some and 4700 to others, and is neither here.
+pub fn typed(kind: &Kind, text: &str) -> Option<Kind> {
+    if text.split_once(',').is_some_and(|(_, rest)| rest.len() == 3 && rest.bytes().all(|b| b.is_ascii_digit())) { return None }
+    kind.with(&text.replace(',', "."))
+}
+/// How one may be typed.
+pub fn example(kind: &Kind) -> &'static str {
+    match kind { Kind::Capacitor(_) => "as 47n or 2u2", Kind::Coil(_) => "as 100m or 1", Kind::Supply(_) => "as 9 or 4.5", _ => "as 4k7 or 560" }
 }
 pub fn called(kind: &Kind) -> &'static str {
     match kind { Kind::Npn(_) => "transistor, npn", Kind::Pnp(_) => "transistor, pnp", Kind::NChannel(_) => "field-effect transistor", Kind::Pot(_) => "pot", other => other.word() }

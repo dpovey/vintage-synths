@@ -93,7 +93,7 @@ const READY: &[Ready] = &[
     },
     Ready {
         name: "Two unlike diodes",
-        does: "Louder, but not rougher on one side, as is often said.",
+        does: "Louder. Often said to be rougher on one side, but it isn't.",
         why: "With one LED and one silicon diode you would expect the tops to be cut later than the bottoms. But C7 charges until as much flows one way as the other, and then both sides are cut alike.",
         source: "our own measurements of this circuit",
         text: "D1 = red-LED",
@@ -137,6 +137,27 @@ mod tests {
         let level = |hz: f32| { let (s, c) = end.iter().enumerate().fold((0.0, 0.0), |(s, c), (i, x)| { let a = TAU * hz * i as f32 / SR; (s + x * a.sin(), c + x * a.cos()) }); (s * s + c * c).sqrt() * 2.0 / end.len() as f32 };
         let of: [f32; 8] = std::array::from_fn(|i| level(hz * (i + 1) as f32));
         (of.iter().map(|x| x * x).sum::<f32>().sqrt(), of)
+    }
+    /// All the frequencies that a text names.
+    fn hertz(text: &str) -> Vec<f64> {
+        let words: Vec<&str> = text.split(|c: char| c.is_whitespace() || c == ',').map(|w| w.trim_end_matches(['.', ':'])).collect();
+        words.windows(2).filter_map(|w| Some(w[0].parse::<f64>().ok()? * match w[1] { "Hz" => 1.0, "kHz" => 1e3, _ => return None })).collect()
+    }
+    #[test]
+    fn the_frequencies_in_the_texts_are_those_of_the_parts() {
+        use synth_dsp::breadboard::Kind;
+        let list = rat::parts();
+        let of = |name: &str| match list.parts.iter().find(|p| p.name == name).unwrap().kind { Kind::Resistor(x) | Kind::Capacitor(x) | Kind::Pot(x) => x, k => panic!("{k:?}") };
+        let corner = |ohms: f64, c: &str| 1.0 / (std::f64::consts::TAU * ohms * of(c));
+        let all = [
+            ("C1", vec![corner(of("R1"), "C1")]), ("C2", vec![corner(of("R2"), "C2")]), ("C3", vec![corner(of("DISTORTION"), "C3")]),
+            ("R4", vec![corner(of("R4"), "C5")]), ("R5", vec![corner(of("R5"), "C6")]), ("C8", vec![corner(of("R8"), "C8"), corner(of("R8") + of("FILTER"), "C8")]),
+        ];
+        for (part, text) in ABOUT {
+            let (says, is) = (hertz(text), all.iter().find(|a| a.0 == *part).map_or(vec![], |a| a.1.clone()));
+            assert!(says.len() == is.len() && says.iter().zip(&is).all(|(a, b)| (a / b - 1.0).abs() < 0.05), "{part}: the text says {says:?} Hz, and it is {is:.0?}");
+        }
+        assert!((of("R4") / of("R5") - 12.0).abs() < 0.5);
     }
     fn db(x: f32) -> f32 { 20.0 * x.log10() }
 

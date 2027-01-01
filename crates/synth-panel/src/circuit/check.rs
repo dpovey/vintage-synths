@@ -1,7 +1,20 @@
 //! For the test of each unit that has a `Wiring`: its drawing and texts are whole, everything fits into the window, and everything that can be clicked does what it says.
 use super::{picture::Mark, *};
 use egui::{Event, PointerButton};
-use synth_dsp::breadboard::write_changes;
+use synth_dsp::breadboard::{DIODES, Fault, Said, Why, write_changes};
+
+/// What a host hears of the window: each gesture's begin and end.
+#[derive(Default)]
+struct Heard(Mutex<Vec<&'static str>>);
+impl GuiContext for Heard {
+    fn plugin_api(&self) -> PluginApi { PluginApi::Clap }
+    fn request_resize(&self) -> bool { false }
+    unsafe fn raw_begin_set_parameter(&self, _: ParamPtr) { self.0.lock().unwrap().push("begin") }
+    unsafe fn raw_set_parameter_normalized(&self, _: ParamPtr, _: f32) {}
+    unsafe fn raw_end_set_parameter(&self, _: ParamPtr) { self.0.lock().unwrap().push("end") }
+    fn get_state(&self) -> nih_plug::prelude::PluginState { unimplemented!() }
+    fn set_state(&self, _: nih_plug::prelude::PluginState) {}
+}
 
 struct Window<'a, P: Params> {
     ed: &'a Editor<P>,
@@ -9,6 +22,7 @@ struct Window<'a, P: Params> {
     ps: Vec<P1>,
     ctx: egui::Context,
     desk: Desk,
+    host: Heard,
     size: Vec2,
     time: f64,
 }
@@ -19,7 +33,7 @@ impl<'a, P: Params> Window<'a, P> {
         let ctx = egui::Context::default();
         ctx.set_fonts(draw::fonts());
         let ps = ed.params.param_map().into_iter().map(|(id, ptr, _)| P1 { id, ptr }).collect();
-        let mut w = Self { ed, c, ps, ctx, desk: Desk::default(), size, time: 0.0 };
+        let mut w = Self { ed, c, ps, ctx, desk: Desk::default(), host: Heard::default(), size, time: 0.0 };
         w.pass(vec![]);
         w
     }
@@ -27,8 +41,8 @@ impl<'a, P: Params> Window<'a, P> {
     fn pass(&mut self, events: Vec<Event>) {
         self.time += 1.0;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), time: Some(self.time), events, ..Default::default() };
-        let (ed, ps, c, desk) = (self.ed, &self.ps, self.c, &mut self.desk);
-        let _ = self.ctx.run(input, |ctx| frame(ctx, &ParamSetter::new(&crate::check::Host), ed, ps, c, desk));
+        let (ed, ps, c, desk, host) = (self.ed, &self.ps, self.c, &mut self.desk, &self.host);
+        let _ = self.ctx.run(input, |ctx| frame(ctx, &ParamSetter::new(host), ed, ps, c, desk));
     }
     fn button(&mut self, at: Pos2, pressed: bool) {
         let pos = (at.to_vec2() * self.scale()).to_pos2();
@@ -51,8 +65,19 @@ impl<'a, P: Params> Window<'a, P> {
         (self.desk.pick, self.desk.ready, self.desk.scroll) = (pick, ready, 0.0);
         self.pass(vec![]);
     }
+    /// What the host has heard since it was last asked.
+    fn heard(&self) -> Vec<&'static str> { std::mem::take(&mut *self.host.0.lock().unwrap()) }
     fn has(&self) -> String { write_changes(&self.c.bench.look().changes).replacen("breadboard 1\n", "", 1) }
 
+    /// Draws what the desk has `seen`, whatever the workbench has.
+    fn paint(&mut self) {
+        let (ed, ps, c, k, size) = (self.ed, &self.ps, self.c, self.scale(), self.size);
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
+        let desk = &mut self.desk;
+        let _ = self.ctx.run(input, |ctx| desk.picture = picture::make(ctx, k, size / k, ed, ps, c, desk));
+        // the next pass draws what there is
+        desk.drawn = None;
+    }
     /// Words that leave their room, lie over others or under a box, at the side, above and below the drawing.
     fn faults(&self) -> Vec<String> {
         let k = self.scale();
@@ -67,6 +92,8 @@ impl<'a, P: Params> Window<'a, P> {
         for (i, (text, r, room, nr)) in words.iter().enumerate() {
             if *room == paper { continue }
             if r.min.x < room.min.x - 0.5 || r.max.x > room.max.x + 0.5 { wrong.push(format!("{text:?} is wider than its room")) }
+            // the side can be scrolled, and nothing else
+            if *room != *self.desk.picture.side && (r.min.y < room.min.y - 0.5 || r.max.y > room.max.y + 0.5) { wrong.push(format!("{text:?} is higher than its room")) }
             if marks[*nr..].iter().any(|(m, other)| other == room && matches!(m, Mark::Fill(b, ..) if b.intersects(r.shrink(1.0)))) { wrong.push(format!("{text:?} lies under a box")) }
             for (other, s, ..) in words[..i].iter().filter(|w| w.2 == *room) {
                 if r.shrink(1.0).intersects(s.shrink(1.0)) { wrong.push(format!("{text:?} lies over {other:?}")) }
@@ -95,11 +122,15 @@ pub fn circuit<P: Params>(ed: &Editor<P>) {
     let layout = Layout::new(&ed.panel, &ed.pedals, ed.panel.size, false, 0, None, &|_| 0);
     for r in places(c) { assert!(Rect::from_min_size(Pos2::ZERO, layout.size).contains_rect(r) && !layout.controls.iter().any(|q| q.rect.intersects(r)), "{r:?} on the panel is taken") }
 
-    for size in [vec2(SIZE.0 as f32, SIZE.1 as f32), vec2(ed.panel.size.0 as f32, ed.panel.size.1 as f32), vec2(1900.0, 1100.0)] { fits(ed, size) }
+    for size in [vec2(SIZE.0 as f32, SIZE.1 as f32), vec2(ed.panel.size.0 as f32, ed.panel.size.1 as f32), LEAST, vec2(1900.0, 1100.0)] { fits(ed, size) }
     works(ed);
-    c.bench.set(vec![], true);
+    drags(ed);
+    c.bench.original();
     c.open.store(false, Relaxed);
 }
+
+/// The smallest window that its corner makes.
+const LEAST: Vec2 = vec2(420.0, 330.0);
 
 /// Each part, wire and ready-made change, chosen: what there is to read about it can be read.
 fn fits<P: Params>(ed: &Editor<P>, size: Vec2) {
@@ -109,7 +140,7 @@ fn fits<P: Params>(ed: &Editor<P>, size: Vec2) {
     for changed in [false, true] {
         let part = stock.parts.iter().find(|p| matches!(p.kind, Is::Resistor(_))).unwrap();
         if changed {
-            let (_, to) = in_line(stock, &vec![], &part.name, Is::Resistor(4.75e6)).unwrap();
+            let (_, to) = in_line(stock, &vec![], &Left::default(), &part.name, Is::Resistor(4.75e6)).unwrap();
             assert!(c.bench.set(to, true));
         } else { c.bench.set(vec![], true); }
         let picks = stock.parts.iter().map(|p| p.name.clone()).chain(changed.then(|| "X1".into())).map(Pick::Part).chain(nets(stock, &c.bench.look().changes).into_iter().map(Pick::Net));
@@ -120,6 +151,30 @@ fn fits<P: Params>(ed: &Editor<P>, size: Vec2) {
             assert!(wrong.is_empty(), "{size:?}, {pick:?} {ready:?}: {wrong:#?}");
         }
     }
+    // one of each kind and type that can be added, chosen
+    let net = stock.parts[0].ends[0].clone();
+    for (_, new) in values::new() {
+        for kind in [new].into_iter().chain(values::types(&new)) {
+            let (name, ends) = ("X1".to_string(), vec![net.clone(); kind.ends()]);
+            // what the window shows of it, whether it plays or not
+            w.desk.seen = Some((0, Seen { changes: vec![(name.clone(), Change::Add(kind, ends))], ..c.bench.look() }));
+            w.desk.pick = Some(Pick::Part(name));
+            w.paint();
+            let wrong = w.faults();
+            assert!(wrong.is_empty(), "{size:?}, {kind:?}: {wrong:#?}");
+        }
+    }
+    // the longest that there is to say
+    let fault = Fault { part: "half-supply".into(), why: Why::Harms(Box::new(Fault { part: "DISTORTION".into(), why: Why::Unsteady })) };
+    let long = "X123 + capacitor 47n a-net-with-a-very-long-name-here another-net-with-a-very-long-name";
+    for said in [Said::FellBack(fault.clone()), Said::Refused(fault), Said::LeftOut(vec![long.into(); 40])] {
+        w.desk.seen = Some((0, Seen { said: said.clone(), ..c.bench.look() }));
+        w.desk.pick = None;
+        w.paint();
+        let wrong = w.faults();
+        assert!(wrong.is_empty(), "{size:?}, {said:?}: {wrong:#?}");
+    }
+    w.desk.seen = None;
     // every part and every wire can be clicked in the drawing
     c.bench.set(vec![], true);
     w.choose(None, None);
@@ -142,10 +197,27 @@ fn works<P: Params>(ed: &Editor<P>) {
 
     // a value: typed, thrown away, dragged, and back by a double click
     w.click(Spot::Part(name.clone()));
+    assert_eq!(w.heard(), [""; 0], "nothing has changed yet");
     w.click(Spot::Value);
     w.text("6k8");
     w.key(egui::Key::Enter);
     assert_eq!(w.has(), format!("{name} = 6.8k\n"));
+    assert_eq!(w.heard(), ["begin", "end"], "the host hears that the project has changed");
+    let says = |w: &Window<P>, text: &str| w.desk.picture.marks.iter().any(|(m, _)| matches!(m, Mark::Words { text: t, .. } if t.contains(text)));
+    for wrong in ["abc", "4,700"] {
+        w.click(Spot::Value);
+        w.text(wrong);
+        w.key(egui::Key::Enter);
+        assert!(w.has() == format!("{name} = 6.8k\n") && says(&w, &format!("“{wrong}” isn't a value")), "{wrong}");
+    }
+    w.click(Spot::Value);
+    assert!(!says(&w, "isn't a value"));
+    w.text("6,8k");
+    w.key(egui::Key::Enter);
+    assert_eq!((w.has(), says(&w, "isn't a value")), (format!("{name} = 6.8k\n"), false));
+    w.click(Spot::Value);
+    w.key(egui::Key::Enter);
+    assert!(!says(&w, "isn't a value"), "nothing was typed");
     w.click(Spot::Value);
     w.text("1");
     w.key(egui::Key::Escape);
@@ -215,4 +287,38 @@ fn works<P: Params>(ed: &Editor<P>) {
     w.click(Spot::Even);
     w.click(Spot::Close);
     assert!(!c.is_open());
+}
+
+/// Drags that leave the window or pass what can't be.
+fn drags<P: Params>(ed: &Editor<P>) {
+    let c = ed.circuit.as_ref().unwrap();
+    let stock = c.bench.stock();
+    c.bench.original();
+    let mut w = Window::new(ed, vec2(SIZE.0 as f32, SIZE.1 as f32));
+    if let Some((_, knob)) = c.wiring.knobs.first() {
+        let at = w.desk.picture.place(&Spot::Knob(*knob)).unwrap();
+        w.button(at, true);
+        w.pass(vec![Event::PointerMoved(((at - vec2(0.0, 20.0)).to_vec2() * w.scale()).to_pos2())]);
+        w.pass(vec![Event::PointerGone]);
+        assert_eq!(w.heard(), ["begin"], "the button is still down");
+        w.button(at - vec2(0.0, 60.0), false);
+        assert_eq!(w.heard(), ["end"]);
+        w.desk.last_click = None;
+    }
+    // a diode across a supply burns when that goes up
+    let Some(supply) = stock.parts.iter().find(|p| matches!(p.kind, Is::Supply(_))) else { return };
+    let to = stock.with(&stock.with(&vec![], &supply.name, Change::Be(Is::Supply(1.0))), "X1", Change::Add(Is::Diode(&DIODES[0]), supply.ends.clone()));
+    assert!(c.bench.set(to, true), "{:?}", c.bench.look().said);
+    w.choose(Some(Pick::Part(supply.name.clone())), None);
+    let before = w.has();
+    let track = *w.desk.picture.slide;
+    let along = |volts: f32| pos2(track.min.x + values::place(&Is::Supply(volts as f64)) * track.width(), track.center().y);
+    w.button(along(6.0), true);
+    assert!(matches!(c.bench.look().said, Said::Refused(_)) && w.has() == before, "{:?}", c.bench.look().said);
+    let scale = w.scale();
+    w.pass(vec![Event::PointerMoved((along(1.5).to_vec2() * scale).to_pos2())]);
+    w.button(along(1.5), false);
+    assert_ne!(w.has(), before);
+    w.click(Spot::Undo);
+    assert_eq!(w.has(), before, "one step back is where the drag began");
 }

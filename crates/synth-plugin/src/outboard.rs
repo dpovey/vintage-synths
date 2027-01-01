@@ -164,8 +164,8 @@ unsafe impl Params for Kept {
         text.filter_map(|t| Some((KEPT.into(), serde_json::to_string(&t).ok()?))).collect()
     }
     fn deserialize_fields(&self, all: &BTreeMap<String, String>) {
-        // a project that says nothing has the original, and a damaged one too
-        let text: String = all.get(KEPT).and_then(|t| serde_json::from_str(t).ok()).unwrap_or_default();
+        // a project that says nothing has the original. A damaged one is read as it is: what can't be made out of it is told
+        let text = all.get(KEPT).map(|t| serde_json::from_str(t).unwrap_or_else(|_| t.clone())).unwrap_or_default();
         if let Some(c) = &self.0 { c.bench.read(&text) }
     }
 }
@@ -307,6 +307,50 @@ impl<U: Unit> Outboard<U> {
         Self::check_door();
         Self::check_reset();
         Self::check_rates();
+        if U::WIRING.is_some() { Self::check_circuit() }
+    }
+
+    /// A host that opens a project in this plug-in, whether it has run or not, and plays it from a new start on: what comes out of `x`, and how long it is said to go on.
+    pub fn play(&mut self, project: &BTreeMap<String, String>, offline: bool, x: &[f32]) -> (Vec<f32>, Option<u32>) {
+        let mut host = Quiet { transport: Transport::new(48000.0), offline };
+        let config = BufferConfig { sample_rate: 48000.0, min_buffer_size: None, max_buffer_size: 256, process_mode: if offline { ProcessMode::Offline } else { ProcessMode::Realtime } };
+        self.params.deserialize_fields(project);
+        assert!(self.initialize(&layout(2, 2), &config, &mut host));
+        Plugin::reset(self);
+        let (mut l, mut r) = (x.to_vec(), x.to_vec());
+        for (l, r) in l.chunks_mut(256).zip(r.chunks_mut(256)) {
+            let mut buffer = Buffer::default();
+            // Safety: both are equally long and outlive the buffer
+            unsafe { buffer.set_slices(l.len(), |s| *s = vec![l, r]) }
+            self.process(&mut buffer, &mut AuxiliaryBuffers { inputs: &mut [], outputs: &mut [] }, &mut host);
+        }
+        (l, self.tail())
+    }
+    /// What a project and its host have to do with a circuit that may change.
+    fn check_circuit() {
+        let wiring = U::WIRING.unwrap();
+        let x: Vec<f32> = (0..9600).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+        let off = |a: &[f32], b: &[f32]| a.iter().zip(b).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        let project = |text: &str| BTreeMap::from([(KEPT.to_string(), serde_json::to_string(text).unwrap())]);
+        let stock = Self::default().play(&BTreeMap::new(), false, &x).0;
+        for r in wiring.ready {
+            let mut plug = Self::default();
+            let now = plug.play(&project(r.text), false, &x).0;
+            assert!(off(&now, &stock) > 1e-3, "{}: {} of a project isn't heard", U::NAME, r.name);
+            let (then, c) = (plug.play(&BTreeMap::new(), true, &x).0, plug.circuit().unwrap());
+            assert!(off(&then, &stock) < 1e-6, "{}: {} is still heard in the next project", U::NAME, r.name);
+            assert!(c.bench.is_offline(), "{}: its circuit isn't told of a bounce", U::NAME);
+            // into one that runs
+            assert!(off(&plug.play(&project(r.text), false, &x).0, &now) < 1e-6 && !c.bench.is_offline(), "{}: {} in a plug-in that runs", U::NAME, r.name);
+        }
+
+        // the window is larger while it shows the circuit, and the project keeps the panel's size
+        let s = Self::default();
+        let kept = || s.params.serialize_fields().get("window").cloned().unwrap();
+        let (panel, window) = (kept(), &s.params.size.0);
+        s.circuit().unwrap().show(window, U::panel().size);
+        PersistentField::<EguiState>::set(window, Arc::into_inner(EguiState::from_size(1120, 740)).unwrap());
+        assert_eq!(kept(), panel, "{}: the project keeps the size of the circuit's window", U::NAME);
     }
 
     /// After a host's reset it is as a new one, whatever was played and however the knobs were.
@@ -353,6 +397,29 @@ impl<U: Unit> Outboard<U> {
     }
 }
 
+/// A host for tests, which sends nothing.
+struct Quiet {
+    transport: Transport,
+    offline: bool,
+}
+impl<U: Unit> InitContext<Outboard<U>> for Quiet {
+    fn plugin_api(&self) -> PluginApi { PluginApi::Clap }
+    fn execute(&self, _: ()) {}
+    fn set_latency_samples(&self, _: u32) {}
+    fn set_current_voice_capacity(&self, _: u32) {}
+}
+impl<U: Unit> ProcessContext<Outboard<U>> for Quiet {
+    fn plugin_api(&self) -> PluginApi { PluginApi::Clap }
+    fn execute_background(&self, _: ()) {}
+    fn execute_gui(&self, _: ()) {}
+    fn transport(&self) -> &Transport { &self.transport }
+    fn process_mode(&self) -> ProcessMode { if self.offline { ProcessMode::Offline } else { ProcessMode::Realtime } }
+    fn next_event(&mut self) -> Option<NoteEvent<()>> { None }
+    fn send_event(&mut self, _: NoteEvent<()>) {}
+    fn set_latency_samples(&self, _: u32) {}
+    fn set_current_voice_capacity(&self, _: u32) {}
+}
+
 fn song(t: &Transport) -> Song {
     let (tempo, beat) = (t.tempo.filter(|b| b.is_finite()).unwrap_or(0.0), t.pos_beats().filter(|b| b.is_finite()));
     let bar = t.time_sig_numerator.zip(t.time_sig_denominator).filter(|(n, d)| *n > 0 && *d > 0);
@@ -385,7 +452,8 @@ impl<U: Unit> Plugin for Outboard<U> {
     fn initialize(&mut self, io: &AudioIOLayout, config: &BufferConfig, _: &mut impl InitContext<Self>) -> bool {
         if !crate::RATES.contains(&config.sample_rate) { return false }
         match &mut self.sound {
-            Some(sound) if U::KEEPS && self.sample_rate == config.sample_rate => U::clear(sound),
+            // but for a circuit that may change: a project's is heard from a new start on
+            Some(sound) if U::KEEPS && U::WIRING.is_none() && self.sample_rate == config.sample_rate => U::clear(sound),
             sound => *sound = Some(match &self.params.circuit.0 {
                 Some(c) => U::wired(c, config.sample_rate, &|i| unsafe { self.ptrs[i].preview_plain(self.ptrs[i].modulated_normalized_value()) }),
                 None => U::make(config.sample_rate),

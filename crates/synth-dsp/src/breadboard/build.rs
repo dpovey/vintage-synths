@@ -22,7 +22,7 @@ const LEAK: f64 = 1e9;
 /// Where a junction that opens goes at once (`Steps::opens_at`), in amperes.
 const OPENS: f64 = 1e-7;
 /// Nothing louder leaves, in volts.
-const CEILING: f64 = 20.0;
+pub const CEILING: f64 = 20.0;
 /// What a changed circuit gives goes through a capacitor first, as into whatever a pedal is plugged into, with this corner in hertz: a part that is bridged may let steady volts out.
 const HOLDS: f64 = 2.0;
 /// More volts than any junction here has with a current that it survives.
@@ -296,6 +296,8 @@ fn chip(c: &mut Circuit, t: &Chip, [plus, minus, out, supply]: [Node; 4], volts:
 pub(crate) struct Rest {
     volts: Vec<f64>,
     out: f64,
+    /// How much was left of each pot.
+    pub turns: Vec<f64>,
 }
 impl Rest {
     /// To a tenth of a millivolt.
@@ -313,6 +315,8 @@ pub(crate) struct Built<const N: usize> {
     pub others: Vec<(u32, Rest)>,
     /// Where it rests with the knobs as the board saw them later, and when that was: `Board::look`.
     pub here: Option<(u32, Rest)>,
+    /// Whether it rests elsewhere when the knobs are.
+    pub sways: bool,
     /// Which part each knob turns, and all its ohms, if it is still there to be turned.
     pots: Vec<Option<(Which, f64)>>,
     /// What its output is multiplied by.
@@ -391,6 +395,10 @@ impl<const N: usize> Built<N> {
     pub fn names(&self) -> Vec<u64> {
         self.capacitors.iter().map(|c| c.0).collect()
     }
+    /// Where it begins after a `clear`, as far as it was told.
+    pub fn rests(&self) -> &Rest {
+        self.here.as_ref().map_or(&self.rest, |h| &h.1)
+    }
     /// As if nothing had ever come in.
     pub fn clear(&mut self) {
         self.steps.reset();
@@ -416,16 +424,22 @@ fn crawl(w: &Wired, turns: &[f64], rate: f64, volts: &[f64]) -> Option<Steps<1>>
 /// Where it rests. The supplies come up slowly, as `Steps::at_rest` has it; then in steps so long that even a capacitor with nothing but the board's leakage is where it ends.
 pub(crate) fn rest(w: &Wired, turns: &[f64]) -> Option<Rest> {
     let sound = |v: f64| if v.is_finite() { v } else { 0.0 };
-    let mut at = Rest { volts: vec![], out: 0.0 };
+    let mut at = Rest { volts: vec![], out: 0.0, turns: turns.into() };
     for (rate, ramp, rounds) in [(1.0, 40, 60), (1e-6, 1, 20)] {
         let mut s = crawl(w, turns, rate, &at.volts)?;
         for i in 0..rounds {
             for (k, x) in w.given.iter().enumerate() { s.input(k, 0, x * ((i + 1) as f64 / ramp as f64).min(1.0)) }
             s.process();
         }
-        at = Rest { volts: (0..w.capacitors.len()).map(|i| sound(s.charged(i, 0))).collect(), out: sound(s.output(0)[0]) };
+        at = Rest { volts: (0..w.capacitors.len()).map(|i| sound(s.charged(i, 0))).collect(), out: sound(s.output(0)[0]), turns: at.turns };
     }
     Some(at)
+}
+
+/// Whether it rests elsewhere when its knobs are. Takes some milliseconds.
+pub(crate) fn sways(w: &Wired) -> bool {
+    let [low, high] = [0.05, 1.0].map(|share| rest(w, &vec![share; w.pots.len()]));
+    !low.zip(high).is_some_and(|(low, high)| low.is_like(&high))
 }
 
 /// Builds the circuit of a list and tries it. `turns`: how much of each pot is left. `dearest`: how much it may take, as `Report::sums` counts it for one that goes by lists.
@@ -542,6 +556,7 @@ fn assembled<const N: usize>(list: &List, changes: &[(String, Change)], turns: &
         capacitors: w.capacitors.iter().zip(&w.circuit.capacitors).map(|(name, c)| (number(name), c.2)).collect(),
         others: vec![],
         here: None,
+        sways: false,
         pots: w.pots.iter().map(|(_, which, ohms, turns_it)| turns_it.then_some((*which, *ohms))).collect(),
         level: 1.0,
         steady: [0.0; N],

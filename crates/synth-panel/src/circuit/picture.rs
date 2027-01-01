@@ -24,8 +24,10 @@ const TRACK: Color32 = Color32::from_rgb(0x2a, 0x2c, 0x32);
 
 const HEAD: f32 = 40.0;
 const FOOT: f32 = 92.0;
-/// The line under the drawing that says what came of the last change.
+/// The line under the drawing that says what came of the last change. It is higher if that takes more lines, in a narrow window.
 const SAYS: f32 = 46.0;
+/// A wire's place to click is no smaller, however small the drawing is, but where a part is.
+const LEAST: Vec2 = vec2(20.0, 14.0);
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum Mark {
@@ -158,11 +160,13 @@ pub fn make<P: Params>(ctx: &egui::Context, k: f32, size: Vec2, ed: &Editor<P>, 
     m.fill(all, 0.0, PAGE);
     let wide = if size.x < 860.0 { 252.0 } else { 300.0 };
     let side = Rect::from_min_max(pos2(size.x - wide, HEAD), pos2(size.x, size.y - FOOT));
-    let paper = Rect::from_min_max(pos2(0.0, HEAD), pos2(side.min.x, side.max.y - SAYS));
+    let news = saying(d);
+    let high = m.size(&news.0, 12.5, false, Some(side.min.x - 24.0)).y + 12.0;
+    let paper = Rect::from_min_max(pos2(0.0, HEAD), pos2(side.min.x, side.max.y - high.max(SAYS)));
     (m.out.paper, m.out.side) = (Rect0(paper), Rect0(side));
     drawing(&mut m, paper, c, d);
     m.room = all;
-    says(&mut m, Rect::from_min_max(pos2(0.0, paper.max.y), pos2(side.min.x, side.max.y)), d);
+    says(&mut m, Rect::from_min_max(pos2(0.0, paper.max.y), pos2(side.min.x, side.max.y)), news);
     self::side(&mut m, side, c, d);
     m.room = all;
     head(&mut m, size.x, ed.panel.name, d);
@@ -179,7 +183,7 @@ fn head(m: &mut Maker, wide: f32, name: &str, d: &Desk) {
     m.fill(Rect::from_min_size(Pos2::ZERO, vec2(wide, HEAD)), 0.0, BAR);
     m.line(&[pos2(0.0, HEAD), pos2(wide, HEAD)], 1.0, RULE);
     m.button(Rect::from_min_size(pos2(10.0, 8.0), vec2(82.0, 24.0)), "‹ PEDAL", Spot::Close, Look::Plain);
-    let changed = !seen.changes.is_empty();
+    let changed = !seen.changes.is_empty() || !seen.left.is_empty();
     let mut x = wide - 10.0;
     let when = |on: bool| if on { Look::Plain } else { Look::Off };
     for (text, spot, look) in [
@@ -194,31 +198,40 @@ fn head(m: &mut Maker, wide: f32, name: &str, d: &Desk) {
     if 106.0 + m.size(&title, 15.0, true, None).x < x { m.say(pos2(104.0, 20.0), Align2::LEFT_CENTER, title, 15.0, true, INK) }
 }
 
-/// What came of the last change.
-fn says(m: &mut Maker, r: Rect, d: &Desk) {
+/// What came of the last change, or what is asked for.
+fn saying(d: &Desk) -> (String, Color32) {
     let seen = &d.seen.as_ref().unwrap().1;
-    m.fill(r, 0.0, BAR);
-    m.line(&[r.left_top(), r.right_top()], 1.0, RULE);
-    let (text, colour) = match (&d.ask, &seen.said) {
-        (Some(Ask::Add(kind, ends)), _) => {
+    let busy = seen.busy && matches!(seen.said, Said::Plays(_) | Said::Nothing);
+    match (&d.ask, &d.misread, &seen.said) {
+        (Some(Ask::Add(kind, ends)), ..) => {
             let end = values::ends(kind)[ends.len()];
             (format!("Click the wire for the {} of the new {}. The signs for ground and the supplies count as wires.", if kind.ends() == 2 && !matches!(kind, Is::Diode(_)) { "other end" } else { end }, values::called(kind)), CHOSEN)
         }
-        (Some(Ask::Move(p, _)), _) => (format!("Click the wire that this end of {p} is to go to."), CHOSEN),
-        (None, Said::Refused(f)) => (format!("Not possible: {f}. You still hear the circuit from before."), WRONG),
-        (None, Said::FellBack(f)) => (format!("It can't go on: {f}. You hear the circuit from before. The project keeps your changes, and the next change or a new start tries them again."), WRONG),
-        (None, Said::LeftOut(what)) => (format!("Left out of what the project has, as it can't be played here: {}.", what.join("; ")), WRONG),
-        (None, Said::Plays(_)) if seen.busy => ("Working it out.".into(), DIM),
-        (None, Said::Plays(r)) => {
+        (Some(Ask::Move(p, _)), ..) => (format!("Click the wire that this end of {p} is to go to."), CHOSEN),
+        (_, Some((text, example)), _) => (format!("“{text}” isn't a value. Type one {example}."), WRONG),
+        (.., Said::Refused(f)) => (format!("Not possible: {f}. You still hear the circuit from before."), WRONG),
+        (.., Said::FellBack(f)) => (format!("It can't go on: {f}. You hear the circuit from before. The project keeps your changes, and the next change or a new start tries them again."), WRONG),
+        (.., Said::LeftOut(what)) => {
+            let some = what.iter().take(3).map(|w| if w.chars().count() > 90 { w.chars().take(89).chain(['…']).collect() } else { w.clone() }).collect::<Vec<_>>().join("; ");
+            let more = if what.len() > 3 { format!("; and {} more", what.len() - 3) } else { String::new() };
+            (format!("You don't hear all that the project has. Left out: {some}{more}. The project keeps it."), WRONG)
+        }
+        _ if busy => ("Working it out.".into(), DIM),
+        (.., Said::Plays(r)) => {
             let mut all: Vec<String> = vec![];
             if let Some(hz) = r.sings { all.push(format!("It goes on by itself, at about {hz:.0} Hz.")) }
             if r.rests.abs() > 0.02 { all.push(format!("{:.2} V of steady voltage would leave it. It is held back.", r.rests)) }
             if seen.changes.is_empty() { all.push("This is the original circuit.".into()) } else if all.is_empty() { all.push("This is what you hear.".into()) }
             (all.join(" "), if r.sings.is_some() && !seen.changes.is_empty() { SET } else { DIM })
         }
-        (None, Said::Nothing) if seen.changes.is_empty() => ("This is the original circuit. Click a part to change it, or a wire to add one. You hear it at once.".into(), DIM),
-        (None, Said::Nothing) => ("This is what you hear, as the project has it.".into(), DIM),
-    };
+        (.., Said::Nothing) if seen.changes.is_empty() => ("This is the original circuit. Click a part to change it, or a wire to add one. You hear it at once.".into(), DIM),
+        (.., Said::Nothing) => ("This is what you hear, as the project has it.".into(), DIM),
+    }
+}
+fn says(m: &mut Maker, r: Rect, (text, colour): (String, Color32)) {
+    m.room = r;
+    m.fill(r, 0.0, BAR);
+    m.line(&[r.left_top(), r.right_top()], 1.0, RULE);
     let high = m.size(&text, 12.5, false, Some(r.width() - 24.0)).y;
     m.para(pos2(r.min.x + 12.0, r.center().y - 0.5 * high), r.width() - 24.0, &text, 12.5, false, colour);
 }
@@ -268,10 +281,29 @@ fn drawing(m: &mut Maker, r: Rect, c: &Circuit, d: &Desk) {
     let sign = |m: &mut Maker, g: (i32, i32)| {
         let (c, thick) = colour(GROUND);
         for s in ground(g) { m.line(&s.points.iter().map(|p| to(p.0, p.1)).collect::<Vec<_>>(), pen * thick, c) }
-        m.spot(Rect::from_min_max(to(g.0 as f32 - 13.0, g.1 as f32 - 2.0), to(g.0 as f32 + 13.0, g.1 as f32 + 14.0)), Spot::Net(GROUND.into()));
+        m.spot(Rect::from_center_size(to(g.0 as f32, g.1 as f32 + 6.0), (vec2(26.0, 16.0) * z).max(LEAST)), Spot::Net(GROUND.into()));
     };
     for g in sheet.grounds.iter().chain(&added.grounds) { sign(m, *g) }
     for t in &sheet.titles { m.say(at(t.at), Align2::LEFT_BOTTOM, t.text.as_str(), 12.0 * z, true, LABEL) }
+
+    // leads that the player put in: from a part's end to its new place, in a bow so that they aren't taken for the drawing's own wires. The parts and their names lie over them
+    let bow = |m: &mut Maker, a: Pos2, b: Pos2, net: &str| {
+        let over = (b - a).rot90() * 0.12;
+        let points: Vec<Pos2> = (0..=16).map(|i| { let t = i as f32 / 16.0; a + (b - a) * t + over * (4.0 * t * (1.0 - t)) }).collect();
+        let c = if colour(net).0 == WIRE { SET } else { colour(net).0 };
+        m.line(&points, pen, c);
+        for p in [a, b] { dot(m, p, 2.6 * z.max(0.7), c) }
+        for q in points.windows(2) { m.out.wires.push(([q[0], q[1]], net.into())) }
+    };
+    for l in &added.leads {
+        // a net of the player's own has no number here
+        let net = added.parts.iter().zip(&parts).find_map(|(d, p)| Some(p.ends[d.1.pins.iter().position(|q| (q.0, q.1) == l.from)?].as_str())).unwrap_or_default();
+        bow(m, at(l.from), at(l.to), net);
+    }
+    for (x, y, n) in &added.rails { m.say(at((*x, *y)) - vec2(0.0, 4.0), Align2::CENTER_BOTTOM, name(*n), 11.0 * z, false, SET) }
+    let ends: Vec<_> = moved.iter().filter_map(|(part, end, net)| sheet.parts.iter().find(|q| q.about.name == part).and_then(|p| Some((pin(p, *end)?, off(p, *end)?, net)))).collect();
+    for (_, from, net) in &ends { if let Some(to) = sheet.net(net).and_then(|n| sheet.near(n, *from)) { bow(m, at(*from), at(to), net) } }
+    let crossed = !added.leads.is_empty() || !ends.is_empty();
 
     let wrong = seen.said.part().map(str::to_string);
     let strokes = |m: &mut Maker, p: &Drawn, c: Color32| for s in p.strokes() {
@@ -281,8 +313,14 @@ fn drawing(m: &mut Maker, r: Rect, c: &Circuit, d: &Desk) {
     let words = |m: &mut Maker, t: &synth_schematic::Text, text: &str, size: f32, c: Color32| {
         let align = match t.anchor { Anchor::Start => Align2::LEFT_BOTTOM, Anchor::Middle => Align2::CENTER_BOTTOM, Anchor::End => Align2::RIGHT_BOTTOM };
         // a text's place is the foot of its letters, and the line of a font goes a little lower
-        m.say(at((t.at.0, t.at.1 + 4)), align, text, size * z, false, c);
+        let place = at((t.at.0, t.at.1 + 4));
+        // a lead that runs below it stops there
+        if crossed && !text.is_empty() { m.fill(align.anchor_size(place, m.size(text, size * z, false, None)).shrink2(vec2(-2.0, 2.0) * z), 2.0, PAPER) }
+        m.say(place, align, text, size * z, false, c);
     };
+    // where two parts meet without a wire between them, the place where they touch stands for it: around it below the parts, and its middle above them
+    let joints: Vec<_> = sheet.parts.iter().flat_map(|p| &p.pins).filter(|q| q.2 != EARTH && !sheet.wires.iter().any(|w| w.net == q.2)).collect();
+    for (x, y, n) in &joints { m.spot(Rect::from_center_size(at((*x, *y)), LEAST), Spot::Net(name(*n))) }
     for (new, name, p) in sheet.parts.iter().map(|p| (false, p.about.name, p)).chain(added.parts.iter().map(|(n, p)| (true, n.as_str(), p))) {
         // the jacks are no parts
         let Some((now, place)) = after(name) else {
@@ -316,35 +354,18 @@ fn drawing(m: &mut Maker, r: Rect, c: &Circuit, d: &Desk) {
             for (q, net) in p.pins.iter().zip(&now.ends) { m.spot(Rect::from_center_size(at((q.0, q.1)), Vec2::splat(18.0 * z)), Spot::Net(net.clone())) }
         } else { m.spot(body, spot) }
     }
-    // where two parts meet without a wire between them, the place where they touch stands for it
-    for (x, y, n) in sheet.parts.iter().flat_map(|p| &p.pins).filter(|q| q.2 != EARTH && !sheet.wires.iter().any(|w| w.net == q.2)) {
+    for (x, y, n) in &joints {
         let net = name(*n);
         let (c, thick) = colour(&net);
         dot(m, at((*x, *y)), 2.0 * thick * z.max(0.7), c);
         m.spot(Rect::from_center_size(at((*x, *y)), vec2(18.0, 10.0) * z.max(0.7)), Spot::Net(net));
     }
-    // leads that the player put in: from a part's end to its new place, in a bow so that they aren't taken for the drawing's own wires
-    let bow = |m: &mut Maker, a: Pos2, b: Pos2, net: &str| {
-        let over = (b - a).rot90() * 0.12;
-        let points: Vec<Pos2> = (0..=16).map(|i| { let t = i as f32 / 16.0; a + (b - a) * t + over * (4.0 * t * (1.0 - t)) }).collect();
-        let c = if colour(net).0 == WIRE { SET } else { colour(net).0 };
-        m.line(&points, pen, c);
-        for p in [a, b] { dot(m, p, 2.6 * z.max(0.7), c) }
-        for q in points.windows(2) { m.out.wires.push(([q[0], q[1]], net.into())) }
-    };
-    for l in &added.leads {
-        // a net of the player's own has no number here
-        let net = added.parts.iter().zip(&parts).find_map(|(d, p)| Some(p.ends[d.1.pins.iter().position(|q| (q.0, q.1) == l.from)?].as_str())).unwrap_or_default();
-        bow(m, at(l.from), at(l.to), net);
-    }
-    for (x, y, n) in &added.rails { m.say(at((*x, *y)) - vec2(0.0, 4.0), Align2::CENTER_BOTTOM, name(*n), 11.0 * z, false, SET) }
-    for (part, end, net) in &moved {
-        let Some((was, from)) = sheet.parts.iter().find(|q| q.about.name == part).and_then(|p| Some((pin(p, *end)?, off(p, *end)?))) else { continue };
+    for (was, from, net) in ends {
         // it is off its own wire: a gap there
         let (p, edge) = (at(from), at(was));
         if was == from { m.add(Mark::Full((0..14).map(|i| { let a = i as f32 * std::f32::consts::TAU / 14.0; p + 5.0 * z * vec2(a.cos(), a.sin()) }).collect(), PAPER)) }
         else { m.line(&[edge + (p - edge).normalized() * 0.5 * pen, p], 3.0 * pen, PAPER) }
-        if let Some(to) = sheet.net(net).and_then(|n| sheet.near(n, from)) { bow(m, p, at(to), net) } else { dot(m, p, 2.6 * z.max(0.7), SET) }
+        dot(m, p, 2.6 * z.max(0.7), if colour(net).0 == WIRE { SET } else { colour(net).0 });
     }
 
     let mut x = r.max.x - 10.0;
@@ -437,7 +458,7 @@ fn part(m: &mut Maker, (x, y): (f32, f32), wide: f32, name: &str, c: &Circuit, d
         m.edge(r, 3.0, if typing.is_some() { 1.5 } else { 1.0 }, if typing.is_some() { SET } else { RULE });
         let text = typing.map_or(values::amount(&now.kind), |t| format!("{t}|"));
         m.say(pos2(r.min.x + 10.0, r.center().y), Align2::LEFT_CENTER, text, 17.0, true, if was.is_none_or(|p| p.kind != now.kind) { SET } else { INK });
-        m.say(pos2(r.max.x - 10.0, r.center().y), Align2::RIGHT_CENTER, match (&now.kind, typing.is_some()) { (_, false) => "click to type", (Is::Capacitor(_), _) => "as 47n or 2u2", (Is::Supply(_), _) => "as 9 or 4.5", _ => "as 4k7 or 560" }, 11.0, false, LABEL);
+        m.say(pos2(r.max.x - 10.0, r.center().y), Align2::RIGHT_CENTER, if typing.is_some() { values::example(&now.kind) } else { "click to type" }, 11.0, false, LABEL);
         m.spot(r, Spot::Value);
         y += 42.0;
         let track = Rect::from_min_size(pos2(x + 8.0, y), vec2(wide - 16.0, 8.0));

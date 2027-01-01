@@ -1,7 +1,7 @@
 //! A distortion pedal of the late 1970s: a slow chip that is asked to amplify 2300 times, two diodes that clip what comes out, and a filter that takes the edge
 //! off. After the circuit, solved part by part; `notes/drive-pc79.md` says which value is from where, and what is ours.
 use super::*;
-use crate::{breadboard::{Board, Player, Workbench}, oversample::Raised, taper::audio_taper};
+use crate::{breadboard::{Board, CEILING, Player, Workbench}, oversample::Raised, taper::audio_taper};
 use std::sync::Arc;
 
 #[path = "rat_circuit.rs"]
@@ -78,7 +78,8 @@ impl Effect for Rat {
             let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             let player = &mut self.player;
             let y = self.rate.through(x, |x| player.process(x.map(|x| (x * FULL_V) as f64)).map(|y| y as f32));
-            [*l, *r] = y.map(|y| y * level);
+            // the filter back to the host's rate swings past what it is given
+            [*l, *r] = y.map(|y| y.clamp(-CEILING as f32, CEILING as f32) * level);
         }
     }
     /// The knobs moved on while nothing played, and are there when the next note comes.

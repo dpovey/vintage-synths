@@ -6,10 +6,10 @@ fn diode() -> Is { Is::Diode(&DIODES[0]) }
 #[test]
 fn a_part_in_line_comes_and_goes_with_its_wire() {
     let stock = rat::parts();
-    let (name, two) = in_line(&stock, &vec![], "D1", diode()).unwrap();
+    let (name, two) = in_line(&stock, &vec![], &Left::default(), "D1", diode()).unwrap();
     assert_eq!(write_changes(&two), "breadboard 1\nD1.1 > D1-a\nX1 + diode 1N914 clipped D1-a\n");
     assert_eq!(on(&stock, &two, "D1-a"), ["D1", "X1"]);
-    let (_, three) = in_line(&stock, &two, "D1", diode()).unwrap();
+    let (_, three) = in_line(&stock, &two, &Left::default(), "D1", diode()).unwrap();
     assert_eq!(on(&stock, &three, "D1-b"), ["D1", "X2"], "a third goes between the two");
     assert_eq!(tidy(&stock, three.clone()), three, "nothing of it is left over");
     // either of the two goes: the diode is back at its own wire

@@ -269,6 +269,62 @@ fn how_loud_it_is() {
         }
     }
 }
+/// The pedal with another circuit, as a project opens with its knobs there.
+fn changed(text: &str, v: [f32; 3]) -> (Arc<Workbench>, Box<dyn Effect>) {
+    let bench = Workbench::new(parts());
+    bench.read(text);
+    let pedal = live(&bench, 48e3, &v);
+    assert_eq!(bench.look().changes.len(), text.lines().count(), "{:?}", bench.look().said);
+    (bench, pedal)
+}
+/// What it does alone for so many seconds, at its loudest.
+fn alone(pedal: &mut dyn Effect, v: [f32; 3], seconds: f64) -> f32 {
+    most(&(0..(48e3 * seconds / 64.0) as usize).flat_map(|_| { let (mut l, mut r) = ([0.0; 64], [0.0; 64]); pedal.run(&v, &mut l, &mut r); l }).collect::<Vec<f32>>())
+}
+/// Twenty volts at most, whatever the circuit. The filter back to the host's rate would swing past that.
+#[test]
+fn nothing_louder_than_it_says_leaves() {
+    for text in ["D1 out\nD2 out\nsupply = 50\nhalf-supply = 25", "D1 out\nD2 out\nsupply = 50\nhalf-supply = 25\nR5 bridged\nR6 bridged\nC8 out"] {
+        let v = [1.0, 0.0, 1.0];
+        let (bench, mut pedal) = changed(text, v);
+        let (mut x, mut noise) = (sine(48e3, 997.0, 1.0, 0.5), crate::Noise::new(9));
+        x.extend((0..24_000).map(|_| noise.next()));
+        let mut r = x.clone();
+        pedal.run(&v, &mut x, &mut r);
+        bench.stop();
+        println!("{text:?}: {:.2} V", most(&x));
+        assert!((15.0..=20.0).contains(&most(&x)));
+    }
+}
+/// A project's circuit begins at rest with the knobs where they are, each with its own pot.
+#[test]
+fn a_changed_circuit_begins_in_silence() {
+    for v in [[0.1, 1.0, 1.0], [1.0, 0.1, 1.0]] {
+        let (bench, mut pedal) = changed("C5 bridged", v);
+        let loud = alone(&mut *pedal, v, 0.5);
+        bench.stop();
+        println!("{v:?}: {loud:.1e}");
+        assert!(loud < 1e-4);
+    }
+}
+/// The balance of these moves with DISTORTION. A reset just after it was turned, before anybody has worked out where it rests there, is no louder than the turn.
+#[test]
+fn a_reset_after_a_turn_is_no_louder_than_the_turn() {
+    let mut louder = vec![];
+    for text in ["C5 bridged", "C5 bridged\nD1 out\nD2 out", "C6 bridged"] { for (from, to) in [(0.1, 1.0), (1.0, 0.1), (0.5, 0.6), (0.5, 0.45)] {
+        let [turned, reset] = [false, true].map(|reset| {
+            let (bench, mut pedal) = changed(text, [from, 0.0, 1.0]);
+            alone(&mut *pedal, [from, 0.0, 1.0], 0.1);
+            if reset { pedal.clear() }
+            let loud = alone(&mut *pedal, [to, 0.0, 1.0], 1.0);
+            bench.stop();
+            db(loud as f64)
+        });
+        println!("{text:?}, {from} to {to}: {turned:.1} dB, after a reset {reset:.1}");
+        if reset > turned { louder.push((text, from, to)) }
+    } }
+    assert!(louder.is_empty(), "{louder:?}");
+}
 #[test]
 #[ignore = "prints how long it takes"]
 fn what_it_costs() {

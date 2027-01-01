@@ -1,7 +1,7 @@
 //! The two ends of a change: who makes it, and who plays on meanwhile.
 use super::{
     Change, Fault, Kind, List, Report, Why,
-    build::{Built, Rest, as_many_as_play, build, loudness, rest, stock, suspect},
+    build::{Built, Rest, as_many_as_play, build, loudness, rest, stock, suspect, sways},
 };
 use crate::steps::Written;
 use std::sync::{Arc, Mutex, MutexGuard, atomic::{AtomicBool, AtomicU32, Ordering::{Acquire, Relaxed, Release}}};
@@ -11,6 +11,13 @@ const RUN_IN: f64 = 0.005;
 const FADE: f64 = 0.02;
 /// Back from one that fails: there isn't much to be heard of it.
 const BACK: f64 = 0.002;
+/// After a reset the knobs go from where the circuit's rest was worked out to where they are now, if that moves its balance: as if somebody turned them. In seconds. Quicker than
+/// half of this is as loud as a quick turn of the knob.
+const EASE: f64 = 0.2;
+/// Most pots do as much of their ohms for each bit of a turn, but near their end, and that is where this share of them is left: as `taper::audio_taper`.
+const END: f64 = 0.03;
+/// Nothing to ease.
+const EASED: usize = usize::MAX;
 /// So many steps are counted together before a circuit is judged, and at most so many of them may be missed.
 const WATCH: usize = 4096;
 const MISSED: usize = WATCH / 50;
@@ -58,7 +65,7 @@ pub struct Looked {
 pub struct Board<const N: usize> {
     stock: List,
     /// What was changed in the circuits that sound or may come back, by their numbers. The last is the one that sounds or is about to. The stock circuit always stays: its number is 0.
-    made: Vec<(u32, Vec<(String, Change)>)>,
+    made: Vec<(u32, Vec<(String, Change)>, Report)>,
     /// The last number that was given to a circuit, or to a time when the rests were worked out.
     count: u32,
     rate: f64,
@@ -79,13 +86,14 @@ impl<const N: usize> Board<N> {
     pub fn new(list: List, changes: Vec<(String, Change)>, turns: &[f64], rate: f64, written: Option<Written<N>>, even: bool) -> Result<(Self, Player<N>, Vec<Fault>), Fault> {
         assert_eq!(list.parts.iter().filter(|p| matches!(p.kind, Kind::Pot(_))).count(), turns.len());
         let (mut first, changes, faults) = as_many_as_play::<N>(&list, changes, turns, rate, written, DEAREST)?;
+        first.sways = sways(&list.wired(&changes)?);
         let post = Arc::new(Post {
             new: Mutex::new(None), done: Mutex::new([const { None }; WAYS]), playing: [0; 5].map(AtomicU32::new), fell: [0; 2].map(AtomicU32::new),
             rests: Mutex::new(vec![]),
         });
         // the first lock may take memory
         drop((post.new.lock(), post.done.lock(), post.rests.lock()));
-        let mut board = Self { stock: list, made: vec![(0, vec![])], count: 0, rate, written, turns: turns.into(), rested: turns.into(), dearest: DEAREST, even, stock_loud: None, post: post.clone() };
+        let mut board = Self { stock: list, made: vec![(0, vec![], first.report)], count: 0, rate, written, turns: turns.into(), rested: turns.into(), dearest: DEAREST, even, stock_loud: None, post: post.clone() };
         first.level = board.level(turns, first.report.loud);
         // a project begins with a circuit that nobody has heard yet, so the stock one waits beside it
         let mut waits = None;
@@ -94,13 +102,16 @@ impl<const N: usize> Board<N> {
             first.number = 1;
             first.others = board.rests(turns);
             post.playing[0].store(1, Relaxed);
-            board.made.push((1, changes));
-            waits = Some(Box::new(stock(&board.stock, turns, rate, written)?));
+            board.made.push((1, changes, first.report));
+            let mut other = stock(&board.stock, turns, rate, written)?;
+            other.sways = board.sways();
+            board.made[0].2 = other.report;
+            waits = Some(Box::new(other));
         }
         let steps = |seconds: f64| (seconds * rate) as usize;
         let player = Player {
             now: Box::new(first), last: None, good: None, stock: waits, fallen: [None, None], offline: Arc::default(), waste: [const { None }; WAYS], going: Going::Steady, at: 0, heard: 1.0, turns: turns.into(), post,
-            run_in: steps(RUN_IN), fade: steps(FADE), back: steps(BACK), watched: Watched::default(), worked: [0.0; 2],
+            run_in: steps(RUN_IN), fade: steps(FADE), back: steps(BACK), ease: steps(EASE), eased: 0, from: turns.into(), watched: Watched::default(), worked: [0.0; 2],
         };
         Ok((board, player, faults))
     }
@@ -109,6 +120,10 @@ impl<const N: usize> Board<N> {
     }
     pub fn changes(&self) -> &[(String, Change)] {
         &self.made.last().unwrap().1
+    }
+    /// What the trial found of that circuit.
+    pub fn report(&self) -> Report {
+        self.made.last().unwrap().2
     }
     /// The most sums that a step of the solver may take, as `Report::sums` counts them for one that goes by lists. Written code may take two and a half times as many, in the same time.
     pub fn dearest(&mut self, sums: f64) {
@@ -131,13 +146,11 @@ impl<const N: usize> Board<N> {
     }
     /// Where each of the circuits that are remembered rests.
     fn rests(&self, turns: &[f64]) -> Vec<(u32, Rest)> {
-        self.made.iter().filter_map(|(number, changes)| Some((*number, rest(&self.stock.wired(changes).ok()?, turns)?))).collect()
+        self.made.iter().filter_map(|(number, changes, _)| Some((*number, rest(&self.stock.wired(changes).ok()?, turns)?))).collect()
     }
     /// Whether the stock circuit rests elsewhere when its knobs are. Takes some milliseconds.
     pub(super) fn sways(&self) -> bool {
-        let Ok(wired) = self.stock.wired(&[]) else { return false };
-        let [low, high] = [0.05, 1.0].map(|share| rest(&wired, &vec![share; self.turns.len()]));
-        !low.zip(high).is_some_and(|(low, high)| low.is_like(&high))
+        self.stock.wired(&[]).is_ok_and(|w| sways(&w))
     }
     /// Where each circuit rests is worked out again, some milliseconds for each. Then the sound begins there after a `Player::clear`, and a circuit that comes back does so without a bang.
     fn rest_here(&mut self) {
@@ -174,6 +187,7 @@ impl<const N: usize> Board<N> {
         let turns = self.turns.clone();
         let mut built = build(&self.stock, &changes, &turns, self.rate, self.written, self.dearest)?;
         built.level = self.level(&turns, built.report.loud);
+        built.sways = sways(&self.stock.wired(&changes)?);
         let report = built.report;
         self.count += 1;
         built.number = self.count;
@@ -186,7 +200,7 @@ impl<const N: usize> Board<N> {
         drop(never);
         self.made.retain(|m| m.0 == 0 || held.contains(&m.0));
         built.others = self.rests(&turns);
-        self.made.push((built.number, changes));
+        self.made.push((built.number, changes, report));
         *self.post.new.lock().unwrap() = Some(Box::new(built));
         Ok(report)
     }
@@ -250,6 +264,10 @@ pub struct Player<const N: usize> {
     run_in: usize,
     fade: usize,
     back: usize,
+    /// How long the knobs take to where they are after a reset, how far that is, and from where.
+    ease: usize,
+    eased: usize,
+    from: Vec<f64>,
     watched: Watched,
     worked: [f64; 2],
 }
@@ -292,6 +310,7 @@ impl<const N: usize> Player<N> {
     fn follow(&mut self, new: Box<Built<N>>) {
         for it in std::mem::take(&mut self.fallen) { self.throw(it) }
         self.last = Some(std::mem::replace(&mut self.now, new));
+        self.eased = EASED;
         self.tell();
     }
     /// To be called with the lock of `new`.
@@ -317,13 +336,31 @@ impl<const N: usize> Player<N> {
     }
     /// How much of a pot is left, from 0 to 1.
     pub fn turn(&mut self, pot: usize, share: f64) {
-        if std::mem::replace(&mut self.turns[pot], share) == share { return }
+        if std::mem::replace(&mut self.turns[pot], share) == share || self.eased != EASED { return }
         self.now.turn(pot, share);
         if self.going != Going::Steady && let Some(last) = &mut self.last { last.turn(pot, share) }
+    }
+    /// The next step after a reset. All of a knob's turn at once would be a thump, and its rest with the knob there takes some milliseconds to work out, which is the board's to do.
+    #[cold]
+    fn goes_on(&mut self) {
+        // as the knobs are for the first sound: a host may have turned them while nothing played
+        if self.eased == 0 && (!self.now.sways || self.from == self.turns) {
+            self.eased = EASED;
+            for (i, share) in self.turns.iter().enumerate() { self.now.turn(i, *share) }
+            return;
+        }
+        let far = self.eased as f64 / self.ease as f64;
+        let share = 0.5 - 0.5 * (std::f64::consts::PI * far).cos();
+        if self.eased % 8 == 0 { for (i, (from, to)) in self.from.iter().zip(&self.turns).enumerate() { self.now.turn(i, (from + END) * ((to + END) / (from + END)).powf(share) - END) } }
+        self.eased += 1;
+        if self.eased <= self.ease { return }
+        self.eased = EASED;
+        for (i, share) in self.turns.iter().enumerate() { self.now.turn(i, *share) }
     }
     /// One step of the solver: volts at the jack, and what comes out.
     #[inline]
     pub fn process(&mut self, x: [f64; N]) -> [f64; N] {
+        if self.eased != EASED { self.goes_on() }
         let mut y = self.now.sound(x);
         for x in x { self.watched.loud = self.watched.loud.max(x.abs()) }
         self.watched.steps += 1;
@@ -418,6 +455,8 @@ impl<const N: usize> Player<N> {
         if self.going == Going::Over { self.at = self.run_in + self.fade }
         let [one, two] = &mut self.fallen;
         for it in [&mut self.last, &mut self.good, &mut self.stock, one, two].into_iter().flatten() { it.clear() }
+        self.from.copy_from_slice(&self.now.rests().turns);
+        self.eased = 0;
     }
     /// As a new one, for a host's reset: it begins with the circuit that the project has, at rest and without a fade. That is the one that waits, or the one that failed, which is tried once more.
     pub fn renew(&mut self) {

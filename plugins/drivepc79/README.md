@@ -30,16 +30,16 @@ CIRCUIT shows the drawing that the sound is calculated from. Every change is hea
 ![The circuit as a drawing, with two red LEDs as its diodes in amber, and beside it what can be done with the chosen one](../../demo/drivepc79-circuit.png)
 
 - **Try a known change:** eight are listed at the side, such as the red LEDs of the Turbo RAT and the germanium diodes of the You Dirty RAT. TRY puts one in and TAKE OUT takes it out again. Click its name for why it works.
-- **Change a part:** click it. Drag its value, or click the number and type, such as `4k7` or `47n`. Diodes, the transistor and the chip have other types to choose from.
+- **Change a part:** click it. Drag its value, or click the number and type, such as `4k7`, `4,7k` or `47n`. Diodes, the transistor and the chip have other types to choose from.
 - **Take it out, or bridge it** with a wire. PUT BACK undoes either.
 - **Add a part:** in line with the chosen one or beside it. Or click a wire, choose the part, and click the wire that it is to go to.
 - **UNDO and REDO** go through your changes, and STOCK CIRCUIT removes them all.
 - **EQUAL LOUDNESS** makes each change as loud as the original, so that louder isn't taken for better. It is off at first.
 
 Scroll over the drawing to come nearer, and drag the paper to move it. What you changed is amber. What can't be played, such as a short circuit, is refused with a reason, and the sound goes on as before.
-Your changes are saved with the project. They can't be automated, and your music software's own undo doesn't know them.
+Your changes are saved with the project. If a project has some that can't be played, as from a later version, the editor names them and the project keeps them until you change those parts or choose STOCK CIRCUIT. They can't be automated, and your music software's own undo doesn't know them.
 
-A circuit with an added part takes about two and a half times as much of the computer. If one turns out to be too much while you play, the circuit from before comes back and the editor says so; the project keeps your change, and the next change or a new start tries it again. Nothing louder than 20 volts leaves it, so turn VOLUME down before you try what is much louder: without diodes the pedal is 13 dB louder.
+A circuit with a diode added takes about two and a half times as much of the computer; a resistor beside another part takes nothing more. If one turns out to be too much while you play, the circuit from before comes back and the editor says so; the project keeps your change, and the next change or a new start tries it again. Nothing louder than 20 volts leaves it, so turn VOLUME down before you try what is much louder: without diodes the pedal is 13 dB louder.
 
 [How it works](../../notes/live-circuits.md).
 

@@ -11,8 +11,8 @@ mod play;
 mod types;
 mod workbench;
 
-pub use build::{Fault, Report, Why};
-pub use list::{Change, Changes, GROUND, Kind, List, Part, part, read_changes, write_changes};
+pub use build::{CEILING, Fault, Report, Why};
+pub use list::{Change, Changes, GROUND, Kind, Left, List, Part, part, read_changes, write_changes};
 pub use play::{Board, Looked, Player};
 pub use workbench::{Said, Shown, Turns, Workbench};
 pub use types::{CHANNELS, CHIPS, Channel, Chip, DIODES, Diode, TRANSISTORS, Transistor};

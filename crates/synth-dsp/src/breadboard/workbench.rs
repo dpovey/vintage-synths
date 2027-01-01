@@ -5,7 +5,7 @@
 use super::{
     Board, Change, Fault, List, Looked, Player, Report, Why,
     build::looks,
-    list::{Changes, FORM, VERSION, read_changes, write_changes},
+    list::{Changes, Left, read, write},
 };
 use crate::steps::Written;
 use std::{
@@ -26,6 +26,27 @@ const STEPS: usize = 200;
 struct Made {
     changes: Changes,
     even: bool,
+    left: Left,
+}
+impl Made {
+    fn read(text: &str, stock: &List) -> Self {
+        let (changes, even, left) = read(text, stock);
+        Self { changes, even, left }
+    }
+    fn text(&self) -> String {
+        write(&self.changes, self.even, &self.left)
+    }
+    /// With what couldn't be played before as changes again, if this circuit can have them.
+    fn whole(&self, stock: &List) -> Self {
+        if self.left == Left::default() { self.clone() } else { Self::read(&self.text(), stock) }
+    }
+    /// What is left when the player has made these changes of it.
+    fn to(&self, changes: Changes) -> Self {
+        let mut left = self.left.clone();
+        let about = |all: &Changes, part: &str| all.iter().filter(|c| c.0 == part).cloned().collect::<Changes>();
+        left.forget(|part| about(&self.changes, part) != about(&changes, part));
+        Self { changes, even: self.even, left }
+    }
 }
 
 /// What came of the last change.
@@ -38,7 +59,7 @@ pub enum Said {
     Refused(Fault),
     /// It played for a while and then couldn't be followed, so what was before came back. The project keeps it, and it is tried again with the next change and at the next start.
     FellBack(Fault),
-    /// Of a project's changes these don't fit the circuit or can't be played: its lines, or the faults.
+    /// Of a project's changes these don't fit the circuit or can't be played: its lines, or the faults. It is said until the player changes something.
     LeftOut(Vec<String>),
 }
 
@@ -46,6 +67,8 @@ pub enum Said {
 #[derive(Clone, Debug)]
 pub struct Shown {
     pub changes: Changes,
+    /// What the project has besides, and isn't played.
+    pub left: Left,
     pub even: bool,
     pub said: Said,
     /// The latest change isn't heard yet.
@@ -62,7 +85,8 @@ trait Maker: Send {
     fn make(&mut self, wanted: &Made, turns: Option<Vec<f64>>) -> Result<Report, Fault>;
     /// Looks after what plays.
     fn look(&mut self, turns: Option<Vec<f64>>) -> Looked;
-    fn has(&self) -> Changes;
+    /// What sounds, or is about to.
+    fn has(&self) -> (Changes, Report);
 }
 struct Making<const N: usize> {
     board: Board<N>,
@@ -80,8 +104,8 @@ impl<const N: usize> Maker for Making<N> {
         if let Some(turns) = turns { self.turns = turns }
         self.board.look(&self.turns)
     }
-    fn has(&self) -> Changes {
-        self.board.changes().to_vec()
+    fn has(&self) -> (Changes, Report) {
+        (self.board.changes().to_vec(), self.board.report())
     }
 }
 
@@ -96,11 +120,15 @@ struct Inner {
     said: Said,
     undo: Vec<Made>,
     redo: Vec<Made>,
+    /// What there was before the latest step, for what belongs to that one too.
+    before: Option<Made>,
     /// `now` is to be made.
     wanted: bool,
     /// The thread is at it.
     busy: bool,
     maker: Option<Box<dyn Maker>>,
+    /// There is sound, and no other project has come since it began: that one waits for a new start of the sound.
+    started: bool,
     /// Counts the makers, as one can come while the one before is at work.
     makers: usize,
     /// The knobs move the balance of the stock circuit already.
@@ -111,13 +139,17 @@ struct Inner {
 impl Inner {
     /// What sounds has to be looked after. The stock circuit never fails, and most rest in one place whatever the knobs say.
     fn watches(&self) -> bool {
-        self.sways || !self.plays.changes.is_empty() || !self.good.changes.is_empty()
+        self.started && (self.sways || !self.plays.changes.is_empty() || !self.good.changes.is_empty())
     }
-    fn step(&mut self, to: Made) {
-        let was = std::mem::replace(&mut self.now, to);
-        self.undo.push(was);
-        if self.undo.len() > STEPS { self.undo.remove(0); }
-        self.redo.clear();
+    /// `new`: it can be undone by itself. Otherwise it belongs to the step before, which may have been taken back meanwhile: it couldn't be played, or the value was for a moment what it had been.
+    fn step(&mut self, to: Made, new: bool) {
+        if new { self.before = Some(self.now.clone()) }
+        self.now = to;
+        if let Some(before) = &self.before && self.now != *before && self.undo.last() != Some(before) {
+            self.undo.push(before.clone());
+            if self.undo.len() > STEPS { self.undo.remove(0); }
+            self.redo.clear();
+        }
     }
     /// A step that changed nothing in the end is none.
     fn tidy(&mut self) {
@@ -157,6 +189,10 @@ impl Workbench {
     pub fn offline(&self, offline: bool) {
         self.offline.store(offline, Relaxed);
     }
+    /// What it was last told.
+    pub fn is_offline(&self) -> bool {
+        self.offline.load(Relaxed)
+    }
     pub fn stock(&self) -> &List {
         &self.stock
     }
@@ -167,17 +203,22 @@ impl Workbench {
     /// The circuit as it is now, for a new start of the sound; with what the project has, if one was read. Takes some milliseconds and memory. `turns`: as for `Board::new`.
     pub fn start<const N: usize>(self: &Arc<Self>, turns: &[f64], rate: f64, written: Option<Written<N>>) -> Player<N> {
         let made = self.lock().now.clone();
-        let (board, mut player, faults) = Board::new(self.stock.clone(), made.changes.clone(), turns, rate, written, made.even).expect("the stock circuit plays");
+        let mut plays = made.whole(&self.stock);
+        let (board, mut player, faults) = Board::new(self.stock.clone(), plays.changes.clone(), turns, rate, written, made.even).expect("the stock circuit plays");
         player.offline(self.offline.clone());
-        let sways = board.sways();
-        let plays = Made { changes: board.changes().to_vec(), even: made.even };
+        let (sways, report) = (board.sways(), board.report());
+        let told: Vec<String> = plays.left.told().into_iter().chain(faults.iter().map(|f| f.to_string())).collect();
+        plays.left.add_all(&plays.changes, board.changes());
+        plays.changes = board.changes().to_vec();
         let mut g = self.lock();
+        self.sings.store(report.sings.is_some(), Relaxed);
+        g.started = true;
         g.maker = Some(Box::new(Making { board, turns: turns.into() }));
         g.makers += 1;
         g.sways = sways;
-        if !faults.is_empty() {
-            if g.now == made { g.now = plays.clone() }
-            g.said = Said::LeftOut(faults.iter().map(|f| f.to_string()).collect());
+        if g.now == made {
+            g.now = plays.clone();
+            g.said = if !told.is_empty() { Said::LeftOut(told) } else if plays.changes.is_empty() { Said::Nothing } else { Said::Plays(report) };
         }
         g.wanted = g.now != plays;
         (g.good, g.plays) = (plays.clone(), plays);
@@ -187,7 +228,7 @@ impl Workbench {
     /// Has the thread see to it, if there is something to see to.
     fn work(self: &Arc<Self>, mut g: MutexGuard<'_, Inner>) {
         self.version.fetch_add(1, Relaxed);
-        let needed = g.makers > 0 && !g.stop && (g.wanted || g.watches());
+        let needed = g.started && !g.stop && (g.wanted || g.watches());
         if needed && g.worker.is_none() {
             let bench = self.clone();
             // without a thread the circuit stays as it was, and the window goes on saying that it isn't heard
@@ -217,7 +258,8 @@ impl Workbench {
             g.busy = false;
             // a new start of the sound took what was wanted with it
             if g.makers != which { continue }
-            let has = maker.has();
+            let (has, report) = maker.has();
+            self.sings.store(report.sings.is_some(), Relaxed);
             if let Some(fault) = looked.fell {
                 g.said = Said::FellBack(fault);
             } else if made.is_none() && g.plays.changes != has && matches!(g.said, Said::FellBack(_)) {
@@ -227,8 +269,9 @@ impl Workbench {
             if made.is_none() { g.plays.changes = has }
             match made {
                 Some(Ok(report)) => {
-                    self.sings.store(report.sings.is_some(), Relaxed);
-                    (g.good, g.plays, g.said) = (tried.clone(), tried, Said::Plays(report));
+                    (g.good, g.plays) = (tried.clone(), tried);
+                    // a knob may have been the reason, and not the player
+                    if !matches!(g.said, Said::LeftOut(_)) { g.said = Said::Plays(report) }
                 }
                 Some(Err(fault)) => {
                     if g.now == tried { g.now = g.good.clone() }
@@ -258,15 +301,16 @@ impl Workbench {
     }
     pub fn look(&self) -> Shown {
         let g = self.lock();
-        Shown { changes: g.now.changes.clone(), even: g.now.even, said: g.said.clone(), busy: g.wanted || g.busy, undo: !g.undo.is_empty(), redo: !g.redo.is_empty() }
+        Shown { changes: g.now.changes.clone(), left: g.now.left.clone(), even: g.now.even, said: g.said.clone(), busy: g.wanted || g.busy, undo: !g.undo.is_empty(), redo: !g.redo.is_empty() }
     }
     /// A window shows the circuit, and says so each time it draws. The loudness follows the knobs only then: in a project it is what it was at its start or at the last change.
     pub fn open(&self) {
         self.open.store(LOOKS, Relaxed);
     }
-    /// The circuit isn't the stock one.
+    /// The project has another circuit than the stock one, whether all of it can be played or not.
     pub fn is_changed(&self) -> bool {
-        !self.lock().now.changes.is_empty()
+        let g = self.lock();
+        !g.now.changes.is_empty() || !g.now.left.is_empty()
     }
     /// It goes on by itself when nothing comes in.
     pub fn sings(&self) -> bool {
@@ -283,12 +327,21 @@ impl Workbench {
             self.work(g);
             return false;
         }
-        let to = Made { changes, even: g.now.even };
-        if to == g.now { return true }
-        if step { g.step(to) } else { g.now = to }
+        let to = g.now.to(changes);
+        let same = to == g.now;
+        g.step(to, step);
+        if same { return true }
         g.tidy();
         self.want(g);
         true
+    }
+    /// The stock circuit, and nothing is kept of what a project had.
+    pub fn original(self: &Arc<Self>) {
+        let mut g = self.lock();
+        let to = Made { even: g.now.even, ..Made::default() };
+        g.step(to, true);
+        g.tidy();
+        self.want(g);
     }
     pub fn change(self: &Arc<Self>, part: &str, change: Change, step: bool) -> bool {
         let to = self.stock.with(&self.lock().now.changes, part, change);
@@ -302,7 +355,7 @@ impl Workbench {
     pub fn even(self: &Arc<Self>, even: bool) {
         let mut g = self.lock();
         let to = Made { even, ..g.now.clone() };
-        g.step(to);
+        g.step(to, true);
         g.tidy();
         self.want(g);
     }
@@ -316,32 +369,36 @@ impl Workbench {
         let mut g = self.lock();
         let Some(to) = (if back { g.undo.pop() } else { g.redo.pop() }) else { return };
         let was = std::mem::replace(&mut g.now, to);
+        g.before = None;
         if back { g.redo.push(was) } else { g.undo.push(was) }
         self.want(g);
     }
     fn want(self: &Arc<Self>, mut g: MutexGuard<'_, Inner>) {
-        g.wanted = g.makers > 0;
+        g.wanted = g.started;
+        if matches!(g.said, Said::LeftOut(_)) { g.said = Said::Nothing }
         if g.now.changes.is_empty() { self.sings.store(false, Relaxed) }
         self.work(g);
     }
 
     /// What a project keeps. Nothing for the stock circuit.
     pub fn text(&self) -> String {
-        let g = self.lock();
-        let text = write_changes(&g.now.changes);
-        if !g.now.even { return text }
-        format!("{FORM} {VERSION} even\n{}", text.split_once('\n').map_or("", |t| t.1))
+        self.lock().now.text()
     }
-    /// What a project kept. The way back to before it is gone, unless it is what there is already.
+    /// What a project kept. It is heard after the next `start`, which finds out what of it can be played; until then the sound stays as it was. The way back to before it is gone, unless it is
+    /// what there is already.
     pub fn read(self: &Arc<Self>, text: &str) {
-        let (changes, lost) = read_changes(text, &self.stock);
-        let even = text.lines().next().is_some_and(|l| { let mut w = l.split_whitespace(); w.next() == Some(FORM) && w.nth(1) == Some("even") });
+        let to = Made::read(text, &self.stock);
         let mut g = self.lock();
-        let to = Made { changes, even };
-        if g.now == to && lost.is_empty() { return }
-        (g.now, g.undo, g.redo) = (to, vec![], vec![]);
-        g.said = if lost.is_empty() { Said::Nothing } else { Said::LeftOut(lost) };
-        self.want(g);
+        if to == g.now.whole(&self.stock) { return }
+        let told = to.left.told();
+        (g.now, g.undo, g.redo, g.before) = (to, vec![], vec![], None);
+        g.said = if told.is_empty() { Said::Nothing } else { Said::LeftOut(told) };
+        // one that is at work is thrown away when it comes back
+        let old = g.maker.take();
+        g.makers += 1;
+        (g.started, g.wanted) = (false, false);
+        self.work(g);
+        drop(old);
     }
 }
 
