@@ -75,9 +75,10 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,433 (31.7 %) | 55 (0.3 %) |
 | Drum-R78 |  |  | 444 (4.4 %) | 1,951 (20.4 %) | 60 (0.4 %) |
 | Drum-R83 |  | 87 | 84 (0.6 %) | 2,269 (20.9 %) | 82 (0.6 %) |
+| Drum-R81 |  |  | 39 (0.2 %) | 3,112 (23.7 %) | 37 (0.2 %) |
 | Comp-Te62 |  | 298 | 269 (3.1 %) | 406 (5.1 %) | 181 (1.9 %) |
 
-Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
+Drum-R80, Drum-R81 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 for the first and the last in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
 
 Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,755 all the time, 15 % of a core.
 

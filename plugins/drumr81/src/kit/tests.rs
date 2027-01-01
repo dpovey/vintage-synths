@@ -324,3 +324,31 @@ fn the_clock_ends_an_open_hat_after_a_beat() {
     println!("OPEN HAT: {free} ms without a clock, {slow} at 60, {usual} at 120, {fast} at 240");
     assert!(free > 800.0 && (400.0..650.0).contains(&usual) && (200.0..330.0).contains(&fast) && slow > 1.2 * usual);
 }
+/// The circuits forget what is a little off: a stroke a billionth harder is the same stroke. Otherwise each kind of computer plays another sound (F-1865).
+#[test]
+fn a_last_digit_does_not_grow() {
+    let mut wrong = vec![];
+    for sr in [88.2e3f32, 96e3, 192e3] {
+        for d in Drum::ALL {
+            for own in [true, false] {
+                let play = |more: f64| -> Vec<f64> {
+                    let mut kit = Kit::new(sr);
+                    let volts = kit.trigger(0.5)[1];
+                    kit.hit(d, volts * (1.0 + more), 1.0);
+                    (0..(0.3 * sr) as usize).map(|i| {
+                        // its own noise and oscillators, or forty tones, which are the same at each rate
+                        let t = TAU * i as f64 / sr as f64;
+                        kit.tone = (!own).then(|| (0..40).map(|n| 0.03 * ((700.0 + 311.7 * n as f64) * t + (n * n) as f64).sin()).sum());
+                        kit.next(&USUAL) as f64
+                    }).collect()
+                };
+                let (a, b) = (play(0.0), play(1e-9));
+                let (most, off) = a.iter().zip(&b).fold((0.0f64, 0.0f64), |(m, o), (x, y)| (m.max(x.abs()), o.max((x - y).abs())));
+                let off = 20.0 * (off / most).log10();
+                println!("DIGIT {sr} {d:?} {}: {off:.0} dB", if own { "own" } else { "tones" });
+                if off > -100.0 { wrong.push((sr, d, own)) }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
