@@ -115,6 +115,8 @@ A pitch of 1.4 to 1.7 kHz runs away first, as the filters let it through loudest
 | at 4 and at 30 times full scale | +11.1 |
 | noise at 30 times, every knob jumping, at a host's 8 kHz | +12.0 |
 
+A low note held longer gets higher: a square wave of 30 to 45 Hz for 1.5 s, with a delay of 22 ms, +5.9, +8.1 and +10.4 for the three loudnesses up to full scale. The manual has these, rounded.
+
 The chip's clipping and the compander's amplifiers hold the echo, and the last amplifier's ends, at 3.5 V, hold the sum.
 
 **How it starts.** In silence it stays silent: new, after a host's reset, after a rest, and when INTENSITY is turned up meanwhile. It starts at rest, with the compressor's output at the -31 µV that the NE570's offset gives it in ngspice, and wakes when something louder than 2 µV goes in. Noise at -80 dBFS starts a runaway within 0.2 s at 18 ms of delay, 0.5 at 50, 1.7 at 120 and 6.8 at 250. At 250 ms noise at -40 dBFS doesn't in 20 s, as it holds the compander's gain down; a note does. The original starts from its own hiss.

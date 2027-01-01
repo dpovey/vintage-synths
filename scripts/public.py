@@ -16,8 +16,8 @@ import argparse, collections, os, re, subprocess, sys
 from pathlib import Path
 
 PATHS = re.compile(rb"/Users/(?!Shared\b)\w|/home/(?!(?:runner|linuxbrew)\b)\w|/Volumes/\w|/private/(?:tmp|var)/|[A-Z]:\\Users\\\w|~/(?:src|\.claude|\.t3|\.codex)\b|\b192\.168\.\d+\.\d+\b", re.I)
-# a website may have a page called home; only that is let through, so a folder behind a web address (?file=/…) is still found
-SITE = re.compile(rb"(https?://[\w-]+(?:\.[\w-]+)+(?:/[\w.%-]+)*)/home/", re.I)
+# a website may have a page called home; only that is let through, so a folder behind a web address (?file=/…) is still found, and so is one on a computer by its number or its name at home
+SITE = re.compile(rb"(https?://(?![\d.]+/)(?![\w.-]+\.(?:local|lan|home|internal|localdomain)/)[\w-]+(?:\.[\w-]+)+(?:/[\w.%-]+)*)/home/", re.I)
 EMAIL = re.compile(rb"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 NOBODY = re.compile(rb"no-?reply@|@users\.noreply\.|@(?:[\w-]+\.)*example\.\w+$|^git@|@[23]x\.", re.I)
 KEYS = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY|\bgh[pousr]_\w{20}|\bgithub_pat_\w{20}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\botpauth(?:-migration)?://[^\s\x22'`{}]*[?&](?:secret|data)=\w|=\s*[\x22']?otpauth(?:-migration)?://\w|\bsk-[\w-]{20}|\bxox[abprs]-\w{8}|\bAIza[\w-]{35}|\bglpat-[\w-]{20}|\bhf_[A-Za-z]{30}|\bnpm_\w{36}|\b[sr]k_(?:live|test)_\w{16}|\beyJ[\w-]{10,}\.eyJ[\w-]{10}")
