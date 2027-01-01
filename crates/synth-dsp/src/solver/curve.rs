@@ -78,6 +78,10 @@ impl Curve {
             _ => to,
         }
     }
+    /// When `step` surely goes the whole way: if it is no further than the first, or not up to more than the second.
+    pub(crate) fn plain(self) -> [f64; 2] {
+        match self { Self::Diode(volts) => [2.0 * volts, 5.0 * volts], Self::Square(_) | Self::Swept => [f64::INFINITY; 2], _ => [f64::NEG_INFINITY; 2] }
+    }
     /// How far a part may go in a sample and be expected to go on.
     #[inline]
     pub(crate) fn reach(self) -> f64 {
@@ -96,28 +100,17 @@ impl Curve {
     pub(crate) fn steep(self, size: f64) -> f64 {
         match self { Self::Pair(volts) | Self::Mean(volts, _) => size.abs().max(1e-6) / volts, Self::Square(more) => 2.0 * size * more.abs().max(1.0), Self::Diode(volts) => 0.01 / volts, Self::Limit(volts) => 2.0 * size / (SOFT * volts), Self::Swept => size }
     }
-    /// `at` for several voices together.
+    /// What its voltage is multiplied by, and kept between, before `at_power` wants e to that; all 0 if it wants none.
+    pub(crate) fn power(self) -> [f64; 3] {
+        match self { Self::Pair(volts) => [2.0 / volts, -40.0, 40.0], Self::Diode(volts) => [1.0 / volts, -700.0, 80.0], _ => [0.0; 3] }
+    }
+    /// `at`, given e to its `power`: that takes most of the time, and `exp` does it for several parts at once.
     #[inline]
-    pub(crate) fn at_all<const N: usize>(self, v: &[f64; N]) -> ([f64; N], [f64; N]) {
+    pub(crate) fn at_power(self, v: f64, e: f64) -> (f64, f64) {
         match self {
-            Self::Pair(volts) => {
-                let per = 1.0 / volts;
-                let e: [f64; N] = exp(std::array::from_fn(|l| 2.0 * (v[l] * per).clamp(-20.0, 20.0)));
-                let t: [f64; N] = std::array::from_fn(|l| (e[l] - 1.0) / (e[l] + 1.0));
-                (t, std::array::from_fn(|l| (1.0 - t[l] * t[l]) * per))
-            }
-            Self::Diode(volts) => {
-                let per = 1.0 / volts;
-                let e: [f64; N] = exp(std::array::from_fn(|l| (v[l] * per).clamp(-700.0, 80.0)));
-                (std::array::from_fn(|l| e[l] - 1.0), std::array::from_fn(|l| e[l] * per))
-            }
-            Self::Square(more) => {
-                let w: [f64; N] = std::array::from_fn(|l| (v[l] + more).max(0.0));
-                (std::array::from_fn(|l| w[l] * w[l]), std::array::from_fn(|l| 2.0 * w[l]))
-            }
-            Self::Limit(_) => { let y = v.map(|v| self.at(v)); (y.map(|y| y.0), y.map(|y| y.1)) }
-            Self::Mean(..) => unreachable!("it needs to know where it was"),
-            Self::Swept => (*v, [1.0; N]),
+            Self::Pair(volts) => { let t = (e - 1.0) / (e + 1.0); (t, (1.0 - t * t) * (1.0 / volts)) }
+            Self::Diode(volts) => (e - 1.0, e * (1.0 / volts)),
+            _ => self.at(v),
         }
     }
 }
@@ -127,21 +120,32 @@ fn ln_cosh(u: f64) -> f64 {
     far + (-2.0 * far).exp().ln_1p() - std::f64::consts::LN_2
 }
 
+/// a + b * c, rounded once where the processor does that at once: always on ARM, and elsewhere only some can.
+#[inline(always)]
+pub(crate) fn plus(a: f64, b: f64, c: f64) -> f64 {
+    if cfg!(target_arch = "aarch64") { b.mul_add(c, a) } else { a + b * c }
+}
+
 /// e to each of these, within -700 to 700, to about 1 in 10^15. Plain sums, so that the compiler can do several at once.
 #[inline]
-fn exp<const N: usize>(x: [f64; N]) -> [f64; N] {
+pub(crate) fn exp<const N: usize>(x: [f64; N]) -> [f64; N] {
     // so large that what is left of a sum with it is a whole number, in its lowest bits
     const WHOLE: f64 = 6755399441055744.0;
-    std::array::from_fn(|l| {
-        let n = x[l] * std::f64::consts::LOG2_E + WHOLE;
-        let two = f64::from_bits((n.to_bits() << 52).wrapping_add(1.0f64.to_bits()));
-        let n = n - WHOLE;
-        // ln 2 in two pieces, of which the first times n is exact
-        let r = x[l] - n * 0.693147180369123816490 - n * 1.90821492927058770002e-10;
-        let mut y = 1.0 / 6227020800.0;
-        for d in [479001600.0, 39916800.0, 3628800.0, 362880.0, 40320.0, 5040.0, 720.0, 120.0, 24.0, 6.0, 2.0, 1.0, 1.0] { y = y * r + 1.0 / d }
-        y * two
-    })
+    // each sum for all of them before the next, or the compiler does them one by one
+    let n: [f64; N] = std::array::from_fn(|l| x[l] * std::f64::consts::LOG2_E + WHOLE);
+    let two: [f64; N] = std::array::from_fn(|l| f64::from_bits((n[l].to_bits() << 52).wrapping_add(1.0f64.to_bits())));
+    // ln 2 in two pieces, of which the first times n is exact
+    let r: [f64; N] = std::array::from_fn(|l| { let n = n[l] - WHOLE; x[l] - n * 0.693147180369123816490 - n * 1.90821492927058770002e-10 });
+    // 1 + r + r^2 / 2 + ... + r^13 / 13!, in pairs, then pairs of those and so on: a chain of 13 sums would each wait for the one before
+    let of = |a: [f64; N], b: [f64; N], by: [f64; N]| -> [f64; N] { std::array::from_fn(|l| plus(a[l], b[l], by[l])) };
+    let pair = |a: f64, b: f64| -> [f64; N] { std::array::from_fn(|l| plus(1.0 / a, 1.0 / b, r[l])) };
+    let r2: [f64; N] = std::array::from_fn(|l| r[l] * r[l]);
+    let r4: [f64; N] = std::array::from_fn(|l| r2[l] * r2[l]);
+    let r8: [f64; N] = std::array::from_fn(|l| r4[l] * r4[l]);
+    let low = of(of(pair(1.0, 1.0), pair(2.0, 6.0), r2), of(pair(24.0, 120.0), pair(720.0, 5040.0), r2), r4);
+    let high = of(of(pair(40320.0, 362880.0), pair(3628800.0, 39916800.0), r2), pair(479001600.0, 6227020800.0), r4);
+    let y = of(low, high, r8);
+    std::array::from_fn(|l| y[l] * two[l])
 }
 
 #[cfg(test)]
@@ -172,14 +176,16 @@ mod tests {
 
     #[test]
     fn several_at_once_are_the_same() {
+        let at = |curve: Curve, v: f64| { let [per, lo, hi] = curve.power(); curve.at_power(v, exp([(v * per).clamp(lo, hi), 0.0])[0]) };
         for curve in [Curve::Pair(0.0517), Curve::Diode(0.045), Curve::Diode(0.02585)] {
+            
             for i in -4000..4000 {
                 let v = i as f64 * 1e-3;
-                let ((a, b), (c, d)) = (curve.at(v), curve.at_all(&[v, 0.0]));
-                assert!((a - c[0]).abs() <= 1e-13 * (1.0 + a.abs()) && (b - d[0]).abs() <= 1e-13 * (1.0 / curve.volts() + b.abs()), "{curve:?} at {v}: {a} {b}, {c:?} {d:?}");
+                let ((a, b), (c, d)) = (curve.at(v), at(curve, v));
+                assert!((a - c).abs() <= 1e-13 * (1.0 + a.abs()) && (b - d).abs() <= 1e-13 * (1.0 / curve.volts() + b.abs()), "{curve:?} at {v}: {a} {b}, {c:?} {d:?}");
             }
         }
-        let (amps, slope) = Curve::Diode(0.045).at_all(&[f64::NAN]);
-        assert!(amps[0].is_nan() && slope[0].is_nan());
+        let (amps, slope) = at(Curve::Diode(0.045), f64::NAN);
+        assert!(amps.is_nan() && slope.is_nan());
     }
 }

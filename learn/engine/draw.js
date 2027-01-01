@@ -23,7 +23,7 @@ function symbol(p, on) {
   if (p.t === 'P') s = L(zig) + L('M26 0H14') + tri(6, 0, 180);
   if (p.t === 'C') s = L('M0-26V-3.5M0 26V3.5') + `<path class="thick" d="M-9-3.5H9M-9 3.5H9"/>`;
   if (p.t === 'D') s = L('M0-26V-6M0 26V6') + `<path class="fill" d="M-7-6H7L0 6z"/>` + `<path class="thick" d="M-7 6H7"/>`;
-  if (p.t === 'Q') { const e = p.pnp ? -1 : 1; s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L(`M-7 ${-5 * e}L13 ${-16 * e}V${-26 * e}M-7 ${5 * e}L13 ${16 * e}V${26 * e}`) + (p.pnp ? tri(-4, -6.6, 151) : tri(9, 13.8, 29)); }
+  if (p.t === 'Q') { const e = !!p.pnp !== !!p.flip ? -1 : 1; s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L(`M-7 ${-5 * e}L13 ${-16 * e}V${-26 * e}M-7 ${5 * e}L13 ${16 * e}V${26 * e}`) + (p.pnp ? tri(-4, 6.6 * e, 151 * -e) : tri(9, 13.8 * e, 29 * e)); }
   if (p.t === 'J') s = L('M-26 0H-7') + `<path class="thick" d="M-7-13V13"/>` + L('M-7-8H13V-26M-7 8H13V26') + tri(-8, 0, 0);
   if (p.t === 'A' || p.t === 'G') {
     s = `<path class="body" d="M-26-26V26L26 0z"/>` + L('M-39-13H-26M-39 13H-26M26 0H39') + (p.t === 'G' ? L('M0-26V-13') + (p.signs ? signs({ up: !p.up }) : '') : signs(p));
@@ -33,6 +33,7 @@ function symbol(p, on) {
   else if (p.t === 'N') s = `<path class="body" d="M-20-20H0A20 20 0 0 1 0 20H-20z"/>` + L('M-39-13H-20M-39 13H-20M26 0H39') + '<circle class="body" cx="23" cy="0" r="3"/>';
   if (p.t === 'I' && p.up === p.down) s = `<path class="body" d="M-14-13V13L10 0z"/>` + L('M-26 0H-14M16 0H26') + '<circle class="body" cx="13" cy="0" r="3"/>';
   else if (p.t === 'I') s = `<path class="body" d="M-14-13V13L10 0z"/>` + L('M-26 0H-14M16 0H26') + `<circle class="body" cx="13" cy="0" r="3"/><path d="M-11 4H-5V-4H0"/>`;
+  if (p.t === 'L') s = '<rect class="body" x="-52" y="-26" width="104" height="52" rx="4"/>' + L('M-65 0H-52M52 0H65M-26-39V-26M26-39V-26') + [-39, -26, -13, 0, 13, 26].map(x => L(`M${x} -6V6M${x + 4} -6V6M${x + 4} 0H${x + 13}`)).join('');
   if (p.t === 'W') s = L('M0-26V-10M0 26V10') + (on ? L('M0-10V10') : L('M0 10L-9-9')) + '<circle class="fill" cx="0" cy="-10" r="2"/><circle class="fill" cx="0" cy="10" r="2"/>';
   if (p.t === 'B') s = `<path class="body" d="M-14-13V13L14 0z"/>` + L('M-26 0H-14M14 0H26');
   if (p.t === 'S') s = p.turn === 'v' ? `<path class="body" d="M-9-13H9L-9 13H9z"/>` + L('M0-26V-13M0 13V26M-26 0H-5') : `<path class="body" d="M-13-9V9L13-9V9z"/>` + L('M-26 0H-13M13 0H26M0 26V4');
@@ -56,6 +57,7 @@ function places(p, lines) {
   const above = y => [0, -12, 12].map(d => at(d, -y - h, 'middle')), below = y => [0, -12, 12].map(d => at(d, y + 9, 'middle'));
   const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v';
   if ('AGKN'.includes(p.t)) return [at(4, -20 - h, 'start'), at(4, 28, 'start')];
+  if (p.t === 'L') return [at(0, 40, 'middle')];
   if (p.t === 'B' || p.t === 'I' || flat) return p.under ? [...below(13), ...above(13)] : [...above(13), ...below(13)];
   if (p.t === 'P') return p.mx ? [...right(11), ...left(24)] : [...left(11), ...right(24)];
   if (p.t === 'Q' || p.t === 'J') return p.mx ? [...left(18), ...right(12)] : [...right(18), ...left(12)];
@@ -64,7 +66,7 @@ function places(p, lines) {
 function lay(s, values) {
   const solid = [], out = [];   // [box, weight]
   for (const l of s.lines) l.forEach((a, i) => { const b = l[i + 1]; if (b) solid.push([box(Math.min(a[0], b[0]) * G - 1, Math.min(a[1], b[1]) * G - 1, Math.abs(a[0] - b[0]) * G + 2, Math.abs(a[1] - b[1]) * G + 2), 9]); });
-  for (const p of s.parts) { const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', big = 'AGKN'.includes(p.t), [w, h] = big ? [26, 22] : p.t === 'Q' || p.t === 'J' ? [13, 20] : flat ? [24, 8] : [8, 24]; solid.push([box(p.x * G - w, p.y * G - h, 2 * w, 2 * h), 3, p]); }
+  for (const p of s.parts) { const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', big = 'AGKN'.includes(p.t), [w, h] = p.t === 'L' ? [52, 26] : big ? [26, 22] : p.t === 'Q' || p.t === 'J' ? [13, 20] : flat ? [24, 8] : [8, 24]; solid.push([box(p.x * G - w, p.y * G - h, 2 * w, 2 * h), 3, p]); }
   for (const u of s.supplies) solid.push([box(u.x * G - 8, u.y * G - 4, 16, u.net === 'gnd' ? 18 : 8), 3]);
   for (const b of s.boxes ?? []) solid.push([box(b.x0 * G, b.y0 * G - 3, b.text.length * 8 + 10, 20), 9]);
   const words = [
@@ -94,7 +96,7 @@ export function draw(s, title, values = {}, set = {}) {
   s.tags.forEach(t => o.push(`<circle class="port" cx="${t.x * G}" cy="${t.y * G}" r="3.2"/>`));
   words.filter(t => !t.p).forEach(t => o.push(say(t, t.c)));
   words.filter(t => t.p).forEach(t => {
-    const p = t.p, v = shown(p, values), r = 'AGKN'.includes(p.t) ? 30 : 17, moved = { ...t, x: t.x - p.x * G, y: t.y - p.y * G };
+    const p = t.p, v = shown(p, values), r = 'AGKNL'.includes(p.t) ? 30 : 17, moved = { ...t, x: t.x - p.x * G, y: t.y - p.y * G };
     o.push(`<g class="part${p.note ? ' noted' : ''}${values[p.id] !== undefined ? ' changed' : ''}" data-part="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(`${called(p)}${v ? `, ${v}` : ''}`)}" transform="translate(${p.x * G} ${p.y * G})"><rect class="hit" x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="6"/>${symbol(p, p.t === 'W' && p.when.includes(set[p.sw]))}${say(moved)}</g>`);
   });
   return o.join('\n') + '</svg>';

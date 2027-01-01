@@ -37,7 +37,7 @@ def ours(package, test, where="--lib"):
     """The netlist that a Rust test hands over with `synth_dsp::bench::hand_over`, as the source is now."""
     with tempfile.TemporaryDirectory() as d:
         file = pathlib.Path(d) / "ours.cir"
-        done = subprocess.run(["cargo", "test", "-q", "--release", "-p", package, where, "--", "--exact", test], cwd=ROOT, env=os.environ | {"NETLIST": str(file)}, capture_output=True, text=True)
+        done = subprocess.run(["cargo", "test", "-q", "-p", package, where, "--", "--exact", test], cwd=ROOT, env=os.environ | {"NETLIST": str(file)}, capture_output=True, text=True)
         if not file.exists(): sys.exit(f"no netlist from {package} {test}\n{done.stdout[-1500:]}{done.stderr[-1500:]}")
         return file.read_text()
 
@@ -177,7 +177,7 @@ def played(unit, jobs):
             lines = [repr(float(rate)), *(f"{name} {' '.join(repr(float(v)) for v in np.atleast_1d(value))}" for name, value in knobs.items())]
             (d / f"{i}.job").write_text("\n".join(lines) + "\n")
             np.asarray(x, "<f8").tofile(d / f"{i}.in")
-        done = subprocess.run(["cargo", "test", "-q", "--release", "-p", package, "--lib", "--", "--exact", test], cwd=ROOT, env=os.environ | {"PLAY": str(d)}, capture_output=True, text=True)
+        done = subprocess.run(["cargo", "test", "-q", "-p", package, "--lib", "--", "--exact", test], cwd=ROOT, env=os.environ | {"PLAY": str(d)}, capture_output=True, text=True)
         missing = [i for i in range(len(jobs)) if not (d / f"{i}.out").exists()]
         if done.returncode or missing: sys.exit(f"{package} {test} didn't play\n{done.stdout[-1500:]}{done.stderr[-1500:]}")
         out = [np.fromfile(d / f"{i}.out", "<f8") for i in range(len(jobs))]

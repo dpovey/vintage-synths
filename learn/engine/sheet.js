@@ -1,18 +1,19 @@
 // A drawing that is its own netlist. Parts have places, wires have points, and what is connected follows from where they touch:
 // ends on ends, or an end on a wire. Wires that only cross don't touch. So what is drawn is what is calculated.
 //
-// Places are in grid units. Turned: 'v' (default) or 'h'; mx mirrors left and right; up has an amplifier's inputs the other way round.
+// Places are in grid units. Turned: 'v' (default) or 'h'; mx mirrors left and right; up has an amplifier's inputs the other way round, flip a transistor's collector and emitter.
 
 const PINS = {
   R: [[0, -2], [0, 2]], P: [[0, -2], [2, 0], [0, 2]], Q: [[1, -2], [-2, 0], [1, 2]], J: [[1, -2], [-2, 0], [1, 2]],
   A: [[-3, 1], [-3, -1], [3, 0]], G: [[-3, -1], [-3, 1], [0, -2], [3, 0]], B: [[-2, 0], [2, 0]], S: [[-2, 0], [2, 0], [0, 2]],
   K: [[-3, 1], [-3, -1], [3, 0]], I: [[-2, 0], [2, 0]], N: [[-3, -1], [-3, 1], [3, 0]],
+  L: [[-5, 0], [-2, -3], [2, -3], [5, 0]],
 };
 PINS.C = PINS.D = PINS.W = PINS.R;
 
 export function pins(p) {
   let q = PINS[p.t];
-  if (p.t === 'Q' && p.pnp) q = [q[2], q[1], q[0]];
+  if (p.t === 'Q' && !!p.pnp !== !!p.flip) q = [q[2], q[1], q[0]];
   if ('AGK'.includes(p.t) && p.up) q = [q[1], q[0], ...q.slice(2)];
   if (p.t === 'S' && p.turn === 'v') q = [[0, -2], [0, 2], [-2, 0]];
   else if (p.turn === 'h') q = q.map(([x, y]) => [y, -x]);
@@ -48,7 +49,7 @@ export function sheet({ parts, wires, supplies = [], tags = [], boxes = [] }) {
   lines.forEach((l, i) => { for (const e of [l[0], l[l.length - 1]]) if (!spots.some(s => same(s.at, e)) && !lines.some((o, j) => j !== i && on(e, o))) faults.push(`a wire ends in the air at ${e}`); });
   // no wire may run through a part it isn't part of
   for (const p of parts) {
-    const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', [w, h] = 'RCDPW'.includes(p.t) ? (flat ? [1.2, 0.6] : [0.6, 1.2]) : p.t === 'S' ? (flat ? [1.2, 0.8] : [0.8, 1.2]) : 'AGKN'.includes(p.t) ? [2.4, 1.6] : [0.8, 1.2];
+    const flat = p.turn === 'h' || p.t === 'S' && p.turn !== 'v', [w, h] = 'RCDPW'.includes(p.t) ? (flat ? [1.2, 0.6] : [0.6, 1.2]) : p.t === 'S' ? (flat ? [1.2, 0.8] : [0.8, 1.2]) : 'AGKN'.includes(p.t) ? [2.4, 1.6] : p.t === 'L' ? [4.2, 2.2] : [0.8, 1.2];
     for (const l of lines) l.forEach((a, i) => { const b = l[i + 1]; if (b && Math.max(a[0], b[0]) > p.x - w && Math.min(a[0], b[0]) < p.x + w && Math.max(a[1], b[1]) > p.y - h && Math.min(a[1], b[1]) < p.y + h) faults.push(`a wire runs through ${p.id}`); });
     for (const o of parts) if (o !== p && Math.abs(o.x - p.x) < 2 && Math.abs(o.y - p.y) < 2) faults.push(`${p.id} and ${o.id} are on top of each other`);
   }
@@ -63,6 +64,8 @@ export function sheet({ parts, wires, supplies = [], tags = [], boxes = [] }) {
 export function netlist(sheets, sources, { values = {}, at = {}, trims = {}, extra = [], move = {}, set = {} } = {}) {
   const alias = new Map(sheets.flatMap(s => [...s.alias])), real = x => { while (alias.has(x)) x = alias.get(x); return x; };
   const parts = sheets.flatMap(s => s.parts.map((p, i) => p.dead ? null : ({ ...p, n: s.nets[i].map(real), v: values[p.id] ?? p.v, at: trims[p.id] ?? (p.knob && at[p.knob] !== undefined ? at[p.knob] : p.at), ...(p.t === 'W' ? { closed: p.when.includes(set[p.sw]) } : {}) })).filter(Boolean));
+  // a contact that a voltage works, as a finger works a key: `by` is that voltage's net
+  for (const p of parts.filter(p => p.t === 'W' && p.by)) Object.assign(p, { t: 'S', n: [...p.n, real(p.by)], ron: p.ron ?? 1 });
   const pin = x => { const m = x.match(/^(.+)\.(\d)$/), p = m && parts.find(p => p.id === m[1]); return p ? p.n[m[2] - 1] : real(x); };
   // `move` puts a pin on another net, for trying a different reading of the print: { 'VR2.1': '+12' }
   for (const [k, to] of Object.entries(move)) { const [, id, i] = k.match(/^(.+)\.(\d)$/), p = parts.find(p => p.id === id); p.n = p.n.map((x, j) => j === i - 1 ? to : x); }
@@ -78,8 +81,10 @@ export function netlist(sheets, sources, { values = {}, at = {}, trims = {}, ext
   for (const p of parts.filter(p => p.junction)) for (const [k, i] of [['gd', 0], ['gs', 2]]) parts.push({ id: `${p.id}~${k}`, t: 'D', is: 1e-14, nn: 1, n: [p.n[1], p.n[i]] });
   // where an op-amp's supplies are given, its output goes no further: from its inner net, two diodes to a little inside them
   for (const p of parts.filter(p => p.t === 'A' && p.rails)) parts.push({ id: `${p.id}~hi`, t: 'D', n: [`${p.id}~`, '+rail'] }, { id: `${p.id}~lo`, t: 'D', n: ['-rail', `${p.id}~`] });
+  // or `limits`, the two voltages between which it can go: a comparator's, or those of an amplifier with supplies of its own
+  const limits = {}; for (const p of parts.filter(p => p.t === 'A' && p.limits)) { const [hi, lo] = p.limits.map(v => (limits[`limit ${v}`] = v, `limit ${v}`)); parts.push({ id: `${p.id}~hi`, t: 'D', n: [`${p.id}~`, hi] }, { id: `${p.id}~lo`, t: 'D', n: [lo, `${p.id}~`] }); }
   for (const p of parts.filter(p => p.t === 'K')) p.n = [...p.n, '-15'];
   const used = new Set(parts.flatMap(p => p.n));
-  const all = { '+12': 12, '+5.3': 16 / 3, '+15': 15, '-15': -15, '+18': 18, '+5': 5, '+rail': 12.9, '-rail': -12.9, ...sources };
+  const all = { '+12': 12, '+5.3': 16 / 3, '+15': 15, '-15': -15, '+18': 18, '+5': 5, '+rail': 12.9, '-rail': -12.9, ...limits, ...sources };
   return [...parts, ...Object.entries(all).filter(([n]) => used.has(real(n))).map(([n, v]) => ({ id: `V${n}`, t: 'V', n: [real(n)], v }))];
 }
