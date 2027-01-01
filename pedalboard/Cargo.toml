@@ -21,6 +21,7 @@ fuzzeh70 = { path = "../plugins/fuzzeh70" }
 drivepc79 = { path = "../plugins/drivepc79" }
 phasemx74 = { path = "../plugins/phasemx74" }
 flangeeh78 = { path = "../plugins/flangeeh78" }
+flangean79 = { path = "../plugins/flangean79" }
 phasese68 = { path = "../plugins/phasese68" }
 phasemu75 = { path = "../plugins/phasemu75" }
 chorusr82 = { path = "../plugins/chorusr82" }

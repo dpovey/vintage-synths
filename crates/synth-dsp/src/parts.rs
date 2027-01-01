@@ -515,7 +515,7 @@ mod tests {
     #[test]
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
-            let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
+            let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" if of_type(w[0], w[1], "opens").is_some() => &["amperes", "opens"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
             let needs: &[&str] = match w[0] {
                 "transformer" if of_type(w[0], w[1], "half").is_some() => &["turns", "half", "shared", "wire", "load"],
                 "transformer" => &["turns", "henries", "first", "second"],

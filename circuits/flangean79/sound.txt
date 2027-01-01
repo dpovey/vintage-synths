@@ -1,0 +1,101 @@
+# The sound path of an A/DA Flanger, revision 3, by its maker's drawing 1081 of 13 October 1979 as revised in July 1980, which names the parts and has no values. Those are from the two lists that builders
+# made from real units, and where the two differ, from the one that fits the maker's figures: notes/flange-an79.md says which and why. `printed` isn't used, as the drawing prints none.
+supply +15 15
+supply ic-supply 15
+supply half 7.5
+input in B
+output out C
+# what quiets the delayed sound: gate.txt
+input gate GATE
+
+# what feeds the op-amps, and half of it
+R6 resistor 47 +15 ic-supply
+C4 capacitor 22u ic-supply ground
+R7 resistor 68k ic-supply middle
+R8 resistor 68k middle ground
+C5 capacitor 4.7u middle ground
+IC2D chip RC3403 middle half half ic-supply
+
+# twice as loud below, 13 times above 6 kHz
+C1 capacitor 0.01u in coupled
+R1 resistor 1k coupled first-plus
+R5 resistor 1M first-plus half
+IC1A chip RC3403 first-plus first-minus first ic-supply
+R4 resistor 30k first first-minus
+R2 resistor 30k first-minus first-low
+C2 capacitor 4.7u first-low ground
+R3 resistor 2.7k first-minus first-high
+C3 capacitor 0.01u first-high ground
+
+# four diodes that hold loud sounds
+R9 resistor 20k first held
+D1 diode 1N914 held d1-d2
+D2 diode 1N914 d1-d2 clip
+D3 diode 1N914 d4-d3 held
+D4 diode 1N914 clip d4-d3
+C6 capacitor 2.2u clip half
+
+# adds what comes round
+R10 resistor 27k held added
+C7 capacitor 0.47u added sum-minus
+IC1B chip RC3403 sum-plus sum-minus dry ic-supply
+R11 resistor 47k sum-minus dry
+C8 capacitor 100p sum-minus dry
+# the trimmer stands where the chip's sheet has the best bias, 7.74 V below its supply
+T1 pot 20k ic-supply bias bias-low at 0.226
+R13 resistor 10k bias-low ground
+R12 resistor 68k bias sum-plus
+P1 pot 10kB enhance-top enhance-wiper half
+C9 capacitor 0.1u enhance-wiper sum-plus
+
+# the chip: two rows that take turns, with one sound
+R14 resistor 1k dry chip-in
+C10 capacitor 0.01u chip-in ground
+IC8a delay-line MN3010 chip-in clock-a clock-b wet1 wet2
+IC8b delay-line MN3010 chip-in clock-b clock-a wet3 wet4
+R17 resistor 470 +15 chip-supply
+C12 capacitor 1u chip-supply ground
+R16 resistor 4.7k chip-supply chip-gate
+R15 resistor 1k chip-gate ground
+C11 capacitor 1u chip-gate ground
+R18 resistor 47k chip-supply wet1
+R19 resistor 47k chip-supply wet2
+R20 resistor 47k chip-supply wet3
+R21 resistor 47k chip-supply wet4
+R22 resistor 100k wet1 joined
+R23 resistor 100k wet2 joined
+R24 resistor 100k wet3 joined
+R25 resistor 100k wet4 joined
+C13 capacitor 0.1u joined wet-minus
+IC2C chip RC3403 half wet-minus wet ic-supply
+R26 resistor 43k wet-minus wet
+C14 capacitor 100p wet-minus wet
+
+# the transistor that quiets it, and the switch that turns it over
+R34 resistor 10k wet quieted
+R35 resistor 1M quieted half
+Q1 n-channel 2N4393 gate quieted half
+R36 resistor 10k quieted turned-minus
+R37 resistor 10k quieted turned-plus
+IC1C chip RC3403 turned-plus turned-minus turned ic-supply
+R38 resistor 30k turned-minus turned
+SW1 contact HARMONICS=even turned-plus half
+
+# what goes round again, without its treble
+R39 resistor 22k turned back-a
+C18 capacitor 1500p back-a back
+R40 resistor 68k back-a back-b
+C19 capacitor 510p back-b ground
+IC1D chip RC3403 back-b back back ic-supply
+# as the maker's calibration has it: ENHANCE all the way up stays just short of singing
+T2 pot 20k back enhance-top at 0.244
+
+R41 resistor 68k dry mix-minus
+R42 resistor 68k turned mix-minus
+IC2B chip RC3403 half mix-minus mixed ic-supply
+R43 resistor 27k mix-minus mixed
+R44 resistor 5.1k mix-minus mix-treble
+C20 capacitor 0.01u mix-treble mixed
+R45 resistor 100 mixed mix-end
+C21 capacitor 1u mix-end out
+R46 resistor 100k out ground

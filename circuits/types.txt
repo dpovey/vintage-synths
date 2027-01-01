@@ -8,7 +8,7 @@
 #               transistors that keep its inputs together
 # nand, xor     high: its output's volts. turns: those at its inputs at which it turns over
 # inverter      high: its output's volts. up, down: those at its input at which it turns over, going up and going down
-# n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
+# n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it. One that isn't open by itself has `opens` instead: how many volts that takes
 # transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms. Or, for one between two valves' plates, half: the
 #               henries of half the second coil, shared: how much of them both halves share, wire: the ohms of a half, load: what the plates see of the loudspeakers, in ohms
 # triode, pentode   amperes: at one volt open. gain: how many of the plate's volts, or a pentode's screen's, do as much as one of the grid's. soft, early, in volts, and power: how it opens.
@@ -151,3 +151,13 @@ npn 2N3053 is=1e-13 gain=150 reverse=4
 transformer O-12 turns=0.632911392405 henries=10 first=50 second=20
 transformer UA-5002 turns=1 henries=2 first=40 second=40
 transformer UA-5002:fourth turns=0.046547466812 henries=2 first=40 second=0.5
+# Flange-An79. The op-amps by their data sheets; how far their outputs go on 15 V is read off figures for other supplies. The 2N4393 is a middling one of its sheet, which has 5 to 30 mA and 0.5 to 3 V.
+# The chip's other numbers are in crates/synth-dsp/src/bucket.rs. The CD4007's transistor isn't open by itself: `opens` are the volts that it takes, and it then conducts `amperes` for each volt squared, halved.
+# They fit the sheet's 6.8 mA; the clock's two trimmers take up most of what another one would change
+chip RC3403 hertz=1e6 rising=0.6e6 falling=0.6e6 bottom=1 top=1.5 output=75 most=20e-3 input=1e6 gain=2e5
+chip LM324 hertz=1e6 rising=0.5e6 falling=0.5e6 bottom=0.6 top=1.5 output=100 most=20e-3 input=1e6 gain=1e5
+chip MC1458 hertz=1e6 rising=0.5e6 falling=0.5e6 bottom=1 top=1 output=75 most=20e-3 input=1e6 gain=2e5
+n-channel 2N4393 amperes=10e-3 shut=1.5
+p-channel CD4007 opens=1.5 amperes=0.4e-3
+inverter CD4047 high=15 up=7.5 down=7.5
+delay-line MN3010 stages=512

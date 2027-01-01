@@ -37,6 +37,8 @@ pub struct Chip {
     pub lean: f32,
     /// What all stages together leave behind for the next sample: at a slow clock, and how much more for each megahertz.
     pub spill: [f32; 2],
+    /// Two rows in one case that take turns, each on the clock's other half. A tick is then one of either, `stages` are those of both, and the two outputs are mixed.
+    pub twin: bool,
     /// Treble lost as a shelf that begins far below the clock: this share of a sound follows slowly, and keeps so much of itself from one sample to the next.
     pub lag: [f32; 2],
     /// Its noise in every sample of its clock, in volts rms. Spread over half the clock's rate, so a faster clock leaves less of it to hear.
@@ -45,17 +47,21 @@ pub struct Chip {
 impl Chip {
     /// One of the two halves of a Reticon SAD1024; also an SAD512. Its loss is from the curve at 1 MHz; what is left at a slow clock, and the noise, are assumed. The gain is that
     /// without a load, behind 900 ohms.
-    pub const SAD1024: Self = Self { stages: 512, gain: 1.254, window: 1.886, corner: 3, lean: 0.0, spill: [0.05, 0.36], lag: [0.0; 2], hiss: 0.35e-3 };
+    pub const SAD1024: Self = Self { stages: 512, twin: false, gain: 1.254, window: 1.886, corner: 3, lean: 0.0, spill: [0.05, 0.36], lag: [0.0; 2], hiss: 0.35e-3 };
     /// Panasonic's of 1024 stages, at 15 V.
-    pub const MN3007: Self = Self { stages: 1024, gain: 1.04, window: 3.312, corner: 5, lean: 0.0058, spill: [0.1, 0.0], lag: [0.0; 2], hiss: 0.39e-3 };
+    pub const MN3007: Self = Self { stages: 1024, twin: false, gain: 1.04, window: 3.312, corner: 5, lean: 0.0058, spill: [0.1, 0.0], lag: [0.0; 2], hiss: 0.39e-3 };
     /// 4096 stages, at 15 V.
-    pub const MN3005: Self = Self { stages: 4096, gain: 1.13, window: 2.487, corner: 11, lean: 0.0052, spill: [0.11, 0.0], lag: [0.0; 2], hiss: 0.6e-3 };
+    pub const MN3005: Self = Self { stages: 4096, twin: false, gain: 1.13, window: 2.487, corner: 11, lean: 0.0052, spill: [0.11, 0.0], lag: [0.0; 2], hiss: 0.6e-3 };
     /// 1024 stages, at 5 V. At 9 V its window is about twice as wide: `Chip { window: 1.9, ..Chip::MN3207 }`.
-    pub const MN3207: Self = Self { stages: 1024, gain: 1.2, window: 0.971, corner: 5, lean: 0.0166, spill: [0.13, 0.0], lag: [0.0; 2], hiss: 0.17e-3 };
+    pub const MN3207: Self = Self { stages: 1024, twin: false, gain: 1.2, window: 0.971, corner: 5, lean: 0.0166, spill: [0.13, 0.0], lag: [0.0; 2], hiss: 0.17e-3 };
     /// 512 stages, at 5 V.
-    pub const MN3204: Self = Self { stages: 512, gain: 1.01, window: 1.376, corner: 5, lean: 0.0134, spill: [0.08, 0.0], lag: [0.0; 2], hiss: 0.17e-3 };
+    pub const MN3204: Self = Self { stages: 512, twin: false, gain: 1.01, window: 1.376, corner: 5, lean: 0.0134, spill: [0.08, 0.0], lag: [0.0; 2], hiss: 0.17e-3 };
     /// 4096 stages for a battery, at 5 V. Its treble is a fit to both curves of its sheet, within 0.6 dB up to half the clock.
-    pub const MN3205: Self = Self { stages: 4096, gain: 1.113, window: 0.923, corner: 5, lean: 0.0476, spill: [0.0; 2], lag: [0.376, 0.571], hiss: 0.3e-3 };
+    pub const MN3205: Self = Self { stages: 4096, twin: false, gain: 1.113, window: 0.923, corner: 5, lean: 0.0476, spill: [0.0; 2], lag: [0.376, 0.571], hiss: 0.3e-3 };
+
+    /// Panasonic's with two rows of 512, at 15 V, as the A/DA Flanger has it: both rows get one sound, and their outputs are joined behind 32 kOhm each. Its clock here is twice that of a row.
+    /// By its sheet, which ends at a row's clock of 200 kHz; what it loses above that is the caller's to say.
+    pub const MN3010: Self = Self { stages: 1024, twin: true, gain: 0.88, window: 3.35, corner: 11, lean: 0.0064, spill: [0.04, 0.0], lag: [0.0; 2], hiss: 0.47e-3 };
 
     /// What one stage's worth of sound comes out as.
     #[inline]
@@ -142,6 +148,8 @@ pub struct Buckets<const C: usize> {
     lacks: [[f32; C]; TAPS],
     at: usize,
     now: [f32; C],
+    /// What the newer of two rows gave at the last tick: at the next it is the older one.
+    newer: [f32; C],
     /// The part of the sound that follows slowly.
     slow: [f32; C],
     /// The chip's volts at rest, off its best bias, and what comes out of that.
@@ -168,6 +176,7 @@ impl<const C: usize> Buckets<C> {
             lacks: [[0.0; C]; TAPS],
             at: 0,
             now: [0.0; C],
+            newer: [0.0; C],
             slow: [0.0; C],
             bias: 0.0,
             rest: 0.0,
@@ -219,8 +228,15 @@ impl<const C: usize> Buckets<C> {
                 let mut goal = self.now;
                 if next {
                     let newest = self.ahead.count.wrapping_add(half as u32 / 2 + 1).wrapping_sub(self.chip.stages as u32 / 2) as usize;
+                    let row = |newest: usize, every: usize, c: usize| share.iter().enumerate().map(|(k, s)| s * self.held[newest.wrapping_sub(every * k) & mask][c]).sum::<f32>();
                     for (c, goal) in goal.iter_mut().enumerate() {
-                        *goal = share.iter().enumerate().map(|(k, s)| s * self.held[newest.wrapping_sub(k) & mask][c]).sum::<f32>() + self.leak;
+                        *goal = self.leak + if self.chip.twin {
+                            // of two rows, the one whose turn it is, and the other still as it was, which has to be worked out anew only when the shares go by the clock
+                            let now = row(newest, 2, c);
+                            let was = if self.chip.spill[1] == 0.0 { self.newer[c] } else { row(newest.wrapping_sub(1), 2, c) };
+                            self.newer[c] = now;
+                            0.5 * (now + was)
+                        } else { row(newest, 1, c) };
                     }
                     self.high = self.leak != 0.0;
                 } else if self.high {
@@ -282,12 +298,20 @@ impl<const C: usize> Buckets<C> {
         let whole = to.floor();
         self.behind = Ticks { phase: to - whole, count: self.behind.count.wrapping_add(whole as u32) };
     }
+    /// A sample in which nobody listens: only the clock goes on, as in `out` and `put`. `clear` has to come before the next of those.
+    pub fn idle(&mut self, clock: f64) {
+        let on = |t: Ticks, by: f64| { let to = t.phase + by; Ticks { phase: to - to.floor(), count: t.count.wrapping_add(to.floor() as u32) } };
+        self.periods[self.at] = (clock / self.rate).max(1e-6).min(self.fastest);
+        self.ahead = on(self.ahead, self.periods[self.at]);
+        self.at = (self.at + 1) % TAPS;
+        self.behind = on(self.behind, self.periods[self.at]);
+    }
     /// Forgets all sound. The clock goes on.
     pub fn clear(&mut self) {
         self.held.fill([0.0; C]);
         self.came = [[0.0; C]; 2 * TAPS];
         self.lacks = [[0.0; C]; TAPS];
-        (self.now, self.slow, self.high) = ([0.0; C], [0.0; C], false);
+        (self.now, self.newer, self.slow, self.high) = ([0.0; C], [0.0; C], [0.0; C], false);
     }
     /// As a new one with the same bias, noise and leak, without taking memory.
     pub fn renew(&mut self) {

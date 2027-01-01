@@ -197,6 +197,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Comp-Ad72 | the transistor that turns the sound down in the [F760X](comp-ad72.md); what only bends round it is solved once, when the plug-in starts, and played as curves | S | |
 | done | Comp-Ur70 | the transistor that turns the sound down in the [1176LN](comp-ur70.md) with the three of its preamplifier, as half of the sound goes back to its gate; the line amplifier as a curve, the side chain's capacitors by hand | S | |
 | done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
+| done | Flange-An79 | the whole sound path of the [A/DA Flanger](flange-an79.md) round its delay chip, and its threshold. Its sweep is formulas and a table | M | |
 | done | Phase-Mx76 | the oscillator of the [Phase 100](phase-mx76.md) with the transistors that light its LEDs. Its sound path is formulas, one for each stage, held to the solver and to ngspice | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
