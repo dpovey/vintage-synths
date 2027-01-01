@@ -1482,6 +1482,7 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-845** (2027-01-01, measured) At host rates from 9 to 18 kHz String-A74 gave NaN within 470 samples, with every patch: clap-validator found it at 12,345.68 Hz. The very top of the LOW output, a filter at 17,970 Hz, was matched
   by a tangent that turns negative once the corner lies beyond half the synth's own rate, which is twice the host's, and then it grows with every sample; it runs at either position of the switch. The corner now stops at 0.45 of that rate, as in the other filters. From 22.05 kHz up every sample is the same as before,
   with all 17 patches and the setting it opens with. Ensemble-A74, and Frankensynth-26 with each of its patches, never had it. Evidence: `it_sounds_at_every_rate` in the three plug-ins, at 18 rates from 1.2 to 768 kHz. The other synths haven't been through that test.
+  That last sentence is superseded by F-1672 (2027-01-01), and the three tests by the shared one described there.
 - **F-1670** (2027-01-01, measured) At host rates from about 9.4 to 18.7 kHz the sine of Desk-E71's oscillators 1 to 6 ran off and was heard as silence. Its last filter, C52 at 18.7 kHz, was matched without a limit, as in F-845. What was no number became 0 at the matrix, so nothing but
   the level showed it: 7 of the 21 patches lost 13 to 77 dB somewhere between 10 and 17 kHz, and Observatory was silent. The corner now stops at 0.45 of the synth's rate. From 22.05 kHz up every sample is the same as before, with all patches at 11 rates.
   Evidence: `a_sine_is_as_high_at_every_rate` in `plugins/deske71/src/circuits/tests.rs`. Affects: the release after 0.4.0.
@@ -2130,6 +2131,10 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+- **F-1672** (2027-01-01, measured) `check_panel_and_presets` and an effect's `check_panel` play every plug-in at 18 rates from 1.2 to 768 kHz: as it opens, with some of its patches, with every knob up and with the knobs at random. All pass. With each of six known faults put back
+  (F-845, F-1670, the three of F-1671 and Drum-K79's claves) the test fails. It adds under 1 s of processor time to most plug-ins; the most are 6.1 s for Desk-E71, 3.5 for Frankensynth-26, 4.0 for Drum-R80, 3.4 for Grid-E71 and 2.9 for Phase-Se68.
+  The patches alone aren't enough: four of the six faults need knobs where no patch has them. Nor is it enough to look for what is no number. Desk-E71, Grid-E71, Mono-K78 and Frankensynth-26 make 0 of it where their cables meet, so a filter that runs off there shows only in the level. For these four each patch's level
+  at 8, 12.3 and 16 kHz is compared with that at 22.05 kHz, and more than 20 dB fails; a part that runs off and is hardly heard would still get through. Evidence: `crates/synth-plugin/src/rates.rs`. Affects: every new synth and effect.
 
 ## History
 

@@ -219,6 +219,7 @@ impl<U: Unit> Outboard<U> {
         U::check(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) });
         Self::check_door();
         Self::check_reset();
+        Self::check_rates();
     }
 
     /// After a host's reset it is as a new one, whatever was played and however the knobs were.
