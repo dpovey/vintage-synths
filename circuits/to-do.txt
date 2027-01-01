@@ -65,7 +65,6 @@ drawing monok78/tracker
 drawing stringa74/amplifier
 drawing stringa74/bass
 drawing stringa74/brass
-drawing stringa74/key
 drawing stringa74/tabs
 
 typed crates/synth-dsp/src/chop.rs 7
