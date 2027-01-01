@@ -197,4 +197,6 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 
 The dearest patch differs by less than half a percent of a core. FINE takes up to twice as much.
 
+**In a browser** (`web/test.mjs` in Chromium) it opens, a key is heard, and START/STOP starts and stops the rhythm.
+
 **Not done:** nobody has listened to it. It hasn't been opened in Logic.

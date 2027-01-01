@@ -99,7 +99,7 @@ async function by_hand(page, said) {
 // What the halves tell each other besides controls and notes, each heard. Places are in the page, as in its picture.
 const others = {
   // a rhythm runs in the engine, without a key; its button starts and stops it. Most need a patch for it: the arrow's first press goes to Init, which has none, and the second to one that has
-  drumr80: runs(202, 592, 1176, 75), drumk79: runs(1063, 609), druml82: runs(637, 567, 1173, 150), drumr83: runs(165, 493, 1173, 150), drumob80: runs(933, 517, 1176, 396), drumr78: runs(1113, 316),
+  drumr80: runs(202, 592, 1176, 75), drumk79: runs(1063, 609), druml82: runs(637, 567, 1173, 150), drumr83: runs(165, 493, 1173, 150), drumob80: runs(933, 517, 1176, 396), drumr78: runs(1168, 340),
   // a cable: white noise into the filter's cutoff; and one of the sounds that come with the sampler
   monok78: changes(async (page, drag) => drag([1112, 340], [1017, 162])),
   samplef83: changes(async (page, drag) => { await page.mouse.click(875, 157); }),
