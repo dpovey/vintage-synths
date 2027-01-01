@@ -78,16 +78,14 @@ pub struct Amplifier {
     solved: Tangent<20, 3, 2>,
     iron: Iron,
     turns: f64,
-    /// The iron's flux over the whole of the plates' winding, and its volts a sample ago.
+    /// The iron's flux over the whole of the plates' winding, and its volts a sample ago. It is a plain sum: a day of rounding is a billionth of what fills the iron. If it leaked, the iron, which
+    /// remembers where it was, would stand elsewhere than its flux and bring up a steady voltage by itself.
     flux: f64,
     was: f64,
-    /// Half a sample in seconds, and what is left of a flux after one.
+    /// Half a sample in seconds.
     half: f64,
-    keeps: f64,
     takes: f64,
 }
-/// The flux is a sum without an end, so that it has to forget its rounding. Any faster, and it would forget what stands in the iron after a loud sound, which then is a sound of its own.
-const FORGETS_HZ: f64 = 0.005;
 impl Amplifier {
     pub fn new(rate: f64, before_grids: f64) -> Self {
         Self::with(rate, before_grids, UNLIKE)
@@ -102,7 +100,7 @@ impl Amplifier {
         let stands = 0.5 * more * n("henries");
         Self {
             solved: Tangent::new(&d.board.c, &d.inputs, &d.given, [0, 1, 2], [d.outputs[0], d.outputs[1]], rate).expect("every node is held").hush(QUIET),
-            iron: Iron::new(n("henries"), n("full"), stands), turns: n("turns"), flux: 0.0, was: 0.0, half: 0.5 / rate, keeps: 1.0 - std::f64::consts::TAU * FORGETS_HZ / rate, takes: 0.0,
+            iron: Iron::new(n("henries"), n("full"), stands), turns: n("turns"), flux: 0.0, was: 0.0, half: 0.5 / rate, takes: 0.0,
         }
     }
     /// The volts from grid to grid in, and those of the line out.
@@ -110,7 +108,7 @@ impl Amplifier {
     pub fn process(&mut self, grids: f64) -> f64 {
         let [out, turn] = self.solved.process([0.5 * grids, -0.5 * grids, -self.turns * self.takes]);
         let volts = turn * self.turns;
-        self.flux = self.flux * self.keeps + (volts + self.was) * self.half;
+        self.flux += (volts + self.was) * self.half;
         self.was = volts;
         self.takes = self.iron.process(self.flux);
         out
@@ -128,6 +126,8 @@ impl Amplifier {
     }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.solved.missed }
+    #[cfg(test)]
+    pub fn hard(&self) -> usize { self.solved.hard }
     /// The iron left out, to compare with a netlist that has none.
     #[cfg(test)]
     pub fn without_iron(mut self) -> Self { self.iron = Iron::new(1e12, 1e12, 0.0); self }

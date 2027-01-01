@@ -5,6 +5,7 @@
 its own. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/eq_circuit.py curves    gain from the input's terminals to the line's 600 ohms, knobs at a few places
+  uv run scripts/eq_circuit.py henries   what the maker's printed bass curves say of the transformers' henries
   uv run scripts/eq_circuit.py drive     the amplifier alone: volts of the first five harmonics, for a 1 kHz tone from grid to grid
 """
 import sys
@@ -56,15 +57,17 @@ Rf2 fb k2 360
 
 STEPS = {"low": {20: (1.83e-6, 68e-9), 30: (1.15e-6, 39e-9), 60: (.55e-6, 20.2e-9), 100: (.33e-6, 12e-9)}, "cut": {5: 288e-9, 10: 136e-9, 20: 68e-9},
          "high": {3: (18e-9, .15), 4: (18e-9, .082), 5: (15e-9, .068), 8: (8.2e-9, .047), 10: (8.2e-9, .033), 12: (5.6e-9, .033), 16: (3.3e-9, .027)}}
-def network(lowboost=0, lowcut=0, highboost=0, highcut=0, width=.5, low=60, high=8, cut=10):
+# HS-29's: fitted to the maker's curves, see `henries`
+HENRIES = 400
+def network(lowboost=0, lowcut=0, highboost=0, highcut=0, width=.5, low=60, high=8, cut=10, line=10, between=HENRIES):
     """Each pot as its share of ohms. Ends of 10 milliohms, as ours."""
     (cb, ca), (c, l) = STEPS["low"][low], STEPS["high"][high]
     r = lambda name, a, b, ohms: f"R{name} {a} {b} {ohms + .01}"
-    return "\n".join(["Rsrc src i 600", "Ra i l 60", "Lt1 l 0 10", "Rb l top 60", "R1 top 0 620",
+    return "\n".join(["Rsrc src i 600", "Ra i l 60", f"Lt1 l 0 {line}", "Rb l top 60", "R1 top 0 620",
         r("hb1", "top", "w", 1e4 * (1 - highboost)), r("hb2", "w", "pass", 1e4 * highboost), f"Chb w x {c}", f"Lhb x y {l}", f"Rbw y pass {24 + 2500 * width}",
         r("hc1", "pass", "cutw", 1e3 * (1 - highcut)), r("hc2", "cutw", "low", 1e3 * highcut), "Rhc cutw hc 75", f"Chc hc low {STEPS['cut'][cut]}",
         r("lb", "low", "0", 1e4 * lowboost), f"Clb low 0 {cb}", r("lc", "pass", "behind", 1e5 * lowcut), "Rser behind out2 1k", f"Clc pass out2 {ca}", "Rback out2 low 10k",
-        "Rp out2 h 1750", wound("H", "h", "0", 1, [("s1", "0", 1), ("0", "s2", 1)], 100, 1e-9), "Rs1 s1 g1 1735", "Rs2 s2 g2 1735", "Czi g1 gz 270p", "Rz2 gz g2 43k", "Cm g1 g2 52.65p"])
+        "Rp out2 h 1750", wound("H", "h", "0", 1, [("s1", "0", 1), ("0", "s2", 1)], between, 1e-9), "Rs1 s1 g1 1735", "Rs2 s2 g2 1735", "Czi g1 gz 270p", "Rz2 gz g2 43k", "Cm g1 g2 52.65p"])
 
 PLACES = [{}, dict(lowboost=.5, lowcut=.5, low=60), dict(lowboost=1, low=20, highboost=1, high=16, width=0), dict(highcut=1, cut=5, lowcut=1, low=100), dict(highboost=.5, high=3, width=1, highcut=.5, cut=20)]
 HERTZ = (20, 60, 200, 1000, 3000, 8000, 15000)
@@ -74,6 +77,35 @@ def curve(at):
     return np.interp(np.log(HERTZ), np.log(got[:, 0]), spice.db(got[:, -1]))
 def curves():
     for p, y in zip(PLACES, spice.together(curve, [(i,) for i in range(len(PLACES))])): print(f"    [{', '.join(f'{x:.2f}' for x in y)}], // {p}")
+# The largest curve of each family on the maker's page of the EQP-1A, read by eye to about 0.4 dB: hertz and dB against the knob at 0
+BOOST = {20: {10: 15.7, 20: 12, 50: 6.3, 100: 2.8, 200: .9}, 30: {10: 16.5, 20: 14.7, 50: 10.2, 100: 6, 200: 2.4, 300: 1.2},
+         60: {10: 16.6, 20: 16.2, 50: 14.2, 100: 10.6, 200: 5.5, 300: 3.7, 500: 1.7}, 100: {10: 16.5, 50: 15.7, 100: 13.3, 200: 9, 500: 4, 1000: 1.6}}
+ATTEN = {20: {10: -19.3, 20: -16.8, 50: -11.3, 100: -7, 200: -3.3}, 30: {10: -19.6, 20: -18.5, 50: -15.4, 100: -11.5, 200: -6.5, 300: -4.3, 500: -2.2, 1000: -.9},
+         60: {10: -19.8, 50: -18, 100: -15.5, 200: -10.5, 300: -8, 500: -4.8, 1000: -2.3, 2000: -1}, 100: {10: -19.7, 50: -18.6, 100: -17.5, 200: -14.3, 500: -8.7, 1000: -4.3, 2000: -1.6}}
+# not used for the fit, and so its test
+HELD = (("lowboost", 20), ("lowcut", 30))
+def heard(knobs):
+    """Hertz and dB of the whole, soft."""
+    got = spice.run(f"* the whole\nVin src 0 DC 0 AC 2\n{network(**dict(knobs))}\n{amplifier()}", "ac dec 50 10 3k", "vm(out)")
+    return np.log(got[:, 0]), spice.db(got[:, -1])
+def henries():
+    """Both transformers' henries by the maker's bass curves: HS-56's along the lines, HS-29's in them."""
+    lines, betweens = (5, 10, 30), (50, 100, 150, 200, 300, 400, 600, 1000, 3000)
+    knobs = [(l, b, step, what) for l in lines for b in betweens for step in BOOST for what in (None, "lowboost", "lowcut")]
+    def one(l, b, step, what): return heard((("line", l), ("between", b), ("low", step)) + (((what, 1),) if what else ()))
+    got = dict(zip(knobs, spice.together(one, knobs)))
+    def off(l, b, keep):
+        """What is left at the readings, in dB."""
+        (hz, flat), out = {step: got[l, b, step, None] for step in BOOST}[20], []
+        for what, family in (("lowboost", BOOST), ("lowcut", ATTEN)):
+            for step, points in family.items():
+                if keep(what, step): out += [(np.interp(np.log(f), hz, got[l, b, step, what][1] - got[l, b, step, None][1]) - db, f) for f, db in points.items()]
+        return np.array(out)
+    for name, keep in (("fitted to", lambda *x: x not in HELD), ("held back", lambda *x: x in HELD)):
+        print(f"{name}: dB rms off (and at most), HS-29's henries across, HS-56's down\n       " + "".join(f"{b:>12}" for b in betweens))
+        for l in lines:
+            y = [off(l, b, keep)[:, 0] for b in betweens]
+            print(f"{l:>5} H" + "".join(f"{np.mean(x ** 2) ** .5:6.2f} ({abs(x).max():.1f})" for x in y))
 def tone(volts):
     net = f"* the amplifier\nVin in 0 SIN(0 {volts} 1000)\nE1 a 0 in 0 .5\nE2 b 0 in 0 -.5\nRi1 a g1 5235\nRi2 b g2 5235\n{amplifier()}\n.options method=gear reltol=1e-5"
     got = spice.run(net, "tran 2u 60m 50m 2u", "v(out)")

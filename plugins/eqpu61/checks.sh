@@ -12,7 +12,7 @@ for SUB in aufx:Ep61 aufx1:Ep61 aufx11:Ep61; do
 done
 SUB=aufx11:Ep61; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Ep61
-host tone 440 .3 run .1 info | grep -qx 'tail 1.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host tone 440 .3 run .1 info | grep -qx 'tail 1.500 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set EQ=1 set 'Low Frequency=3' set 'Low Boost=.5' set 'Low Atten=.4' set 'High Frequency=6' set Bandwidth=.1 set 'High Boost=.3' set 'Atten Select=2' set 'High Atten=.2' set Drive=.7 set Level=.4 tone 440 .3 run .1 state
 # the same to the last bit each time, and for a bounce, also while knobs move
 d=target/check/$j; mkdir -p $d

@@ -31,8 +31,8 @@ pub const INFO: Info = Info {
     ],
     make: |sr| Box::new(Equalizer::new(sr)),
 };
-/// How long it goes on after a loud sound: the second valve's bias comes back within a second.
-pub const TAIL_S: f32 = 1.0;
+/// How long it goes on above -100 dB after a loud sound: 1.0 s after the lowest notes, as the second valve's bias comes back, and 1.1 after noise far beyond full scale.
+pub const TAIL_S: f32 = 1.5;
 /// Digital full scale as a sine's peak, in volts: +22 dBu, so that +4 dBu is at -18 dB. The same as Comp-Te62's.
 pub const FULL_V: f64 = 13.8;
 /// With every knob at 0 the maker promises neither loss nor gain. Ours has 0.8 dB too much, which this takes away.

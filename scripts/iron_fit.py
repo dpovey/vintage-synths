@@ -2,7 +2,7 @@
 # dependencies = ["numpy"]
 # ///
 """The shape of a transformer's iron for `crates/synth-dsp/src/iron.rs`, fitted to CineMag's sheet of the CM-S217D, and from it the flux at which two other transformers run out (`full` in
-circuits/types.txt), each from one published distortion.
+circuits/types.txt), each from one distortion, which is assumed: see below.
 
   uv run scripts/iron_fit.py
 
@@ -39,6 +39,8 @@ full = soft * 10 ** ((20 + 1.2) / 20)
 loss = between(.1, 8, lambda c: third(soft / full, c) - .001 * TAU * 20 * henries / ohms)
 print(f"S-217-D: full={full:.4f}; LOSS = {loss:.3f}")
 for dbm in (-20, -10, 0, 10, 20): print(f"  {dbm:+} dBm at 20 Hz: {100 * third(soft / full * 10 ** (dbm / 20), loss) * ohms / (TAU * 20 * henries):.3f} %")
-for name, henries, ohms, volts, hertz, share in (("HS-29", 100, 1e4, 9.76, 20, .01), ("HS-56", 10, 300, 7.75, 10, .02)):
+# Assumed. A search engine's words on Triad's present sheets, which we could not open, are that the highest input level, +22 dBu for the HS-29 and +20 for the HS-56, is that for 1 % at 20 Hz and for 2 % at
+# 10 Hz. Nothing says that the transformers of 1961 were the same. HS-29's henries are those of `eq_circuit.py henries`, HS-56's are assumed
+for name, henries, ohms, volts, hertz, share in (("HS-29", 400, 1e4, 9.76, 20, .01), ("HS-56", 10, 300, 7.75, 10, .02)):
     peak = between(1e-3, 1, lambda b: third(b, loss) - share * TAU * hertz * henries / ohms)
     print(f"{name}: full={volts * 2 ** .5 / (TAU * hertz) / peak:.4f}")

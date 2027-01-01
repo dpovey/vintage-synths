@@ -4,7 +4,7 @@
 //! times larger 20 dB further up; where iron runs out it would be a thousand times larger or more. CineMag's two figures for the CM-S217D, 0.1 % at 0 dBu and +20 dBm at most, say the first.
 //! Here it is made of stops: each follows the flux until it gives way, and then slips. Evenly spread they give Rayleigh's law, at any speed of the sound. Above them comes the end of the iron.
 //!
-//! The shape is one for all, fitted to that sheet (`scripts/iron_fit.py`), and each transformer's `full` to one published distortion of its own. How many times easier the iron gets
+//! The shape is one for all, fitted to that sheet (`scripts/iron_fit.py`), and each transformer's `full` to one distortion of its own. How many times easier the iron gets
 //! before it runs out, and how sharply it does, are assumed.
 
 const STOPS: usize = 8;
@@ -74,17 +74,25 @@ mod tests {
         let part = |k: f64| { let (a, b) = y[2 * n..].iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| { let (s, c) = (TAU * k * i as f64 / n as f64).sin_cos(); (a + y * s, b + y * c) }); a.hypot(b) };
         [3.0, 5.0].map(|k| part(k) / part(1.0))
     }
-    /// The three published distortions, each with the coil's reactance and the ohms that it was measured with.
+    /// One distortion of each transformer of `circuits/eqpu61`: its volts over the first coil, hertz, the ohms that the coil sees, and percent.
+    fn distorts(list: &'static str, name: &str, volts: f64, hz: f64, ohms: f64, percent: f64) {
+        let list = crate::parts::Parts::read(list);
+        let t = list.take(name);
+        let w = TAU * hz;
+        let [third, _] = harmonics(volts * 2f64.sqrt() / w / t.of_type("full"));
+        let ours = 100.0 * third * ohms / (w * t.of_type("henries"));
+        println!("{name}: {ours:.3} % where {percent} is wanted");
+        assert!((ours / percent - 1.0).abs() < 0.02, "{name}");
+    }
+    /// CineMag's sheet of the CM-S217D, 0.1 % at 20 Hz and 0 dBu into 600 ohms from 600: 3.47 V over the plates' winding.
     #[test]
-    fn it_distorts_as_the_makers_say() {
-        // CM-S217D: 0.1 % at 20 Hz and 0 dBu into 600 ohms, from 600: 3.47 V over the plates' winding. HS-29: 1 % at 20 Hz and 22 dBu. HS-56: 2 % at 10 Hz and 20 dBu
-        for (name, volts, hz, henries, full, ohms, percent) in [("S-217-D", 3.47, 20.0, 38.1, 0.4484, 571.0, 0.1), ("HS-29", 9.76, 20.0, 100.0, 1.053, 10e3, 1.0), ("HS-56", 7.75, 10.0, 10.0, 0.515, 300.0, 2.0)] {
-            let w = TAU * hz;
-            let [third, _] = harmonics(volts * 2f64.sqrt() / w / full);
-            let ours = 100.0 * third * ohms / (w * henries);
-            println!("{name}: {ours:.3} %, the sheet {percent}");
-            assert!((ours / percent - 1.0).abs() < 0.1, "{name}");
-        }
+    fn the_output_transformer_distorts_as_its_copys_sheet_says() {
+        distorts(include_str!("../../../circuits/eqpu61/amplifier.txt"), "T3", 3.47, 20.0, 571.0, 0.1);
+    }
+    /// Assumed: 2 % at 10 Hz and +20 dBu for the input transformer, and 1 % at 20 Hz and +22 dBu for the one between network and valves. `scripts/iron_fit.py` says from where.
+    #[test]
+    fn the_other_two_distort_as_is_assumed() {
+        for (name, volts, hz, ohms, percent) in [("T1", 7.75, 10.0, 300.0, 2.0), ("T2", 9.76, 20.0, 10e3, 1.0)] { distorts(include_str!("../../../circuits/eqpu61/network.txt"), name, volts, hz, ohms, percent) }
     }
     /// Ten times the flux, ten times the share: that is Rayleigh's law, which only iron that forgets nothing gives.
     #[test]

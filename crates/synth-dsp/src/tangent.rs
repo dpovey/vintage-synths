@@ -21,8 +21,12 @@ const ABOVE: f64 = 31.2;
 /// A round is the last if it moved no part by more than this share of its `soft` volts: what is left is about the square of it.
 const NEAR: f64 = 1e-3;
 const ROUNDS: usize = 60;
-/// A sample that jumps too far for that is walked to from the last one, in so many pieces.
-const PIECES: usize = 64;
+/// From how many places a sample is looked for that wasn't found from the last ones. Of some thirty that were, each had one answer, and
+/// at least every fifth place led there.
+const TRIES: usize = 200;
+/// Where a search begins: at what the parts carry, or at their voltages.
+#[derive(Clone, Copy)]
+enum Start { Amps([f64; MOST]), Volts([f64; MOST]) }
 
 /// What a part carries beyond its slope at rest.
 struct Beyond {
@@ -83,11 +87,10 @@ pub struct Tangent<const R: usize, const E: usize, const O: usize> {
     parts: Box<[Beyond]>,
     /// What the parts carry beyond their slopes, in the last sample and in the one before.
     beyond: [[f64; MOST]; 2],
-    /// Where the linear circuit alone had them in the last sample.
-    open: [f64; MOST],
     bare: Bare,
     dirty: bool,
-    /// Samples that weren't solved.
+    /// Samples that were looked for from other places than the last ones, and those that weren't found.
+    pub hard: usize,
     pub missed: usize,
 }
 /// The circuit with every bending part and every moving resistor taken out: what currents in their places do.
@@ -142,7 +145,7 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
         }
         assert!(parts.len() <= MOST && parts.len() + O + n <= R, "{} parts that bend, {O} outputs and {n} capacitors", parts.len());
         let bare = Bare { rows: rows.into(), wide, slopes: slopes.into(), places: places.into(), square: vec![0.0; all * all].into(), right: vec![0.0; all * wide].into() };
-        let mut it = Self { columns: vec![[0.0; R]; n + E + parts.len()].into(), states: [0.0; R], capacitors: n, parts: parts.into(), beyond: [[0.0; MOST]; 2], open: [0.0; MOST], bare, dirty: true, missed: 0 };
+        let mut it = Self { columns: vec![[0.0; R]; n + E + parts.len()].into(), states: [0.0; R], capacitors: n, parts: parts.into(), beyond: [[0.0; MOST]; 2], bare, dirty: true, hard: 0, missed: 0 };
         it.join();
         Some(it)
     }
@@ -214,45 +217,48 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
     fn bend(&mut self, open: &[f64; R]) -> [f64; MOST] {
         let bent = self.parts.len();
         let to: [f64; MOST] = std::array::from_fn(|i| if i < bent { open[i] } else { 0.0 });
-        let from = std::mem::replace(&mut self.open, to);
         let [last, older] = self.beyond;
         // it goes on as it went
-        if let Some(amps) = self.search(&to, std::array::from_fn(|i| 2.0 * last[i] - older[i])) {
+        if let Some(amps) = self.search(&to, Start::Amps(std::array::from_fn(|i| 2.0 * last[i] - older[i]))) {
             self.beyond = [amps, last];
             return amps;
         }
-        let amps = self.walk(&from, &to, last);
+        let amps = self.insist(&to, last);
         self.beyond = [amps, amps];
         amps
     }
+    /// For a sample that jumps so far that Newton's method runs round in circles from there: the same from other places, each voltage somewhere between its rest and where the linear
+    /// circuit alone would have it. They come in the same order each time, so that a sound does too.
     #[cold]
-    fn walk(&mut self, from: &[f64; MOST], to: &[f64; MOST], last: [f64; MOST]) -> [f64; MOST] {
-        let (mut amps, mut solved) = (last, false);
-        for piece in 1..=PIECES {
-            let share = piece as f64 / PIECES as f64;
-            let found = self.search(&std::array::from_fn(|i| from[i] + (to[i] - from[i]) * share), amps);
-            solved = found.is_some();
-            amps = found.unwrap_or(amps);
+    fn insist(&mut self, open: &[f64; MOST], last: [f64; MOST]) -> [f64; MOST] {
+        self.hard += 1;
+        let mut dice = 1u32;
+        for _ in 0..TRIES {
+            let from = open.map(|o| { dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223); o * dice as f64 / u32::MAX as f64 });
+            if let Some(amps) = self.search(open, Start::Volts(from)) { return amps }
         }
-        self.missed += !solved as usize;
-        amps
+        self.missed += 1;
+        last
     }
     #[inline]
-    fn search(&self, open: &[f64; MOST], guess: [f64; MOST]) -> Option<[f64; MOST]> {
+    fn search(&self, open: &[f64; MOST], from: Start) -> Option<[f64; MOST]> {
         // written out for each number of parts, which takes half the time
-        macro_rules! counted { ($($n:literal)*) => { match self.parts.len() { $($n => self.search_of::<$n>(open, guess),)* _ => unreachable!("at most {MOST} parts") } } }
+        macro_rules! counted { ($($n:literal)*) => { match self.parts.len() { $($n => self.search_of::<$n>(open, from),)* _ => unreachable!("at most {MOST} parts") } } }
         counted!(1 2 3 4 5 6 7 8 9 10 11 12)
     }
-    /// By Newton's method, from parts that carry `guess`.
+    /// By Newton's method.
     #[inline]
-    fn search_of<const N: usize>(&self, open: &[f64; MOST], guess: [f64; MOST]) -> Option<[f64; MOST]> {
+    fn search_of<const N: usize>(&self, open: &[f64; MOST], from: Start) -> Option<[f64; MOST]> {
         const { assert!(N <= MOST) };
         let parts: &[Beyond; N] = self.parts.as_ref().try_into().expect("as many as were counted");
         // what each part's current does to every part's voltage
         let beyond: [&[f64; N]; N] = { let c = &self.columns[self.capacitors + E..]; std::array::from_fn(|j| c[j].first_chunk().expect("a row for each part")) };
         let mut v: [f64; N] = std::array::from_fn(|i| open[i]);
         let open = v;
-        for j in 0..N { if guess[j] != 0.0 { for i in 0..N { v[i] += beyond[j][i] * guess[j] } } }
+        match from {
+            Start::Amps(guess) => for j in 0..N { if guess[j] != 0.0 { for i in 0..N { v[i] += beyond[j][i] * guess[j] } } },
+            Start::Volts(at) => v.copy_from_slice(&at[..N]),
+        }
         let mut best = f64::INFINITY;
         for round in 0..ROUNDS {
             // those that carry something decide, and the others follow
@@ -280,11 +286,11 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
     /// Back to its rest. The moving resistors stay as they are.
     pub fn reset(&mut self) {
         self.states = [0.0; R];
-        (self.beyond, self.open) = ([[0.0; MOST]; 2], [0.0; MOST]);
+        self.beyond = [[0.0; MOST]; 2];
     }
     /// To where another of the same circuit is now.
     pub fn follow(&mut self, other: &Self) {
-        (self.states, self.beyond, self.open) = (other.states, other.beyond, other.open);
+        (self.states, self.beyond) = (other.states, other.beyond);
     }
     /// Its capacitors, and its parts that bend.
     pub fn count(&self) -> [usize; 2] { [self.capacitors, self.parts.len()] }

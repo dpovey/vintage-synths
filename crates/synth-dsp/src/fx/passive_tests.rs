@@ -17,34 +17,40 @@ fn curve(sr: f32, knobs: &[(&str, f32)], hz: &[f64]) -> Vec<f64> {
         20.0 * (2.0 * a.hypot(b) / n as f64 / 0.01).log10()
     }).collect()
 }
-/// The largest curve of each family on the maker's page of the EQP-1A, read by eye to about 0.4 dB: the knob, the switch and its step, hertz and dB.
+/// The largest curve of each family on the maker's page of the EQP-1A, read by eye to about 0.4 dB: the knob, the switch and its step, hertz and dB. All readings that were made.
 type Family = (&'static str, &'static str, f32, &'static [(f64, f64)]);
 const PRINTED: [Family; 11] = [
-    ("lowboost", "low", 0.0, &[(20.0, 12.0), (50.0, 6.3), (100.0, 2.8), (200.0, 0.9)]),
-    ("lowboost", "low", 1.0, &[(20.0, 14.7), (50.0, 10.2), (100.0, 6.0), (200.0, 2.4)]),
-    ("lowboost", "low", 2.0, &[(20.0, 16.2), (50.0, 14.2), (100.0, 10.6), (200.0, 5.5), (500.0, 1.7)]),
-    ("lowboost", "low", 3.0, &[(50.0, 15.7), (100.0, 13.3), (200.0, 9.0), (500.0, 4.0), (1000.0, 1.6)]),
-    ("lowatten", "low", 0.0, &[(20.0, -16.8), (50.0, -11.3), (100.0, -7.0), (200.0, -3.3)]),
-    ("lowatten", "low", 1.0, &[(20.0, -18.5), (50.0, -15.4), (100.0, -11.5), (200.0, -6.5), (500.0, -2.2)]),
-    ("lowatten", "low", 2.0, &[(50.0, -18.0), (100.0, -15.5), (200.0, -10.5), (500.0, -4.8), (1000.0, -2.3)]),
-    ("lowatten", "low", 3.0, &[(50.0, -18.6), (100.0, -17.5), (200.0, -14.3), (500.0, -8.7), (1000.0, -4.3), (2000.0, -1.6)]),
+    ("lowboost", "low", 0.0, &[(10.0, 15.7), (20.0, 12.0), (50.0, 6.3), (100.0, 2.8), (200.0, 0.9)]),
+    ("lowboost", "low", 1.0, &[(10.0, 16.5), (20.0, 14.7), (50.0, 10.2), (100.0, 6.0), (200.0, 2.4), (300.0, 1.2)]),
+    ("lowboost", "low", 2.0, &[(10.0, 16.6), (20.0, 16.2), (50.0, 14.2), (100.0, 10.6), (200.0, 5.5), (300.0, 3.7), (500.0, 1.7)]),
+    ("lowboost", "low", 3.0, &[(10.0, 16.5), (50.0, 15.7), (100.0, 13.3), (200.0, 9.0), (500.0, 4.0), (1000.0, 1.6)]),
+    ("lowatten", "low", 0.0, &[(10.0, -19.3), (20.0, -16.8), (50.0, -11.3), (100.0, -7.0), (200.0, -3.3)]),
+    ("lowatten", "low", 1.0, &[(10.0, -19.6), (20.0, -18.5), (50.0, -15.4), (100.0, -11.5), (200.0, -6.5), (300.0, -4.3), (500.0, -2.2), (1000.0, -0.9)]),
+    ("lowatten", "low", 2.0, &[(10.0, -19.8), (50.0, -18.0), (100.0, -15.5), (200.0, -10.5), (300.0, -8.0), (500.0, -4.8), (1000.0, -2.3), (2000.0, -1.0)]),
+    ("lowatten", "low", 3.0, &[(10.0, -19.7), (50.0, -18.6), (100.0, -17.5), (200.0, -14.3), (500.0, -8.7), (1000.0, -4.3), (2000.0, -1.6)]),
     ("highatten", "cut", 0.0, &[(500.0, -2.5), (1000.0, -5.1), (2000.0, -9.7), (5000.0, -16.0), (10e3, -18.5), (20e3, -19.1)]),
-    ("highatten", "cut", 1.0, &[(1000.0, -1.8), (2000.0, -4.8), (5000.0, -11.5), (10e3, -16.2), (20e3, -18.6)]),
+    ("highatten", "cut", 1.0, &[(500.0, -0.7), (1000.0, -1.8), (2000.0, -4.8), (5000.0, -11.5), (10e3, -16.2), (20e3, -18.6)]),
     ("highatten", "cut", 2.0, &[(2000.0, -2.2), (5000.0, -6.9), (10e3, -11.7), (20e3, -16.1)]),
 ];
+/// The second transformer's henries are fitted to the bass's curves but for these two, and so to none of the treble's.
+const HELD: [(&str, f32); 2] = [("lowboost", 0.0), ("lowatten", 1.0)];
 #[test]
 fn its_curves_are_those_that_the_maker_printed() {
-    let (mut sum, mut count, mut worst) = (0.0, 0, 0f64);
+    let (mut all, mut held) = (vec![], vec![]);
     for (knob, switch, at, points) in PRINTED {
         let hz: Vec<f64> = points.iter().map(|p| p.0).collect();
         let [flat, full] = [0.0, 1.0].map(|k| curve(SR, &[(knob, k), (switch, at)], &hz));
         let off: Vec<f64> = points.iter().zip(full.iter().zip(&flat)).map(|(p, (a, b))| a - b - p.1).collect();
         println!("{knob} {switch} {at}: off by {off:.1?} dB at {hz:?}");
-        for o in off { sum += o * o; count += 1; worst = worst.max(o.abs()) }
+        all.extend(&off);
+        if HELD.contains(&(knob, at)) { held.extend(off) }
     }
-    let rms = (sum / count as f64).sqrt();
-    println!("{rms:.2} dB rms over {count} points, {worst:.1} at most");
-    assert!(rms < 0.85 && worst < 2.3);
+    let [all, held] = [all, held].map(|o| {
+        let (rms, worst) = ((o.iter().map(|o| o * o).sum::<f64>() / o.len() as f64).sqrt(), o.iter().fold(0.0f64, |m, o| m.max(o.abs())));
+        println!("{rms:.2} dB rms over {} readings, {worst:.1} at most", o.len());
+        (rms, worst)
+    });
+    assert!(all.0 < 0.6 && all.1 < 1.9 && held.0 < 0.7 && held.1 < 1.4);
 }
 /// Each at what its switch says, and as high as the maker's page promises for a sharp one, 18 dB, or a little more.
 #[test]
@@ -78,11 +84,11 @@ fn its_valves_stand_where_the_drawing_says() {
 /// beside a sharp peak at 16: that is what the steps of 192 kHz cost.
 const HERTZ: [f64; 7] = [20.0, 60.0, 200.0, 1000.0, 3000.0, 8000.0, 15_000.0];
 const SPICE: [[f64; 7]; 5] = [
-    [0.51, 0.75, 0.78, 0.77, 0.64, 0.12, -0.41],
-    [10.21, 11.53, 4.45, -2.24, 0.47, 0.35, -0.23],
-    [14.47, 7.26, 1.95, 1.05, 2.45, 7.76, 17.64],
-    [-20.92, -18.17, -14.05, -9.21, -13.65, -18.93, -20.88],
-    [0.51, 0.76, 0.84, 1.80, 2.71, -1.21, -3.52],
+    [0.79, 0.78, 0.78, 0.76, 0.64, 0.12, -0.41],
+    [13.03, 11.60, 4.32, -2.28, 0.46, 0.35, -0.23],
+    [14.09, 7.10, 1.93, 1.04, 2.45, 7.76, 17.64],
+    [-18.73, -17.91, -14.09, -9.26, -13.67, -18.93, -20.88],
+    [0.79, 0.79, 0.84, 1.80, 2.71, -1.21, -3.52],
 ];
 /// From `scripts/eq_circuit.py drive`: a tone's peak volts from grid to grid, and those of its first three harmonics on the line.
 const DRIVEN: [(f64, [f64; 3]); 4] = [(0.1, [0.79810, 0.00001, 0.00001]), (1.0, [7.97776, 0.00104, 0.00054]), (1.8, [14.34479, 0.00368, 0.00381]), (3.0, [23.81501, 0.01340, 0.02395])];
@@ -231,29 +237,30 @@ fn it_sounds_the_same_at_any_rate() {
         assert!(off.iter().all(|o| o.abs() < 0.05), "{sr}");
     }
 }
-/// Loud noise with every knob jumping: every sample is solved, and it comes back to silence within the tail that the host is told.
+/// Noise thirty times too loud with every knob jumping: every sample is solved, and it comes back to silence within the tail that the host is told.
 #[test]
 fn it_survives_anything_and_comes_to_rest() {
-    for sr in [8_000.0, SR, 384_000.0] {
-        let (mut c, mut noise) = (Equalizer::new(sr), crate::Noise::new(5));
-        let mut peak = 0.0f32;
-        for k in 0..600 {
-            let v: Vec<f32> = INFO.knobs.iter().map(|k| k.min + (k.max - k.min) * (0.5 + 0.5 * noise.next())).collect();
-            let (mut l, mut r): (Vec<f32>, Vec<f32>) = (0..48).map(|_| (30.0 * noise.next(), 30.0 * noise.next())).unzip();
-            c.run(&v, &mut l, &mut r);
-            peak = l.iter().chain(&r).fold(peak, |m, y| m.max(y.abs()));
-            assert!(peak.is_finite(), "{k}");
+    for (sr, seeds) in [(8_000.0, 40), (SR, 10), (384_000.0, 2)] {
+        let (mut peak, mut last, mut missed) = (0.0f32, 0.0f32, 0);
+        for seed in 1..=seeds {
+            let (mut c, mut noise) = (Equalizer::new(sr), crate::Noise::new(seed));
+            for k in 0..600 {
+                let v: Vec<f32> = INFO.knobs.iter().map(|k| k.min + (k.max - k.min) * (0.5 + 0.5 * noise.next())).collect();
+                let (mut l, mut r): (Vec<f32>, Vec<f32>) = (0..48).map(|_| (30.0 * noise.next(), 30.0 * noise.next())).unzip();
+                c.run(&v, &mut l, &mut r);
+                peak = l.iter().chain(&r).fold(peak, |m, y| m.max(y.abs()));
+                assert!(peak.is_finite(), "{seed} {k}");
+            }
+            missed += c.amplifiers.iter().map(Amplifier::missed).sum::<usize>();
+            let v = set(&INFO, &[("lowboost", 1.0)]);
+            for i in 0..(2.5 * sr) as usize / 32 {
+                let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
+                c.run(&v, &mut l, &mut r);
+                if l.iter().chain(&r).any(|y| y.abs() > 1e-5) { last = last.max(32.0 * i as f32 / sr) }
+            }
         }
-        let missed = c.amplifiers.each_ref().map(Amplifier::missed);
-        let v = set(&INFO, &[("lowboost", 1.0)]);
-        let mut last = 0.0;
-        for i in 0..3 * sr as usize / 32 {
-            let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
-            c.run(&v, &mut l, &mut r);
-            if l.iter().chain(&r).any(|y| y.abs() > 1e-5) { last = 32.0 * i as f32 / sr }
-        }
-        println!("{sr}: peak {peak:.1}, missed {missed:?}, below -100 dB after {last:.2} s");
-        assert!(missed == [0, 0] && peak < 60.0 && last < TAIL_S, "{peak} {last}");
+        println!("{sr}: peak {peak:.1}, missed {missed}, below -100 dB after {last:.2} s at most, of {seeds} noises");
+        assert!(missed == 0 && peak < 200.0 && last < TAIL_S, "{peak} {last}");
     }
 }
 /// How far the worst of a tone's folded harmonics lies below the tone, in dB; the harmonic and where it is heard.
@@ -305,8 +312,7 @@ fn the_size_of_a_block_changes_nothing() {
     let want = play(480);
     for n in [1, 7, 33, 4800] {
         let off = play(n).iter().zip(&want).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
-        println!("blocks of {n}: {off:e} from blocks of 480");
-        assert!(off < 1e-5, "{n}: {off}");
+        assert!(off == 0.0, "{n}: {off}");
     }
 }
 /// Each knob and switch from one end to the other under a low tone: no corner that the tone hasn't. And it ends where one that always stood there is.
@@ -361,4 +367,61 @@ fn what_it_costs() {
         times.sort_by(f64::total_cmp);
         println!("{name}, {}: {:.1} % of a core at a quarter of the blocks, {:.1} at half", if apart { "two sides" } else { "mono" }, 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2]);
     }
+}
+/// A kick and a snare, four to the second.
+fn drums(sr: f32, secs: f32, seed: u32) -> Vec<f32> {
+    let mut noise = crate::Noise::new(seed);
+    (0..(secs * sr) as usize).map(|i| {
+        let t = i as f64 / sr as f64;
+        let (beat, hiss, at) = ((4.0 * t).fract() / 4.0, noise.next() as f64, |hz: f64| (std::f64::consts::TAU * hz).sin());
+        let kick = at(50.0 * beat + 8.0 * (1.0 - (-30.0 * beat).exp())) * (-12.0 * beat).exp();
+        let snare = if (4.0 * t) as usize % 2 == 1 { 0.9 * hiss * (-25.0 * beat).exp() + 0.5 * at(190.0 * beat) * (-30.0 * beat).exp() } else { 0.0 };
+        (kick + snare).clamp(-1.0, 1.0) as f32
+    }).collect()
+}
+#[test]
+fn every_sample_is_solved() {
+    let mut bad = vec![];
+    for sr in [8_000.0, 44_100.0, SR, 88_200.0, 96_000.0, 192_000.0, 384_000.0] {
+        for (name, gain, drives, jumps) in [("drums", 1.0, &[9.0, 18.0][..], false), ("noise", 1.0, &[0.0, 9.0, 18.0], false), ("noise thirty times too loud", 30.0, &[0.0], true)] {
+            let (mut hard, mut missed) = (0, 0);
+            for &drive in drives { for seed in 1..=3 {
+                let secs = if sr > 96_000.0 { 0.5 } else { 1.0 };
+                let mut noise = crate::Noise::new(seed);
+                let x: Vec<f32> = if name == "drums" { drums(sr, secs, seed) } else { (0..(secs * sr) as usize).map(|_| gain * noise.next()).collect() };
+                let (mut e, mut v) = (Equalizer::new(sr), set(&INFO, &[("drive", drive), ("lowboost", 0.5 * seed as f32 - 0.5)]));
+                for c in x.chunks(48) {
+                    if jumps { v = INFO.knobs.iter().map(|k| k.min + (k.max - k.min) * (0.5 + 0.5 * noise.next())).collect() }
+                    e.run(&v, &mut c.to_vec(), &mut c.to_vec());
+                }
+                hard += e.amplifiers[0].hard();
+                missed += e.amplifiers[0].missed();
+            } }
+            println!("{sr} {name}: {hard} samples looked for from elsewhere, {missed} missed");
+            if missed > 0 { bad.push((sr, name)) }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+/// After a low tone, cut off anywhere, which leaves its iron magnetised: nothing comes up by itself, and it is soon at rest.
+#[test]
+fn it_rests_after_the_lowest_notes() {
+    let (mut longest, mut latest, mut rises) = (0.0f32, 0.0f32, 0.0f32);
+    for (hz, peak, drive, low, boost) in [(20.0, 1.0, 0.0, 2.0, 1.0), (20.0, 0.5, 0.0, 2.0, 1.0), (20.0, 1.0, 0.0, 2.0, 0.0), (30.0, 1.0, 0.0, 2.0, 1.0), (40.0, 1.0, 0.0, 2.0, 1.0), (40.0, 0.5, 9.0, 2.0, 0.6), (40.0, 1.0, 18.0, 2.0, 1.0), (30.0, 0.5, 6.0, 1.0, 0.5), (25.0, 0.3, 0.0, 0.0, 1.0)] {
+        for cut in [0.0, 0.25, 0.5, 0.75] {
+            let v = set(&INFO, &[("drive", drive), ("lowboost", boost), ("low", low)]);
+            let mut s = Slot::new(&INFO, SR);
+            let x: Vec<f32> = (0..(SR as f64 * (1.0 + cut / hz)) as usize).map(|i| peak * (std::f64::consts::TAU * (hz * i as f64 / SR as f64).fract()).sin() as f32).collect();
+            run(&mut s, true, &v, &x);
+            let tops: Vec<f32> = (0..600).map_while(|_| s.sounding().then(|| run(&mut s, true, &v, &[0.0; 4800])[0].iter().fold(0.0f32, |m, y| m.max(y.abs())))).collect();
+            let rests = 0.1 * tops.len() as f32;
+            let last = 0.1 * tops.iter().rposition(|t| *t > 1e-5).map_or(0, |i| i + 1) as f32;
+            // the loudest that comes after something softer, from a second on
+            let (_, rise) = tops.iter().skip(10).fold((f32::MAX, 0.0f32), |(least, rise), t| (least.min(*t), if *t > 2.0 * least { rise.max(*t) } else { rise }));
+            println!("{hz} Hz at {peak}, drive {drive}, step {low}, boost {boost}, cut off {cut} of a turn on: below -100 dB after {last:.1} s, at rest after {rests:.1}; comes up to {rise:e}");
+            (longest, latest, rises) = (longest.max(rests), latest.max(last), rises.max(rise));
+        }
+    }
+    println!("below -100 dB after {latest:.1} s, at rest after {longest:.1}; comes up to {rises:e}");
+    assert!(latest <= TAIL_S && longest < 5.0 && rises < 1e-6);
 }
