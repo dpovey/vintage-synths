@@ -58,9 +58,10 @@ class Crates:
 
         # a circuit's list may sound in several plug-ins, and types.txt in all
         self.lists = defaultdict(set)
-        found = subprocess.run(["git", "grep", "-I", "--untracked", "-E", r"include_str!\(.*circuits/", "--", "*.rs"], capture_output=True, text=True).stdout
-        for file, text in re.findall(r"^(.*?\.rs):.*?/(circuits/[\w./-]+)\"", found, re.M):
-            self.lists[text].add(self.of(file))
+        found = subprocess.run(["git", "grep", "-I", "--untracked", "-E", r"/circuits/.*\.txt\"", "--", "*.rs"], capture_output=True, text=True).stdout
+        for line in found.splitlines():
+            for text in re.findall(r"/(circuits/[\w./-]+\.txt)\"", line):
+                self.lists[text].add(self.of(line.partition(":")[0]))
 
     def of(self, file):
         """The crate in whose folder a file is."""

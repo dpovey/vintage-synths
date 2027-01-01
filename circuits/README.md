@@ -18,7 +18,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | Kind | Value | Ends |
 |---|---|---|
 | `resistor`, `capacitor`, `coil` | ohms, farads, henries | two |
-| `pot` | ohms and taper, as `500kB`: `A` logarithmic, `B` linear (also without a letter), `C` the reverse of `A` | top, wiper, bottom; or two, if it is wired as a resistor, and then `falls` after them if it gets less as the knob goes up |
+| `pot` | ohms and taper, as `500kB`: `A` logarithmic, `B` linear (also without a letter), `C` the reverse of `A` | top, wiper, bottom; or two, if it is wired as a resistor, and then `falls` after them if it gets less as the knob goes up. A trimmer: also `at` and where it stands, 0 to 1 |
 | `diode` | type | anode, cathode |
 | `npn`, `pnp` | type | base, collector, emitter |
 | `n-channel`, `p-channel` | type | gate, drain, source |
@@ -32,7 +32,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `contact` | the switch and its position, as `RIM=claves` | two sides |
 | `delay-line` | type | input, two clocks, output |
 
-`ground` and the supplies (`+15`, `-15`) are nets by these names; the others have any name. A supply whose name isn't its voltage has a line of its own, `supply +5.3 5.333`. Where the original has two parts of one name, on two boards, the article's names keep them apart.
+`ground` and the supplies (`+15`, `-15`) are nets by these names; the others have any name. A supply whose name isn't its voltage has a line of its own, `supply +5.3 5.333`; the check allows a thousandth. Where the original has two parts of one name, on two boards, the article's names keep them apart.
 
 Name every net so that a reader knows the place, and don't rename parts or nets later without need: a circuit that players can change has these names in their saved projects. No part's name begins with `X`, which is for the parts that a player adds. The order of the lines counts too where a circuit's solver is written out as code: after a change of it, write that code anew.
 
@@ -45,11 +45,11 @@ input pulse T
 output socket BD-OUT
 ```
 
-The drawing's name is its tag, with `-` for a space. A tag that stands twice in a drawing only joins two places of it, so it gets no line. The net's own name says what is there (`pulse`, `socket`), like any other's.
+The drawing's name is its tag, with `-` for a space. The check asks for a line if a tag stands once in the drawing, or in another drawing of the article too. A tag that stands twice in one drawing alone may only join two places of it; give it a line if something does come in there. The net's own name says what is there (`pulse`, `socket`), like any other's.
 
-**Types** are in [`types.txt`](types.txt), with their numbers and where these are from. The plug-in takes them from there, and the check fails if the drawing's are others. `small` is any small silicon transistor or diode.
+**Types** are in [`types.txt`](types.txt), with their numbers and where these are from. The plug-in takes them from there, and the check fails if the drawing's are others. `small` is any small silicon transistor or diode. Where two of one type have other numbers, as transistors picked by hand, each has a line with its name after a colon: `2N5163:Q10`.
 
-**Versions** of one circuit share a list. Its first line names them, and a value that differs is given for each, `none` for a part that one hasn't got. The drawing is the first, or the one that its `version` names.
+**Versions** of one circuit share a list. Its first line names them, and a value that differs is given for each, `none` for a part that one hasn't got. The drawing is the first, or the one that it names after it is made: `filter.version = 'block'`.
 
 ```text
 versions script block
@@ -64,17 +64,19 @@ To begin a list from a drawing that is there: `node learn/checks/parts.mjs --pri
 
 [`bass` of Drum-R80](../plugins/drumr80/src/kit/drawn.rs) is an example. Every part goes one of three ways:
 
-- **Taken** by its name, where the plug-in does something else with it than place it: a pot that a knob moves (`track`, `divider`), an op-amp (`ideal`, `slow`), an output follower, a resistor that is as good as a wire (`as_wire`), or anything else with `take`.
+- **Taken** by its name, where the plug-in does something else with it than place it: a pot that a knob moves (`track`, `divider`), an op-amp (`ideal`, `slow`), an output follower (`ideal_follower`, `real_follower`), a resistor that is as good as a wire (`as_wire`, which comes before the others), or several resistors as one (`as_one`). Anything else with `take`: what is then put on the board with its `number()` or `of_type(..)` doesn't count as typed.
 - **Left out,** with the reason.
 - **Placed** as it is drawn: all the others, by `place`, which comes last and stops if a part is left that it can't place.
 
-`cut` divides a circuit into pieces that are solved one by one, and stops if a part is in none. `with` joins two lists whose nets have the same names. What no drawing has, such as the small capacitor within a transistor, goes on the board with `stray` or `leak`.
+`cut` divides a circuit into pieces that are solved one by one, and stops if a part is in none. `with` joins two lists: they meet at ground, at their supplies, and at inputs and outputs that both have, with the same net's name. What no drawing has, such as the small capacitor within a transistor, goes on the board with `stray` (100 pF at most) or `leak` (100 MΩ at least).
 
 ## What the check doesn't compare
 
-- a knob's name
+- a knob's name, and where the article has it at first
+- what works a contact (`by`)
 - an op-amp's supplies and limits (`rails`, `limits`), and how the articles' solver treats a part: `cj`, `store`, `leak`, `breaks`, `dead`, `junction`, `ee`, `signs`, `edges`
 - which parts a plug-in simplifies, and a part's value that it uses in a formula of its own
+- a value in a table that a loop goes through: the check counts the loop's call as one
 
 A change to one of these is made in the plug-in and in the drawing separately.
 
