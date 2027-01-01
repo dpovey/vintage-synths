@@ -9,7 +9,7 @@ const PINS = {
   K: [[-3, 1], [-3, -1], [3, 0]], I: [[-2, 0], [2, 0]], N: [[-3, -1], [-3, 1], [3, 0]],
   L: [[-5, 0], [-2, -3], [2, -3], [5, 0]],
 };
-PINS.C = PINS.D = PINS.W = PINS.R;
+PINS.C = PINS.D = PINS.W = PINS.R; PINS.U = PINS.Q;
 
 export function pins(p) {
   let q = PINS[p.t];
@@ -78,7 +78,12 @@ export function netlist(sheets, sources, { values = {}, at = {}, trims = {}, ext
   // and what leaks through a transistor that is off, where nothing else holds a net
   for (const p of parts.filter(p => p.leak)) parts.push({ id: `${p.id}~leak`, t: 'R', n: [p.n[0], p.n[2]], v: p.leak });
   // a field-effect transistor's gate is a junction too, which matters where the gate is driven above its ends
-  for (const p of parts.filter(p => p.junction)) for (const [k, i] of [['gd', 0], ['gs', 2]]) parts.push({ id: `${p.id}~${k}`, t: 'D', is: 1e-14, nn: 1, n: [p.n[1], p.n[i]] });
+  for (const p of parts.filter(p => p.junction)) for (const [k, i] of [['gd', 0], ['gs', 2]]) parts.push({ id: `${p.id}~${k}`, t: 'D', is: 1e-14, nn: 1, n: p.pch ? [p.n[i], p.n[1]] : [p.n[1], p.n[i]] });
+  // a unijunction transistor [base 2, emitter, base 1]: a bar of `rbb` ohms, tapped at `eta` of its length, and once the emitter is above the tap, a pair of transistors that draws up to `gain` times its current out of the bar there, so that the emitter's voltage falls as its current rises; `bulk` ohms make that less at larger currents, so that it stops again below some milliamperes
+  for (const p of parts.filter(p => p.t === 'U')) {
+    const [b2, e, b1] = p.n, tap = `${p.id}~t`, k = `${p.id}~k`;
+    parts.push({ id: `${p.id}~2`, t: 'R', n: [b2, tap], v: (1 - p.eta) * p.rbb }, { id: `${p.id}~1`, t: 'R', n: [tap, b1], v: p.eta * p.rbb }, { id: `${p.id}~p`, t: 'Q', pnp: true, n: [k, tap, `${p.id}~e`] }, { id: `${p.id}~s`, t: 'R', n: [e, `${p.id}~e`], v: p.sat }, { id: `${p.id}~n`, t: 'Q', n: [tap, k, `${p.id}~b`] }, { id: `${p.id}~r`, t: 'R', n: [`${p.id}~b`, b1], v: p.bulk }, { id: `${p.id}~v`, t: 'D', is: 1e-14 / p.gain, nn: 1, n: [k, b1] }, { id: `${p.id}~c`, t: 'C', n: [k, b1], v: 1e-10 }, { id: `${p.id}~d`, t: 'C', n: [tap, b1], v: 1e-10 });
+  }
   // where an op-amp's supplies are given, its output goes no further: from its inner net, two diodes to a little inside them
   for (const p of parts.filter(p => p.t === 'A' && p.rails)) parts.push({ id: `${p.id}~hi`, t: 'D', n: [`${p.id}~`, '+rail'] }, { id: `${p.id}~lo`, t: 'D', n: ['-rail', `${p.id}~`] });
   // or `limits`, the two voltages between which it can go: a comparator's, or those of an amplifier with supplies of its own
