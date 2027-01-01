@@ -88,8 +88,11 @@ struct Shunt {
     /// OUTPUT's ohms.
     track: f64,
     hands: Option<Hands>,
-    /// It has run since it was made or cleared.
+    /// A sound has come since it was made, cleared or woken. Until then it stands where the knobs would have brought it long ago, and isn't worked out: so what it plays
+    /// doesn't hang on how long the silence was or how the host cuts it up.
     awake: bool,
+    /// Where RATIO, ATTACK and RELEASE were when it was put there.
+    stands: Option<(usize, [f64; 2])>,
     glide: f64,
     needle: Needle,
 }
@@ -101,7 +104,7 @@ impl Shunt {
         let mut it = Self {
             still: [0.0; 2], after: [0.0; 2], settle: [pole(STILL_HZ, sr) as f64, 1.0 - (-std::f64::consts::TAU * STILL_HZ as f64 / rate).exp()], rate: twice.then(Default::default),
             cell: Cell::new(rate, side.volts[0]), line: circuit::line(), before: side.volts, side, meter: circuit::meter(), track: circuit::line_list().part("R23").number(),
-            hands: None, awake: false, glide: pole(HAND_HZ, sr) as f64, needle: Needle::new(sr),
+            hands: None, awake: false, stands: None, glide: pole(HAND_HZ, sr) as f64, needle: Needle::new(sr),
         };
         it.clear();
         it
@@ -122,16 +125,29 @@ impl Shunt {
     }
 }
 
+impl Shunt {
+    /// As when nothing has come in for long, but for the needle.
+    fn still_again(&mut self) {
+        if let Some(rate) = &mut self.rate { for r in rate { r.clear() } }
+        (self.still, self.after) = ([0.0; 2], [0.0; 2]);
+        (self.hands, self.awake, self.stands) = (None, false, None);
+    }
+}
+
 impl Effect for Shunt {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         let to = hands(v, self.track);
         let (ratio, shown, linked) = ((v[4].round().max(0.0) as usize).min(4), v[5].round(), v[6] > 0.5);
         let mut now = self.hands.unwrap_or(to);
         if !self.awake {
-            self.side.rest(ratio);
-            self.before = self.side.volts;
-            self.cell.rest(self.before[0]);
-            self.awake = true;
+            now = to;
+            let stands = (ratio, [to[2], to[3]]);
+            if self.stands != Some(stands) {
+                self.side.rest(ratio, self.side.times(to[2], to[3]));
+                self.before = self.side.volts;
+                self.cell.rest(self.before[0]);
+                self.stands = Some(stands);
+            }
         }
         self.side.press(ratio);
         let mut times = self.side.times(now[2], now[3]);
@@ -144,6 +160,12 @@ impl Effect for Shunt {
                 times = self.side.times(now[2], now[3]);
             }
             let mut x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
+            self.awake |= x != [0.0; 2];
+            if !self.awake {
+                [*l, *r] = [0.0; 2];
+                self.needle.step(if shown < 0.5 { self.meter.at(self.side.volts[0]) as f32 } else { 0.0 });
+                continue;
+            }
             for (x, still) in x.iter_mut().zip(&mut self.still) {
                 *still += (*x - *still) * self.settle[0] as f32;
                 *x -= *still;
@@ -167,26 +189,19 @@ impl Effect for Shunt {
                 (y[0].abs().max(y[1].abs()) as f64 * FULL_V / ZERO_VU[(shown > 1.5) as usize]) as f32 * Needle::SINE
             });
         }
-        // buttons that were pressed while others still moved
-        self.side.press(ratio);
         self.hands = Some(now);
     }
-    fn wake(&mut self) { self.hands = None; }
+    /// In the original the bias has long followed a button that was pressed in the silence.
+    fn wake(&mut self) { self.still_again() }
     /// It replaces the dry sound.
     fn levels(&self, _: &[f32]) -> [f32; 2] { [0.0, 1.0] }
     fn gap_s(&self, _: &[f32]) -> f32 { TAIL_S }
     fn clear(&mut self) {
-        if let Some(rate) = &mut self.rate { for r in rate { r.clear() } }
-        (self.still, self.after) = ([0.0; 2], [0.0; 2]);
-        self.cell.steps.reset();
-        self.side.rest(0);
-        self.before = self.side.volts;
-        (self.hands, self.awake) = (None, false);
+        self.still_again();
         self.needle.clear();
     }
     fn needle(&self) -> f32 { self.needle.shown() }
 }
-
 #[cfg(test)]
 #[path = "shunt_tests.rs"]
 mod tests;

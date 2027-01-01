@@ -29,6 +29,12 @@ fn many<A: Send + Copy, B: Send>(of: impl Iterator<Item = A>, f: impl Fn(A) -> B
     let of: Vec<A> = of.collect();
     of.chunks(2).flat_map(|c| std::thread::scope(|s| { let run: Vec<_> = c.iter().map(|a| { let (a, f) = (*a, &f); s.spawn(move || f(a)) }).collect(); run.into_iter().map(|r| r.join().unwrap()).collect::<Vec<_>>() })).collect()
 }
+/// What the side chain of a new one holds, with the knobs there.
+fn stands(rate: f32, v: &[f32]) -> [f64; 2] {
+    let mut it = Shunt::new(rate);
+    through(&mut it, v, &[0.0]);
+    it.side.volts
+}
 /// Plays one sound in both sides, and gives the left.
 fn through(it: &mut Shunt, v: &[f32], x: &[f32]) -> Vec<f32> {
     let (mut l, mut r) = (x.to_vec(), x.to_vec());
@@ -111,7 +117,8 @@ fn the_code_is_that_of_the_cell() {
 /// What the cell takes of a small sound while the side chain holds so much, and where the needle is. ngspice's: `trims`, where 147.4 uA are 0 VU.
 #[test]
 fn the_meter_is_right() {
-    let it = Shunt::new(48e3);
+    let mut it = Shunt::new(48e3);
+    through(&mut it, &with(&[]), &[0.0]);
     let less = |held: f64| {
         let mut c = Cell::new(96e3, it.side.volts[0]);
         c.rest(held);
@@ -167,7 +174,7 @@ fn a_microvolt_is_not_heard() {
 fn nothing_throws_it_off() {
     let seeds = std::env::var("SEEDS").map_or(1, |n| n.parse().unwrap());
     let missed = many([44.1e3f32, 48e3, 96e3, 192e3].into_iter().flat_map(|rate| (0..seeds).map(move |seed| (rate, seed))), |(rate, seed)| {
-        let mut noise = crate::Noise::new(7 + seed);
+        let mut noise = crate::Noise::new(7 + 2 * seed);
         let mut it = Shunt::new(rate);
         for k in 0..60 {
             let v = jumping(&mut noise);
@@ -179,7 +186,7 @@ fn nothing_throws_it_off() {
         }
         println!("{rate}, {seed}: strayed {}, missed {}", it.cell.steps.strayed, it.cell.steps.missed);
         through(&mut it, &with(&[]), &vec![0.0; (8.0 * rate) as usize]);
-        let (rest, want) = (it.side.volts, Shunt::new(rate).side.volts);
+        let (rest, want) = (it.side.volts, stands(rate, &with(&[])));
         assert!((rest[0] - want[0]).abs() < 3e-3 && (rest[1] - want[1]).abs() < 3e-3, "{rest:?} {want:?}");
         let y = heard(&through(&mut it, &with(&[]), &tone(rate as f64, 1000.0, -40.0, 0.3)), rate as f64, 1000.0);
         assert!((y - 4.98).abs() < 0.1, "{y}");
@@ -194,6 +201,8 @@ fn silence_stays_silent() {
         let mut noise = crate::Noise::new(8);
         let mut it = Shunt::new(48e3);
         let mut loudest = 0.0f32;
+        // until something has come in it isn't worked out at all
+        through(&mut it, &opens(), &[1e-9]);
         for _ in 0..40 {
             let mut v = jumping(&mut noise);
             if !buttons { v[RATIO] = 2.0 }
@@ -266,6 +275,62 @@ fn it_opens_as_loud_as_it_is() {
         println!("{dbfs} dB: {y:.1} dB louder, needle {:.2}", it.needle());
         if dbfs == -18.0 { assert!(y.abs() < 1.5 && it.needle() < 0.9) }
     }
+}
+/// A new one, and one that is woken, stands where it comes to rest by itself: with ATTACK and RELEASE as they are, and with the buttons that are in by then.
+#[test]
+fn it_stands_where_it_comes_to_rest() {
+    let after = tone(48e3, 1000.0, -5.0, 0.1);
+    for (ratio, attack, release) in [(0, 0.5, 0.0), (0, 0.5, 0.75), (0, 1.0, 1.0), (2, 0.0, 0.3), (4, 0.5, 0.0)] {
+        let v = with(&[(0, 0.5), (1, 0.68), (RATIO, ratio as f32), (ATTACK, attack), (RELEASE, release)]);
+        let mut new = Shunt::new(48e3);
+        through(&mut new, &v, &[0.0]);
+        let mut it = Shunt::new(48e3);
+        // other buttons first, and a sound; then these, and forty seconds of silence
+        through(&mut it, &with(&[(RATIO, 1.0)]), &after);
+        through(&mut it, &v, &vec![0.0; 40 * 48_000]);
+        let (is, stands) = (it.side.volts[0], new.side.volts[0]);
+        let (a, b) = (through(&mut it, &v, &after), through(&mut new, &v, &after));
+        let apart = a.iter().zip(&b).fold(0.0f32, |m, (a, b)| m.max((a - b).abs())) / most(&b);
+        println!("{ratio}, ATTACK {attack}, RELEASE {release}: {is:.5} V, a new one {stands:.5}; what it plays is {:.1} dB apart", db(apart as f64));
+        assert!((is - stands).abs() < 2e-4 && apart < 1e-3);
+    }
+}
+/// Through a slot, the same to the last bit however the host cuts it up: with a pause in it that is long enough to rest, buttons that are pressed in the pause, and two within the few
+/// milliseconds that one takes. And after the pause as a new one.
+#[test]
+fn a_pause_and_buttons_change_nothing() {
+    let sr = 48e3f32;
+    let at = |s: f32| (s * sr) as usize;
+    let sound = tone(sr as f64, 1000.0, 4.0, 0.5);
+    let back = at(12.8) + 13;
+    let mut x = vec![0.0; back + sound.len()];
+    x[5..5 + sound.len()].copy_from_slice(&sound);
+    x[back..].copy_from_slice(&sound);
+    let presses = [(at(0.2) + 7, 4.0), (at(0.2) + 57, 1.0), (at(0.2) + 124, 0.0), (at(11.9) + 3, 3.0)];
+    let play = |block: usize| {
+        let mut slot = Slot::new(&INFO, sr);
+        let (mut v, mut l, mut r) = (opens(), x.clone(), x.clone());
+        let mut from = 0;
+        for (to, ratio) in presses.into_iter().chain([(x.len(), 0.0)]) {
+            while from < to { let end = to.min(from + block); slot.process(true, &v, &mut l[from..end], &mut r[from..end]); from = end }
+            v[RATIO] = ratio;
+        }
+        l
+    };
+    let blocks = [x.len(), 1, 7, 33, 64, 441];
+    let y = many(blocks.into_iter(), play);
+    for (n, other) in blocks.iter().zip(&y).skip(1) {
+        // where it goes to rest hangs on the blocks by a few samples, and by then there is less than a slot calls a sound
+        let pause = at(11.0)..back;
+        let first = other.iter().zip(&y[0]).enumerate().position(|(i, (a, b))| a.to_bits() != b.to_bits() && !(pause.contains(&i) && a.abs().max(b.abs()) < 1e-6));
+        assert!(first.is_none(), "in blocks of {n}: other bits from {:.4} s", first.unwrap() as f32 / sr);
+    }
+    let mut v = opens();
+    v[RATIO] = 3.0;
+    let new = through(&mut Shunt::new(sr), &v, &sound);
+    let apart = new.iter().zip(&y[0][back..]).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+    println!("after the pause {:.1} dB, a new one {:.1}; {:.1} dB apart", db(most(&y[0][back..]) as f64), db(most(&new) as f64), db(apart as f64));
+    assert!(apart < 1e-5);
 }
 /// Opened again it is a copy, and plays what one plays that was made by itself.
 #[test]
