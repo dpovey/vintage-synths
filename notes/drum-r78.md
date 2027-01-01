@@ -182,7 +182,7 @@ At 48 kHz the circuits are solved at 96, with FINE at 192. Against steps eight t
 | Conga | 44 | 52 |
 | Low bongo | 40 | 48 |
 | High bongo | 37 | 44 |
-| Guiro | 36 | 51 |
+| Guiro | 35 | 50 |
 | Metallic beat | 34 | 46 |
 | Cow bell | 34 | 46 |
 | Tambourine | 34 | 46 |
@@ -197,11 +197,11 @@ At 48 kHz the circuits are solved at 96, with FINE at 192. Against steps eight t
 
 In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/cost.py`, loading taken off, with millions of instructions a second behind it.
 
-| Nothing sounding | The rhythm it opens with | Every voice eight times a second |
-|---|---|---|
-| 0.7 (109) | 4.9 (627) | 21.5 (2,757) |
+| Nothing sounding | The rhythm it opens with | Carnival Float, the dearest patch | Every voice eight times a second |
+|---|---|---|---|
+| 0.9 (116) | 5.1 (634) | 11.5 (1,350) | 23.7 (2,768) |
 
-The dearest patch differs by less than half a percent of a core. FINE takes up to twice as much.
+The instructions repeat to half a percent. The share of a core hangs on what else the Mac does: another run of these gave 0.8, 6.0, 12.7 and 25.5 %. FINE takes up to twice as much.
 
 **In a browser** (`web/test.mjs` in Chromium) it opens, a key is heard, and START/STOP starts and stops the rhythm.
 
