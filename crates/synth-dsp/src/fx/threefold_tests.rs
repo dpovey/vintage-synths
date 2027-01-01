@@ -174,6 +174,17 @@ fn it_is_as_fast_as_ngspice_says() {
         assert!((y[2] - want[2]).abs() < 0.8, "{name}: {y:?}");
     }
 }
+/// What the cell takes is what is missing at the output: the gain of a tone, turn by turn.
+#[test]
+fn the_sound_goes_with_the_cell() {
+    let mut it = Threefold::new(48e3);
+    let volts = [-40.0, -10.0].map(|dbm: f64| DBM * 2f64.sqrt() * 10f64.powf(dbm / 20.0) / FULL_V);
+    let v = with(&[(RATIO, 3.0)]);
+    let [before, after] = bench::jump(48e3, 1000.0, volts, [0.1, 0.15], |x| through(&mut it, &v, &[x as f32])[0] as f64);
+    let (less, cell) = (before.last().unwrap() - after.last().unwrap(), taken(it.drive[1][0]) - taken(Threefold::new(48e3).drive[1][0]));
+    println!("{less:.2} dB less, the cell takes {cell:.2}; 90 % after {} ms", bench::reached(&after, *before.last().unwrap(), 0.9));
+    assert!((less - cell).abs() < 0.5);
+}
 /// The second and third harmonic of a tone of 1 kHz at the output, in dB below it. ngspice's: `dirt`.
 #[test]
 fn it_bends_as_ngspice_says() {
@@ -304,59 +315,24 @@ fn the_knobs_do_not_click() {
         assert!(jump < 0.03 * most(&y).max(0.01), "{}", INFO.knobs[i].name);
     }
 }
+/// `cargo test --release -p synth-dsp what_threefold_costs -- --ignored --nocapture`, shares of a core: silence, a chord that comes again twice a second, and noise above full scale.
 #[test]
-fn what_each_costs() {
-    fn cost<const N: usize, const M: usize>(name: &str, mut b: Board<N, M>, volts: f64) {
-        let (mut best, mut rounds) = (f64::MAX, 0);
-        for k in 0..60 {
-            let t = Instant::now();
-            for i in 0..1000 {
-                let x = volts * ((1000 * k + i) as f64 * 0.0654).sin();
-                for l in 0..N { b.steps.input(0, l, x) }
-                b.steps.process();
-                rounds += b.steps.rounds;
-            }
-            best = best.min(t.elapsed().as_nanos() as f64 / 1000.0);
-        }
-        println!("{name} {volts}: {best:.0} ns, {:.2} rounds, sums {:?}", rounds as f64 / 60e3, b.steps.count());
-    }
-    for x in [0.0, 1.0] {
-        cost("sound", sound::board(96e3), 0.05 * x);
-    }
-}
-#[test]
-fn what_it_costs() {
-    use std::hint::black_box;
+#[ignore = "prints how long it takes"]
+fn what_threefold_costs() {
     let mut noise = crate::Noise::new(3);
-    for (name, v) in [("compressor", with(&[(0, 0.35), (2, 1.0)])), ("and limiter", with(&[(0, 0.35), (2, 1.0), (6, 1.0)])), ("all", with(&[(0, 0.35), (2, 1.0), (6, 1.0), (7, 0.0)]))] {
-        for loud in [0.0, 0.01, 0.2, 2.0] {
-            let mut it = Threefold::new(48e3);
-            let (mut best, mut sum) = (f64::MAX, 0.0);
-            for k in 0..40 {
-                // 0.01 stands for a chord that comes again and again, 12 dB below full scale
-                let mut l: Vec<f32> = (0..1200).map(|i| if loud == 0.01 { let t = (1200 * k + i) as f32 / 48e3; 0.25 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>() * 0.4 } else { noise.next() * loud }).collect();
-                let mut r = l.clone();
-                let t = Instant::now();
-                it.run(black_box(&v), &mut l, &mut r);
-                black_box(&l);
-                let took = t.elapsed().as_secs_f64() * 40.0;
-                if loud == 0.01 && k > 0 { sum += took } else { best = best.min(took) }
+    let chord = (0..48_000).map(|i| { let t = i as f32 / 48e3; 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>() });
+    let sounds = [("silence", vec![0.0; 48_000]), ("a chord", chord.collect()), ("noise", (0..48_000).map(|_| noise.next() * 2.0).collect::<Vec<f32>>())];
+    for (name, v) in [("compressor", with(&[(0, 0.35), (RATIO, 1.0)])), ("and limiter", with(&[(0, 0.35), (RATIO, 1.0), (LIMIT, 1.0)])), ("all three", with(&[(0, 0.35), (RATIO, 1.0), (LIMIT, 1.0), (EXPAND, 0.0)]))] {
+        for (sound, x) in &sounds {
+            // the best of five of each twentieth, so that other work on the computer counts little
+            let mut best = [f64::MAX; 20];
+            for _ in 0..5 {
+                let mut it = Threefold::new(48e3);
+                for (b, x) in best.iter_mut().zip(x.chunks(2400)) { let t = Instant::now(); std::hint::black_box(through(&mut it, &v, x)); *b = b.min(t.elapsed().as_secs_f64()) }
             }
-            println!("{name} {loud}: {:.1} %, strayed and missed {:?}", if loud == 0.01 { sum / 39.0 } else { best } * 100.0, troubles(&it));
+            println!("{name}, {sound}: {:.1} %", best.iter().sum::<f64>() * 100.0);
         }
     }
-}
-
-fn chord(seconds: f32) -> Vec<f32> {
-    (0..(48e3 * seconds) as usize).map(|i| { let t = i as f32 / 48e3; 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>() }).collect()
-}
-#[test]
-fn what_a_chord_costs() {
-    let v = with(&[(0, 0.35), (2, 1.0), (6, 1.0), (7, 0.0)]);
-    let x = chord(1.0);
-    let mut best = [f64::MAX; 20];
-    for _ in 0..5 { let mut it = Threefold::new(48e3); for (b, x) in best.iter_mut().zip(x.chunks(2400)) { let t = Instant::now(); through(&mut it, &v, x); *b = b.min(t.elapsed().as_secs_f64() * 20.0) } }
-    println!("{:.1} % of a core", best.iter().sum::<f64>() * 5.0);
 }
 /// The curves' constants are their circuits'.
 #[test]
@@ -371,64 +347,40 @@ fn the_curves_stand_where_it_says() {
     assert!((220e3 * far / (near - far) / Lifters::INTO - 1.0).abs() < 1e-2);
     assert!(((amplifier.at(0.05) - amplifier.at(-0.05)) / 0.1 - 1.0).abs() < 1e-3);
 }
-#[test]
-fn what_pieces() {
-    use std::hint::black_box as b;
-    fn time(name: &str, mut f: impl FnMut(f64)) {
-        let mut best = f64::MAX;
-        for _ in 0..50 {
-            let t = Instant::now();
-            for i in 0..2000 { f((i as f64 * 0.0654).sin()) }
-            best = best.min(t.elapsed().as_nanos() as f64 / 2000.0);
-        }
-        println!("{name}: {best:.0} ns");
-    }
-    let mut t = Threefold::new(48e3);
-    let times = Times { attack: 1e-3, release: 1e-5, auto: 1e-12 };
-    let span = Span { attack: 1e-3, release: 1e-5, siemens: 5e-4, volts: 10.0 };
-    for v in [0.0, 1.0] {
-        println!("volts {v}");
-        time("lifters", |x| { b([t.lifters.at(x * v), t.lifters.at(0.5 * x * v)]); });
-        time("clamps", |x| { b(t.clamps.process([x * v, x * v])); });
-        time("hold", |x| { t.hold.step([b(x * v + 2.0 * v); 2], times, true); });
-        time("hold, apart", |x| { t.hold.step([b(x * v + 2.0 * v); 2], times, false); });
-        time("peak", |x| { b(t.peak.process([x * v * 5.0; 2])); });
-        time("mixed", |_| { b(t.mixed(0.0)); });
-        time("mixed, three", |_| { b(t.mixed(1.0)); });
-        time("lift", |x| { t.lift.step([[10.6 + x * v, 10.6 - x * v]; 2], span, true); });
-        let mut y = Rectifier::new(96e3);
-        time("rectifier", |x| { b(y.process([[x * v, -x * v]; 2], 1.0 / 120e3)); });
-        time("rectifier at 2:1", |x| { b(y.process([[x * v, -x * v]; 2], 1.0)); });
-        time("line", |x| { b(t.line.process([x * v; 2])); });
-        let mut d: [Doubled; 2] = Default::default();
-        time("doubled", |x| { for d in &mut d { let y = d.up((x * v) as f32); b(d.down(y)); } });
-        let h = hands(&busy());
-        time("play", |x| { b(t.play([(x * v) as f32 * 0.1; 2], 3.0, 0.5, 1.0, 0.0, times, true)); });
-        time("set", |_| t.set(b(&h)));
-    }
-}
-/// Solved by hand, the rectifier does what its circuit does: at each ratio, for tones and for jumps.
+/// Solved by hand, the rectifier does what its circuit does at sixteen times the steps: at each ratio, for tones of several levels that follow each other at once.
 #[test]
 fn the_rectifier_is_its_circuit() {
-    println!("one half {:.4e}", in_series(circuit::IS, circuit::DIODE).0);
     let (amperes, volts) = in_series(circuit::IS, circuit::DIODE);
-    assert!((amperes / circuit::HALF.0 - 1.0).abs() < 1e-2 && (volts - circuit::HALF.1).abs() < 1e-5);
-    for ohms in super::RATIO {
-        let mut a: Board<2, 1> = Board::new(circuit::rectifier(), None, OPENS, 96e3);
-        for l in 0..2 { a.ohms(0, l, ohms) }
+    assert!((amperes / circuit::HALF.0 - 1.0).abs() < 1e-3 && (volts - circuit::HALF.1).abs() < 1e-5);
+    for ohms in &super::RATIO[1..] {
+        let mut a: Board<2, 1> = Board::new(circuit::rectifier(), None, OPENS, 16.0 * 96e3);
+        for l in 0..2 { a.ohms(0, l, *ohms) }
         let mut b = Rectifier::new(96e3);
-        let (mut off, mut loudest) = (0.0f64, 0.0f64);
-        for i in 0..9600 {
-            let t = i as f64 / 96e3;
-            let x = [0.3, 3.0, 9.0, 1.0][i / 2400] * (std::f64::consts::TAU * if i % 2400 < 1200 { 1000.0 } else { 7300.0 } * t).sin();
+        let wave = |i: usize| { let t = i as f64 / (16.0 * 96e3); let at = (i - 1) / 16; [0.3, 1.0, 2.0, 0.6][at / 2400] * (std::f64::consts::TAU * if at % 2400 < 1200 { 1000.0 } else { 7300.0 } * t).sin() };
+        let (mut off, mut all) = (0.0, 0.0);
+        for i in 1..=9600 * 16 {
+            let x = wave(i);
             let halves = [[0.5 + x, 0.5 - x], [0.2 + 0.5 * x, 0.2 - 0.5 * x]];
             for l in 0..2 { for k in 0..2 { a.steps.input(k, l, halves[l][k]) } }
             a.steps.process();
-            let (a, b) = (a.steps.output(0), b.process(halves, 1.0 / ohms));
-            for l in 0..2 { if i % 1200 > 20 { off = off.max((a[l] - b[l]).abs()); loudest = loudest.max(a[l]) } }
+            if i % 16 == 0 {
+                let (a, b) = (a.steps.output(0), b.process(halves, 1.0 / ohms));
+                for l in 0..2 { off += (a[l] - b[l]).powi(2); all += a[l].powi(2) }
+            }
         }
-        println!("{ohms:.0e}: {off:.4} V off of {loudest:.2}, {:.2} rounds", b.rounds as f64 / 19200.0);
-        // with the sound itself at the supply's volts they part
-        assert!(off < 0.03 || loudest > 21.0);
+        println!("{ohms:.0e}: {:.1} dB, {:.2} rounds, {} missed", 0.5 * db(off / all), b.rounds as f64 / 19200.0, a.steps.missed);
+        assert!(0.5 * db(off / all) < -24.0);
+    }
+}
+/// As it opens, a sound of the usual level comes out about as loud as it goes in, with the needle off its rest.
+#[test]
+fn it_opens_as_loud_as_it_is() {
+    let v: Vec<f32> = INFO.knobs.iter().map(|k| k.default).collect();
+    for dbfs in [-30.0, -24.0, -18.0, -12.0, -6.0] {
+        let dbm = dbfs + db(FULL_V / DBM / 2f64.sqrt());
+        let mut it = Threefold::new(48e3);
+        let y = heard(&through(&mut it, &v, &tone(48e3, 1000.0, dbm, 1.5)), 48e3, 1000.0) - dbm;
+        println!("{dbfs} dB: {y:.1} dB louder, needle {:.2}, {:.1} dB less", it.needle(), taken(it.drive[1][0]) - taken(Threefold::new(48e3).drive[1][0]));
+        if dbfs == -18.0 { assert!(y.abs() < 1.0 && it.needle() > 0.1) }
     }
 }

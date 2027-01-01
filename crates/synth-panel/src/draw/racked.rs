@@ -159,13 +159,13 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 let last = names.len() as f32 - 1.0;
                 let color = if c.label.starts_with("EXP") { GREEN } else if c.label.starts_with("COMP") { ORANGE } else { INK };
                 fascia::toggle(p, m, vec2(0.0, 2.0 * q.value() - 1.0), hot);
-                for (i, name) in names.iter().enumerate() { p.bold(m + vec2(13.0, 32.0 * (i as f32 / last - 0.5)), Align2::LEFT_CENTER, name, 8.0, color) }
+                for (i, name) in names.iter().enumerate() { p.bold(m + vec2(13.0, 32.0 * (i as f32 / last - 0.5)), Align2::LEFT_CENTER, name, 8.0, color); }
                 p.bold(m + vec2(0.0, 31.0), Align2::CENTER_CENTER, c.label, 8.5, INK);
             }
             _ => {
                 let on = q.value() > 0.5;
                 fascia::toggle(p, m, vec2(0.0, if on { -1.0 } else { 1.0 }), hot);
-                for (name, y) in [("IN", -16.0), ("OUT", 16.0)] { p.bold(m + vec2(13.0, y), Align2::LEFT_CENTER, name, 8.0, INK) }
+                for (name, y) in [("IN", -16.0), ("OUT", 16.0)] { p.bold(m + vec2(13.0, y), Align2::LEFT_CENTER, name, 8.0, INK); }
                 p.bold(m + vec2(0.0, 31.0), Align2::CENTER_CENTER, c.label, 8.5, INK);
             }
         }

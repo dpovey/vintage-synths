@@ -29,14 +29,14 @@ pub const INFO: Info = Info {
     name: "Compressor, Limiter and Expander",
     knobs: &[
         share("input", "Input", 0.35),
-        share("output", "Output", 0.9),
+        share("output", "Output", 0.94),
         step("ratio", "Ratio", 5.0, 1.0),
         step("threshold", "Threshold", 10.0, 5.0),
         // slow, medium, fast, from the top of the switch: of the compressor, and below of the expander
         step("attack", "Attack", 2.0, 1.0),
         // and Auto
         step("release", "Release", 8.0, 3.0),
-        step("limit", "Peak Limit", 1.0, 1.0),
+        step("limit", "Peak Limit", 1.0, 0.0),
         // expander, off, gate
         step("expand", "Expander", 2.0, 1.0),
         share("expand_threshold", "Expander Threshold", 0.5),

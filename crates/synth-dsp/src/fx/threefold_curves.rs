@@ -141,7 +141,7 @@ impl Clamps {
 pub(super) struct Lifters([Table; 2]);
 impl Lifters {
     /// What its input is to THRESHOLD: a test holds it to the circuit.
-    pub(super) const INTO: f64 = 150e3;
+    pub(super) const INTO: f64 = 161e3;
     pub(super) fn new() -> Self {
         let [amplifier] = Table::walk(circuit::expander_amplifier(), 0, ([-8.0, 0.0, 8.0], 4096));
         let [a, b] = Table::walk(circuit::expander(1.0), 0, ([-1.0, 0.0, 1.0], 4096));

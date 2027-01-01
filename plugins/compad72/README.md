@@ -43,11 +43,11 @@ Not tried in Logic yet.
 
 ## What differs from the original
 
-- It is calculated from the maker's drawings of 1974. It agrees with a circuit simulator to within @@ACC@@. We found no recording of a real one to compare it with.
+- It is calculated from the maker's drawings of 1974. It agrees with a circuit simulator to within 0.1 dB in how far the compressor and the limiter turn down, and 0.6 dB for the expander and the gate. We found no recording of a real one to compare it with.
 - The original's trimmers inside are set as its maker would, and its transistors are typical ones. Real units differ.
 - RANGE is marked 0 to 20 dB, which is what the circuit does.
 - It doesn't hum or hiss, and has no transformers, which were an option.
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
-- @@COST@@
+- It takes 6 to 7 % of one core of an M5 Pro for music in stereo, and at most 9 %.
 
 [Where each value is from, and how well it fits](../../notes/comp-ad72.md).

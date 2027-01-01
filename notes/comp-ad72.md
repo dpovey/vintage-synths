@@ -25,9 +25,9 @@ We found no recording of a real one beside its dry sound that we may use. So our
 | Gain cell, board B | 47 kΩ, then a 2N3820 from the sound to ground. A little of the sound goes to its gate, which cancels most of the distortion | the same parts, solved at every step |
 | Amplifier, board B | three transistors under feedback, 59 times | its curve |
 | OUTPUT and line amplifier, board B | four transistors, 600 Ω | its curve, between two bass cut-offs at 2 Hz |
-| Compressor, board A | a transistor that gives the sound both ways up, an amplifier for each, a clamp, a rectifier, and a capacitor with ATTACK and RELEASE | curves, the clamp's two capacitors by hand, the rectifier solved, and the last capacitor by a formula |
+| Compressor, board A | a transistor that gives the sound both ways up, an amplifier for each, a clamp, a rectifier, and a capacitor with ATTACK and RELEASE | curves, the clamp's two capacitors by hand, the rectifier by its equation (one unknown, about 1.4 rounds), and the last capacitor by a formula |
 | Limiter, board B | the same idea with five transistors, and times that are fixed | curves, and its four capacitors by hand |
-| Expander, board C | two transistors, two amplifiers, a capacitor that stands on RANGE's volts | solved, at the host's rate |
+| Expander, board C | two transistors, two amplifiers, a capacitor that stands on RANGE's volts | curves, and its capacitor by hand |
 | Meeting point and inverter, board A | three diodes to one node, then two transistors to the gate | curves |
 
 [The circuit solver](circuit-solver.md) solves what bends and remembers at once. What only bends is solved when the plug-in starts, and played as a curve ([`threefold_curves.rs`](../crates/synth-dsp/src/fx/threefold_curves.rs)). The coupling capacitors, which end the bass below 3 Hz, are left out of the curves.
@@ -48,33 +48,67 @@ We found no recording of a real one beside its dry sound that we may use. So our
 
 The whole unit as one circuit in ngspice against ours, from socket to socket.
 
+**Levels:** dBm out for a tone of 1 kHz at −28, −24, −20, −12 and −4 dBm, with INPUT and OUTPUT full up and THRESHOLD at 0. Without compression −28 dBm gives 9.1.
+
 | | In ngspice | Ours |
 |---|---|---|
-@@STATIC@@
+| 2:1 | 7.1, 9.0, 10.4, 12.7, 15.0 | 7.1, 9.0, 10.4, 12.7, 14.9 |
+| 3:1 | 4.5, 5.3, 6.1, 7.6, 9.4 | 4.5, 5.3, 6.1, 7.5, 9.4 |
+| 5:1 | 3.4, 4.0, 4.5, 5.7, 7.4 | 3.5, 4.0, 4.5, 5.7, 7.3 |
+| 10:1 | 1.8, 2.0, 2.1, 2.5, 3.2 | 1.8, 2.0, 2.1, 2.5, 3.2 |
+| 20:1 | 1.7, 1.8, 1.9, 2.1, 2.6 | 1.7, 1.8, 1.9, 2.1, 2.6 |
+| Limiter alone | 9.1, 13.1, 14.0, 14.3, 14.4 | 9.1, 13.1, 14.0, 14.2, 14.4 |
+
+**Expander and gate:** dB that they take at −68, −60, −52, −48, −44 and −36 dBm.
+
+| | In ngspice | Ours |
+|---|---|---|
+| Expander | 20.4, 19.2, 14.0, 7.0, 0.2, 0 | 20.9, 19.7, 14.4, 7.0, 0, 0 |
+| Gate | 19.7, 0, 0, 0, 0, 0 | 20.3, 0, 0, 0, 0, 0 |
 
 **Times,** for a tone of 4 kHz that jumps by 30 dB, by what the cell takes away: milliseconds to 63 % and to 90 % of the way in dB.
 
 | | In ngspice | Ours |
 |---|---|---|
-@@TIMES@@
+| Limiter | 0.16, 0.19 | 0.21, 0.23 |
+| ATTACK ·25 | 0.15, 0.96 | 0.17, 0.31 |
+| ATTACK 2·5 | 0.55, 5.96 | 0.58, 5.85 |
+| ATTACK 25 | 5.6, 12.4 | 5.5, 12.4 |
+| Limiter lets go | 27, 53 | 28, 53 |
+| RELEASE ·025 | 28, 54 | 27, 51 |
+| RELEASE ·2 | 228, 428 | 217, 412 |
+| RELEASE AUTO, after 1.5 s of loud sound | 1002, 1980 | 987, 1963 |
 
+With ATTACK at ·25 the last few tenths of a dB creep, so its 90 % falls at another time; at no time in the table is ours more than 0.8 dB from ngspice there.
 The figures on the knobs are the capacitor's time by itself. Through the whole circuit ATTACK "2·5 mS" takes 0.55 ms to 63 % and 6 ms to 90 %, and a release of 0.2 s takes 0.23 and 0.43 s.
 
 **Distortion,** second and third harmonic of 1 kHz, in dB below it:
 
 | | In ngspice | Ours |
 |---|---|---|
-@@DIRT@@
+| 2:1, −27 dBm | 68.5, 58.9 | 67.4, 59.1 |
+| 2:1, −20 dBm | 60.9, 44.9 | 60.0, 45.1 |
+| 5:1, −20 dBm | 59.3, 61.7 | 57.8, 60.8 |
+| Limiter, −20 dBm | 54.1, 42.2 | 52.8, 42.1 |
+| Limiter, −10 dBm | 50.8, 44.9 | 50.0, 44.6 |
 
 **The meter** stands at 0.316, 0.475, 0.622 and 0.786 of its swing for 4, 8, 12 and 16 dB in ngspice, and within 0.003 of that in ours. The brochure's picture has the marks at 0.262, 0.460, 0.653 and 0.822.
 
 ### How gentle it can be
 
-The gentlest setting above 1:1 is 2:1, the shortest release 0.025 s. At 8 dB of reduction that lets go in @@GENTLE@@ A ratio of 1.7:1 appears by itself lower down, because the knee is soft: the slope goes from 1:1 to 2:1 over about 10 dB.
+The gentlest setting above 1:1 is 2:1 and the shortest release 0.025 s. So 1.7:1 with an attack of 1 ms and a release of 20 ms is out of its reach. The nearest is 2:1 with RELEASE at ·025: at 8 dB of reduction, ATTACK ·25 takes 4 ms to 63 % and 23 ms to 90 % in ngspice (ours 4 and 28), ATTACK 2·5 7 and 27 ms. Letting go takes about 28 ms to 63 %. A ratio of 1.7:1 appears by itself lower down, because the knee is soft: the slope goes from 1:1 to 2:1 over about 10 dB.
 
 ## What it costs
 
-@@COST@@
+Shares of one core of an M5 Pro, in stereo at 48 kHz:
+
+| | Silence | A chord | White noise above full scale |
+|---|---|---|---|
+| Compressor | 3.8 % | 5.9 % | 7.8 % |
+| and limiter | 4.4 % | 6.1 % | 8.0 % |
+| and expander | 5.0 % | 6.9 % | 9.3 % |
+
+When nothing has come in for 30 s it rests and costs nothing. With every circuit solved at each step it took 13 to 45 %. Measured with `what_threefold_costs`.
 
 ## Not checked
 
