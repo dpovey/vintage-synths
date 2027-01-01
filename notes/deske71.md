@@ -76,6 +76,7 @@ Filters 1 to 4 play from their parts, solved together for every sample by [`Step
 - **The lower half of the knob does a little after all.** The transistor's gate is a diode too, and conducts there, which opens the transistor further, and that takes a little more of the feedback away. The plug-in takes 6 dB off, so the pass band is at 0 dB near 4.5 and 3 dB up at 0.
 - **Low notes sing differently:** at 100 Hz a filter is 44 cents higher against its dial than at 1 kHz, and 7 % quieter, because the amplifier takes its base currents from the ladder, which has little to give there.
 - **The output stops a little past 8 V** either way.
+- **With the cutoff below some 17 Hz a filter swings by itself,** slowly, even with RESPONSE at 0 and nothing at its input: at 5 Hz with the dial at 1. That isn't a fault of the plug-in. In ngspice the same parts begin to at 19 Hz. None of the patches goes there.
 - **A fast sweep from a very low frequency thumps,** with nothing played: 0.7 V from 20 Hz to 1 kHz in 20 ms, because the ladder's capacitors rest at other volts for each frequency. A filter that comes in, or plays after silence, starts at rest where its dial and its column put it.
 
 The ladder's columns share one current, so only their difference is calculated. Its input pair has enough gain in the loop to turn over between two samples; it charges its capacitor with the mean over the sample (`Circuit::switched`), or high notes would lock to whole samples. [Grid-E71's filter](gride71.md) is the same code with other values.

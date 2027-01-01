@@ -1,0 +1,11 @@
+{
+  "name": "Parade Rest",
+  "basis": "our own",
+  "demo": "24:8.84:.05",
+  "values": {
+    "vary": 1, "every": 4, "flam": 4, "bd_decay": 0.35, "bd_tune": 0.45, "sd_tune": 0.7, "sd_tone": 0.7,
+    "sd_snappy": 0.75, "sd_level": 0.8, "a_bd": 257, "a_sd": 23897, "a_ac": 4369, "a_fl": 257, "b_bd": 4369,
+    "b_sd": 64857, "b_ch": 17476, "b_ac": 4369, "b_fl": 4353, "f_bd": 4369, "f_sd": 65365, "f_lt": 17, "f_fl": 85,
+    "f_ac": 21777, "tempo": 108, "volume": 0.84
+  }
+}

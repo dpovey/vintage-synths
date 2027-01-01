@@ -2,8 +2,9 @@
 //! a file of its own.
 
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::{fs, io};
+use synth_host::files::write;
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
@@ -40,7 +41,7 @@ impl Store {
     }
 
     pub fn keep(&self, s: &Settings) -> io::Result<()> {
-        self.write(&self.dir.join("app.json"), &serde_json::to_vec_pretty(s)?)
+        write(&self.dir.join("app.json"), &serde_json::to_vec_pretty(s)?)
     }
 
     pub fn synth(&self, id: &str) -> Option<Vec<u8>> {
@@ -48,20 +49,12 @@ impl Store {
     }
 
     pub fn keep_synth(&self, id: &str, state: &[u8]) -> io::Result<()> {
-        self.write(&self.dir.join(format!("{id}.state")), state)
+        write(&self.dir.join(format!("{id}.state")), state)
     }
 
     /// Moves away a file the synth can't read, before the next save replaces it. Its new name.
     pub fn set_aside(&self, id: &str) -> Option<String> {
         let to = format!("{id}.state.bad");
         fs::rename(self.dir.join(format!("{id}.state")), self.dir.join(&to)).ok().map(|()| to)
-    }
-
-    /// Whole or not at all, if the power goes.
-    fn write(&self, to: &Path, data: &[u8]) -> io::Result<()> {
-        fs::create_dir_all(&self.dir)?;
-        let part = to.with_extension("part");
-        fs::write(&part, data)?;
-        fs::rename(part, to)
     }
 }

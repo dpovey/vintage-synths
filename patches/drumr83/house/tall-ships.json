@@ -1,0 +1,12 @@
+{
+  "name": "Tall Ships",
+  "basis": "our own",
+  "demo": "24:9.18:.05",
+  "values": {
+    "vary": 1, "every": 4, "lt_tune": 0.2, "mt_tune": 0.3, "ht_tune": 0.45, "lt_decay": 0.9, "mt_decay": 0.85,
+    "ht_decay": 0.8, "bd_decay": 0.65, "bd_tune": 0.2, "sd_level": 0.6, "cr_tune": 0.2, "cr_level": 0.6, "a_bd": 1089,
+    "a_sd": 256, "a_lt": 16448, "a_mt": 8, "a_ht": 2052, "a_ac": 257, "b_bd": 1089, "b_sd": 256, "b_lt": 49344,
+    "b_mt": 8200, "b_ht": 6148, "b_ac": 257, "f_cr": 1, "f_bd": 257, "f_ht": 19, "f_mt": 108, "f_lt": 56064,
+    "f_ac": 18705, "tempo": 104, "volume": 0.95
+  }
+}

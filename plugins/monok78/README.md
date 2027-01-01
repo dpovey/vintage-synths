@@ -34,7 +34,7 @@ Drag from a jack to another to plug a cable; the jacks that can take it light up
 | Cables | What it does |
 |---|---|
 | MG triangle to the modulation amplifier's IN, its OUT to TOTAL | vibrato that arrives after EG 1's DELAY TIME |
-| WHITE to SAMPLE & HOLD IN, MG rectangle to CLOCK, OUT to the low-pass's CUTOFF FREQ | a new random brightness at each step |
+| WHITE to SAMPLE & HOLD IN, MG rectangle to CLOCK, OUT to the low-pass's CUTOFF FREQ | a new random brightness at each step. It hisses while the clock is high; the MG's WAVE FORM nearer 10 makes that shorter |
 | the wheel's jack to the low-pass's CUTOFF FREQ | the wheel opens the filter |
 
 [How the cables work](../../notes/cables.md).
@@ -45,7 +45,7 @@ The external signal processor, at the lower right, turns an outside sound into w
 
 | Jack | What it gives |
 |---|---|
-| the first OUT | the sound, amplified by SIGNAL LEVEL; it distorts when PEAK is lit. Plug it into EXT SIGNAL IN to send the sound through the filters |
+| the first OUT | the sound, amplified by SIGNAL LEVEL; PEAK lights before it distorts. Plug it into EXT SIGNAL IN to send the sound through the filters |
 | the second OUT | the same between LOW CUT and HIGH CUT, which is what the pitch is taken from |
 | CV OUT | its pitch, for the oscillators; CV ADJUST at 10 is in tune |
 | ENV OUT | its loudness, 0 to 5 V at a good level |

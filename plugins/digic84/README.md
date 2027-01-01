@@ -14,7 +14,7 @@ The original shows one number at a time in its display. Here both lines are open
 - **LINE SELECT:** 1 or 2 plays one line, with eight voices. 1+2' plays both and 1+1' plays line 1 twice, with four voices.
 - **DCO, the wave and the pitch.** FIRST and SECOND are two waves that take turns, a cycle each, so a second one also adds an octave below. With None the first repeats. Its envelope raises
   the pitch: up to level 63 by a sixteenth of a semitone a step, and from 64 by a whole tone.
-- **DCW, the warp.** It does what a filter's envelope does elsewhere: at 0 every wave is a sine, at 99 it is what its name says.
+- **DCW, the warp.** It does what a filter's envelope does elsewhere: at 0 the waves from Saw to Saw Pulse are sines, at 99 every wave is what its name says.
 - **DCA, the loudness.**
 - **WINDOW** fades each cycle. The three Reso waves bring their own, which makes them sound like a filter that whistles; Auto leaves it so.
 - **KEY FOLLOW:** of the DCW, high notes get less warp; of the DCA, they are shorter.
@@ -24,7 +24,7 @@ The original shows one number at a time in its display. Here both lines are open
 
 ### The envelopes
 
-Each has eight steps. A step goes to its LEVEL at its RATE; 99 is fastest. The step named by SUSTAIN holds while the key is down, and with Off the envelope runs through by itself. END is the last step, and always goes to 0.
+Each has eight steps. A step goes to its LEVEL at its RATE; 99 is fastest. The step named by SUSTAIN holds while the key is down, and with Off the envelope runs through by itself while the key is down. END is the last step, and always goes to 0.
 Let go of a key while the envelope holds, and it goes on with the next step; let go before that, and it jumps to the last one.
 
 Drag a number up or down; the drawing above it follows. Its flat stretch before the upright line lasts as long as you hold the key.
@@ -42,7 +42,7 @@ Faders: line 1's DCW levels 1 and 2 and rate 2, its DCA rates 1 and 2, line 2's 
 ## What differs from the original
 
 - It is in tune at A = 440 Hz; the original's crystal gives 442. Turn TUNE to +8 for that.
-- With the sustain pedal down, a new key takes the place of the oldest that only the pedal holds. With eight keys down, or four with two lines, a new one takes the next voice in turn, as on the original.
+- With the sustain pedal down and no voice free, a new key takes the place of the oldest that only the pedal holds. With eight keys down, or four with two lines, a new one takes the next voice in turn, as on the original.
 - The original's TONE MIX, which plays two stored tones at once, is missing, and so are its four separate MIDI channels.
 
 How hard you press makes no difference, as on the original. LINE SELECT and SOLO let go of the keys you hold, also as there: the sound goes down in a hundredth of a second, and you strike them again.
