@@ -727,6 +727,12 @@ fn a_project_loses_only_the_line_at_fault() {
 /// Whatever a text says, it is read and opened at once. `SUPPLY = 0` is found out only by trying.
 #[test]
 fn any_text_opens_soon() {
+    // this thread's own time, which a busy Mac doesn't stretch much
+    let clock = || {
+        let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        assert_eq!(unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut t) }, 0);
+        t.tv_sec as f64 + t.tv_nsec as f64 * 1e-9
+    };
     let many = |n: usize, line: &dyn Fn(usize) -> String| (0..n).map(line).collect::<String>();
     let after = |i: usize, first: &str| if i == 0 { first.to_string() } else { format!("n{}", i - 1) };
     let mut slowest = 0.0f64;
@@ -737,19 +743,18 @@ fn any_text_opens_soon() {
         ("capacitors", many(60, &|i| format!("X{i} + capacitor 10n {} n{i}\n", after(i, "chip-out")))), ("rings", many(30, &|i| format!("X{i} + coil 1u r{i} ground\nX{i}c + capacitor 1p r{i} chip-out\n"))),
         ("moves", many(300, &|i| format!("R{}.{} > n{i}\n", [1, 2, 4, 5, 6, 8][i % 6], 1 + i % 2))),
     ] { for text in [text.clone(), format!("{text}SUPPLY = 0"), format!("SUPPLY = 0\n{text}")] {
-        let start = std::time::Instant::now();
+        let start = clock();
         let (changes, lost) = read_changes(&text, &rat::parts());
         assert!(changes.len() <= list::LINES && lost.len() <= list::LINES + 1);
         let all = changes.len();
         let (board, _player, faults) = Board::<2>::new(rat::parts(), changes, &HALF, RATE, Some(rat::WRITTEN), false).unwrap();
-        let took = start.elapsed().as_secs_f64();
+        let took = clock() - start;
         println!("{what}: {all} read, {} play, {} told, {took:.2} s", board.changes().len(), faults.len());
         assert!(all == board.changes().len() || !faults.is_empty());
         slowest = slowest.max(took);
     } }
     println!("at most {slowest:.2} s");
-    // on a busy Mac; a second by itself
-    assert!(slowest < 4.0);
+    assert!(slowest < 1.5);
 }
 
 /// A text from a later version says so, and what can be read of it is read.

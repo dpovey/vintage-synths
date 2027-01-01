@@ -31,6 +31,7 @@ scripts/guitar.py -h                  # the guitar and the amplifier in the peda
 scripts/pictures.py polys78            # photograph a panel into demo/ and demo/small/; without a name, all of them
 scripts/same_sound.py target/bundle OUT.txt   # a digest of every patch's sound: run before and after a change, and diff the two
 scripts/cycles.py BEFORE target/bundle polys78 # CPU of a synth in two builds; BEFORE is a copy of target/bundle from before the change
+scripts/cost.py target/bundle OUT.json # what every plug-in costs: fresh, silent after a note, with music and at most; --table compares two
 scripts/fxmatch.py -h                 # an effect against its circuit in ngspice and against recordings of a real one: notes/fxmatch.md
 scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of every parameter: run before and after a change, and diff the two
 ```
@@ -49,7 +50,7 @@ started it, so several cargos share one number of jobs. A test's time limit coun
 To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never). A host that doesn't draw in
 real time also sets `VINTAGE_SYNTHS_CLOCK` to the film's time in seconds before each picture, as `film` in `scripts/auhost.m` does.
 
-All from `demo.py` to `cycles.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
+All from `demo.py` to `cost.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
 patches from before as a third argument if they changed too.
 
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
@@ -66,7 +67,7 @@ The website: `site/build.py` makes it from the documents, pictures and recording
 
 | Crate | Does | Depends on |
 |---|---|---|
-| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, a solver for circuits with parts that bend, in [linked modules](notes/circuit-solver.md), ring modulator, sample-and-hold, a sixteen-step pattern player, a drum machine's bars of patterns and fills, a transistor that chops an envelope, a light bulb with the light sensors round it, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), a hundred short calculated sounds, digital waves whose filter is part of the wave, five-stage envelopes, eight choruses and 32 reverb rooms for Hybrid-R87, resampling, effects (EQ, compressor, drive, phase, pitch shifter, chorus, echo, reverb), a vocoder in parts, with 16 bands or 22, a frequency shifter, a reader of a voice's pitch, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling with linear phase or, with less delay, through all-pass filters, circuits as lists of parts that change while they sound ([design](notes/live-circuits.md)) | nothing |
+| `crates/synth-dsp` | oscillators (one with hard sync), a wavetable oscillator with its tables (8 bits in steps, or clean), a divider that sounds every key from twelve clocks, four-pole OTA, transistor-ladder, diode-ladder and integrator-cascade low-pass filters, a two-pole one, a two-pole low- and high-pass pair in the two builds of the MS-20, one with low-, band- and high-pass outputs, a high-pass, filters worked out from a circuit's parts, a solver for circuits with parts that bend, in [linked modules](notes/circuit-solver.md), ring modulator, sample-and-hold, a sixteen-step pattern player, a drum machine's bars of patterns and fills, a transistor that chops an envelope, a light bulb with the light sensors round it, ADSR and attack-release envelopes, one that starts below its resting level, LFOs, stereo chorus, three-line string ensemble, rotating-speaker chorus and tremolo, FM operators with their algorithms and four-rate envelopes (exact in the steps of 1980s chips, or clean), a hundred short calculated sounds, digital waves whose filter is part of the wave, five-stage envelopes, eight choruses and 32 reverb rooms for Hybrid-R87, resampling, effects (EQ, compressor, drive, phase, pitch shifter, chorus, echo, reverb), a steel plate as the sum of its resonances, a vocoder in parts, with 16 bands or 22, a frequency shifter, a reader of a voice's pitch, a reader for sound at any speed, two arpeggiators and a song clock, mono, two-note and poly note handling, 2x oversampling with linear phase or, with less delay, through all-pass filters, circuits as lists of parts that change while they sound ([design](notes/live-circuits.md)) | nothing |
 | `crates/synth-parts` | the parts of the synths by kind (oscillators, filters, envelopes and so on), numbered for good, in slots that change part without a click | `synth-dsp` |
 | `crates/synth-samples` | 8-bit sounds of 16 KB for a sampler: reading WAV and AIFF, converting, drawing and calculating them, a bank of eight that is changed while it plays, and its text for a project | `synth-dsp` |
 | `crates/synth-schematic` | draws a circuit from the blocks that calculate it, checks the drawing, and makes an interactive page of it ([how](notes/schematics.md)); only tests and examples use it, no plug-in | `synth-dsp` |
@@ -86,6 +87,8 @@ MIDI reaches the voice directly. A bound CC changes the sound at once; the open 
 host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
+An engine has to have a `reset`: after it the next note is a new engine's first, and nothing is heard of what came before. Switches the player set, such as RECORD, stay.
+What isn't a number is kept out by `crates/synth-dsp/src/door.rs`, so an engine or an effect needs no guard against it. `check_panel_and_presets` tests both.
 
 Parameters are declared once, in a `settings!` table with types for pitches, times and tunings: [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter),
 [add a filter](notes/typed-blocks.md#to-add-a-filter) or [convert a synth](notes/typed-blocks.md#to-convert-a-synth). Desk-E71, Hybrid-R87 and Sample-F83 have

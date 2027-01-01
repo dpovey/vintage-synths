@@ -7,7 +7,7 @@ use super::{
 use crate::{
     Noise,
     circuit::{Circuit, GROUND, Node},
-    solver::{Curve, In, Out, Which},
+    solver::{In, Out, Which},
     steps::{Steps, Written},
 };
 use std::f64::consts::TAU;
@@ -32,6 +32,8 @@ const BURNS: f64 = 2.5;
 const BENDS: usize = 48;
 /// A circuit may take so many times as long as the trial allows on average while loud and bright sound goes through it, in the trial's noise and when it plays.
 pub(super) const LATER: f64 = 2.0;
+/// What a sum takes of the time of a list's, by code that was written for the circuit: `examples/breadboard.rs` measures it, and what the slow way takes (`Steps::slow_sums`).
+const BY_CODE: f64 = 0.4;
 /// So often a project's circuit is tried while what can't be played of it is looked for. Then the rest is left out.
 const TRIES: usize = 10;
 /// So many of the changes are looked at, the latest first, when a circuit that has played fails.
@@ -222,7 +224,7 @@ impl List {
             if !here && !matches!(part.kind, Kind::Pot(_)) {
                 if bridged && matches!(part.kind, Kind::Diode(_)) { c.resistor(n[0], n[1], WIRE) }
                 // nothing flows there, and what it sees never keeps the solver waiting
-                for bend in &mut c.bends[bends..] { (bend.curve, bend.size) = (Curve::Pair(1e6), 0.0) }
+                for bend in &mut c.bends[bends..] { (bend.curve, bend.size) = (bend.curve.gone(), 0.0) }
             }
             if i >= self.parts.len() { added += c.bends.len() - bends }
             if added > BENDS { return Err(Fault { part: part.name.clone(), why: Why::TooMany }) }
@@ -343,7 +345,7 @@ impl<const N: usize> Built<N> {
             (moves * self.level).clamp(-CEILING, CEILING)
         })
     }
-    /// Sums in a step of the solver, over so many steps with so many rounds: those that written code takes half as long for, and those of the slow way.
+    /// Sums in a step of the solver, over so many steps with so many rounds: those that written code takes less time for, and those of the slow way.
     pub fn sums(&self, steps: usize, rounds: usize, slow_rounds: usize) -> [f64; 2] {
         let [_, sample, round, end] = self.steps.count();
         let each = |rounds: usize| rounds as f64 / steps as f64;
@@ -351,7 +353,7 @@ impl<const N: usize> Built<N> {
     }
     /// How many times as long as it may that takes, if it is too long.
     pub fn too_dear(&self, [quick, slow]: [f64; 2], dearest: f64) -> Option<f64> {
-        let times = (quick * if self.steps.is_written() { 0.5 } else { 1.0 } + slow) / dearest;
+        let times = (quick * if self.steps.is_written() { BY_CODE } else { 1.0 } + slow) / dearest;
         (times > 1.0).then_some(times)
     }
     /// Goes on from where `old` is: each capacitor is as far from its rest here as it was from the one there, so nothing has to find a new balance before it sounds.

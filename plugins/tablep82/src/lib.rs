@@ -182,6 +182,7 @@ impl Instrument for TableP82 {
         of(0, Of::attack_1), of(0, Of::decay_1), of(0, Of::sustain_1), of(0, Of::release_1),
         of(0, Of::attack_2), of(0, Of::decay_2), of(0, Of::sustain_2), of(0, Of::release_2), Ix::volume as usize,
     ];
+    const RUN: Option<usize> = Some(Ix::run as usize);
     const KNOBS: &'static [usize] = &[
         of(0, Of::cutoff), of(0, Of::emphasis), of(0, Of::waves_osc), of(0, Of::waves_sub), of(0, Of::env1_vcf), of(0, Of::env1_waves),
         of(0, Of::lfo_rate), Ix::wavetable as usize,

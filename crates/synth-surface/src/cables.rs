@@ -69,6 +69,8 @@ pub struct Board {
     source: [AtomicU8; MAX_JACKS],
     /// For a matrix: which pin is in each hole, `EMPTY` if none, output by output.
     holes: Vec<AtomicU8>,
+    /// The holes that a pin can go in, as (output, input), in the order of the inputs. Of two matrices of 60 by 60 that is 7,200 of the 57,600.
+    open: Vec<(u16, u16)>,
     version: AtomicU32,
     loads: AtomicU32,
 }
@@ -76,11 +78,13 @@ pub struct Board {
 impl Board {
     pub fn new(jacks: &'static [Jack]) -> Self {
         assert!(jacks.len() <= MAX_JACKS);
-        Self { jacks, source: std::array::from_fn(|_| AtomicU8::new(EMPTY)), holes: Vec::new(), version: AtomicU32::new(0), loads: AtomicU32::new(0) }
+        Self { jacks, source: std::array::from_fn(|_| AtomicU8::new(EMPTY)), holes: Vec::new(), open: Vec::new(), version: AtomicU32::new(0), loads: AtomicU32::new(0) }
     }
     /// A pin matrix with as many rows and columns as there are outputs and inputs.
     pub fn matrix(jacks: &'static [Jack]) -> Self {
-        Self { jacks, holes: (0..jacks.len() * jacks.len()).map(|_| AtomicU8::new(EMPTY)).collect(), ..Self::new(&[]) }
+        let into = |i: usize| jacks.iter().enumerate().filter(move |o| o.1.out && o.1.board == jacks[i].board).map(move |o| (o.0 as u16, i as u16));
+        let open = (0..jacks.len()).filter(|i| !jacks[*i].out).flat_map(into).collect();
+        Self { jacks, holes: (0..jacks.len() * jacks.len()).map(|_| AtomicU8::new(EMPTY)).collect(), open, ..Self::new(&[]) }
     }
     /// The output and the input of a hole of the first matrix, by its row and column.
     pub fn hole(&self, row: usize, column: usize) -> Option<(usize, usize)> {
@@ -150,7 +154,7 @@ impl Board {
     /// Every cable, as (output, input), in the order of the inputs.
     pub fn cables(&self) -> Vec<Cable> {
         let n = self.jacks.len();
-        if self.is_matrix() { return (0..n * n).filter_map(|h| Some((h % n, h / n, self.pin(h % n, h / n)?))).collect() }
+        if self.is_matrix() { return self.open.iter().filter_map(|(o, i)| Some((*o as usize, *i as usize, self.pin(*o as usize, *i as usize)?))).collect() }
         let now = self.now();
         (0..n).filter_map(|i| Some((now.source(i)?, i, 0))).collect()
     }

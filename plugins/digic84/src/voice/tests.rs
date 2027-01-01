@@ -397,8 +397,10 @@ fn nothing_of_an_old_note_is_left_after_all_off() {
 fn a_switch_while_a_note_sounds_makes_no_click() {
     both(|p| {
         let paired = Patch { select: Select::OneAndTwo, ..p };
+        // LINE SELECT between two choices with as many voices lets go too
+        let (two, twice) = (Patch { select: Select::Two, ..p }, Patch { select: Select::OneTwice, ..p });
         for (from, to, goes_on) in [
-            (p, paired, false), (paired, p, false), (p, Patch { solo: true, ..p }, false), (p, Patch { clean: !p.clean, ..p }, true), (p, Patch { clean: !p.clean, ..paired }, false),
+            (p, paired, false), (paired, p, false), (p, two, false), (two, p, false), (paired, twice, false), (twice, paired, false), (p, Patch { solo: true, ..p }, false), (p, Patch { clean: !p.clean, ..p }, true), (p, Patch { clean: !p.clean, ..paired }, false),
         ] {
             let mut s = Distorted::new(SR);
             s.note_on(57, 1.0, &from);

@@ -76,6 +76,8 @@ struct Reverb {
     k: f32,
     sr: f32,
 }
+/// Where the pointers start.
+const TURNS: [[f32; 2]; 2] = [[1.0, 0.0]; 2];
 impl Reverb {
     fn new(sr: f32) -> Self {
         let samples = |s: f32| (s * sr).round();
@@ -84,7 +86,7 @@ impl Reverb {
         Self {
             before: [0, 1].map(|_| line(BEFORE_S)), blurs: BLURS_S.map(|b| b.map(line)), lines: LINES_S.map(line), lens: LINES_S.map(samples),
             blur_lens: BLURS_S.map(|b| b.map(|s| samples(s) as usize)), before_len: samples(BEFORE_S) as usize, waver: WAVER_S * sr,
-            turns: [[1.0, 0.0]; 2], speeds: [0.31, 0.47].map(|hz| { let a = TAU * hz / sr; [a.cos(), a.sin()] }),
+            turns: TURNS, speeds: [0.31, 0.47].map(|hz| { let a = TAU * hz / sr; [a.cos(), a.sin()] }),
             low: [0.0; N], bass: [0.0; 2], knobs: [2.0, 0.5], goal: loss, loss, fresh: true, cut: pole(90.0, sr), k: pole(16.0, sr), sr,
         }
     }
@@ -157,5 +159,9 @@ impl Effect for Reverb {
     fn clear(&mut self) {
         self.before.iter_mut().chain(self.blurs.iter_mut().flatten()).chain(&mut self.lines).for_each(Line::clear);
         (self.low, self.bass, self.fresh) = ([0.0; N], [0.0; 2], true);
+    }
+    fn renew(&mut self) {
+        self.clear();
+        self.turns = TURNS;
     }
 }

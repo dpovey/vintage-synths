@@ -132,10 +132,15 @@ pub trait Lfo: Part {
 
 struct Phase {
     core: lfo::Lfo,
+    seed: u32,
     /// All but its triangle go only upwards from 0.
     upwards: bool,
 }
-impl Part for Phase {}
+impl Part for Phase {
+    fn renew(&mut self, _: &Make) {
+        self.core = lfo::Lfo::new(self.seed);
+    }
+}
 impl Lfo for Phase {
     #[inline]
     fn next(&mut self, hz: f32, wave: LfoWave, sample_rate: f32) -> (f32, bool) {
@@ -144,15 +149,19 @@ impl Lfo for Phase {
     }
 }
 pub fn phase_lfo(_: &Make) -> Box<dyn Lfo> {
-    Box::new(Phase { core: lfo::Lfo::new(0x9e37_79b9), upwards: false })
+    Box::new(Phase { core: lfo::Lfo::new(0x9e37_79b9), seed: 0x9e37_79b9, upwards: false })
 }
 pub fn polys78_lfo(_: &Make) -> Box<dyn Lfo> {
-    Box::new(Phase { core: lfo::Lfo::new(1), upwards: true })
+    Box::new(Phase { core: lfo::Lfo::new(1), seed: 1, upwards: true })
 }
 
 #[derive(Default)]
 struct Integrator(IntegratorLfo);
-impl Part for Integrator {}
+impl Part for Integrator {
+    fn renew(&mut self, _: &Make) {
+        *self = Self::default();
+    }
+}
 impl Lfo for Integrator {
     #[inline]
     fn next(&mut self, hz: f32, wave: LfoWave, sample_rate: f32) -> (f32, bool) {
@@ -211,7 +220,16 @@ struct Any {
     noise: Noise,
     pink: Pink,
 }
-impl Part for Any {}
+impl Any {
+    fn new(m: &Make) -> Self {
+        Self { core: SampleHold::default(), noise: Noise::new(0x3c6e_f372 ^ (m.voice as u32 * 0x9e37)), pink: Pink::default() }
+    }
+}
+impl Part for Any {
+    fn renew(&mut self, m: &Make) {
+        *self = Self::new(m);
+    }
+}
 impl Sampler for Any {
     #[inline]
     fn next(&mut self, s: &Sample, sample_rate: f32) -> f32 {
@@ -221,7 +239,7 @@ impl Sampler for Any {
     }
 }
 pub fn duoa78_sampler(m: &Make) -> Box<dyn Sampler> {
-    Box::new(Any { core: SampleHold::default(), noise: Noise::new(0x3c6e_f372 ^ (m.voice as u32 * 0x9e37)), pink: Pink::default() })
+    Box::new(Any::new(m))
 }
 
 struct Clocked {
@@ -229,7 +247,17 @@ struct Clocked {
     noise: Noise,
     clock: f32,
 }
-impl Part for Clocked {}
+impl Clocked {
+    fn new() -> Self {
+        // the same noise in every voice, because its synth has one for all
+        Self { core: SampleHold::default(), noise: Noise::new(0x2545_f491), clock: 0.0 }
+    }
+}
+impl Part for Clocked {
+    fn renew(&mut self, _: &Make) {
+        *self = Self::new();
+    }
+}
 impl Sampler for Clocked {
     #[inline]
     fn next(&mut self, s: &Sample, sample_rate: f32) -> f32 {
@@ -242,6 +270,5 @@ impl Sampler for Clocked {
     }
 }
 pub fn quadr78_sampler(_: &Make) -> Box<dyn Sampler> {
-    // the same noise in every voice, because its synth has one for all
-    Box::new(Clocked { core: SampleHold::default(), noise: Noise::new(0x2545_f491), clock: 0.0 })
+    Box::new(Clocked::new())
 }

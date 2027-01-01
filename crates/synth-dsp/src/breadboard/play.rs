@@ -84,7 +84,7 @@ impl<const N: usize> Board<N> {
         let steps = |seconds: f64| (seconds * rate) as usize;
         let player = Player {
             now: Box::new(first), last: None, good: None, stock: waits, waste: [const { None }; WAYS], going: Going::Steady, at: 0, heard: 1.0, turns: turns.into(), post,
-            run_in: steps(RUN_IN), fade: steps(FADE), back: steps(BACK), watched: Watched::default(),
+            run_in: steps(RUN_IN), fade: steps(FADE), back: steps(BACK), watched: Watched::default(), worked: [0.0; 2],
         };
         Ok((board, player, faults))
     }
@@ -94,7 +94,7 @@ impl<const N: usize> Board<N> {
     pub fn changes(&self) -> &[(String, Change)] {
         &self.made.last().unwrap().1
     }
-    /// The most sums that a step of the solver may take, as `Report::sums` counts them for one that goes by lists; twice as many by written code, as measured with the Rat.
+    /// The most sums that a step of the solver may take, as `Report::sums` counts them for one that goes by lists. Written code may take two and a half times as many, in the same time.
     pub fn dearest(&mut self, sums: f64) {
         self.dearest = sums;
     }
@@ -202,6 +202,7 @@ pub struct Player<const N: usize> {
     fade: usize,
     back: usize,
     watched: Watched,
+    worked: [f64; 2],
 }
 
 impl<const N: usize> Player<N> {
@@ -285,6 +286,10 @@ impl<const N: usize> Player<N> {
     fn watch(&self) -> Watched {
         Watched { steps: 0, rounds: 0, slow_rounds: self.now.steps.slow_rounds, missed: self.now.steps.missed, loud: 0.0 }
     }
+    /// How many sums the circuits have taken so far, each for all voices together: those that written code takes less time for, and those of the solver's slow way. Counted every 4096 steps.
+    pub fn worked(&self) -> [f64; 2] {
+        self.worked
+    }
     /// Whether the circuit is one that can't be followed, or not in time. Then the one that is known to be good comes back, and the stock circuit if that fails too, which never does.
     #[cold]
     fn judge(&mut self) {
@@ -292,6 +297,7 @@ impl<const N: usize> Player<N> {
         let was = std::mem::replace(&mut self.watched, now);
         let sums = self.now.sums(was.steps, was.rounds, now.slow_rounds - was.slow_rounds);
         let times = self.now.too_dear(sums, self.now.most);
+        for (all, sums) in self.worked.iter_mut().zip(sums) { *all += sums * was.steps as f64 }
         if now.missed - was.missed <= MISSED * N && times.is_none() {
             if was.loud >= LOUD { self.now.stood += 1 }
             return;

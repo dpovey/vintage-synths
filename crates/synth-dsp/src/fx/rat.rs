@@ -62,7 +62,7 @@ impl Effect for Rat {
                 fresh = false;
             }
             let level = audio_taper(hands[2]) / FULL_V;
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             let path = &mut self.path;
             let y = self.rate.through(x, |x| path.process(x.map(|x| (x * FULL_V) as f64)).map(|y| y as f32));
             [*l, *r] = y.map(|y| y * level);

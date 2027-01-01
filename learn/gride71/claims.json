@@ -1,0 +1,176 @@
+{
+ "made_from": "e0064ed273a946a1",
+ "count": {
+  "sheets": 12,
+  "parts": 407
+ },
+ "board": {
+  "one": 0.38771,
+  "two": 0.35199,
+  "mixed": 0.22431,
+  "loses": 0.83957,
+  "losesMixed": 4.7529
+ },
+ "one": {
+  "at6": 260.68,
+  "rampLow": 0.60012,
+  "rampHigh": 6.8805,
+  "sawLow": -2.0799,
+  "sawHigh": 2.953,
+  "at8": 2111,
+  "octaves": 3.0176,
+  "at0": 1.608,
+  "at10": 17498,
+  "perOctave": 0.2774,
+  "smaller": 1.9959
+ },
+ "sine": {
+  "low": -1.6289,
+  "high": 1.6259,
+  "h2": 42.107,
+  "h3": 44.58,
+  "folded": 3.0441,
+  "second": 8.1083,
+  "left": 0.69195,
+  "swing": 3.2548
+ },
+ "two": {
+  "at6": 260.12,
+  "triLow": -1.021,
+  "triHigh": 3.0121,
+  "sqLow": -2.5615,
+  "sqHigh": 2.2889,
+  "up5": 55.116,
+  "up25": 24.219,
+  "up75": 86.163,
+  "asPrinted": 90.581,
+  "older": 47.757,
+  "threeAt8": 62.764,
+  "threeUp": 59.489,
+  "threeAt10": 521.53,
+  "threeSlow": 34.681,
+  "twoAt10": 17485,
+  "octaves": 3.0182
+ },
+ "noise": {
+  "bassLow": -16.252,
+  "trebleLow": 1.9413,
+  "bassMid": -0.82784,
+  "trebleMid": -1.8828,
+  "bassHigh": 3.2116,
+  "trebleHigh": -24.058,
+  "rest": -1.4568,
+  "swing": 2.9973,
+  "hiss": 36.6,
+  "times": 299.23
+ },
+ "sings": {
+  "at5": 260.98,
+  "volts": 1.8356,
+  "at0": 15.982,
+  "at10": 18961,
+  "row": 1.8633,
+  "begins": 4.9141,
+  "perOctave": 0.26025,
+  "octaves": 2.4092
+ },
+ "slopes": {
+  "pass": 18.44,
+  "cutoff": 6.2711,
+  "first": 15.904,
+  "second": 17.891,
+  "third": 21.598,
+  "bassOpen": 18.136,
+  "bassHigh": 8.3655,
+  "bassLoss": 9.7709,
+  "follows": 8.875
+ },
+ "rests": {
+  "how": 12,
+  "worst": 0.35725,
+  "typical": 0.1799
+ },
+ "ring": {
+  "sum": 1.73,
+  "difference": 1.7301,
+  "A": 51.433,
+  "B": 64.658,
+  "halfA": 5.3257,
+  "halfB": 5.5667,
+  "half": 10.898,
+  "octave": 53.217,
+  "leakA": 29.217,
+  "leakB": 10.229,
+  "most": 8.7605
+ },
+ "times": {
+  "period": 12.41,
+  "most": 80.58,
+  "low": -3.0153,
+  "high": 2.8495,
+  "onShort": 4.58,
+  "offShort": 7.83,
+  "onLong": 2.5845,
+  "onPressed": 4.2516,
+  "offLong": 2.159,
+  "attack": 0.6108,
+  "decay": 18.753
+ },
+ "pull": {
+  "middle": 405.2,
+  "perTwo": 0.26496
+ },
+ "shaper": {
+  "open": 1.7741,
+  "half": 0.91012,
+  "quarter": 0.38,
+  "leak": 1.1192,
+  "shut": 67.523,
+  "halfdB": 5.7976
+ },
+ "inside": {
+  "low": -0.63604,
+  "high": 6.8181
+ },
+ "channel": {
+  "rest": 1.7429,
+  "five": 0.97774,
+  "five150": 0.97743,
+  "rest150": 1.7432,
+  "ten": 8.1088,
+  "shut": 2.5513,
+  "volt1": 2.5555,
+  "volt2": 5.2972,
+  "upHigh": 6.3316,
+  "upLow": 7.6177,
+  "bassLeft": 4.8877,
+  "trebleLeft": -24.896,
+  "bassMid": 0.59153,
+  "trebleMid": -1.232,
+  "bassRight": -15.733,
+  "trebleRight": 2.567
+ },
+ "reverb": {
+  "dry0": 2.6689,
+  "dry5": 1.4319,
+  "dry10": 31.594,
+  "wet0": 1.5698,
+  "wet10": 29.141,
+  "more": 25.373,
+  "wetMinus": 29.195,
+  "wetPlus": 1.5698,
+  "coil": 54.47,
+  "gate0": -5.7269,
+  "gate10": -0.036288
+ },
+ "steps": {
+  "filter": 0.034218,
+  "pitch": -0.26031,
+  "ring": 0.00043375,
+  "shaper": 0.0024726,
+  "oscillator": -0.1332
+ },
+ "page": {
+  "sings": 595.51
+ }
+}

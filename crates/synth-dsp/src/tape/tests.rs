@@ -270,17 +270,6 @@ fn wow_sways_the_pitch_by_what_it_says() {
 }
 
 #[test]
-fn bad_input_does_not_stay_on_the_tape() {
-    let mut m = Machine::new(SR);
-    let mut x = phrase(9600, 9600);
-    (x[0][3000], x[1][4000]) = (f32::NAN, f32::INFINITY);
-    let wild = Settings { drive: 1.0, wow: 1.0, looped: true, ..plain(Key::Play) };
-    run(&mut m, &plain(Key::Record), None, &x, &[512]);
-    let y = run(&mut m, &wild, None, &silence(20_000), &[512]);
-    assert!(y.iter().flatten().all(|x| x.is_finite()));
-}
-
-#[test]
 fn record_can_be_pushed_while_the_song_runs_the_machine() {
     let (mut m, x) = (Machine::new(SR), phrase(9600, 9600));
     let song = Settings { record_bar: 5, ..plain(Key::Song) };

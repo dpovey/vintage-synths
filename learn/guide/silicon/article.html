@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silicon: how to make music with circuits</title>
+<meta name="claude:search" content="The third part of How to make music with circuits, a hands-on guide for people who know no electronics. The diode, the transistor as a switch and as an amplifier, the saw and the pulse, and why an oscillator stays in tune, each as a circuit that can be turned, heard and seen on an oscilloscope, up to whole drawings of the TB-303, the TR-808 and the MS-20.">
+<meta name="description" content="The diode, the transistor, the saw and the oscillator that stays in tune, as circuits to turn, hear and see: the third part of a hands-on guide for people who know no electronics.">
+<style>/*style*/</style>
+</head>
+<body>
+<nav class="contents" aria-label="Lessons"><strong><a href="page:sound">How to make music with circuits</a></strong><!--guide--></nav>
+<main id="top">
+<header>
+<p class="which">How to make music with circuits, part 3: Silicon</p>
+<h1>A small current moves a large one</h1>
+<p class="lead">First the diode, which lets current through one way only. Then the transistor: a switch, an amplifier, and the heart of an oscillator that stays in tune. At the end of each lesson you read a real circuit without its names.</p>
+</header>
+
+<section id="diode">
+<p>A <dfn>diode</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="a filled triangle whose tip touches a bar"><path d="M0 8h10M24 8h10M24 1v14"/><path d="M10 1v14l14-7z" fill="currentColor"/></svg> lets current through one way only, the way its arrow points. And it has to be pushed: below about 0.6 V hardly any current flows. Above that the current grows so fast that the volts across the diode hardly rise further.[^diode]</p>
+<figure class="lesson-figure" data-figure="bite"><figcaption>The same tone, and one diode or two. The bars are numbered as in lesson 2.</figcaption></figure>
+<p>One diode in the tone’s way lets only the upper half through, less the 0.6 V. Two that lead to ground, one for each half, leave only what is too small to get through them. They lead the rest to ground, and R1 takes those volts. That is called <dfn>clipping</dfn>.</p>
+<p><strong>Choose the two diodes and turn the tone up from 0.1 V.</strong> Small, it stays pure. Once its tops flatten it buzzes: new harmonics, only odd ones, because both halves are flattened alike. Diodes like these sit in the filters of the MS-20.</p>
+<p>Nearly all diodes are silicon. <dfn>Germanium</dfn> needs only about 0.2 V, and the TR-808’s toms have two of those.</p>
+<h3>Keep a peak</h3>
+<figure class="lesson-figure" data-figure="keep"><figcaption>Two hits on a drum, the second half as loud. When you press Play, the level moves the pitch of a tone.</figcaption></figure>
+<p>The capacitor fills through the diode at each peak, but it can’t empty the same way. Only R1 lets it go. So its voltage follows how loud the sound is, and not each round. This is an <dfn>envelope follower</dfn>. With one, the MS-20 hears how loud a voice or a guitar is, and when a note starts.[^ms]</p>
+<h3>Fold a saw</h3>
+<p>The MS-20 makes its triangle from its saw, with two diodes. One half of the saw goes to the − input of an op-amp, which turns it over. The other goes to the + input, which copies it.</p>
+<figure class="lesson-figure" data-figure="fold"><figcaption>The parts and their values are the MS-20’s.[^ms] In a triangle, the thin spikes are the saw’s jump, which passes 0 V.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Turn the diodes so that a triangle comes out. Then say why one of its tips is flat.</p>
+<details><summary>Why 0.6 V?</summary><p>It isn’t a wall. The silicon diode here carries a millionth of an ampere at {diode.micro:2} V, a thousandth at {diode.milli:2} V and a hundredth at {diode.centi:2} V. Each tenth of a volt makes it about ten times as much. Lesson 13 makes music of that.</p></details>
+<p><strong>You can now find</strong> these two diodes, D2 and D3, in <a href="article:monok78#oscillator">the whole drawing in our article</a>. The rest of it is lesson 12.</p>
+</section>
+
+<section id="switch">
+<p>A <dfn>transistor</dfn> <svg class="sym" viewBox="0 0 30 26" role="img" aria-label="a bar with one line on one side and two slanting lines on the other, one with an arrow"><path d="M0 13h11M11 5v16M11 10L22 4V0M11 16l11 6v4M17 22.500l5-.5-2.600-4.300"/></svg> has three legs. The <dfn>emitter</dfn> has the arrow. The <dfn>base</dfn> is alone on its side of the bar. The third is the <dfn>collector</dfn>. With the arrow pointing out, it is an <dfn>NPN</dfn>.</p>
+<figure class="lesson-figure" data-figure="lamp"><figcaption>The dots move as fast as the currents flow. Those at the base do move, only some 200 times as slowly.</figcaption></figure>
+<p>Until the base is about 0.6 V above the emitter, hardly any current flows. Then a small one runs from base to emitter and lets a large one through from the collector: here some {lamp.times:-1} times as much. That number differs a lot from one to the next, so good circuits don’t count on it.[^bjt] The base never gets far past 0.7 V above the emitter. R1 takes the rest, and without it the transistor would burn out.</p>
+<p><strong>On, it joins its collector to its emitter, here to ground. Off, whatever is above pulls the collector up.</strong> So the collector says the opposite of the base.</p>
+<p>A <dfn>PNP</dfn> is the same thing upside down. Its arrow points in, and it is on when its base is pulled <em>down</em>.</p>
+<h3>A switch for sound</h3>
+<figure class="lesson-figure" data-figure="gate"><figcaption>A <dfn>gate</dfn> is a voltage that says when.</figcaption></figure>
+<p>Put a switch in the tone’s way, and it has to close for the tone to pass. Let it lead to ground, and it has to open.</p>
+<p>The <dfn>4066</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="two triangles, tip to tip"><path d="M0 8h6M28 8h6M6 1v14L28 1v14z"/></svg> is a chip with four switches. A high voltage at the middle leg closes one, a low voltage opens it.[^4066]</p>
+<details><summary>What is in a 4066</summary><p><dfn>Field-effect</dfn> transistors: a voltage moves them, and they take almost no current for it. The leg that does this is called a gate too. There are also single ones, and many of those are on until that leg is pulled down.[^fet]</p></details>
+<h3>A push that stays</h3>
+<figure class="lesson-figure" data-figure="latch"><figcaption>A touch closes W1 for a moment. Q1, an NPN, then pulls down the base of Q2, a PNP, and Q2 lights the lamp.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Make the lamp stay lit after a single touch.</p>
+<p>Two transistors that keep each other on are a <dfn>latch</dfn>.[^latch] In the oscillators of the TB-303 and the MS-20, such a pair throws the capacitor back to its start, then lets go.</p>
+<h3>Read one alone</h3>
+<p>This turns the TB-303’s notes into a voltage. On the left are the resistors of <a href="lesson:volts">lesson 4</a>, without their switches. At the top right is the copier of <a href="lesson:opamp">lesson 7</a>. The four that are marked are switches, and the processor has just pushed the slide line up to 5 V.</p>
+<figure class="lesson-figure" data-figure="slide"><figcaption>The values are the TB-303’s.[^tb] Numbers 2 and 4 are switches of a 4066.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Which of the four are on?</p>
+<p><strong>You can now read</strong> <a href="article:bassr81#pitch">the whole of this drawing in our article</a>.</p>
+</section>
+
+<section id="amplifier">
+<p>In between off and on, a transistor follows every movement at its base.</p>
+<figure class="lesson-figure" data-figure="stage"><figcaption>C1 lets the tone in and keeps the resting voltage apart, as in <a href="lesson:capacitor">lesson 5</a>.</figcaption></figure>
+<p>R1 and R2 set how far on it rests. That is <dfn>bias</dfn>, and many of a schematic’s resistors are there for it. Halfway is best, and this one isn’t there yet.</p>
+<p>The emitter follows the base, so the tone appears across R4 and moves its current. The same current runs through R3, ten times as large, which takes ten times the volts. The collector gets what is left. So it goes <em>down</em> when the base goes up, and nearly ten times as far, whichever transistor it is.[^bjt]</p>
+<p class="try"><strong>Challenge.</strong> Get {rest.size:1} V each way at the collector from the pure tone, bent by less than {rest.bent:0} %. Bent is what comes out that wasn’t in the tone.</p>
+<p><strong>Now ruin it.</strong> Switch to the saw and turn the tone up to 2 V. Most of the time the transistor is off or fully on: the saw has become a pulse. <a href="article:bassr81#oscillator">The TB-303’s Q8</a> makes its square like this.</p>
+<h3>Listen at the emitter</h3>
+<figure class="lesson-figure" data-figure="copier"><figcaption>The knob and the load of lesson 4 again, with a load ten times as heavy.</figcaption></figure>
+<p>The tone is no larger there. But the emitter stays about 0.7 V below the base, however much current the load draws. Every wiggle is copied whole. This is an <dfn>emitter follower</dfn>.[^bjt] To spot one: its collector goes to the supply, and its output is the emitter.</p>
+<h3>A current that stays the same</h3>
+<figure class="lesson-figure" data-figure="steady"><figcaption>Turn the load, first with the resistor below it, then with the transistor.</figcaption></figure>
+<p>Hold the base still, and the emitter stays still too. So R2 always has the same volts and the same current, until the load leaves too few. Fill a capacitor with it, and its curve becomes a straight line. Let a latch throw it back each time, and you have a saw: that is the next lesson.</p>
+<details><summary>The sums</summary><p>R3 ÷ R4 is 10. In fact the amplifier gives {rest.times:1} times, because the transistor resists a little as well.</p><p>The steady current: the divider gives about 1.6 V, the emitter sits 0.7 V lower, and 0.9 V ÷ 1 kΩ is 0.9 mA.</p></details>
+<h3>Read one alone</h3>
+<p>This makes the pulse that strikes the TR-808’s drums. Of its six transistors, five are switches and one is a follower.</p>
+<figure class="lesson-figure" data-figure="find"><figcaption>The values are the TR-808’s.[^tr]</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Find the follower.</p>
+<p><strong>You can now read</strong> <a href="article:drumr80#trigger">this drawing in our article</a>. D1 in it is a diode, as in <a href="lesson:diode">lesson 9</a>.</p>
+</section>
+
+<section id="shapes">
+<p>In <a href="lesson:startover">lesson 6</a> a capacitor filled through a resistor, in a curve. Here it hangs from the supply, and something below pulls its foot down. So the falling line is C1 filling, and the jump back up is C1 emptying.</p>
+<figure class="lesson-figure" data-figure="saw"><figcaption>An oscillator for 9 V, built like the ones in the TB-303 and the MS-20.</figcaption></figure>
+<p>A resistor pulls ever less as the foot comes down, so the line bends. The transistor of <a href="lesson:amplifier">lesson 11</a> pulls the same all the way: a straight line, and a true <dfn>saw</dfn>. Twice the current is twice the pitch.</p>
+<p>Q2 and Q3 are the latch of <a href="lesson:switch">lesson 10</a>. R5 and R6 hold Q2’s base at half the supply. When the foot is 0.6 V below that, Q2 turns on and switches Q3 on, and each holds the other on until C1 is nearly empty. It takes about {saw.back:0} millionths of a second. If it took longer, high notes would be flat.</p>
+<h3>Look without touching</h3>
+<figure class="lesson-figure" data-figure="hang"><figcaption>The load takes only a few millionths of an ampere.</figcaption></figure>
+<p>Whatever hangs on the capacitor pulls at it too. Q4 is a <dfn>field-effect transistor</dfn>, used as a follower. Its input, the gate, takes next to no current.[^fet] Both machines read their saw through one.</p>
+<h3>Cut a pulse from it</h3>
+<figure class="lesson-figure" data-figure="pulse"><figcaption>The bars are numbered as in lesson 2. Every third one has another colour.</figcaption></figure>
+<p>The op-amp compares, as in <a href="lesson:opamp">lesson 7</a>: its output is high while the saw is below the knob’s voltage. So the knob sets how much of each round is high, the <dfn>pulse width</dfn>. At half, every second harmonic is gone.</p>
+<p class="try"><strong>Challenge.</strong> Which width removes every third?</p>
+<h3>An op-amp does it alone</h3>
+<figure class="lesson-figure" data-figure="slope"><figcaption>When you press Play, the output moves the pitch of a tone.</figcaption></figure>
+<p>The op-amp holds its − input at 0 V, so R1 always has the same 5 V and the same current. That current can only go on into the capacitor, and the output moves in a straight line. This is an <dfn>integrator</dfn>.[^opamp] Let a comparator throw the switch at two marks, and you have the slow triangle of the MS-20’s vibrato.</p>
+<h3>Read one alone</h3>
+<p>This is the first oscillator of the MS-20, with its saw, triangle and pulse.</p>
+<figure class="lesson-figure" data-figure="hunt"><figcaption>The values are the MS-20’s.[^ms] Wires that end in nothing lead to the rest of the machine.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Find the five parts that it asks for.</p>
+<p><strong>You can now read</strong> <a href="article:monok78#oscillator">the whole of this drawing in our article</a>.</p>
+</section>
+
+<section id="intune">
+<p>An octave doubles the pitch, so it has to double the current too. Something between the keys and the capacitor must do the doubling.</p>
+<figure class="lesson-figure" data-figure="scale"><figcaption>The bars show where the keys’ notes land on a piano.</figcaption></figure>
+<p>Two of the four ways are in tune. In the MS-20 the keys’ volts double each octave, and resistors make the current: so many hertz for each volt.[^ms] In the TB-303 each note is an equal step, and a transistor does the doubling: an octave for each volt.[^tb]</p>
+<p>That is because <strong>a transistor carries twice the current for each 18 mV more from base to emitter</strong>, again and again.[^expo] R1 and R2 cut a volt down to 18 mV.</p>
+<details><summary>An early way</summary><p>In Robert Moog’s paper of October 1964 the oscillator still gives hertz for each volt. The notes’ doubling has to come from what one plays it with. One such thing is a strip, wound so that its resistance doubles every 6½ inches.[^moog]</p></details>
+<h3>Heat</h3>
+<figure class="lesson-figure" data-figure="heat"><figcaption>Only the transistors warm up here, and R2 in the last choice.</figcaption></figure>
+<p>A warm transistor carries more current at the same volts. At 37 °C the middle key is {heat.lone:0} cents sharp, more than an octave. The cure is a second transistor just like it and just as warm, a <dfn>matched pair</dfn>. Heat shifts both alike. The op-amp moves both emitters until the second one’s current is right again, and that puts the first one right too.</p>
+<p>Heat also stretches the 18 mV. At 37 °C they are {heat.step:1}, so each octave comes out {heat.octave:0} cents too small. If R2’s ohms rise by a 300th for each degree, that is gone too. The TB-303 has such a resistor.</p>
+<h3>Read one alone</h3>
+<p>This is the oscillator of the TB-303: a pair and its op-amp at the left, then a capacitor, a latch, a follower. Two resistors are marked. They are <dfn>trimmers</dfn>, turned once in the factory.</p>
+<figure class="lesson-figure" data-figure="trim"><figcaption>The values are the TB-303’s.[^tb]</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Tune it: all five Cs within 10 cents.</p>
+<p><strong>You can now read</strong> <a href="article:bassr81#oscillator">this drawing</a> and <a href="article:monok78#pitch">the MS-20’s pitch circuit</a> in our articles.</p>
+</section>
+
+<h2 id="sources">Sources</h2>
+<!--references-->
+<p class="fine">Every number here is calculated from the drawings on this page, and the circuits are checked against ngspice, a circuit simulator that shares no code with ours. All transistors here are one middling type, and so are the diodes.</p>
+</main>
+<!--program-->
+</body>
+</html>

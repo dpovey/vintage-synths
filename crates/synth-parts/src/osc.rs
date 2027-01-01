@@ -143,7 +143,11 @@ struct Single {
     level: [f32; 3],
     divided: bool,
 }
-impl Part for Single {}
+impl Part for Single {
+    fn renew(&mut self, m: &Make) {
+        self.core = Osc::at_phase(phase(m));
+    }
+}
 impl Oscillator for Single {
     fn hz(&self, note: Pitch) -> Hz {
         if self.divided { Hz(divided_hz(note.0)) } else { note.hz() }
@@ -180,7 +184,11 @@ struct Synced {
     /// How far from square the pulse goes.
     narrow: f32,
 }
-impl Part for Synced {}
+impl Part for Synced {
+    fn renew(&mut self, m: &Make) {
+        self.core = Vco::at_phase(phase(m));
+    }
+}
 impl Oscillator for Synced {
     #[inline]
     fn next(&mut self, n: &Note) -> Sound {
@@ -199,7 +207,11 @@ pub fn duoa78(m: &Make) -> Box<dyn Oscillator> {
 
 /// Fixed shapes.
 struct Shapes(Vco);
-impl Part for Shapes {}
+impl Part for Shapes {
+    fn renew(&mut self, m: &Make) {
+        self.0 = Vco::at_phase(phase(m));
+    }
+}
 impl Oscillator for Shapes {
     #[inline]
     fn next(&mut self, n: &Note) -> Sound {
@@ -223,7 +235,11 @@ struct Operators {
     core: Pair,
     phase: f32,
 }
-impl Part for Operators {}
+impl Part for Operators {
+    fn renew(&mut self, m: &Make) {
+        self.core = Pair::new(self.phase, 2.0 * m.sample_rate);
+    }
+}
 impl Oscillator for Operators {
     fn key(&mut self, k: Key) {
         match k {
@@ -264,10 +280,17 @@ impl Divided {
     const LEVEL: f32 = 2.6;
     /// How far the gate closes at the end of the control.
     const SHUT: f32 = 0.95;
+    fn new(m: &Make) -> Self {
+        let start = (phase(m) as f64 * 2f64.powi(32)) as u32;
+        Self { spikes: Spikes::shared(), own: start, last: None, start, fresh: true, again: false, old: 0, t: 1.0, fade: 100.0 / (2.0 * m.sample_rate), rate: 0.0, bands: [None; 3] }
+    }
 }
 impl Part for Divided {
     fn clear(&mut self) {
         self.fresh = true;
+    }
+    fn renew(&mut self, m: &Make) {
+        *self = Self::new(m);
     }
 }
 impl Oscillator for Divided {
@@ -329,8 +352,7 @@ impl Oscillator for Divided {
     }
 }
 pub fn stringa74(m: &Make) -> Box<dyn Oscillator> {
-    let start = (phase(m) as f64 * 2f64.powi(32)) as u32;
-    Box::new(Divided { spikes: Spikes::shared(), own: start, last: None, start, fresh: true, again: false, old: 0, t: 1.0, fade: 100.0 / (2.0 * m.sample_rate), rate: 0.0, bands: [None; 3] })
+    Box::new(Divided::new(m))
 }
 
 /// Some of the wavetables, read as in the original's sound.
@@ -342,6 +364,10 @@ struct Table {
 impl Part for Table {
     fn clear(&mut self) {
         self.out.reset();
+    }
+    fn renew(&mut self, m: &Make) {
+        self.core = Stepped::at_phase(phase(m));
+        self.out.renew();
     }
 }
 impl Oscillator for Table {
@@ -377,7 +403,17 @@ struct Shaped {
     width: f32,
     mean: f32,
 }
-impl Part for Shaped {}
+impl Shaped {
+    fn new(m: &Make) -> Self {
+        let phase = phase(m);
+        Self { bent: Bent::at_phase(phase), leaning: Leaning::at_phase(phase), phase, width: 0.0, mean: 0.0 }
+    }
+}
+impl Part for Shaped {
+    fn renew(&mut self, m: &Make) {
+        *self = Self::new(m);
+    }
+}
 impl Oscillator for Shaped {
     #[inline]
     fn next(&mut self, n: &Note) -> Sound {
@@ -395,6 +431,5 @@ impl Oscillator for Shaped {
     }
 }
 pub fn gride71(m: &Make) -> Box<dyn Oscillator> {
-    let phase = phase(m);
-    Box::new(Shaped { bent: Bent::at_phase(phase), leaning: Leaning::at_phase(phase), phase, width: 0.0, mean: 0.0 })
+    Box::new(Shaped::new(m))
 }
