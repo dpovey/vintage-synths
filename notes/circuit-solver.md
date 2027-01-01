@@ -179,6 +179,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Chorus-Bo85 | the sound path of the [Boss DC-2](chorus-bo85.md) round its two delay chips and its [compander](compander.md), both blocks of their own; the rest is linear | S | |
 | done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |
 | done | Echo-Eh78 | the sound path of the [Deluxe Memory Man](echo-eh78.md) round the same two blocks, with feedback round both; its first amplifier, which cuts sounds off, is solved by hand and the rest is linear | S | |
+| done | Echo-Bo81 | the sound path of the [Boss DM-2](echo-bo81.md) round the same two blocks, as four circuits with four transistors and two op-amps that stop at their supply; the foot switch's transistor is a resistance that moves | S | |
 | done | Echo-R77 | the amplifiers, pots and tone controls of the [RE-301](echo-r77.md); the recording amplifier bends, the rest is linear. Tape, motor, delay chip and spring are models | M | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
 | done | Fuzz-Se73 | the whole sound path of the [FY-2](fuzz-se73.md), two transistors and a filter, with the guitar before it; 4 steps a sample | S | |
@@ -186,8 +187,10 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
+| done | Phase-Mu75 | both sound paths of the [Bi-Phase](phase-mu75.md), twenty op-amps, worked out by hand from the same list of parts, as its ideal chips cut them into pieces of one sum each; the solver gives the same and is the test. The solver makes a table of what lights its LEDs; its sweep generators are formulas | M | |
 | done | Comp-Ad72 | the transistor that turns the sound down in the [F760X](comp-ad72.md); what only bends round it is solved once, when the plug-in starts, and played as curves | S | |
 | done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
+| done | Phase-Mx76 | the oscillator of the [Phase 100](phase-mx76.md) with the transistors that light its LEDs. Its sound path is formulas, one for each stage, held to the solver and to ngspice | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 
