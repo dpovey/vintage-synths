@@ -3,9 +3,11 @@
 //! `outboard::Effect` instead.
 
 pub mod apart;
+mod check;
 pub mod controls;
 pub mod effects;
 pub mod outboard;
+mod released;
 mod remote;
 #[cfg(doctest)]
 mod mistakes;
@@ -24,6 +26,7 @@ use std::sync::{Arc, OnceLock, RwLock, atomic::{AtomicBool, Ordering::Relaxed}};
 pub use synth_panel::glow;
 use synth_panel::{Bindings, Editor as PanelEditor, Files, Library, Panel, Preset};
 use synth_dsp::arp::Transport;
+use synth_dsp::door;
 pub use synth_surface::READINGS;
 pub use synth_surface::cables::{Board, Jack, Plugged};
 pub use synth_surface::score::{NOTES, Note, Score};
@@ -54,8 +57,9 @@ pub trait Engine: Send {
     /// How hard it presses, 0..1, for a panel that can tell; comes before `ribbon`.
     fn ribbon_press(&mut self, _: f32) {}
     fn all_off(&mut self);
-    /// The host starts afresh: nothing that has sounded may be heard any more. For an engine that keeps sound besides its notes'.
-    fn reset(&mut self) { self.all_off() }
+    /// The host starts afresh: nothing that has sounded may be heard any more, and the next note is as the first of a new engine. What the player set
+    /// stays as it is: wheels, pressure, pedal, cables, and what is loaded. It comes on the audio thread, so it must not take memory.
+    fn reset(&mut self);
     /// Whether the host renders ahead of time, as for a bounce: an engine may then take longer to come closer, and may take memory in `render`.
     fn ahead(&mut self, _: bool) {}
     /// The host's tempo and position, before the notes and samples they are for.
@@ -495,6 +499,8 @@ pub struct Synth<I: Instrument> {
     chain: effects::Chain,
     fx: effects::Values,
     told: Told,
+    /// The host's number for the note that each key last started, if it gave one.
+    numbers: Box<[Option<i32>; synth_surface::KEYS]>,
     panel_note: u8,
     /// The mouse holds the pitch wheel off centre.
     mouse_bend: bool,
@@ -574,6 +580,7 @@ impl<I: Instrument> Default for Synth<I> {
             chain: effects::Chain::new(48000.0),
             fx: [0.0; effects::COUNT],
             told: Told::default(),
+            numbers: Box::new([None; synth_surface::KEYS]),
             panel_note: 0xff,
             mouse_bend: false,
             sprung: !I::panel().style.wheel_stays(),
@@ -636,32 +643,89 @@ impl<I: Instrument> Synth<I> {
         Transport { tempo: self.tempo, beat: at.filter(|_| moving) }
     }
 
+    /// Hands the engine where the song is and what isn't in the patch: cables, sequences and samples.
+    fn connect(&mut self, song: &Transport) {
+        let Self { engine, params, shared, .. } = self;
+        engine.transport(song);
+        if I::MATRIX {
+            engine.pins(&params.cables.0);
+        } else if !I::JACKS.is_empty() {
+            engine.cables(&params.cables.0.now());
+        }
+        engine.score(&shared.score);
+        if let Some(t) = &shared.tape { engine.tape(t) }
+        if let Some(c) = &shared.composer { engine.composer(c) }
+        if let Some(b) = &shared.bank { engine.bank(b) }
+    }
+
     fn wheel(&mut self, i: usize, v: f32) {
         self.shared.show_wheel(i, v);
         if i == 0 { self.engine.bend(v) } else { self.engine.wheel(v) }
     }
 
+    /// Every key.
+    fn let_go(&mut self) {
+        self.engine.all_off();
+        self.told.clear(&mut self.engine, &self.shared);
+        self.numbers.fill(None);
+    }
+    fn key_up(&mut self, note: u8, p: &Patch<I>) {
+        self.numbers[note as usize] = None;
+        self.engine.note_off(note, p);
+        self.told.off(note, &mut self.engine, &self.shared);
+    }
+    /// The engine as a new one.
+    fn renew(&mut self) {
+        self.engine.reset();
+        self.told = Told::default();
+        self.numbers.fill(None);
+        self.shared.set_sounding(0);
+        self.shared.let_up();
+    }
+    /// Renders a stretch and says whether it is a sound. If not, it is silence, and the engine starts anew: what isn't a number would stay in it.
+    fn sound(&mut self, p: &Patch<I>, song: &Transport, parts: usize, left: &mut [f32], right: &mut [f32]) -> bool {
+        self.engine.render(p, left, right);
+        let n = left.len();
+        let good = door::is_sound(left, right) && (0..parts).all(|i| door::is_sound(&self.engine.part(i)[..n], &[]));
+        if !good {
+            self.renew();
+            self.connect(song);
+            left.fill(0.0);
+            right.fill(0.0);
+        }
+        self.chain.process(&self.fx, self.engine.tempo(p).unwrap_or(song.tempo), left, right);
+        good
+    }
+
     fn event(&mut self, e: NoteEvent<()>, p: &Patch<I>) {
         if !is_real(&e) { return }
         match e {
-            NoteEvent::NoteOn { note, velocity, .. } => {
+            NoteEvent::NoteOn { note, velocity, voice_id, .. } => {
+                let (note, velocity) = (note & 127, velocity.clamp(0.0, 1.0));
+                self.numbers[note as usize] = voice_id;
                 self.engine.note_on(note, velocity, p);
                 self.told.on(note, velocity, &mut self.engine, &self.shared);
             }
-            NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => {
-                self.engine.note_off(note, p);
-                self.told.off(note, &mut self.engine, &self.shared);
-            }
+            // CLAP writes -1 for "every key"; with a note's number it means only that note
+            NoteEvent::NoteOff { note: 0xff, voice_id, .. } | NoteEvent::Choke { note: 0xff, voice_id, .. } => match voice_id {
+                None => self.let_go(),
+                Some(_) => for note in 0..128 {
+                    if self.numbers[note as usize] == voice_id { self.key_up(note, p) }
+                },
+            },
+            NoteEvent::NoteOff { note, .. } | NoteEvent::Choke { note, .. } => self.key_up(note & 127, p),
             NoteEvent::MidiPitchBend { value, .. } => self.wheel(0, value * 2.0 - 1.0),
             // the Audio Unit wrapper turns the pitch wheel into this: a tuning of every note (key -1), 2 semitones at the end
             NoteEvent::PolyTuning { note: 0xff, tuning, .. } => self.wheel(0, (tuning / 2.0).clamp(-1.0, 1.0)),
             // and channel pressure into this
             NoteEvent::PolyPressure { note: 0xff, pressure, .. } | NoteEvent::MidiChannelPressure { pressure, .. } => {
+                let pressure = pressure.clamp(0.0, 1.0);
                 self.engine.express(Expression::Pressure, pressure);
                 self.shared.press(None, pressure);
             }
             NoteEvent::PolyPressure { note, pressure, .. } => {
-                self.engine.press(note & 127, pressure);
+                let (note, pressure) = (note & 127, pressure.clamp(0.0, 1.0));
+                self.engine.press(note, pressure);
                 self.shared.press(Some(note), pressure);
             }
             NoteEvent::MidiCC { channel, cc, value, .. } => {
@@ -680,8 +744,7 @@ impl<I: Instrument> Synth<I> {
                     1 => if !self.shared.rest_modulation(value) { self.wheel(1, value) },
                     64 => self.engine.pedal(value >= 0.5, p),
                     120 => {
-                        self.engine.all_off();
-                        self.told.clear(&mut self.engine, &self.shared);
+                        self.let_go();
                         self.chain.cut();
                     }
                     // reset all controllers
@@ -694,10 +757,7 @@ impl<I: Instrument> Synth<I> {
                         for note in 0..128 { self.engine.press(note, 0.0) }
                         self.shared.let_up();
                     }
-                    123 => {
-                        self.engine.all_off();
-                        self.told.clear(&mut self.engine, &self.shared);
-                    }
+                    123 => self.let_go(),
                     _ => {}
                 }
             }
@@ -786,6 +846,9 @@ impl<I: Instrument> Synth<I> {
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
         Self::check_strikes();
+        Self::check_every_key();
+        Self::check_reset();
+        Self::check_door();
         Self::default().check_texts();
         // an Audio Unit's places go by this list, so one that isn't there moves the others
         for id in effects::ADDED { assert!(I::ADDED.contains(id), "{id} is missing among the added parameters of {}", I::NAME) }
@@ -816,6 +879,7 @@ impl<I: Instrument> Synth<I> {
         }
         synth_panel::check::panel(&s.panel_editor());
         if std::env::var_os("LIST_PARAMETERS").is_some() { list_parameters(I::NAME, &s.params) }
+        released::check(I::CLAP_ID, &s.params);
         let panel = I::panel();
         for (size, kept) in [(panel.size, true), ((panel.size.0 * 7 / 10, panel.size.1 * 7 / 10), true), (panel.shapes()[panel.shapes().len() - 1], true), ((panel.size.0, panel.size.1 / 2), false)] {
             let window = serde_json::to_string(&*EguiState::from_size(size.0, size.1)).unwrap();
@@ -926,11 +990,12 @@ impl<I: Instrument> Synth<I> {
     }
 }
 
-/// The mean of the channels, from sample `at`.
+/// The mean of the channels, from sample `at`, for an engine to hear.
 fn mix_down(to: &mut [f32], from: &[&mut [f32]], at: usize) {
     for c in from {
         for (t, x) in to.iter_mut().zip(c.iter().skip(at)) { *t += x / from.len() as f32 }
     }
+    door::let_in(to);
 }
 
 impl<I: Instrument> Plugin for Synth<I> {
@@ -992,10 +1057,7 @@ impl<I: Instrument> Plugin for Synth<I> {
     }
 
     fn reset(&mut self) {
-        self.engine.reset();
-        self.told = Told::default();
-        self.shared.set_sounding(0);
-        self.shared.let_up();
+        self.renew();
         self.chain.clear();
         self.notes.clear();
     }
@@ -1007,16 +1069,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         ctx.set_latency_samples(self.engine.latency(&patch).round() as u32);
         self.engine.ahead(ctx.process_mode() == ProcessMode::Offline);
         let song = self.song(ctx.transport());
-        self.engine.transport(&song);
-        if I::MATRIX {
-            self.engine.pins(&self.params.cables.0);
-        } else if !I::JACKS.is_empty() {
-            self.engine.cables(&self.params.cables.0.now());
-        }
-        self.engine.score(&self.shared.score);
-        if let Some(t) = &self.shared.tape { self.engine.tape(t) }
-        if let Some(c) = &self.shared.composer { self.engine.composer(c) }
-        if let Some(b) = &self.shared.bank { self.engine.bank(b) }
+        self.connect(&song);
 
         if !self.params.size.is_open() {
             // closed with the mouse still down: nothing else would let these go
@@ -1052,8 +1105,7 @@ impl<I: Instrument> Plugin for Synth<I> {
         }
 
         if self.notes.audio_thread() {
-            self.engine.all_off();
-            self.told.clear(&mut self.engine, &self.shared);
+            self.let_go();
             self.chain.cut();
         }
         let Self { engine, told, shared, notes, .. } = self;
@@ -1095,25 +1147,23 @@ impl<I: Instrument> Plugin for Synth<I> {
                 if let Some(b) = aux.inputs.first_mut() { mix_down(&mut side[..end - at], b.as_slice(), at) }
                 self.engine.hear(&main[..end - at], &side[..end - at]);
             }
-            match out {
-                [l, r, ..] => {
-                    let (l, r) = (&mut l[at..end], &mut r[at..end]);
-                    self.engine.render(&patch, l, r);
-                    self.chain.process(&self.fx, self.engine.tempo(&patch).unwrap_or(song.tempo), l, r);
-                }
+            let parts = aux.outputs.len();
+            let good = match out {
+                [l, r, ..] => self.sound(&patch, &now, parts, &mut l[at..end], &mut r[at..end]),
                 [m] => {
                     let mut r = [0.0; BLOCK];
                     let (l, r) = (&mut m[at..end], &mut r[..end - at]);
-                    self.engine.render(&patch, l, r);
-                    self.chain.process(&self.fx, self.engine.tempo(&patch).unwrap_or(song.tempo), l, r);
+                    let good = self.sound(&patch, &now, parts, l, r);
                     l.iter_mut().zip(r).for_each(|(l, r)| *l = 0.5 * (*l + *r));
+                    good
                 }
-                [] => {}
-            }
+                [] => true,
+            };
             for (i, to) in aux.outputs.iter_mut().enumerate() {
                 for c in to.as_slice() {
                     // a host may leave one unconnected
-                    if c.len() == n { c[at..end].copy_from_slice(&self.engine.part(i)[..end - at]) }
+                    if c.len() != n { continue }
+                    if good { c[at..end].copy_from_slice(&self.engine.part(i)[..end - at]) } else { c[at..end].fill(0.0) }
                 }
             }
             self.told.follow(&mut self.engine, &self.shared);
@@ -1157,6 +1207,7 @@ mod tests {
         fn bend(&mut self, _: f32) {}
         fn wheel(&mut self, _: f32) {}
         fn all_off(&mut self) { self.keys.clear() }
+        fn reset(&mut self) { self.all_off() }
         fn render(&mut self, _: &(), _: &mut [f32], _: &mut [f32]) {}
         fn sounding(&self) -> u128 { if self.own.is_some() { 1 << 40 } else { self.keys.last().map_or(0, |k| 1 << k) } }
         fn struck(&mut self) -> u128 { if std::mem::take(&mut self.again) { 1 << 40 } else { 0 } }

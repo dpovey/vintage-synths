@@ -112,7 +112,7 @@ impl Effect for Leveler {
                 fresh = false;
             }
             let (peak, up, link) = (taper(hands[0]) as f64, taper(hands[1]) as f64, 0.5 * hands[4] as f64);
-            let mut x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let mut x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             for (x, still) in x.iter_mut().zip(&mut self.still) {
                 *still += (*x - *still) * self.settle;
                 *x -= *still;

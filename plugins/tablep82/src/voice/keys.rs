@@ -111,6 +111,11 @@ impl Keys {
     pub fn clear(&mut self) {
         self.now().iter_mut().for_each(Zone::clear);
     }
+    /// As a new one, but the pedal stays as it is. Takes no memory.
+    pub fn renew(&mut self) {
+        self.zones.iter_mut().flatten().for_each(Zone::clear);
+        self.switch(0);
+    }
     /// `split`: the lowest key of the upper part.
     pub fn on(&mut self, note: u8, split: u8) -> Change {
         let lower = self.mode >= SPLIT && note < split;

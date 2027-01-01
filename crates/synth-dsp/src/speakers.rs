@@ -122,7 +122,8 @@ pub struct Gong {
     climb: f32,
     /// As much noise for each mode at any sample rate.
     wash: f32,
-    dice: crate::Noise,
+    /// Now, and as it began.
+    dice: [crate::Noise; 2],
     level: f32,
 }
 impl Gong {
@@ -136,13 +137,14 @@ impl Gong {
             (hz, 3.4 * (1050.0 / hz).powf(0.6), if i % 3 == 0 { -1.0 } else { 1.0 })
         });
         let at = |hz: f32, q: f32| (Svf::default(), Tuned::new(hz, q, sr));
-        Self { low, high, plate: at(540.0, 0.7), bent: 0.0, climb: 1.0 - (-1.0 / (0.18 * sr)).exp(), wash: (sr / 48000.0).sqrt(), dice, level: 0.0 }
+        Self { low, high, plate: at(540.0, 0.7), bent: 0.0, climb: 1.0 - (-1.0 / (0.18 * sr)).exp(), wash: (sr / 48000.0).sqrt(), dice: [dice.clone(), dice], level: 0.0 }
     }
     pub fn clear(&mut self) {
         self.low.clear();
         self.high.clear();
         self.plate.0.reset();
         self.bent = 0.0;
+        self.dice[0] = self.dice[1].clone();
         self.level = 0.0;
     }
     pub fn level(&self) -> f32 { self.level }
@@ -153,7 +155,7 @@ impl Gong {
         // a plate bent far enough swings without order, and the energy climbs from mode to mode: here it is noise, by the square of how far
         // it bends, a moment later
         self.bent += (low * low - self.bent) * self.climb;
-        let push = self.wash * self.dice.next() * self.bent;
+        let push = self.wash * self.dice[0].next() * self.bent;
         let high = 1.2 * soft(self.high.next(0.9 * push + 0.03 * x) / 1.2);
         let y = 0.75 * low + 0.6 * high + 0.1 * self.plate.0.next(x, &self.plate.1).band;
         self.level = y.abs().max(self.level * 0.9997);

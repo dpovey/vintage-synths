@@ -123,7 +123,7 @@ A change of CIRCUIT works as [Fuzz-Eh70's VERSION](fuzz-eh70.md#version).
 
 ### Cost and folding
 
-In stereo on an M5 Pro, at half of the blocks, measured while the Mac did other work:
+In stereo on an M5 Pro, at half of the blocks, measured while the Mac did other work and before the solver's rounds got cheaper: with 4 steps a guitar now takes about 4 % with the germanium ones, 6 % with Silicon and 3 % with the booster, and white noise at most 16 % (F-1032):
 
 | Steps a sample at 48 kHz | Chord, Germanium | Silicon | Booster | White noise, the worst of them | Silence in a song |
 |---|---|---|---|---|---|

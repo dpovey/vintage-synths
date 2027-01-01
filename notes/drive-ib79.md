@@ -120,7 +120,7 @@ All three circuits are made beforehand, so a change asks for no memory. The new 
 
 ### Cost and folding
 
-In stereo on an M5 Pro, measured while the Mac did other work. Folding is the loudest tone that isn't in the sound, against the tone that went in, with DRIVE and TONE all the way up, the worse of 0.1 and 1 V:
+In stereo on an M5 Pro, measured while the Mac did other work and before the solver's rounds got cheaper: with 4 steps a guitar now takes about 6 % and white noise 15 % (F-1032). Folding is the loudest tone that isn't in the sound, against the tone that went in, with DRIVE and TONE all the way up, the worse of 0.1 and 1 V:
 
 | Steps a sample at 48 kHz | A chord | White noise at full scale | 442 Hz, TS808 and SD-1 | 1.1 kHz | 3.1 kHz | 5 kHz |
 |---|---|---|---|---|---|---|

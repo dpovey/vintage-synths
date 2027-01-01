@@ -110,7 +110,7 @@ impl Effect for Ninety {
             }
             self.turn(v[0], self.block.unwrap_or(to), 1);
             self.path.sweep(self.oscillator.wiper(), self.volts);
-            let [a, b] = [(&*l, 0), (&*r, 1)].map(|(x, i)| self.rate[i].up(if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 }));
+            let [a, b] = [(&*l, 0), (&*r, 1)].map(|(x, i)| self.rate[i].up(x.clamp(-MOST, MOST)));
             let mut out = [[0.0; 2]; 2];
             for k in 0..2 {
                 let y = self.path.process([a[k], b[k]].map(|x| (x * FULL_V) as f64));

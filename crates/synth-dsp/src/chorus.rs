@@ -131,6 +131,15 @@ impl Chorus {
         }
     }
 
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.clear();
+        let start = Sweep::SLOW;
+        (self.at, self.phase, self.hz, self.wet) = (0, 0.0, start.hz, 0.0);
+        (self.middle, self.width) = (0.5 * (start.far_s + start.near_s) * self.sr, 0.5 * (start.far_s - start.near_s) * self.sr);
+        (self.right, self.apart, self.sine) = (-1.0, start.apart_s * self.sr, 0.0);
+    }
+
     /// One sample of each side in, one of each out. `None`: off.
     #[inline]
     pub fn process(&mut self, left: f32, right: f32, sweep: Option<&Sweep>) -> (f32, f32) {
