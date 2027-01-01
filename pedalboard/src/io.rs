@@ -94,6 +94,7 @@ impl Default for Player {
 pub fn call(player: Arc<AtomicRefCell<Player>>, link: Arc<Link>) -> Call {
     Box::new(move |ins, outs, frames| {
         let since = Instant::now();
+        link.calls.fetch_add(1, Relaxed);
         for o in outs.iter_mut() { o.samples.fill(0.0) }
         // main has it for a moment as a stream opens or closes
         let Ok(mut p) = player.try_borrow_mut() else { return };
@@ -121,11 +122,12 @@ fn turn(p: &mut Player, link: &Link, ins: &[Strip], outs: &mut [StripMut], frame
         }
         first = (first + s.channels).min(INPUTS);
     }
-    let guitar = find(ins.iter().map(|s| s.channels), link.input.load(Relaxed));
-    let to = [0, 1].map(|k: usize| find(outs.iter().map(|s| s.channels), link.outputs[k].load(Relaxed)));
-    let half = if to[0] == to[1] { 0.5 } else { 1.0 }; // both on one channel
     for at in (0..frames).step_by(MAX_FRAMES) {
         let n = (frames - at).min(MAX_FRAMES);
+        let [input, left, right] = p.chain.route(link);
+        let guitar = find(ins.iter().map(|s| s.channels), input);
+        let to = [left, right].map(|c| find(outs.iter().map(|s| s.channels), c));
+        let half = if to[0] == to[1] { 0.5 } else { 1.0 }; // both on one channel
         match guitar {
             Some((i, c)) => {
                 let s = &ins[i];

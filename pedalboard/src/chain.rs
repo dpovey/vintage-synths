@@ -21,9 +21,15 @@ const RISE: f32 = 0.05;
 const SETTLE: f32 = 0.05;
 /// Seconds in which the last of a pedal that broke dies away to a third.
 const DIE: f32 = 0.002;
+/// Seconds in which the limit at the output lets go again, to a third.
+const LET_GO: f32 = 0.1;
+/// Volts: a pedal that gave more than this and then a block of exact silence has started as new.
+const CUT: f32 = 1e-3;
 /// A tail has ended when it has been below this, in volts, for so many seconds: an echo is silent between two repeats.
 const HUSH: f32 = 1e-5;
 const GAP: f32 = 2.0;
+/// As if it had been silent for hours: nothing has been played yet.
+const NEVER: u32 = 1 << 30;
 
 /// A pedal on its way to the audio thread, on it, or on its way back.
 pub struct Pedal {
@@ -45,8 +51,10 @@ pub struct Pedal {
     asleep: bool,
     /// It gave something absurd, and plays no more.
     pub broken: bool,
-    /// The last it gave; when it has broken, how far that is from its input, on the way to nothing.
+    /// The last it gave.
     last: [f32; 2],
+    /// How far that was from its input when it broke or cut out, on the way to nothing.
+    off: [f32; 2],
 }
 
 impl Pedal {
@@ -54,12 +62,23 @@ impl Pedal {
         if !std::mem::replace(&mut self.asleep, true) { self.synth.stop() }
         (self.wet, self.feed, self.warm, self.hushed) = (0.0, 0.0, 0, 0);
     }
+    /// What is left of where it was, dying away over what there is now.
+    fn die_away(&mut self, l: &mut [f32], r: &mut [f32], rate: f32) {
+        if self.off == [0.0; 2] { return }
+        let k = (-1.0 / (DIE * rate)).exp();
+        for (l, r) in l.iter_mut().zip(r) {
+            *l += self.off[0];
+            *r += self.off[1];
+            self.off = self.off.map(|x| x * k);
+        }
+        if self.off.iter().all(|x| x.abs() < 1e-7) { self.off = [0.0; 2] }
+    }
     fn sleep(mut self) -> Self {
         self.lie_down();
         self
     }
     pub fn new(id: u32, synth: Synth, on: bool, rings: bool) -> Self {
-        Self { id, synth, on, rings, hushed: 0, wet: 0.0, feed: 0.0, warm: 0, asleep: true, broken: false, last: [0.0; 2] }
+        Self { id, synth, on, rings, hushed: 0, wet: 0.0, feed: 0.0, warm: 0, asleep: true, broken: false, last: [0.0; 2], off: [0.0; 2] }
     }
 }
 
@@ -95,8 +114,9 @@ impl Number {
 pub struct Link {
     pub orders: ArrayQueue<Order>,
     pub back: ArrayQueue<Back>,
-    /// Pedals that broke.
+    /// Pedals that broke, and pedals that went silent in the middle of a sound, as one does that has started itself as new.
     pub broken: ArrayQueue<u32>,
+    pub cut: ArrayQueue<u32>,
     /// Channel messages for the pedals: a wah follows a foot controller.
     pub midi: ArrayQueue<[u8; 3]>,
     /// Which input is the guitar, and which outputs are left and right, counted from 0 over all the device has.
@@ -105,13 +125,20 @@ pub struct Link {
     /// Factors: from the interface's full scale to volts, and the volume.
     pub trim: Number,
     pub volume: Number,
-    /// Whether the board is heard. The guard turns it off too.
+    /// Whether the board is to be heard. Only the main thread sets it.
     pub sound: AtomicBool,
-    /// The guard found our own sound coming back.
+    /// The guard found our own sound coming back, and keeps it off until `opened` has grown.
     pub howled: AtomicBool,
-    /// The loudest at each input as the device gives it, and at the output, since last taken.
+    /// How many times the sound was turned on, and how many times something changed that may let our sound come back: then the guard believes nobody any more.
+    pub opened: AtomicU32,
+    pub changed: AtomicU32,
+    /// Samples that the output has been silent for, at the end of the last block, and blocks that were played.
+    pub silent: AtomicU32,
+    pub calls: AtomicU32,
+    /// The loudest at each input as the device gives it, and at the output, since last taken; and the most that came out of the last pedal, if that was over 1 V.
     pub inputs: [Number; INPUTS],
     pub output: Number,
+    pub over: Number,
     /// The most of a block's time that calculating one took, since last taken.
     pub load: Number,
 }
@@ -119,11 +146,28 @@ pub struct Link {
 impl Default for Link {
     fn default() -> Self {
         Self {
-            orders: ArrayQueue::new(4 * MOST), back: ArrayQueue::new(4 * MOST), broken: ArrayQueue::new(MOST), midi: ArrayQueue::new(1024),
+            orders: ArrayQueue::new(4 * MOST), back: ArrayQueue::new(4 * MOST), broken: ArrayQueue::new(MOST), cut: ArrayQueue::new(MOST), midi: ArrayQueue::new(1024),
             input: AtomicU32::new(0), outputs: [AtomicU32::new(0), AtomicU32::new(1)], trim: Number::new(1.0), volume: Number::new(0.0),
             sound: AtomicBool::new(false), howled: AtomicBool::new(false),
-            inputs: std::array::from_fn(|_| Number::default()), output: Number::default(), load: Number::default(),
+            opened: AtomicU32::new(0), changed: AtomicU32::new(0), silent: AtomicU32::new(0), calls: AtomicU32::new(0),
+            inputs: std::array::from_fn(|_| Number::default()), output: Number::default(), over: Number::default(), load: Number::default(),
         }
+    }
+}
+
+impl Link {
+    /// Which input is the guitar, and which outputs are left and right.
+    pub fn route(&self) -> [u32; 3] {
+        [self.input.load(Relaxed), self.outputs[0].load(Relaxed), self.outputs[1].load(Relaxed)]
+    }
+}
+
+/// At another sample rate. Main thread, before the chain gets it.
+pub fn tune(o: &mut Order, rate: f64) {
+    match o {
+        Order::Add(p, _) => p.synth.activate(rate),
+        Order::Open(list) => list.iter_mut().for_each(|p| p.synth.activate(rate)),
+        _ => {}
     }
 }
 
@@ -147,6 +191,16 @@ pub struct Chain {
     settle: u32,
     /// The switch for the sound, as a factor on its way.
     open: f32,
+    /// The input and the outputs in use, and how much of the input is let in: others are taken when both ends are silent.
+    route: [u32; 3],
+    into: f32,
+    /// The limit at the output: what came out of the last pedal, rising at once and falling slowly, and never under 1.
+    over: f32,
+    /// What `opened` and `changed` were when the guard last heard of it.
+    opened: u32,
+    changed: u32,
+    /// As `Link::silent`.
+    silent: u32,
     left: [f32; MAX_FRAMES],
     right: [f32; MAX_FRAMES],
     dry: [[f32; MAX_FRAMES]; 2],
@@ -159,6 +213,7 @@ impl Default for Chain {
     fn default() -> Self {
         Self {
             pedals: Vec::with_capacity(MOST), doing: Doing::Nothing, guard: Guard::new(48000.0), rate: 48000.0, trim: 0.0, volume: 0.0, risen: 0.0, settle: 0, open: 0.0,
+            route: [0, 0, 1], into: 0.0, over: 1.0, opened: 0, changed: 0, silent: 0,
             left: [0.0; MAX_FRAMES], right: [0.0; MAX_FRAMES], dry: [[0.0; MAX_FRAMES]; 2], fed: [0.0; MAX_FRAMES], midi: [[0; 3]; MAX_EVENTS],
         }
     }
@@ -182,16 +237,25 @@ impl Chain {
         // those that were sent but never fetched
         for _ in 0..link.orders.len() {
             let Some(mut o) = link.orders.pop() else { break };
-            match &mut o {
-                Order::Add(p, _) => p.synth.activate(rate),
-                Order::Open(list) => list.iter_mut().for_each(|p| p.synth.activate(rate)),
-                _ => {}
-            }
+            tune(&mut o, rate);
             let _ = link.orders.push(o);
         }
         if let Doing::Opening(list) = &mut self.doing { list.iter_mut().for_each(|p| p.synth.activate(rate)) }
-        (self.risen, self.open) = (0.0, 0.0);
+        (self.risen, self.open, self.into, self.over) = (0.0, 0.0, 0.0, 1.0);
         self.settle = (SETTLE * self.rate) as u32;
+        self.route = link.route();
+        self.silent = NEVER;
+        link.silent.store(NEVER, Release);
+    }
+
+    /// The input and the outputs for the next block. Others than before come in where there is silence on both sides of the change.
+    pub fn route(&mut self, link: &Link) -> [u32; 3] {
+        let want = link.route();
+        if want != self.route && self.into == 0.0 && (self.risen == 0.0 || self.open == 0.0) {
+            self.route = want;
+            (self.risen, self.settle) = (0.0, (SETTLE * self.rate) as u32);
+        }
+        self.route
     }
 
     pub fn rate(&self) -> f64 {
@@ -267,15 +331,7 @@ impl Chain {
         let (l, r) = (&mut self.left[..n], &mut self.right[..n]);
         let (feed, want) = (if leaving || !p.on { 0.0 } else { 1.0 }, if leaving || !p.on && !p.rings { 0.0 } else { 1.0 });
         if p.broken {
-            if p.last != [0.0; 2] {
-                let k = (-1.0 / (DIE * self.rate)).exp();
-                for (l, r) in l.iter_mut().zip(r) {
-                    *l += p.last[0];
-                    *r += p.last[1];
-                    p.last = p.last.map(|x| x * k);
-                }
-                if p.last.iter().all(|x| x.abs() < 1e-7) { p.last = [0.0; 2] }
-            }
+            p.die_away(l, r, self.rate);
             p.wet = 0.0;
             return;
         }
@@ -283,6 +339,7 @@ impl Chain {
             // the sound passes, and a knob turned meanwhile still reaches it
             p.lie_down();
             p.synth.flush();
+            p.die_away(l, r, self.rate);
             return;
         }
         if std::mem::take(&mut p.asleep) {
@@ -301,6 +358,18 @@ impl Chain {
             }
         }
         p.synth.process(&self.midi[..events], l, r);
+        // exact silence in the middle of a sound: it has started itself as new. Then it dies away instead, and comes back as a new pedal does
+        let nothing = |x: &[f32]| x.iter().all(|x| *x == 0.0);
+        if n > 8 && p.wet > 0.0 && p.last.iter().any(|x| x.abs() > CUT) && nothing(l) && nothing(r) && !(nothing(dl) && nothing(dr)) {
+            (p.wet, p.feed, p.warm) = (0.0, 0.0, (WARM * self.rate) as u32);
+            p.off = [p.last[0] - dl[0], p.last[1] - dr[0]];
+            l.copy_from_slice(dl);
+            r.copy_from_slice(dr);
+            p.die_away(l, r, self.rate);
+            p.last = [l[n - 1], r[n - 1]];
+            let _ = link.cut.push(p.id);
+            return;
+        }
         let right = |x: f32| x.abs() <= door::MOST; // also not if it isn't a number
         let good = l.iter().zip(r.iter()).position(|(a, b)| !(right(*a) && right(*b))).unwrap_or(n);
         if !p.on { p.hushed = if l.iter().chain(r.iter()).all(|x| x.abs() < HUSH) { p.hushed + n as u32 } else { 0 } } else { p.hushed = 0 }
@@ -315,22 +384,22 @@ impl Chain {
         if good < n {
             // what it was away from its input dies away, and that is the last of it
             if good > 0 { p.last = [l[good - 1], r[good - 1]] }
-            p.last = [p.last[0] - dl[good], p.last[1] - dr[good]];
+            p.off = [p.last[0] - dl[good], p.last[1] - dr[good]];
             (p.broken, p.wet) = (true, 0.0);
-            let k = (-1.0 / (DIE * self.rate)).exp();
-            for i in good..n {
-                (l[i], r[i]) = (dl[i] + p.last[0], dr[i] + p.last[1]);
-                p.last = p.last.map(|x| x * k);
-            }
+            l[good..].copy_from_slice(&dl[good..]);
+            r[good..].copy_from_slice(&dr[good..]);
+            p.die_away(&mut l[good..], &mut r[good..], self.rate);
             let _ = link.broken.push(p.id);
             return;
         }
+        p.die_away(l, r, self.rate);
         p.last = [l[n - 1], r[n - 1]];
     }
 
-    /// Plays one block, of `MAX_FRAMES` at most: `guitar` as the device gives it. What `out` gets is within 1.
+    /// Plays one block, of `MAX_FRAMES` at most: `guitar` as the device gives it. What `out` gets is within the volume.
     pub fn render(&mut self, link: &Link, guitar: &[f32], out: [&mut [f32]; 2]) {
         let n = guitar.len();
+        if n == 0 { return }
         self.turn(link);
         let mut events = 0;
         while events < MAX_EVENTS && let Some(m) = link.midi.pop() {
@@ -338,36 +407,46 @@ impl Chain {
             events += 1;
         }
         let slow = 1.0 - (-1.0 / (0.01 * self.rate)).exp();
+        let (fast, rise) = (1.0 / (FADE * self.rate), 1.0 / (RISE * self.rate));
         let trim = link.trim.get();
+        let elsewhere = link.route() != self.route;
         for (k, x) in guitar.iter().enumerate() {
             self.trim += slow * (trim - self.trim);
-            self.left[k] = x * self.trim;
+            self.left[k] = x * self.trim * step(&mut self.into, if elsewhere { 0.0 } else { 1.0 }, fast);
         }
         door::let_in(&mut self.left[..n]);
         self.right[..n].copy_from_slice(&self.left[..n]);
         for i in 0..self.pedals.len() { self.play(i, n, events, link) }
 
-        let opening = matches!(self.doing, Doing::Opening(_));
-        let sound = link.sound.load(Relaxed);
-        // somebody has turned it on again
-        if sound && self.guard.is_shut() { self.guard = Guard::new(self.rate) }
-        let (fast, rise) = (1.0 / (FADE * self.rate), 1.0 / (RISE * self.rate));
+        let away = elsewhere || matches!(self.doing, Doing::Opening(_));
+        let sound = link.sound.load(Acquire);
+        let (opened, changed) = (link.opened.load(Acquire), link.changed.load(Acquire));
+        if std::mem::replace(&mut self.opened, opened) != opened {
+            if self.guard.is_shut() { self.open = 0.0 }
+            self.guard.open();
+        }
+        if std::mem::replace(&mut self.changed, changed) != changed { self.guard.doubt() }
         let volume = link.volume.get();
-        let mut peak = 0.0_f32;
+        let let_go = (-1.0 / (LET_GO * self.rate)).exp();
+        let (mut peak, mut over) = (0.0_f32, 0.0_f32);
         let [a, b] = out;
         for k in 0..n {
             self.volume += slow * (volume - self.volume);
-            if self.settle > 0 { self.settle -= 1 } else { step(&mut self.risen, if opening { 0.0 } else { 1.0 }, if opening { fast } else { rise }); }
+            if self.settle > 0 { self.settle -= 1 } else { step(&mut self.risen, if away { 0.0 } else { 1.0 }, if away { fast } else { rise }); }
             step(&mut self.open, sound as u32 as f32, if sound { rise } else { fast });
+            // the limit comes before the volume, so that the volume is the loudest that can come out
+            let most = self.left[k].abs().max(self.right[k].abs());
+            self.over = (1.0 + (self.over - 1.0) * let_go).max(most);
             let g = self.volume * self.risen * self.open * self.guard.gain();
-            (a[k], b[k]) = ((self.left[k] * g).clamp(-1.0, 1.0), (self.right[k] * g).clamp(-1.0, 1.0));
-            if self.guard.hear(guitar[k], a[k].abs().max(b[k].abs())) {
-                link.sound.store(false, Relaxed);
-                link.howled.store(true, Release);
-                self.open = 0.0; // the guard has it silent already
-            }
-            peak = peak.max((self.left[k] * g).abs()).max((self.right[k] * g).abs());
+            (a[k], b[k]) = ((self.left[k] / self.over).clamp(-1.0, 1.0) * g, (self.right[k] / self.over).clamp(-1.0, 1.0) * g);
+            let loud = a[k].abs().max(b[k].abs());
+            if self.guard.hear(guitar[k], loud, most / self.over) { link.howled.store(true, Release) }
+            peak = peak.max(loud);
+            over = over.max(self.over);
+            self.silent = if loud == 0.0 { self.silent.saturating_add(1) } else { 0 };
         }
         link.output.raise(peak);
+        if over > 1.0 { link.over.raise(over) }
+        link.silent.store(self.silent, Release);
     }
 }

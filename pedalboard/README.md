@@ -20,21 +20,27 @@ open "target/Vintage Pedalboard.app"
 1. Plug the guitar into the interface's **instrument input**, marked INST or Hi-Z. A line or microphone input takes the treble and some of the level off a passive pickup. Without such an input, put a DI box between.
 2. Choose where the guitar comes in and where the sound goes, on the same device if it has both. That is the quickest way.
 3. Press **Let the guitar in**. macOS asks whether the program may use the microphone: to macOS every sound input is one.
-4. Play, and choose the input whose level moves. Choose the interface by name and give the gain that is set on it.
+4. Play, and choose the input whose level moves. Choose the interface by name and give the gain that is set on it, as it shows it. (A Scarlett 2i2's lowest gain with INST on is +7 dB.)
 5. Press **Turn the sound on**. The volume starts at −12 dB every time.
 
 **Too loud: turn the gain down** lights at the right when the interface's own input is full. If its gain is at the lowest already, use the input's pad if it has one, or turn the guitar's own volume down a little.
-After that only the output can clip: if the left meter gets to red, turn the volume down.
+The output can't clip. **The volume is the loudest that can come out:** pedals that give more than that are held there, and the meter at the left says by how many dB.
 
-**If your interface isn't on the list,** choose "Mixer or other interface", press **Set it by playing** and play open chords as hard as you ever do for five seconds. Your loudest chord then counts as 0.85 volts, about what a hard open
-chord gives at [a bridge pickup](https://sound-au.com/articles/guitar-voltage.htm). That measures how you play, not the interface, so a quiet pickup drives the pedals as hard as a loud one. You can also set the level by hand.
+**If your interface isn't on the list,** choose "Mixer or other interface", press **Set it by playing** and play open chords as hard as you ever do for five seconds. The sound is off meanwhile and then as it was. The page shows what it found, and nothing changes
+until you press **Use it**. Your loudest chord then counts as 0.85 volts, about what a hard open chord gives at [a bridge pickup](https://sound-au.com/articles/guitar-voltage.htm). That measures how you play, not the interface,
+so a quiet pickup drives the pedals as hard as a loud one. You can also set the level by hand.
+
+**After you choose another device,** for the guitar or the sound, the sound is off until you turn it on, as at the first start.
 
 ## With a mixer
 
 - **The guitar's own channel, not the main mix.** The main mix has our sound in it: it would come back in and howl. Where the program knows the mixer, it marks those inputs as "the mixer's own output" and keeps the sound off.
 - **Turn the guitar's fader down on the mixer,** or you hear the guitar twice: once dry, once through the pedals a moment later.
 
-If our own sound comes back all the same and grows, the program turns itself off and says so. To find out, it goes silent for an eighth of a second; a long held note can set that off once.
+If our own sound comes back all the same, the program turns itself off and says so. Such a loop can still be loud for a second, so try a new connection with the volume low.
+
+**What you may notice of that:** a very long or steady note can look like a loop, so the program goes silent for an eighth of a second and listens whether the note is still there. If you mute the strings at that moment, the silence lasts up to a second, or until you
+play again. It turns itself off only if the input falls silent with it twice in ten seconds and nobody plays on. If that was you, press **Turn the sound on**.
 
 ### With a Zoom L-12
 
@@ -50,6 +56,8 @@ From Zoom's manual; not tried with a real one.
 The list takes the L-12's Hi-Z input to be full at +10 dBu, worked out from the two gain ranges in Zoom's manual; Zoom doesn't say it. The **L12next** has its own row, worked out the same way, and needs no driver on a Mac.
 In its "Stereo Mix" mode it sends only its main mix, so use the mode with separate channels.
 
+**The first time:** pull the headphones off your ears, and turn the mixer's headphone knob and the faders of channels 9/10 and 11/12 all the way down. Turn the sound on, play, and bring fader 9/10 and then the knob up slowly.
+
 ## Change the board
 
 The guitar comes in at the right and the sound runs to the left, as on a real board. A full row goes on in the one behind.
@@ -62,13 +70,14 @@ The guitar comes in at the right and the sound runs to the left, as on a real bo
 | Add, or put back | a card in the drawer: click it or drag it out | A opens the drawer |
 | Undo, redo | the buttons | ⌘Z, ⇧⌘Z |
 | Size | −, Fit, + | −, 0, + |
-| Sound on or off | the button under the volume | M |
+| Sound on or off | **Turn on** or **Turn off**, under the volume | M |
 
 - **Off** leaves a pedal on the board and lets the sound past it. **Hide** takes it off the board and keeps its settings; its card comes first in the drawer and puts it back where it was. **Add** brings a new one. You can have two of the same.
 - **Undo** covers the order, adding and hiding, not the knobs.
-- **Boards:** the last one comes back when you start the program. The menu at the top left saves boards with names and opens them.
+- **Boards:** the last one comes back when you start the program. The menu at the top left saves boards with names and opens them. A new board with the name of an old one replaces it, in capitals or not; the program warns you first.
 - **Pedals with your feet:** right-click a pedal, choose "Learn a MIDI switch" and step on a switch of a MIDI foot controller. Wah-Du82's treadle follows an expression pedal on controllers 4 and 11.
 - **Fuzz-Da66** belongs first, right after the guitar: it is calculated together with the pickup. Leave the guitar's own volume up and turn the pedal's GUITAR knob instead, which clears the sound up as the guitar's volume does with the original. Behind another pedal, set its switch to LINE.
+- **Echo-R77, Plate-Et57 and Tape-70** ring out when you switch them off. When you hide them, they stop.
 - **Tape-70** works as a looper: RECORD, play, then PLAY. Its SONG key does nothing here, nor does **Filter-Ma74**'s SONG SYNC, since there is no song.
 
 A pedal fades in or out in a hundredth of a second and the others play on, so a change doesn't click.
@@ -86,7 +95,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
 - If input and output are two devices, macOS keeps them in step.
 
-**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are off or hidden cost nothing. On an M5 Pro a usual board of four takes about a fifth of it. All the effects together take about 70 %, and up to 90 % with every distortion all the way up.
+**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are off or hidden cost nothing. The dearest pedal, Drive-Pc79, takes 10 % of one core of an M5 Pro and most take under 5. A usual board of four takes 15 %. All 22 effects at once are too much for it.
 
 ## When there is no sound
 
@@ -97,6 +106,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 | Input 13 is the mixer's own output | choose the guitar's channel |
 | The sound went off because our own sound was coming back | the same; with a microphone, turn the speakers down |
 | The device has no input 5 now | its channels have changed: choose again |
+| The device has stopped answering | it is tried again by itself; if that doesn't help, unplug it and plug it in |
 | The device is gone | plug it in again; the board goes on by itself |
 
 Settings and boards are in `~/Library/Application Support/vintage-synths/pedalboard`. A file that can't be read is kept under another name, and the program starts without it.

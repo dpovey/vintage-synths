@@ -3,7 +3,7 @@
 
 use crate::board::{AMBER, Board, CARD, DIM, EDGE, GREEN, GROUND, INK, RAISED, RED};
 use crate::io::Allowed;
-use crate::levels::{self, KNOWN, Level};
+use crate::levels::{self, Found, KNOWN, Level};
 use crate::pedals::{self, Kind};
 use crate::rig::{BLOCKS, QUIET, Rig, Silence};
 use eframe::egui::{
@@ -20,6 +20,8 @@ const END: f32 = 96.0;
 const SAY: Duration = Duration::from_secs(5);
 /// How long the clip lamp stays on.
 const CLIP: Duration = Duration::from_secs(3);
+/// And how long the limit at the output is shown after it has acted.
+const HELD: Duration = Duration::from_secs(1);
 /// The bottom of the meters, in dB.
 const FLOOR: f32 = -60.0;
 
@@ -65,6 +67,8 @@ pub struct Window {
     input: Vec<Meter>,
     output: Meter,
     clipped: Option<Instant>,
+    /// By how many dB the limit at the output held the pedals back, and when.
+    held: Option<(f32, Instant)>,
     /// The slowest block of this second and the last.
     load: (f32, f32, Instant),
     /// Blocks that came too late, when that was last seen to grow.
@@ -125,18 +129,18 @@ impl Window {
     pub fn new(rig: Rig) -> Self {
         let page = match rig.silence { Some(Silence::First | Silence::Unasked) => Some(Page::First), Some(Silence::Refused) => Some(Page::Refused), _ => None };
         let mut w = Self {
-            rig, board: Board::default(), page, drawer: false, said: None, input: Vec::new(), output: Meter::default(), clipped: None, load: (0.0, 0.0, Instant::now()), late: (0, None),
+            rig, board: Board::default(), page, drawer: false, said: None, input: Vec::new(), output: Meter::default(), clipped: None, held: None, load: (0.0, 0.0, Instant::now()), late: (0, None),
             wanted: false, card: None, looked: Instant::now(),
         };
         if w.rig.settings.input.is_none() { w.propose() }
         w
     }
 
-    /// Fills in an interface, if there is one: the first device that has inputs and is not the computer's own, and its outputs if it has any.
+    /// Fills in an interface that the program knows, and its outputs if it has any. Among others nobody but the player can tell the guitar's from a keyboard's.
     fn propose(&mut self) {
         let all = &self.rig.devices;
-        let Some(i) = all.iter().find(|d| !d.built_in && !d.inputs.is_empty()) else { return };
-        let o = if i.outputs.is_empty() { all.iter().find(|d| !d.outputs.is_empty()).map(|d| d.id.clone()) } else { Some(i.id.clone()) };
+        let Some(i) = all.iter().find(|d| !d.inputs.is_empty() && Level::of(d).is_some()) else { return };
+        let o = (!i.outputs.is_empty()).then(|| i.id.clone());
         self.rig.choose(Some(i.id.clone()), o);
     }
 
@@ -186,6 +190,8 @@ impl Window {
         });
         self.toast(ctx);
         self.pages(ctx);
+        // the sound is off while it listens, and comes back with the page it was asked for on
+        if !matches!(self.page, Some(Page::First | Page::Sound)) && (self.rig.measuring.is_some() || self.rig.found.is_some()) { self.rig.stop_measuring() }
         // for the meters and lamps
         ctx.request_repaint_after(Duration::from_millis(if ctx.input(|i| i.focused) { 33 } else { 100 }));
     }
@@ -198,6 +204,9 @@ impl Window {
         let guitar = self.rig.guitar();
         for (i, m) in self.input.iter_mut().enumerate() { m.hear(if i == chosen { guitar } else { self.rig.link.inputs[i].take() }, dt) }
         self.output.hear(self.rig.link.output.take(), dt);
+        let over = 20.0 * self.rig.link.over.take().max(1.0).log10();
+        if over > 0.5 && self.held.is_none_or(|(h, t)| over > h || t.elapsed() > HELD) { self.held = Some((over, Instant::now())) }
+        if self.held.is_some_and(|h| h.1.elapsed() > HELD) { self.held = None }
         if guitar >= 0.99 { self.clipped = Some(Instant::now()) }
         if self.clipped.is_some_and(|t| t.elapsed() > CLIP) { self.clipped = None }
 
@@ -228,8 +237,10 @@ impl Window {
         if command(Key::S, true) { self.name_it() }
         if command(Key::S, false) { self.save() }
         if self.board.in_hand() || ctx.wants_keyboard_input() { return }
+        // a key that is held down goes on selecting and sizing, and does everything else once
+        let goes_on = |k: Key, shift: bool| match k { Key::ArrowLeft | Key::ArrowRight => !shift, Key::Minus | Key::Plus | Key::Equals => true, _ => false };
         let pressed: Vec<(Key, bool)> = ctx.input(|i| i.events.iter().filter_map(|e| match e {
-            egui::Event::Key { key, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.alt => Some((*key, modifiers.shift)),
+            egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } if !m.command && !m.alt && (!repeat || goes_on(*key, m.shift)) => Some((*key, m.shift)),
             _ => None,
         }).collect());
         let chosen = self.board.selected;
@@ -270,8 +281,7 @@ impl Window {
         }
     }
     fn name_it(&mut self) {
-        let all = self.rig.boards();
-        let free = (1..).map(|n| format!("Board {n}")).find(|n| !all.contains(n)).unwrap();
+        let free = (1..).map(|n| format!("Board {n}")).find(|n| self.rig.same_board(n).is_none()).unwrap();
         self.page = Some(Page::Name(free));
     }
     /// Whether opening another board would lose something.
@@ -358,7 +368,7 @@ impl Window {
         match &self.rig.silence {
             Some(Silence::Microphone) => {
                 text = "The sound is off: the input is this computer's own microphone, and through loudspeakers that howls. Choose an interface, or put headphones on.".into();
-                doing = vec![settings(), ("I wear headphones: sound on".into(), Do::On)];
+                doing = vec![settings(), ("I wear headphones: turn it on".into(), Do::On)];
             }
             Some(Silence::OwnMix) => {
                 text = format!("The sound is off: input {} of {input} is the mixer's own output, not your guitar. Our sound would come back in there and howl.", self.rig.channel() + 1);
@@ -366,7 +376,7 @@ impl Window {
             }
             Some(Silence::Howled) => {
                 text = "The sound went off because our own sound was coming back at the input and growing. With a mixer, choose the guitar's own channel, not the main mix. With a microphone, turn the speakers down.".into();
-                doing = vec![settings(), ("Sound on".into(), Do::On)];
+                doing = vec![settings(), ("Turn the sound on".into(), Do::On)];
             }
             Some(Silence::NoChannel(n)) => {
                 text = format!("{input} has no input {n} now, where the guitar was. The sound stays off until you choose another.");
@@ -419,21 +429,25 @@ impl Window {
             let pair = self.rig.pair();
             let name = self.rig.device(&self.rig.settings.output).map_or("No output".into(), |d| format!("{}, {} and {}", d.name, pair[0] + 1, pair[1] + 1));
             ui.label(dim(name).size(12.5));
-            let high = (ui.available_height() - 124.0).max(60.0);
+            let high = (ui.available_height() - 148.0).max(60.0);
             let r = meter(ui, high, self.output);
             r.on_hover_text("What goes to the amplifier");
-            ui.label(dim(db(self.output.top)));
+            match self.held {
+                Some((over, _)) => ui.label(dim(format!("held {over:.0} dB")).color(AMBER)),
+                None => ui.label(dim(db(self.output.top))),
+            }.on_hover_text("The pedals may give more than 1 volt. Then the sound is held at that, so that nothing louder than the volume comes out.");
             let mut v = self.rig.volume().max(FLOOR);
             ui.spacing_mut().slider_width = END - 20.0;
             let s = ui.add(Slider::new(&mut v, FLOOR..=0.0).show_value(false));
             if s.double_clicked() { v = QUIET }
             if s.changed() || s.double_clicked() { self.rig.set_volume(v) }
-            s.on_hover_text("Volume. It starts at −12 dB every time.");
+            s.on_hover_text("Volume: the loudest that can come out. It starts at −12 dB every time.");
             ui.label(dim(if v <= FLOOR { "off".into() } else { format!("{v:.0} dB") }));
             let on = self.rig.silence.is_none();
-            let words = medium(if on { "Sound on" } else { "Sound off" }, 13.0);
+            ui.label(medium(if on { "Sound is on" } else { "Sound is off" }, 13.0));
+            let words = medium(if on { "Turn off" } else { "Turn on" }, 13.0);
             let b = if on { Button::new(words) } else { Button::new(words.color(Color32::from_rgb(0x1a, 0x14, 0x08))).fill(AMBER) };
-            if ui.add_enabled(on || self.rig.can_sound(), b.min_size(vec2(END - 18.0, 0.0))).on_hover_text("Sound on or off (M)").clicked() { self.rig.sound(!on) }
+            if ui.add_enabled(on || self.rig.can_sound(), b.min_size(vec2(END - 18.0, 0.0))).on_hover_text("Turns the sound on or off (M)").clicked() { self.rig.sound(!on) }
         });
     }
 
@@ -553,7 +567,7 @@ impl Window {
 
     fn sound_page(&mut self, ui: &mut Ui, first: bool) {
         ui.label(medium(if first { "Plug the guitar in" } else { "Sound settings" }, 22.0));
-        ui.label(if first { "Use the instrument input of an audio interface or a mixer (INST or Hi-Z), and listen on the same device." } else { "Changes are heard at once." });
+        ui.label(if first { "Use the instrument input of an audio interface or a mixer (INST or Hi-Z), and listen on the same device." } else { "After another device is chosen the sound is off until you turn it on." });
         ui.add_space(8.0);
         egui::Grid::new("sound").num_columns(2).spacing(vec2(14.0, 10.0)).min_col_width(130.0).show(ui, |ui| {
             self.devices(ui);
@@ -569,6 +583,7 @@ impl Window {
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
             if !first && self.rig.settings.started {
                 if ui.add(go("Done")).clicked() { self.page = None }
+                if self.rig.silence.is_some() && self.rig.can_sound() && ui.button("Turn the sound on").clicked() { self.rig.sound(true) }
                 return;
             }
             let ready = self.rig.settings.input.is_some() && self.rig.settings.output.is_some();
@@ -665,34 +680,31 @@ impl Window {
 
     fn level(&mut self, ui: &mut Ui) {
         const OWN: &str = "Mixer or other interface";
+        if self.rig.settings.input.is_none() { return }
         ui.label(dim("The interface is a"));
-        let now = self.rig.level();
-        let mut to = now.clone();
-        let name = match &now { Level::Known(n, _) => n.as_str(), Level::Own(_) => OWN };
+        let (now, told) = (self.rig.level(), self.rig.told_level().is_some());
+        let (mut to, mut picked) = (now.clone(), false);
+        let name = match &now { _ if !told => "Choose", Level::Known(n, _) => n.as_str(), Level::Own(_) => OWN };
         ComboBox::from_id_salt("level").width(330.0).selected_text(name).show_ui(ui, |ui| {
-            for k in KNOWN { if ui.selectable_label(name == k.name, k.name).clicked() { to = Level::Known(k.name.into(), 0.0) } }
-            if ui.selectable_label(name == OWN, OWN).clicked() { to = Level::Own(now.trim()) }
+            for k in KNOWN { if ui.selectable_label(name == k.name, k.name).clicked() { (to, picked) = (Level::Known(k.name.into(), 0.0), true) } }
+            if ui.selectable_label(name == OWN, OWN).clicked() { (to, picked) = (Level::Own(now.trim()), true) }
         });
         ui.end_row();
         match &mut to {
-            Level::Known(_, gain) => {
+            _ if !told => return if picked { self.rig.choose_level(to) },
+            Level::Known(name, gain) => {
                 ui.label(dim("Gain set on it"));
+                let least = KNOWN.iter().find(|k| k.name == name).and_then(|k| k.least);
+                let mut shown = *gain + least.unwrap_or(0.0);
                 ui.horizontal(|ui| {
-                    ui.add(Slider::new(gain, 0.0..=40.0).step_by(1.0).suffix(" dB"));
-                    ui.label(dim("above its lowest"));
+                    if ui.add(Slider::new(&mut shown, least.unwrap_or(0.0)..=least.unwrap_or(0.0) + 40.0).step_by(1.0).suffix(" dB")).changed() { *gain = shown - least.unwrap_or(0.0) }
+                    ui.label(dim(if least.is_some() { "as it shows it" } else { "above its lowest" }));
                 });
             }
             Level::Own(trim) => {
                 ui.label(dim("Level"));
                 ui.vertical(|ui| {
-                    ui.horizontal(|ui| {
-                        if self.rig.measuring.is_some() {
-                            if ui.button("Cancel").clicked() { self.rig.measuring = None }
-                            ui.label(medium("Play open chords as hard as you ever do, for five seconds.", 14.0).color(AMBER));
-                        } else if ui.add_enabled(self.rig.can_sound(), Button::new("Set it by playing")).clicked() {
-                            self.rig.measuring = Some((None, 0.0));
-                        }
-                    });
+                    self.by_playing(ui, now.trim());
                     ui.horizontal(|ui| {
                         ui.add(Slider::new(trim, levels::TRIM).step_by(0.1).suffix(" dB"));
                         ui.label(dim("by hand"));
@@ -704,6 +716,38 @@ impl Window {
         if to != now { self.rig.choose_level(to) }
     }
 
+    /// Sets the level from the loudest chord. The player hears nothing meanwhile, sees what came of it, and takes it or not.
+    fn by_playing(&mut self, ui: &mut Ui, now: f32) {
+        let amber = |t: String| medium(t, 14.0).color(AMBER);
+        let full = |x: f32| format!("{:.0} dB", 20.0 * x.max(1e-5).log10());
+        if let Some((since, _)) = self.rig.measuring {
+            ui.label(amber(if since.is_none() { "The sound is off. Play open chords as hard as you ever do." } else { "Go on, as hard as you ever do, for five seconds." }.into()));
+            if ui.button("Cancel").clicked() { self.rig.stop_measuring() }
+            return;
+        }
+        let again = match self.rig.found.clone() {
+            None => "Set it by playing",
+            Some(Found::Level(l, peak)) => {
+                let by = l.trim() - now;
+                ui.label(amber(format!("Your loudest chord came in at {}. That gives a level of {:.1} dB instead of {now:.1}: {:.1} dB {}.", full(peak), l.trim(), by.abs(), if by < 0.0 { "softer" } else { "louder" })));
+                "Play again"
+            }
+            Some(Found::Soft(peak)) => {
+                ui.label(amber(format!("The loudest was {}, too soft for a guitar played hard. Turn the gain up, or use an instrument input. The level stays as it is.", full(peak))));
+                "Play again"
+            }
+            Some(Found::Full) => {
+                ui.label(amber("The input was full. Turn the gain down on the interface. The level stays as it is.".into()));
+                "Play again"
+            }
+        };
+        ui.horizontal(|ui| {
+            if matches!(self.rig.found, Some(Found::Level(..))) && ui.add(go("Use it")).clicked() { self.rig.take_found() }
+            if ui.add_enabled(self.rig.can_sound(), Button::new(again)).on_hover_text("The sound is off while it listens.").clicked() { self.rig.measure() }
+            if self.rig.found.is_some() && ui.button("Leave it").clicked() { self.rig.stop_measuring() }
+        });
+    }
+
     fn midi(&mut self, ui: &mut Ui) {
         ui.label(dim("MIDI pedals"));
         let all: Vec<(String, bool)> = self.rig.midi.keyboards.iter().map(|k| (k.name.clone(), !self.rig.settings.midi_off.contains(&k.name))).collect();
@@ -713,11 +757,14 @@ impl Window {
 
     /// What the choices mean.
     fn explain(&self) -> String {
+        if self.rig.settings.input.is_none() { return "Choose where the guitar comes in first.".into() }
         let l = self.rig.level();
         let volts = 10.0_f32.powf(l.trim() / 20.0);
         let level = match &l {
-            Level::Known(name, _) => {
-                let how = KNOWN.iter().find(|k| k.name == name).map_or("", |k| k.gain);
+            _ if self.rig.told_level().is_none() => "Choose the interface, or \"Mixer or other interface\" and then Set it by playing, so that the pedals get as many volts as from the guitar itself. Until then it counts as a Scarlett 2i2, which may be too soft or too loud.".into(),
+            Level::Known(name, gain) => {
+                let mut how = KNOWN.iter().find(|k| k.name == name).map_or("", |k| k.gain).to_string();
+                if *gain > 0.0 { how += &format!(", and {gain:.0} dB more set here") }
                 format!("Its loudest input stands for {volts:.2} volts at the first pedal, so every pedal is driven as hard as by the real guitar. That holds with {how}. If the guitar still clips there, turn its own volume down a little.")
             }
             Level::Own(_) => format!(
@@ -752,8 +799,9 @@ impl Window {
         let e = ui.add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY).char_limit(60));
         if !e.has_focus() && !e.lost_focus() { e.request_focus() }
         let (clean, enter) = (name.trim().to_string(), e.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)));
-        let there = self.rig.boards().contains(&clean);
-        if there { ui.label(RichText::new("There is a board with this name. Saving replaces it.").color(AMBER)); }
+        let there = self.rig.same_board(&clean);
+        if let Some(t) = &there { ui.label(RichText::new(format!("There is a board with this name, \"{t}\". Saving replaces it.")).color(AMBER)); }
+        let there = there.is_some();
         ui.add_space(10.0);
         self.page = Some(Page::Name(name));
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {

@@ -33,6 +33,7 @@ impl Desk {
     /// With these on the board and the sound on.
     fn playing(name: &str, pedals: &[&str]) -> (Self, Vec<u32>) {
         let mut d = Self::new(name);
+        d.w().rig.choose(Some("box".into()), Some("box".into()));
         d.w().rig.sound(true);
         d.w().page = None;
         let ids = pedals.iter().enumerate().map(|(i, p)| d.w().rig.add(pedals::ALL.iter().find(|k| k.id == *p).unwrap(), i).unwrap()).collect();
@@ -152,7 +153,12 @@ fn from_the_first_start_to_a_board_that_plays() {
     let mut d = Desk::new("first");
     assert_eq!(d.w().page, Some(Page::First));
     assert!(d.find("Plug the guitar in").is_some());
-    assert_eq!(d.w().rig.settings.input.as_deref(), Some("box"), "the interface is filled in");
+    assert_eq!(d.w().rig.settings.input, None, "nobody knows this one, so it isn't taken for granted");
+    let first = d.texts.iter().find(|t| t.0 == "Choose").unwrap().1.center();
+    d.click(first);
+    d.click_on("Box (2 inputs)");
+    assert_eq!(d.w().rig.settings.output.as_deref(), Some("box"), "the same one for both");
+    d.wait(2);
     d.click_on("Turn the sound on");
     assert_eq!((d.w().page.clone(), d.w().rig.silence.clone()), (None, None));
     assert!(d.find("−12 dB").is_some() || d.find("-12 dB").is_some(), "it starts quiet");
@@ -163,7 +169,7 @@ fn from_the_first_start_to_a_board_that_plays() {
     assert!(d.find("Chorus-R82").is_none());
     let card = d.find("Fuzz-Da66").unwrap();
     d.point(card);
-    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -600.0), modifiers: Modifiers::NONE }]);
+    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -1100.0), modifiers: Modifiers::NONE }]);
     d.wait(30);
     d.click_on("Chorus-R82");
     d.wait(30);
@@ -176,6 +182,92 @@ fn from_the_first_start_to_a_board_that_plays() {
     assert!(!d.is_on(on[1]) && d.find("Off").is_some());
     d.click_on("Close");
     assert!(d.find("All pedals").is_none());
+}
+
+#[test]
+fn an_interface_that_is_known_is_filled_in() {
+    let mut d = Desk::new("known");
+    d.world.world().devices.push(Nature::new("Scarlett 2i2 USB", 4, 2, 48000.0));
+    d.begin();
+    assert_eq!((d.w().rig.settings.input.clone(), d.w().page.clone()), (Some("scarlett 2i2 usb".into()), Some(Page::First)));
+    // the gain is asked for as its own program shows it, from 7 dB up
+    assert!(d.find("as it shows it").is_some() && d.find("7.0 dB").is_some(), "{:?}", d.texts.iter().map(|t| &t.0).collect::<Vec<_>>());
+    assert!((d.w().rig.level().trim() - 12.8).abs() < 0.1);
+}
+
+#[test]
+fn an_interface_that_is_not_known_is_asked_for() {
+    let (mut d, _) = Desk::playing("unknown", &[]);
+    d.w().rig.settings.levels.clear();
+    d.w().page = Some(Page::Sound);
+    d.wait(3);
+    assert!(d.find("The interface is a").is_some() && d.find("Choose the interface, or").is_some());
+    assert!(d.find("Gain set on it").is_none() && d.w().rig.told_level().is_none());
+    // also when it is what it counts as anyway
+    let list = d.find("The interface is a").unwrap() + vec2(200.0, 0.0);
+    d.click(list);
+    d.wait(2);
+    d.click_on("Focusrite Scarlett 2i2");
+    d.wait(2);
+    assert_eq!(d.w().rig.told_level(), Some(Level::default()));
+    assert!(d.find("Gain set on it").is_some());
+}
+
+#[test]
+fn a_key_that_is_held_down_does_its_work_once() {
+    let (mut d, ids) = Desk::playing("held", &["fuzzeh70", "drivepc79", "flangeeh78", "phasemx74"]);
+    let hold = |d: &mut Desk, key: Key, modifiers: Modifiers| {
+        let e = |pressed, repeat| Event::Key { key, physical_key: None, pressed, repeat, modifiers };
+        d.frame_with(vec![e(true, false)], modifiers);
+        for _ in 0..6 { d.frame_with(vec![e(true, true)], modifiers) }
+        d.frame_with(vec![e(false, false)], modifiers);
+    };
+    hold(&mut d, Key::ArrowLeft, Modifiers::NONE);
+    assert_eq!(d.w().board.selected, Some(ids[3]), "a selection goes on to the end");
+    hold(&mut d, Key::ArrowRight, Modifiers::SHIFT);
+    assert_eq!(d.order(), [ids[0], ids[1], ids[3], ids[2]]);
+    hold(&mut d, Key::Space, Modifiers::NONE);
+    assert!(!d.is_on(ids[3]));
+    hold(&mut d, Key::M, Modifiers::NONE);
+    assert_eq!(d.w().rig.silence, Some(Silence::Asked));
+    hold(&mut d, Key::H, Modifiers::NONE);
+    assert_eq!(d.order().len(), 3);
+}
+
+#[test]
+fn the_level_is_measured_with_the_sound_off_and_then_taken() {
+    let (mut d, _) = Desk::playing("playing", &[]);
+    d.w().rig.choose_level(Level::Own(12.8));
+    d.w().page = Some(Page::Sound);
+    d.wait(3);
+    d.click_on("Set it by playing");
+    assert!(d.find("The sound is off. Play open chords").is_some());
+    d.world.play(4800, &mut |c, k| if c == 0 { 0.2 * (k as f32 * 0.03).sin() } else { 0.0 });
+    d.wait(1);
+    assert!(d.find("Go on, as hard").is_some());
+    if let Some((Some(since), _)) = &mut d.w().rig.measuring { *since -= Duration::from_secs(6) }
+    d.wait(3);
+    assert!(d.find("Your loudest chord came in at -14 dB. That gives a level of 12.6 dB instead of 12.8").is_some(), "{:?}", d.texts.iter().map(|t| &t.0).collect::<Vec<_>>());
+    d.click_on("Use it");
+    assert!((d.w().rig.level().trim() - 12.6).abs() < 0.05);
+    // it ends with the page
+    d.click_on("Set it by playing");
+    d.click_on("Done");
+    d.wait(1);
+    assert!(d.w().rig.measuring.is_none() && d.w().rig.silence.is_none());
+}
+
+#[test]
+fn a_board_with_the_same_name_in_other_letters_is_not_replaced_unasked() {
+    let (mut d, _) = Desk::playing("same", &["fuzzeh70"]);
+    d.w().rig.save_board("Blues");
+    d.w().page = Some(Page::Name("blues".into()));
+    d.wait(3);
+    assert!(d.find("There is a board with this name, \"Blues\"").is_some());
+    d.plain(Key::Enter);
+    assert_eq!(d.w().page, Some(Page::Name("blues".into())), "the key alone doesn't");
+    d.click_on("Replace it");
+    assert_eq!((d.w().page.clone(), d.w().rig.boards()), (None, vec!["blues".to_string()]));
 }
 
 #[test]

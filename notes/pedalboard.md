@@ -20,7 +20,8 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-The pedals Fuzz-Da66, Wah-Du82, Filter-Ma74, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Flange-Eh78 and Phase-Se68, and the studio units Comp-Te62, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75 and Tape-70.
+The pedals Fuzz-Da66, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Eh74, Flange-Eh78, Phase-Se68 and Chorus-Bo85, and the studio units Comp-Te62, Chorus-R79, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75,
+Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
 |---|---|
@@ -31,7 +32,12 @@ Tape-70 works as a looper. Its SONG key follows a host's song, and here there is
 Fuzz-Da66 is first in the drawer, as its place is right after the guitar: its circuit is calculated with the pickup and the guitar's volume knob, which is GUITAR on its panel. An interface's input keeps the guitar's own volume from loading the pedal as it does in the original.
 The compressor and equaliser inside our synths are not plug-ins and have no panels.
 
-A new effect joins by one line in `pedalboard/src/pedals.rs`, with its size on the board, and its crate in `pedalboard/Cargo.toml`. A test compares the list with `plugins/` and fails if an effect is neither on it nor on the list of those left out.
+**A new effect** joins by one line in `pedalboard/src/pedals.rs` and its crate in `pedalboard/Cargo.toml`. A test compares the list with `plugins/` and fails if an effect is neither on it nor on the list of those left out. The line holds its size on the board:
+
+- a foot pedal whose panel is about 450 high: 1.0;
+- any other: the largest size at which the whole panel is at most about 660 wide and 500 high, and no more than 0.94;
+- then look at it between others: `--made-up --background --every --picture FILE --for 3`;
+- `and rings` after the size, for an echo or a reverb without a footswitch of its own.
 
 ## The board
 
@@ -67,6 +73,9 @@ So a change is made at one pedal, and the rest never stop:
 | Add | takes a pedal made and started elsewhere, lets it run 10 ms unheard, fades it in |
 | Move | the first, then the second, at the new place: one pedal is out for about 30 ms |
 | Open another board | fades the sound out over 10 ms, changes all pedals, fades in |
+| Another input or other outputs | fades out, switches when nothing is left, fades in |
+| Another block length | the same; the device is opened again in between |
+| Level, volume, sound on or off | glides, without a step |
 
 A pedal's input fades with it: a sound that starts at full strength inside Pitch-Ev75's delay would click when it comes out 30 ms later (F-1386).
 
@@ -75,7 +84,8 @@ Pedals travel through queues of a fixed size, so the audio thread neither alloca
 **Tails.** What a footswitch does to an echo or a reverb: switched off, it gets no more sound and what is in it dies away; hidden, it fades in 10 ms. A plug-in with a footswitch of its own decides for itself, in its own circuit.
 For one without, the board's switch does it if its line in `pedals.rs` ends in `and rings`. It is stopped, and costs nothing, once it has been silent for two seconds.
 
-**What isn't a number** is made silence where the guitar comes in (`synth_dsp::door`). An effect does the same at its own input; if its own sound stops being one, it is silent for that block and starts as new, which the board doesn't see and doesn't name.
+**What isn't a number** is made silence where the guitar comes in (`synth_dsp::door`). An effect does the same at its own input; if its own sound stops being one, it is silent for that block and starts as new.
+The board takes a block of exact zeros in the middle of a sound for that, fades the pedal out from its last sample and in again, and names it.
 **A pedal that fails,** by giving over 1000 V, is left out from that sample on. What it was away from its input dies away in 2 ms. Another with the same settings takes its place at once, and a line names it.
 If that fails too within ten seconds, it stays out until somebody steps on it.
 
@@ -85,20 +95,27 @@ The pedals calculate in volts: full scale is 1 V peak at the jack. An interface'
 
 | Interface, at its lowest gain | Loudest input | Volts, peak | Trim | Source |
 |---|---|---|---|---|
-| Focusrite Scarlett Solo and 2i2, 4th gen | +12 dBu | 4.36 | +12.8 dB | Focusrite: [Solo](https://us.focusrite.com/usb-audio-interfaces/scarlett-solo/specifications), [2i2](https://us.focusrite.com/usb-audio-interfaces/scarlett-2i2/specifications) |
-| Universal Audio Volt 2, 2nd gen | +12.5 dBu | 4.62 | +13.3 dB | a shop's listing; not confirmed at the maker's |
+| Focusrite Scarlett 2i2, 4th gen, INST on, gain at +7 dB | +12 dBu | 4.36 | +12.8 dB | [its guide](https://fael-downloads-prod.focusrite.com/customer/prod/downloads/scarlett_2i2_4th_gen_user_guide_v4-pdf-en.pdf): INST raises the lowest gain to +7 dB (page 15), and the input is full at 12 dBu at its lowest gain (page 43) |
+| Focusrite Scarlett Solo, 4th gen | +12 dBu | 4.36 | +12.8 dB | [Focusrite](https://us.focusrite.com/usb-audio-interfaces/scarlett-solo/specifications); it doesn't say what its lowest gain is called |
+| Universal Audio Volt 2, 2nd gen | +12.5 dBu | 4.62 | +13.3 dB | [Universal Audio](https://help.uaudio.com/hc/en-us/articles/4409522227092) |
 | MOTU M2 | +16 dBu | 6.91 | +16.8 dB | a shop's listing; not confirmed at the maker's |
 | Zoom LiveTrak L-12, Hi-Z on, GAIN at +6 dB | +10 dBu | 3.46 | +10.8 dB | worked out from the two gain ranges in [Zoom's manual](https://zoomcorp.com/documents/189/E_L-12.epub): 0 dBu at +16 dB, and Hi-Z reaches 10 dB lower |
 | Zoom LiveTrak L12next, Hi-Z on, GAIN at 0 dB | +14 dBu | 5.49 | +14.8 dB | the same way from [its manual](https://zoomcorp.com/manuals/l12next-en/): −2 dBu at +16 dB, and Hi-Z reaches 16 dB lower |
 
-The player chooses the interface and tells the gain set on it; the trim is the interface's volts less that gain. The default is +12.8 dB. Under the choice stands what it means: "Its loudest input
+The player chooses the interface and tells the gain that it shows; the trim is the interface's volts less what that is above its lowest. A device whose name gives one of these away is filled in; for any other the player has to choose. Under the choice stands what it means: "Its loudest input
 stands for 4.36 volts at the first pedal".
 
 **Any other interface** is set by playing: the loudest of five seconds of hard chords counts as 0.85 V, a hard open chord's peak at the bridge pickup in [Rod Elliott's table](https://sound-au.com/articles/guitar-voltage.htm).
 That measures how somebody plays and not the circuit, and the page says so.
 
- The meter shows the level before the trim, because that is where an interface clips, and the clip lamp stays on for three seconds.
-The pedals take more than 1 V, so after the trim only the output can clip.
+- The sound is off while it listens, so hum or a loop can't get louder by it. The five seconds start with the first sound above −30 dB of full scale.
+- Less than that is no guitar played hard, and a full input has lost its peaks: both leave the level as it is, and the page says what to do. So the trim found is at most 28.6 dB.
+- The player sees the result and takes it or leaves it. If it is more than 6 dB louder than before, the volume goes back to −12 dB.
+
+The meter shows the level before the trim, because that is where an interface clips, and the clip lamp stays on for three seconds.
+The pedals take more than 1 V, so nothing clips after the trim.
+
+**At the output** a limiter holds both sides at 1 V, and the volume comes after it. So the volume is the loudest that can come out, at −12 dB a quarter of full scale. The bar says by how many dB it holds the sound down. Up to 1 V it changes nothing.
 
 ## Delay
 
@@ -116,23 +133,25 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Cost
 
-Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1390). The slowest block counts, for that is what crackles.
+Percent of one core of an M5 Pro, in blocks of 64 samples at 48 kHz, with the demos' guitar at 0.85 V (F-1393). The slowest block counts, for that is what crackles.
 
 | Board | Mean | Slowest block |
 |---|---|---|
-| Wah, distortion, phaser, chorus | 14 | 18 |
-| Drive-Pc79 into Phase-Se68 | 16 | 21 |
-| the same, distortion and volumes all the way up | 17 | 22 |
-| All sixteen | 61 | 72 |
-| All sixteen, distortions and volumes all the way up | 68 | 89 |
-| All sixteen, off | 0.3 | 0.4 |
-| All sixteen, hidden | 0.1 | 0.1 |
+| Wah, distortion, phaser, chorus | 11 | 15 |
+| Drive-Pc79 into Phase-Se68 | 15 | 19 |
+| the same, distortion and volumes all the way up | 16 | 21 |
+| All 22 | 94 | 113: too much |
+| All 22, distortions and volumes all the way up | 91 | 120: too much |
+| All 22, off | 0.4 | 0.4 |
+| All 22, hidden | 0.1 | 0.1 |
 
-- Distortions decide it: Drive-Pc79 alone takes 9, and 13 in its slowest block. A second one on a full board may be too many.
+- Each alone, in its slowest block: Drive-Pc79 10, Fuzz-Eh70 8, Drive-Ib79 7, Phase-Se68 and Echo-R77 6, Fuzz-Da66 5.5, Phase-Eh74, Plate-Et57, Comp-Te62, Chorus-R79, Chorus-Bo85 and Flange-Eh78 about 4, Filter-Mu72, Filter-Ma74, Wah-Du82 and Phase-Mx74 about 3,
+  Phase-Mx75 2, the others under 1.
+- Together they take more than the sum: all 22 alone add up to 56, and take 94 in a row.
 - A distortion in front of Phase-Se68 doesn't drive it into the slow region that loud noise does.
 - A slower Mac has less room; nobody has measured one.
 
-Measured with `pedalboard/examples/cost.rs`, which plays each board seven times and takes each block's quickest time, since other programs were busy. So these are the pedals' own times; in the program another program can add to them.
+Measured with `pedalboard/examples/cost.rs`, which plays each board three to five times and takes each block's quickest time, since other programs were busy. So these are the pedals' own times; in the program another program can add to them.
 
 The bar shows the slowest block of the last second against the time it has. When blocks come too late and the load is over 70 %, a line says so and offers a longer block.
 
@@ -148,11 +167,29 @@ If one core isn't enough, first calculate one side only as far as the first ster
 | The interface is unplugged | silence and a line; the board waits and goes on when it is back |
 | Another sample rate | silence, then the pedals are started again at the new rate and the sound fades in |
 | The chosen input is no longer there | the sound stays off, and a line says which input it was |
+| Another device for input or output | the sound is off until the player turns it on; with another output the volume is at −12 dB at most |
+| The device stops calling | after three seconds silence and a line; it is opened again every few seconds, and changes to the board don't wait for it |
 | The input is the mixer's own output | the sound stays off; the list of inputs marks those that a name or a known Zoom mixer gives away |
 | Our own sound comes back and grows | the sound goes off and stays off, and a line says why |
 
-**Against howling.** The guard looks for a level that keeps rising, stays up without falling, or sits at full scale. A held note can look the same, so it then makes the output silent for 0.12 s: if the input falls by 10 dB, it was our own sound, and the sound
-stays off. If not, somebody is playing, and it asks again after 30 s at the earliest, each time four times later. It may also stop the sound for that moment in a long swell.
+**Against howling.** `guard.rs` listens to the input in steps of 20 ms, and to how near the output is to the loudest it can be. It gets suspicious when
+
+| Sign | At first | After a fall within ten seconds | While it believes the player |
+|---|---|---|---|
+| the input rises by 6 dB without a step back | 0.2 s | 0.1 s | |
+| the input is full | 0.1 s | 0.06 s | 2 s, or 1 s if it doesn't fall either |
+| the output is at its loudest and the input doesn't fall | 0.3 s | 0.16 s | 1 s |
+| the input stays up without falling | 2 s | 0.8 s | 10 s |
+
+Played notes can look the same, so suspicion only starts a test: the output is silent for 0.12 s.
+
+- **The input stays up:** somebody is playing. The guard believes them for 30 s, later for 2 minutes, and the times in the last column get two and four times longer with the second and third such test.
+- **It falls by 10 dB:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more; if the input comes up meanwhile, it was the player. If not, the sound returns, and the guard looks for the same with less patience.
+- **It falls a second time and nobody plays:** the sound goes off and stays off.
+
+Another input, output, block length or level ends the belief at once. What it was suspicious of stays, so turning a knob doesn't hold it off.
+
+With a made-up device whose output comes back at its input, 500 to 2400 samples late, a loop at full volume was over half of full scale for 0.3 s at most before the sound went off for good, and for 1.1 s when the guard had just believed a held note (F-1391).
 
 **A mixer** sends many inputs and can take the sound back on any pair of channels. The page lists every input with its name, if the device gives one, and its level, and remembers the choice for each device.
 
@@ -172,8 +209,9 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 
 | What | How |
 |---|---|
-| Each effect against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails | tests with a made-up device behind the interface that Core Audio has here |
-| The start, a board being opened, a device that goes and returns, 44.1 kHz, a device with 28 inputs, howling through a loop | the same |
+| Each effect against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails, or mends itself | tests with a made-up device behind the interface that Core Audio has here |
+| The start, a board being opened, a device that goes, returns or stops calling, 44.1 kHz, a device with 28 inputs, strips and blocks of other sizes, loops of many kinds, setting the level by playing | the same |
+| That the tests see a fault: 48 planted ones, each alone, in the sound, the guard, the routing, the files and the window | each makes a test fail |
 | The board's mouse, keys and pages | a tour that clicks and types through the window, without a screen |
 | Core Audio's callback, and two devices joined | by hand, with silence, on devices that have no input |
 | **Not checked:** a real input, the guitar's level against a real pedal, the delay by a cable, the interface pulled out while playing, macOS's question for permission | needs somebody with a guitar: [what to try](#what-to-try-with-a-guitar) |
@@ -189,7 +227,7 @@ Start with the amplifier or the headphones turned down.
 5. Hold a chord, and step pedals on and off, drag one to another place, hide it and undo. *No click, no gap.*
 6. Look at the delay in the bar and play fast. *It feels immediate at 64 samples; try 32 and 128.*
 7. Pull the interface's cable out while you play, and put it back. *Silence and a line, then the sound comes back by itself, without a bang.*
-8. Hold one note as long as it lasts, with the distortion high. *At most one gap of an eighth of a second.*
+8. Hold one note as long as it lasts, with the distortion high. *One gap of an eighth of a second, seldom two.*
 9. With a mixer: choose its main mix as the input. *The sound stays off and says why.*
 10. Quit and open it again. *The board is as it was, at −12 dB.*
 

@@ -76,9 +76,20 @@ fn file(name: &str) -> String {
     let name: String = name.chars().map(|c| if safe(c) { c.to_string() } else { format!("%{:X}%", c as u32) }).collect();
     format!("{name}.json")
 }
+/// What isn't such a number is taken as it is: somebody has put a file there.
 fn name(file: &str) -> Option<String> {
-    let parts: Vec<&str> = file.strip_suffix(".json")?.split('%').collect();
-    parts.iter().enumerate().map(|(i, p)| if i % 2 == 0 { Some(p.to_string()) } else { u32::from_str_radix(p, 16).ok().and_then(char::from_u32).map(String::from) }).collect()
+    let mut left = file.strip_suffix(".json")?;
+    let mut name = String::new();
+    while let Some(i) = left.find('%') {
+        name.push_str(&left[..i]);
+        left = &left[i + 1..];
+        let sign = left.find('%').and_then(|j| Some((j, char::from_u32(u32::from_str_radix(&left[..j], 16).ok()?)?)));
+        match sign {
+            Some((j, c)) => { name.push(c); left = &left[j + 1..] }
+            None => name.push('%'),
+        }
+    }
+    Some(name + left)
 }
 
 /// `None` if there is no such file; what is wrong if it can't be read.
@@ -133,19 +144,40 @@ impl Store {
         write(&self.dir.join("now.json"), &serde_json::to_vec_pretty(b)?)
     }
 
+    /// Every board's name and file.
+    fn files(&self) -> Vec<(String, PathBuf)> {
+        fs::read_dir(self.dir.join("boards")).into_iter().flatten().flatten().filter_map(|f| Some((name(f.file_name().to_str()?)?, f.path()))).collect()
+    }
+    /// A board's file: the one that has this name already, or the one it would get.
+    fn path(&self, name: &str) -> PathBuf {
+        let usual = self.dir.join("boards").join(file(name));
+        if usual.exists() { return usual }
+        self.files().into_iter().find(|f| f.0 == name).map_or(usual, |f| f.1)
+    }
+
     pub fn boards(&self) -> Vec<String> {
-        let mut all: Vec<String> = fs::read_dir(self.dir.join("boards")).into_iter().flatten().flatten().filter_map(|f| name(f.file_name().to_str()?)).collect();
+        let mut all: Vec<String> = self.files().into_iter().map(|f| f.0).collect();
         all.sort_by_key(|n| n.to_lowercase());
+        all.dedup();
         all
     }
+    /// The board that saving under this name would replace: its name may differ in small and capital letters, which are one name to most disks.
+    pub fn same(&self, name: &str) -> Option<String> {
+        let all = self.files();
+        let like = all.iter().find(|f| f.0 == name).or_else(|| all.iter().find(|f| f.0.to_lowercase() == name.to_lowercase()));
+        like.map(|f| f.0.clone()).or_else(|| self.path(name).exists().then(|| name.into()))
+    }
     pub fn board(&self, name: &str) -> (Option<Board>, Option<String>) {
-        self.get(&self.dir.join("boards").join(file(name)), &format!("The board \"{name}\""))
+        self.get(&self.path(name), &format!("The board \"{name}\""))
     }
     pub fn keep_board(&self, name: &str, b: &Board) -> io::Result<()> {
-        write(&self.dir.join("boards").join(file(name)), &serde_json::to_vec_pretty(b)?)
+        let to = self.dir.join("boards").join(file(name));
+        // the one it replaces takes the new spelling first. Were it deleted afterwards, a disk that knows only one of them would lose both
+        if let Some(was) = self.same(name) && self.path(&was) != to { fs::rename(self.path(&was), &to)? }
+        write(&to, &serde_json::to_vec_pretty(b)?)
     }
     pub fn forget_board(&self, name: &str) -> io::Result<()> {
-        fs::remove_file(self.dir.join("boards").join(file(name)))
+        fs::remove_file(self.path(name))
     }
 }
 
@@ -155,5 +187,9 @@ fn any_name_makes_one_file_and_comes_back() {
     for n in ["Sunday blues", "AC/DC: \"live\"", "..", "50 % wet", "Füße", "a\\b", ""] {
         assert_eq!(name(&file(n)).as_deref(), Some(n));
         assert!(!file(n).contains(['/', '\\', ':', '"']) && file(n) != "..");
+    }
+    // files that somebody else has named
+    for (f, n) in [("Live 2.0", "Live 2.0"), ("Rock+roll", "Rock+roll"), ("100%", "100%"), ("a%b", "a%b"), ("%zz%", "%zz%"), ("50 %25% wet", "50 % wet"), ("%", "%")] {
+        assert_eq!(name(&format!("{f}.json")).as_deref(), Some(n));
     }
 }

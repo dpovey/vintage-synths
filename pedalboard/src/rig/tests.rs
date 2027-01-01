@@ -145,13 +145,13 @@ fn nothing_is_heard_before_the_player_says_so_and_then_it_rises_to_a_quiet_level
     let mut b = Bench::new("start", vec![Nature::new("Box", 2, 2, 48000.0)]);
     b.r().choose(Some(BOX.into()), Some(BOX.into()));
     assert_eq!(b.r().silence, Some(Silence::First));
-    let tone = sine(440.0, 0.25);
+    let tone = sine(440.0, 0.2);
     assert_eq!(peak(&b.play(0.5, tone)), 0.0);
     b.r().sound(true);
     let x = b.play(0.5, tone);
     let steady = peak(&x[12000..]);
     // the trim of the interface that is taken for granted, and the quiet start
-    let want = db(0.25) + Level::default().trim() + QUIET;
+    let want = db(0.2) + Level::default().trim() + QUIET;
     assert!((db(steady) - want).abs() < 0.1, "{} dB instead of {want}", db(steady));
     assert!(peak(&x[..480]) < 0.3 * steady && peak(&x) <= 1.001 * steady, "it rises and never passes what it rises to");
     // and at the next start the volume is low again, and it is heard at once, but not with a burst
@@ -229,7 +229,9 @@ fn every_change_to_the_board_is_smooth_and_takes_no_memory_on_the_audio_thread()
                 let x = b.play(0.1, tone);
                 b.play(0.4, tone);
                 let after = b.play(0.3, tone);
-                let most = jump(&before).max(jump(&after));
+                let mut most = jump(&before).max(jump(&after));
+                // a pedal that is moved is out for a moment, and then the tone itself is heard, which may be louder than it is before and after
+                if change.starts_with("moved") { most = most.max(0.1 * TAU * 110.0 / 48000.0) }
                 // the way from one sound to the other takes 10 ms, or 480 steps
                 let way = (peak(&before) + peak(&after)) / 480.0;
                 assert!(jump(&x) < 1.15 * most + 2.0 * way, "{what}, {change}: a step of {} between sounds with {most}", jump(&x));
@@ -333,6 +335,8 @@ fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
     let ids: Vec<u32> = pedals::ALL.iter().map(|k| b.add(k.id)).collect();
     b.silent(0.3);
     for id in ids { b.r().step_on(id) }
+    // the echo and the reverb ring out first
+    for _ in 0..8 { b.silent(4.0); }
     b.play(0.5, tone);
     let at = b.at;
     let x = b.play(0.5, tone);
@@ -489,7 +493,10 @@ fn a_pedal_that_mends_itself_stays_on_the_board() {
         let before = b.play(0.5, tone);
         b.r().item(id).unwrap().drawn.set("fault", fault);
         let x = b.play(0.2, tone);
-        assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x) <= 1.01 * peak(&before));
+        // what it added, 0.3, dies away in 2 ms and comes back in 10
+        let usual = 0.2 * TAU * 220.0 / 48000.0;
+        assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x) <= 1.01 * peak(&before) && jump(&x) < 1.1 * usual + 0.3 / 80.0, "a step of {}", jump(&x));
+        assert_eq!(b.r().news, ["Bad-Xx00 cut out for a moment and has started anew."], "once");
         b.r().item(id).unwrap().drawn.set("fault", 0.0);
         b.play(0.1, tone);
         let after = b.play(0.2, tone);
@@ -547,6 +554,62 @@ fn wrong_values_of_any_pedal_become_right_ones() {
     synth_host::trials::wrong_values_become_right_ones(&all);
 }
 
+#[test]
+fn a_pedal_that_failed_is_well_again_when_it_comes_back() {
+    let mut b = Bench::playing("well");
+    let id = b.r().add(&bad::KIND, 0).unwrap();
+    b.r().item(id).unwrap().drawn.set("fault", 3.0);
+    let tone = sine(220.0, 0.2);
+    for _ in 0..5 { b.play(0.2, tone); }
+    let now = b.r().order.on[0];
+    assert!(b.r().item(now).unwrap().broken);
+    b.r().item(now).unwrap().drawn.set("fault", 0.0);
+    b.r().hide(now);
+    b.play(0.3, tone);
+    b.r().undo();
+    b.play(0.3, tone);
+    assert!(!b.r().item(now).unwrap().broken && b.r().item(now).unwrap().is_on());
+    assert!(peak(&b.play(0.3, tone)) > 0.45, "and heard");
+}
+
+/// Effects that the tests need: one whose sides differ, and one that starts with a burst.
+mod odd {
+    use super::bad::Knobs;
+    use synth_plugin::outboard::{Fitted, Unit};
+    use synth_surface::Shared;
+
+    struct Odd<const SIDES: bool>;
+    impl<const SIDES: bool> Unit for Odd<SIDES> {
+        const NAME: &'static str = "Odd-Xx00";
+        const CLAP_ID: &'static str = if SIDES { "dev.dpvy.sides" } else { "dev.dpvy.early" };
+        const DESCRIPTION: &'static str = "";
+        const IDS: &'static [&'static str] = &["fault"];
+        type Params = Knobs;
+        type Sound = usize;
+        fn panel() -> synth_panel::Panel {
+            synth_panel::Panel { name: "Odd", tagline: "", size: (200, 200), style: synth_panel::STOMP, rows: vec![] }
+        }
+        fn make(_: f32) -> usize { 0 }
+        fn clear(s: &mut usize) { *s = 0 }
+        fn run(s: &mut usize, _: &dyn Fn(usize) -> f32, _: &synth_dsp::tape::Song, _: &Shared, left: &mut [f32], right: &mut [f32]) {
+            for (l, r) in left.iter_mut().zip(right) {
+                if SIDES { *r *= -0.5 } else if *s < 240 { (*l, *r) = (*l + 0.8, *r + 0.8) }
+                *s += 1;
+            }
+        }
+        fn tail_s(_: &usize) -> Option<f32> { None }
+    }
+    pub static SIDES: crate::pedals::Kind = crate::pedals::Kind { id: "sides", effect: Fitted::new::<Odd<true>>(), size: 1.0, rings: false };
+    pub static EARLY: crate::pedals::Kind = crate::pedals::Kind { id: "early", effect: Fitted::new::<Odd<false>>(), size: 1.0, rings: false };
+}
+
+#[test]
+fn a_pedal_that_starts_with_a_burst_plays_it_unheard() {
+    let mut b = Bench::playing("early");
+    b.r().add(&odd::EARLY, 0).unwrap();
+    assert!(peak(&b.play(0.3, sine(110.0, 0.1))) < 0.101);
+}
+
 // --- howling
 
 #[test]
@@ -565,6 +628,7 @@ fn a_loop_through_the_mixer_is_cut_and_stays_cut() {
         println!("gain {gain}, {late} samples: silent after {on:.2} s, peak {:.2}", peak(&heard));
         assert_eq!(b.r().silence, Some(Silence::Howled));
         assert!(on < 3.0);
+        assert_eq!(ASKED.get(), 0);
         assert_eq!(peak(&b.play(1.0, strum_f)), 0.0, "until the player turns it on");
         // without the loop it then goes on
         b.world.world().devices[0].loops = None;
@@ -573,6 +637,77 @@ fn a_loop_through_the_mixer_is_cut_and_stays_cut() {
         b.play(3.0, strum_f);
         assert_eq!(b.r().silence, None);
     }
+}
+
+/// Seconds of it that are over half of full scale.
+fn loud(x: &[[f32; 2]]) -> f32 {
+    x.iter().filter(|x| x[0].abs() > 0.5 || x[1].abs() > 0.5).count() as f32 / 48000.0
+}
+
+#[test]
+fn a_loop_after_a_held_note_is_cut_all_the_same() {
+    // into the input that was believed, at full scale and at a quarter of it, and into another one of a mixer
+    for (trim, back, other) in [(0.0, 1.5, false), (30.0, 0.25, false), (12.8, 1.0, true)] {
+        let mut b = Bench::new(&format!("believed-{trim}"), vec![Nature::new("Box", 4, 2, 48000.0)]);
+        b.r().choose(Some(BOX.into()), Some(BOX.into()));
+        b.r().choose_level(Level::Own(trim));
+        b.r().sound(true);
+        b.r().set_volume(0.0);
+        b.play(4.0, sine(330.0, 0.01));
+        assert_eq!(b.r().silence, None);
+        b.world.world().devices[0].loops = Some((if other { 2 } else { 0 }, back / 2.0, 700));
+        if other { b.r().choose_channel(2) }
+        let mut heard = Vec::new();
+        while heard.len() < 20 * 48000 && b.r().silence.is_none() {
+            let at = b.at;
+            let out = b.world.play(9600, &mut |_, k| 0.001 * strum_f((at + k) as f32 / 48000.0));
+            b.at += out[0].len();
+            b.r().tick();
+            heard.extend(out[0].iter().zip(&out[1]).map(|(l, r)| [*l, *r]));
+        }
+        println!("trim {trim}, back {back}: {:?} after {:.1} s, {:.2} s of them loud", b.r().silence, heard.len() as f32 / 48000.0, loud(&heard));
+        assert_eq!(b.r().silence, Some(Silence::Howled));
+        assert!(loud(&heard) < if other { 0.5 } else { 1.8 }, "{}", loud(&heard));
+    }
+}
+
+#[test]
+fn a_loop_that_comes_back_small_is_cut_as_soon() {
+    for (trim, back) in [(30.0, 0.25), (30.0, 0.1), (12.8, 0.5)] {
+        let mut box_ = Nature::new("Box", 2, 2, 48000.0);
+        box_.loops = Some((0, back / 2.0, 700));
+        let mut b = Bench::new(&format!("small-{trim}-{back}"), vec![box_]);
+        b.r().choose(Some(BOX.into()), Some(BOX.into()));
+        b.r().choose_level(Level::Own(trim));
+        b.r().sound(true);
+        b.r().set_volume(0.0);
+        let mut heard = Vec::new();
+        for _ in 0..60 { heard.extend(b.play(0.1, |t| 0.02 * strum_f(t))); }
+        println!("trim {trim}, back {back}: {:.2} s loud", loud(&heard));
+        assert_eq!(b.r().silence, Some(Silence::Howled));
+        assert!(loud(&heard) < 0.7, "{}", loud(&heard));
+    }
+}
+
+#[test]
+fn howling_is_not_forgotten_when_another_block_is_chosen_at_once() {
+    let mut box_ = Nature::new("Box", 2, 2, 48000.0);
+    box_.loops = Some((0, 1.0, 700));
+    let mut b = Bench::new("howled-at-once", vec![box_]);
+    b.r().choose(Some(BOX.into()), Some(BOX.into()));
+    b.r().choose_level(Level::Own(0.0));
+    b.r().sound(true);
+    b.r().set_volume(0.0);
+    // nobody looks meanwhile
+    for _ in 0..4000 {
+        let at = b.at;
+        b.world.play(64, &mut |_, k| 0.02 * strum_f((at + k) as f32 / 48000.0));
+        b.at += 64;
+        if b.r().link.howled.load(Acquire) { break }
+    }
+    b.r().choose_frames(128);
+    assert_eq!((b.r().silence.clone(), b.r().frames()), (Some(Silence::Howled), Some(128)));
+    assert_eq!(peak(&b.play(1.0, strum_f)), 0.0);
 }
 
 #[test]
@@ -593,6 +728,182 @@ fn playing_is_not_taken_for_a_loop() {
 }
 
 // --- devices
+
+/// Steps of `x`, which is a tone that usually has steps of `usual`: nothing jumps. A fade of 10 ms from `most` has 480 steps of its own.
+#[track_caller]
+fn smooth(x: &[f32], usual: f32, what: &str) {
+    let most = x.iter().fold(0.0_f32, |m, x| m.max(x.abs()));
+    let j = x.windows(2).fold(0.0_f32, |m, w| m.max((w[1] - w[0]).abs()));
+    assert!(j < 1.1 * usual + 3.0 * most / 480.0, "{what}: a step of {j}, {usual} is usual");
+}
+
+#[test]
+fn the_sound_its_level_and_its_volume_change_without_a_click() {
+    let mut b = Bench::playing("switch");
+    let tone = sine(110.0, 0.3);
+    for (what, change) in [
+        ("off", &(|r: &mut Rig| r.sound(false)) as &dyn Fn(&mut Rig)), ("on", &|r| r.sound(true)), ("softer", &|r| r.set_volume(-30.0)), ("louder", &|r| r.set_volume(0.0)),
+        ("a higher level", &|r| r.choose_level(Level::Own(9.0))), ("a lower one", &|r| r.choose_level(Level::Own(-9.0))),
+    ] {
+        // the change comes at the top of the wave, where a step shows: 11 and a quarter of 33 waves
+        let mut x = b.play(11.25 / 110.0, tone);
+        change(b.r());
+        x.extend(b.play(21.75 / 110.0, tone));
+        let left: Vec<f32> = x.iter().map(|x| x[0]).collect();
+        // at its loudest, 0.3 raised by 9 dB
+        smooth(&left, 0.3 * 2.82 * TAU * 110.0 / 48000.0, what);
+    }
+    // another board too
+    b.r().choose_level(Level::Own(0.0));
+    b.add("phasecm74");
+    b.play(0.5, tone);
+    b.r().save_board("one");
+    for _ in 0..2 {
+        let mut x = b.play(0.1, tone);
+        b.r().open_board("one");
+        x.extend(b.play(0.4, tone));
+        smooth(&x.iter().map(|x| x[0]).collect::<Vec<_>>(), 1.3 * 0.3 * TAU * 110.0 / 48000.0, "another board");
+    }
+    assert_eq!(ASKED.get(), 0);
+}
+
+#[test]
+fn another_input_other_outputs_and_another_block_come_in_after_a_fade() {
+    let mut b = Bench::new("fades", vec![Nature::new("Box", 2, 4, 48000.0)]);
+    b.r().choose(Some(BOX.into()), Some(BOX.into()));
+    b.r().sound(true);
+    b.r().choose_level(Level::Own(0.0));
+    b.r().set_volume(0.0);
+    let tone = |c: usize, k: usize| { let w = TAU * 110.0 * (k % 4800) as f32 / 48000.0; if c == 0 { 0.3 * w.sin() } else { 0.8 * w.cos() } };
+    let mut all = vec![Vec::new(); 4];
+    let mut go = |b: &mut Bench| {
+        let mut last = Vec::new();
+        // the window looks 30 times a second; the change comes at no special place of the wave
+        for _ in 0..13 {
+            let at = b.at;
+            let o = b.world.play(1700, &mut |c, k| tone(c, at + k));
+            b.at += o[0].len();
+            b.r().tick();
+            for (a, o) in all.iter_mut().zip(&o) { a.extend(o) }
+            last = o;
+        }
+        [0, 1, 2, 3].map(|c: usize| (last[c].iter().fold(0.0_f32, |m, x| m.max(x.abs())) * 10.0).round() / 10.0)
+    };
+    assert_eq!(go(&mut b), [0.3, 0.3, 0.0, 0.0]);
+    b.r().choose_channel(1);
+    assert_eq!(go(&mut b), [0.8, 0.8, 0.0, 0.0]);
+    b.r().choose_pair([2, 3]);
+    assert_eq!(go(&mut b), [0.0, 0.0, 0.8, 0.8]);
+    for frames in [1024, 32, 64] {
+        b.r().choose_frames(frames);
+        assert_eq!(go(&mut b), [0.0, 0.0, 0.8, 0.8]);
+        assert_eq!((b.r().frames(), b.r().silence.clone()), (Some(frames), None));
+    }
+    for (c, x) in all.iter().enumerate() { smooth(x, 0.8 * TAU * 110.0 / 48000.0, &format!("output {c}")) }
+    // and no long silence
+    let silent = all[2].split(|x| x.abs() > 1e-4).map(<[f32]>::len).skip(1).max().unwrap();
+    assert!(silent < 48000 / 4, "{silent} samples");
+}
+
+#[test]
+fn another_device_is_heard_when_the_player_says_so() {
+    let mut b = Bench::new("other", vec![Nature::new("Box", 2, 2, 48000.0), Nature::new("Desk", 2, 2, 48000.0)]);
+    b.r().choose(Some(BOX.into()), Some(BOX.into()));
+    b.r().sound(true);
+    for (input, output, volume) in [(BOX, "desk", QUIET), ("desk", "desk", -3.0)] {
+        b.r().set_volume(-3.0);
+        assert!(peak(&b.play(0.3, strum_f)) > 0.01);
+        b.r().choose(Some(input.into()), Some(output.into()));
+        assert_eq!((b.r().silence.clone(), b.r().volume().round()), (Some(Silence::Asked), volume));
+        b.play(0.1, strum_f);
+        assert_eq!(peak(&b.play(0.5, strum_f)), 0.0);
+        assert!(b.world.runs() && b.r().opening.is_none());
+        b.r().sound(true);
+        assert!(peak(&b.play(0.5, strum_f)) > 0.01);
+    }
+}
+
+#[test]
+fn the_volume_is_the_loudest_that_comes_out() {
+    let mut b = Bench::playing("ceiling");
+    b.r().set_volume(6.0);
+    assert_eq!(b.r().volume(), 0.0);
+    b.r().choose_level(Level::Own(20.0));
+    for volume in [0.0, QUIET, -30.0] {
+        b.r().set_volume(volume);
+        b.silent(0.5);
+        let from = b.at as f32 / 48000.0;
+        // 7 V and dying away, as strings do: a tone that never falls would be taken for our own sound
+        let string = |t: f32| sine(110.0, 0.7)(t) * (-0.7 * (t - from)).exp();
+        b.play(0.2, string);
+        b.r().link.over.take();
+        let x = b.play(0.5, string);
+        // it is turned down and not clipped
+        assert!((db(peak(&x)) - volume).abs() < 0.01 && (db(rms(&x)) - volume + 3.0).abs() < 0.3, "{} dB, {} on average", db(peak(&x)), db(rms(&x)));
+        assert!(b.r().link.over.take() > 5.0);
+    }
+}
+
+#[test]
+fn a_device_that_stops_calling_holds_nothing_up() {
+    let mut b = Bench::playing("stalled");
+    let id = b.add("phasecm74");
+    b.add("chorusr82");
+    let since = Instant::now();
+    for i in 0..300 { b.r().shift(id, if i % 2 == 0 { 1 } else { -1 }); }
+    assert!(since.elapsed() < Duration::from_secs(4), "{:?}", since.elapsed());
+    assert!(matches!(&b.r().silence, Some(Silence::Trouble(t)) if t.starts_with("Box has stopped")), "{:?}", b.r().silence);
+    // it is tried again, and then plays as before
+    b.later();
+    assert_eq!(b.r().silence, None);
+    b.agrees();
+    assert!(peak(&b.play(0.5, strum_f)) > 0.01);
+    // and it is seen without any change to the board
+    b.r().called.1 -= Duration::from_secs(4);
+    b.r().tick();
+    assert!(matches!(b.r().silence, Some(Silence::Trouble(_))));
+}
+
+#[test]
+fn blocks_of_any_size_over_strips_of_any_width_go_from_one_input_to_two_outputs() {
+    for split in [14_usize, 1, 2] {
+        for pair in [[1, 3], [2, 2]] {
+            let (player, link) = (Arc::new(AtomicRefCell::new(Player::default())), Arc::<Link>::default());
+            link.input.store(9, Relaxed);
+            for (to, n) in link.outputs.iter().zip(pair) { to.store(n, Relaxed) }
+            player.borrow_mut().chain.start(48000.0, &link);
+            link.volume.set(1.0);
+            link.sound.store(true, Relaxed);
+            let mut synth = Synth::new(&odd::SIDES.effect.linked);
+            synth.activate(48000.0);
+            let _ = link.orders.push(Order::Add(Pedal::new(1, synth, true, false), 0));
+            let mut call = io::call(player.clone(), link.clone());
+            let guitar = |k: usize| 0.3 * (k as f32 * 0.02).sin();
+            let mut at = 0;
+            for n in [4096, 4096, 4096, 1, 63, 64, 1023, 1024, 1025, 4096, 7, 0, 333, 5000] {
+                let x = |c: usize, k: usize| if c == 9 { guitar(at + k) } else { 0.9 };
+                let ins: Vec<(Vec<f32>, usize)> = (0..14).step_by(split).map(|f| { let w = split.min(14 - f); ((0..n * w).map(|i| x(f + i % w, i / w)).collect(), w) }).collect();
+                let w = split.min(4);
+                let mut outs: Vec<Vec<f32>> = (0..4).step_by(w).map(|_| vec![f32::NAN; n * w]).collect();
+                let strips: Vec<Strip> = ins.iter().map(|(s, c)| Strip { samples: s, channels: *c }).collect();
+                let mut to: Vec<StripMut> = outs.iter_mut().map(|o| StripMut { samples: o, channels: w }).collect();
+                counted(&mut || call(&strips, &mut to, n));
+                for k in 0..n {
+                    for c in 0..4 {
+                        let (got, g) = (outs[c / w][k * w + c % w], guitar(at + k));
+                        // the right side is half of the left, turned over; both on one output are added at half
+                        let want = match (pair, c) { ([1, 3], 1) => g, ([1, 3], 3) => -0.5 * g, ([2, 2], 2) => 0.25 * g, _ => 0.0 };
+                        if at >= 12288 { assert!((got - want).abs() < 2e-4, "strips of {split}, block of {n}, sample {k}, output {c}: {got} instead of {want}") }
+                    }
+                }
+                at += n;
+            }
+            assert!((link.inputs[9].get() - 0.3).abs() < 1e-3 && link.inputs[13].get() == 0.9);
+            for mut p in player.borrow_mut().chain.empty() { p.synth.deactivate() }
+        }
+    }
+    assert_eq!(ASKED.take(), 0);
+}
 
 #[test]
 fn a_mixer_with_many_inputs_gives_the_channel_that_was_chosen() {
@@ -718,20 +1029,44 @@ fn a_refusal_is_said_and_taken_back_without_a_new_start() {
 }
 
 #[test]
-fn playing_hard_sets_the_level() {
+fn playing_hard_finds_the_level_and_the_player_takes_it() {
     let mut b = Bench::playing("measure");
-    b.r().measuring = Some((None, 0.0));
-    // quiet before: it waits
-    b.silent(0.5);
-    assert_eq!(b.r().guitar(), 0.0);
-    b.play(2.0, sine(110.0, 0.05));
-    assert!((b.r().guitar() - 0.05).abs() < 1e-3);
-    if let Some((Some(since), _)) = &mut b.r().measuring { *since -= Duration::from_secs(6) } else { panic!("it began") }
+    b.r().choose_level(Level::Own(12.0));
+    let over = |b: &mut Bench| if let Some((Some(since), _)) = &mut b.r().measuring { *since -= Duration::from_secs(6) } else { panic!("it hasn't begun") };
+    b.r().measure();
+    // hum doesn't begin it, and nothing is heard meanwhile
+    b.play(0.1, sine(50.0, 0.004));
+    assert_eq!(peak(&b.play(0.5, sine(50.0, 0.004))), 0.0);
     b.r().guitar();
-    assert_eq!(b.r().measuring, None);
+    assert!(matches!(b.r().measuring, Some((None, _))));
+    assert_eq!(peak(&b.play(1.0, sine(110.0, 0.05))), 0.0);
+    assert!((b.r().guitar() - 0.05).abs() < 1e-3);
+    over(&mut b);
+    b.r().guitar();
     let want = 20.0 * (levels::HARD / 0.05).log10();
+    let Some(Found::Level(l, _)) = b.r().found.clone() else { panic!("{:?}", b.r().found) };
+    assert!((l.trim() - want).abs() < 0.1 && b.r().level() == Level::Own(12.0) && b.r().measuring.is_none(), "it is found, and not yet used");
+    b.play(0.5, sine(110.0, 0.05));
+    assert!(peak(&b.play(0.5, sine(110.0, 0.05))) > 0.1, "the sound is back");
+    b.r().take_found();
+    assert!((b.r().level().trim() - want).abs() < 0.1 && b.r().found.is_none());
+    assert_eq!(b.r().volume().round(), QUIET, "much louder, so the volume starts again where it does");
+    assert!((db(peak(&b.play(0.5, sine(110.0, 0.05))[12000..])) - db(levels::HARD) - QUIET).abs() < 0.1);
+    // only hum, until it gives up; and too much
+    b.r().measure();
+    b.play(0.1, sine(50.0, 0.004));
+    b.r().guitar();
+    b.r().began = b.r().began.map(|t| t - Duration::from_secs(16));
+    b.r().guitar();
+    assert!(matches!(b.r().found, Some(Found::Soft(_))), "{:?}", b.r().found);
+    b.r().measure();
+    b.play(0.1, sine(110.0, 1.0));
+    b.r().guitar();
+    over(&mut b);
+    b.r().guitar();
+    assert_eq!(b.r().found, Some(Found::Full));
+    b.r().take_found();
     assert!((b.r().level().trim() - want).abs() < 0.1);
-    assert!((peak(&b.play(0.5, sine(110.0, 0.05))[12000..]) - levels::HARD).abs() < 0.01);
 }
 
 // --- between runs
@@ -825,6 +1160,30 @@ fn a_full_board_takes_no_more_and_plays() {
     assert!(peak(&b.play(0.5, strum_f)) > 0.01);
 }
 
+#[test]
+fn a_board_is_found_however_its_name_is_spelt() {
+    let mut b = Bench::playing("names");
+    b.add("phasecm74");
+    b.r().save_board("Blues");
+    assert_eq!((b.r().same_board("blues"), b.r().same_board("Blues"), b.r().same_board("Blue")), (Some("Blues".into()), Some("Blues".into()), None));
+    // the window has asked: the new spelling takes its place
+    b.r().new_board();
+    b.r().save_board("blues");
+    assert_eq!(b.r().boards(), ["blues"]);
+    b.r().open_board("blues");
+    assert!(b.r().order.on.is_empty());
+    for n in ["Live 2.0", "Rock+roll", "100%", "a%b"] {
+        std::fs::write(b.dir.join("boards").join(format!("{n}.json")), format!("{{\"pedals\": [{{\"effect\": \"{}\"}}]}}", kind("phasecm74").kept())).unwrap();
+        assert!(b.r().boards().contains(&n.to_string()), "{n} among {:?}", b.r().boards());
+        b.r().open_board(n);
+        assert_eq!((b.r().settings.board.clone(), b.r().order.on.len()), (Some(n.into()), 1));
+        b.r().save_board(n);
+        assert_eq!(b.r().boards().iter().filter(|m| *m == n).count(), 1);
+        b.r().forget_board(n);
+        assert!(!b.r().boards().contains(&n.to_string()));
+    }
+}
+
 // --- feet
 
 #[test]
@@ -852,4 +1211,16 @@ fn a_midi_switch_steps_on_its_pedal_and_a_treadle_moves_the_wah() {
     b.r().learning = Some(wah);
     hit(&mut b, [0xB3, 80, 127]);
     assert_eq!((b.r().item(wah).unwrap().midi, b.r().item(chorus).unwrap().midi), (Some([0xB0, 80]), None));
+}
+
+#[test]
+fn more_midi_than_a_block_has_room_for_takes_no_memory() {
+    let mut b = Bench::playing("flood");
+    for id in ["wahdu82", "filterma74"] { b.add(id); }
+    b.silent(0.3);
+    for i in 0..40 {
+        for n in 0..700 { b.r().ears.send([0xB0, [4, 11, 1, 64][n % 4], ((n + i) % 128) as u8]); }
+        assert!(peak(&b.play(0.02, sine(110.0, 0.5))) <= 1.0);
+    }
+    assert_eq!(ASKED.get(), 0);
 }

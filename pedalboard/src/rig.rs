@@ -1,8 +1,8 @@
 //! Everything but the window: the board, the sound and its devices, MIDI, and keeping it all between runs. Main thread, all of it.
 
-use crate::chain::{Back, Link, MOST, Number, Order, Pedal};
+use crate::chain::{self, Back, Link, MOST, Number, Order, Pedal};
 use crate::io::{self, Allowed, Delay, Device, Player, Stream, Strip, StripMut, System};
-use crate::levels::{self, Level};
+use crate::levels::{self, Found, Level};
 use crate::pedals::{self, Kind};
 use crate::store::{Board, Saved, Settings, Store};
 use atomic_refcell::{AtomicRefCell, AtomicRefMut};
@@ -19,6 +19,14 @@ use synth_plugin::outboard::Drawn;
 pub const QUIET: f32 = -12.0;
 /// A pedal that fails is started again by itself, but not twice within this time.
 const AGAIN: Duration = Duration::from_secs(10);
+/// What a player who is asked to play hard is given to begin, and how long the loudest is then looked for.
+const BEGIN: Duration = Duration::from_secs(15);
+const HARD: Duration = Duration::from_secs(5);
+/// A device that hasn't called for so long won't; one that leaves the orders lying for so long while they pile up won't either.
+const STALLED: Duration = Duration::from_secs(3);
+const FULL: Duration = Duration::from_millis(500);
+/// The longest that a change of device waits for the sound to fade out.
+const FADED: Duration = Duration::from_millis(500);
 pub const BLOCKS: [u32; 6] = [32, 64, 128, 256, 512, 1024];
 
 /// A pedal, on the board or off it.
@@ -30,6 +38,8 @@ pub struct Item {
     pub broken: bool,
     /// When it took the place of one that broke, without being asked.
     renewed: Option<Instant>,
+    /// When the player was last told that it had cut out.
+    told: Option<Instant>,
     /// Its panel. Before the plug-in, for that is how they have to go.
     pub drawn: Box<dyn Drawn>,
     pub face: Face,
@@ -128,6 +138,10 @@ pub struct Rig {
     /// Why the player has to turn it on again, also after a device was away: `Asked` or `Howled`.
     off: Option<Silence>,
     tried: Instant,
+    /// Another device or block was chosen, and waits since then for the sound to have faded out.
+    opening: Option<Instant>,
+    /// `Link::calls` when it last changed, and when that was.
+    called: (u32, Instant),
 
     pub items: Vec<Item>,
     pub order: Places,
@@ -154,8 +168,11 @@ pub struct Rig {
     looked: Instant,
     /// Whether it may look for MIDI devices.
     pub hears_midi: bool,
-    /// Measuring how loud the guitar is: since when it has been heard, and the loudest.
+    /// Measuring how loud the guitar is: since when it has been played, and the loudest. The board isn't heard meanwhile.
     pub measuring: Option<(Option<Instant>, f32)>,
+    /// When that began, and what came of it, for the player to take or not.
+    began: Option<Instant>,
+    pub found: Option<Found>,
 }
 
 impl Rig {
@@ -165,9 +182,9 @@ impl Rig {
         let ears = Arc::new(Ears { link: link.clone(), steps: ArrayQueue::new(256) });
         let mut r = Self {
             store, system, kept: settings.clone(), settings, link, player: Arc::default(), stream: None, clock: None, devices: Vec::new(), silence: Some(Silence::First), off: None,
-            tried: Instant::now(), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
+            tried: Instant::now(), opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
             midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), unsaved: None, saved: None, named: None,
-            looked: Instant::now(), hears_midi: true, measuring: None,
+            looked: Instant::now(), hears_midi: true, measuring: None, began: None, found: None,
         };
         r.set_volume(QUIET);
         let (board, wrong) = r.store.now();
@@ -192,7 +209,7 @@ impl Rig {
         if let Some(s) = saved && !s.state.is_null() && !face.load(&framed(&s.state)) {
             self.news.push(format!("The settings of {} can't be read, so it has its usual ones.", kind.name()));
         }
-        self.items.push(Item { id: self.last_id, kind, midi: saved.and_then(|s| s.midi), broken: false, renewed: None, drawn, face, on: saved.is_none_or(|s| s.on), home: Some(synth) });
+        self.items.push(Item { id: self.last_id, kind, midi: saved.and_then(|s| s.midi), broken: false, renewed: None, told: None, drawn, face, on: saved.is_none_or(|s| s.on), home: Some(synth) });
         self.last_id
     }
 
@@ -318,11 +335,15 @@ impl Rig {
         self.item_mut(new)
     }
 
-    fn send(&mut self, o: Order) {
-        // the audio thread, or the clock in its place, always runs: it makes room within a few blocks
-        let mut o = o;
+    fn send(&mut self, mut o: Order) {
+        // the audio thread, or the clock in its place, makes room within a few blocks
+        let since = Instant::now();
         while let Err(back) = self.link.orders.push(o) {
             o = back;
+            if self.stream.is_some() && since.elapsed() > FULL {
+                self.stall();
+                chain::tune(&mut o, self.player_rate());
+            }
             std::thread::sleep(Duration::from_millis(1));
         }
     }
@@ -336,7 +357,6 @@ impl Rig {
                 self.send(Order::Take(id));
             }
         }
-        let rate = self.player_rate();
         // the one move that does it, if there is one
         let there: Vec<u32> = want.iter().copied().filter(|i| self.sent.contains(i)).collect();
         while self.sent != there {
@@ -353,7 +373,8 @@ impl Rig {
             // one that is still on its way back goes again when it has come
             let Some(mut synth) = i.home.take() else { continue };
             let (on, rings) = (i.on, i.kind.rings);
-            synth.activate(rate);
+            i.broken = false; // it starts from the beginning
+            synth.activate(self.player_rate());
             let to = want[..at].iter().filter(|w| self.sent.contains(w)).count();
             self.sent.insert(to, *id);
             self.send(Order::Add(Pedal::new(*id, synth, on, rings), to));
@@ -379,6 +400,12 @@ impl Rig {
                 self.news.push(format!("{name} failed and has started again."));
                 if let Some(i) = self.renew(id) { i.renewed = Some(Instant::now()) }
             }
+        }
+        while let Some(id) = self.link.cut.pop() {
+            let Some(i) = self.item_mut(id).filter(|i| i.told.is_none_or(|t| t.elapsed() > AGAIN)) else { continue };
+            i.told = Some(Instant::now());
+            let name = i.kind.name();
+            self.news.push(format!("{name} cut out for a moment and has started anew."));
         }
         if came { self.follow() }
         let (order, past, next, sent, hand) = (&self.order, &self.past, &self.next, &self.sent, self.hand);
@@ -426,6 +453,11 @@ impl Rig {
 
     pub fn boards(&self) -> Vec<String> {
         self.store.boards()
+    }
+
+    /// The board that saving under this name would replace.
+    pub fn same_board(&self, name: &str) -> Option<String> {
+        self.store.same(name)
     }
 
     pub fn open_board(&mut self, name: &str) {
@@ -509,16 +541,74 @@ impl Rig {
         self.settings.output.as_ref().and_then(|o| self.settings.pairs.get(o)).copied().unwrap_or(if d.is_some_and(|d| d.outputs.len() == 1) { [0, 0] } else { [0, 1] })
     }
     pub fn level(&self) -> Level {
+        self.told_level().unwrap_or_default()
+    }
+    /// What the player chose, or the device's name gives away.
+    pub fn told_level(&self) -> Option<Level> {
         let known = || self.device(&self.settings.input).and_then(Level::of);
-        self.settings.input.as_ref().and_then(|i| self.settings.levels.get(i)).cloned().or_else(known).unwrap_or_default()
+        self.settings.input.as_ref().and_then(|i| self.settings.levels.get(i)).cloned().or_else(known)
+    }
+
+    /// The board is heard, or not, as everything here says.
+    fn speak(&self) {
+        self.link.sound.store(self.silence.is_none() && self.measuring.is_none() && self.opening.is_none(), Release);
+    }
+
+    /// The guard may have acted since the last look.
+    fn hear_of_howling(&mut self) {
+        if self.link.howled.swap(false, AcqRel) {
+            self.silence = Some(Silence::Howled);
+            self.speak();
+        }
+    }
+
+    /// What goes out may now come back another way, or louder: the guard is to believe nobody any more.
+    fn doubt(&self) {
+        self.link.changed.fetch_add(1, Release);
+    }
+
+    /// Nothing that was played is still on its way out of the device.
+    fn faded(&self) -> bool {
+        self.stream.as_ref().is_none_or(|s| { let d = s.delay(); s.lost() || self.link.silent.load(Acquire) >= d.output + d.blocks })
+    }
+
+    /// `open`, as soon as the sound has faded out.
+    fn reopen(&mut self) {
+        if self.faded() { return self.open() }
+        self.opening = Some(Instant::now());
+        self.speak();
+    }
+
+    /// The board goes on without a device, in time with a clock.
+    fn on_the_clock(&mut self) {
+        self.player().chain.start(48000.0, &self.link);
+        self.clock = Some(Clock::start(io::call(self.player.clone(), self.link.clone())));
+    }
+
+    /// Whether only the player may turn the sound on again is kept for when it can be.
+    fn keep_off(&mut self) {
+        if let Some(s @ (Silence::Asked | Silence::Howled)) = self.silence.take() { self.off = Some(s) }
+    }
+
+    /// The device says nothing, but doesn't call any more.
+    fn stall(&mut self) {
+        (self.stream, self.clock, self.opening) = (None, None, None);
+        self.hear_of_howling();
+        self.keep_off();
+        let name = self.device(&self.settings.output).map_or("the device".into(), |d| d.name.clone());
+        self.silence = Some(Silence::Trouble(format!("{name} has stopped answering")));
+        self.tried = Instant::now();
+        self.speak();
+        self.on_the_clock();
     }
 
     /// Opens what the settings say, or says why not. The board is silent until `sound` is right again.
     pub fn open(&mut self) {
-        (self.stream, self.clock) = (None, None);
-        self.tried = Instant::now();
-        if let Some(s @ (Silence::Asked | Silence::Howled)) = self.silence.take() { self.off = Some(s) }
-        self.link.sound.store(false, Relaxed);
+        (self.stream, self.clock, self.opening) = (None, None, None);
+        self.hear_of_howling();
+        (self.tried, self.called.1) = (Instant::now(), Instant::now());
+        self.keep_off();
+        self.link.sound.store(false, Release);
         self.devices = self.system.devices();
         for d in &self.devices { self.settings.names.insert(d.id.clone(), d.name.clone()); }
         let chosen = [&self.settings.input, &self.settings.output].map(|id| (id.clone(), self.device(id).cloned()));
@@ -537,10 +627,7 @@ impl Rig {
                 Ok(()) => None,
             },
         };
-        if self.stream.is_none() {
-            self.player().chain.start(48000.0, &self.link);
-            self.clock = Some(Clock::start(io::call(self.player.clone(), self.link.clone())));
-        }
+        if self.stream.is_none() { self.on_the_clock() }
         let [(_, input), _] = &chosen;
         self.silence = why.or_else(|| {
             let d = input.as_ref()?;
@@ -550,8 +637,7 @@ impl Rig {
             else if levels::own_mix(d, channel as usize) { Some(Silence::OwnMix) }
             else { self.off.clone() }
         });
-        self.link.howled.store(false, Relaxed);
-        self.link.sound.store(self.silence.is_none(), Relaxed);
+        self.speak();
     }
 
     fn stream(&mut self, input: &str, output: &str) -> Result<(), String> {
@@ -567,12 +653,13 @@ impl Rig {
     pub fn sound(&mut self, on: bool) {
         if !on {
             self.silence.get_or_insert(Silence::Asked);
-            self.link.sound.store(false, Relaxed);
+            self.speak();
         } else if self.can_sound() {
             self.settings.started = true;
             (self.silence, self.off) = (None, None);
             self.link.howled.store(false, Relaxed);
-            self.link.sound.store(true, Relaxed);
+            self.link.opened.fetch_add(1, Release);
+            self.speak();
         }
     }
 
@@ -581,31 +668,35 @@ impl Rig {
         self.stream.is_some() && !matches!(self.silence, Some(Silence::NoChannel(_)))
     }
 
-    /// In dB; the lowest is silence.
+    /// In dB, and the loudest that can come out; the lowest is silence.
     pub fn set_volume(&mut self, db: f32) {
-        self.link.volume.set(if db <= -60.0 { 0.0 } else { 10.0_f32.powf(db.min(0.0) / 20.0) });
+        let to = if db <= -60.0 { 0.0 } else { 10.0_f32.powf(db.min(0.0) / 20.0) };
+        if to > self.link.volume.get() { self.doubt() }
+        self.link.volume.set(to);
     }
     pub fn volume(&self) -> f32 {
         20.0 * self.link.volume.get().max(0.001).log10()
     }
 
     pub fn choose(&mut self, input: Option<String>, output: Option<String>) {
-        let asked = input != self.settings.input;
+        let (other_in, other_out) = (input != self.settings.input, output != self.settings.output);
         (self.settings.input, self.settings.output) = (input, output);
-        // a new input is for the player to hear when ready
-        if asked && self.settings.started { self.silence = Some(Silence::Asked) }
-        self.open();
+        self.stop_measuring();
+        // another input or output is for the player to hear when ready, and nobody knows how loud another output is
+        if (other_in || other_out) && self.settings.started { self.silence = Some(Silence::Asked) }
+        if other_out { self.set_volume(self.volume().min(QUIET)) }
+        self.reopen();
     }
     pub fn choose_frames(&mut self, frames: u32) {
         self.settings.frames = frames;
-        self.open();
+        self.reopen();
     }
+    /// The audio thread fades out, takes it, and fades in.
     pub fn choose_channel(&mut self, n: u32) {
         let Some(i) = self.settings.input.clone() else { return };
         self.settings.channels.insert(i, n);
-        // another channel may be another level, and may be the mixer's own
-        self.link.sound.store(false, Relaxed);
-        self.link.input.store(n, Relaxed);
+        self.stop_measuring();
+        // another channel may be the mixer's own
         let mix = self.device(&self.settings.input).map(|d| ((n as usize) < d.inputs.len(), levels::own_mix(d, n as usize)));
         match mix {
             Some((false, _)) => self.silence = Some(Silence::NoChannel(n + 1)),
@@ -613,17 +704,21 @@ impl Rig {
             _ if matches!(self.silence, Some(Silence::NoChannel(_) | Silence::OwnMix)) => self.silence = Some(Silence::Asked),
             _ => {}
         }
-        self.link.sound.store(self.silence.is_none(), Relaxed);
+        self.speak();
+        self.link.input.store(n, Relaxed);
+        self.doubt();
     }
     pub fn choose_pair(&mut self, pair: [u32; 2]) {
         let Some(o) = self.settings.output.clone() else { return };
         self.settings.pairs.insert(o, pair);
         for (to, n) in self.link.outputs.iter().zip(pair) { to.store(n, Relaxed) }
+        self.doubt();
     }
     pub fn choose_level(&mut self, l: Level) {
         let Some(i) = self.settings.input.clone() else { return };
         self.link.trim.set(10.0_f32.powf(l.trim() / 20.0));
         self.settings.levels.insert(i, l);
+        self.doubt();
     }
 
     pub fn allowed(&self) -> Allowed {
@@ -652,16 +747,39 @@ impl Rig {
     /// The loudest at the guitar's input since the last call, as a share of full scale: for the meter and for `measuring`.
     pub fn guitar(&mut self) -> f32 {
         let level = self.link.inputs.get(self.channel() as usize).map_or(0.0, Number::take);
-        if let Some((since, loudest)) = &mut self.measuring {
-            if level > 0.003 { since.get_or_insert_with(Instant::now); }
-            if since.is_some() { *loudest = loudest.max(level) }
-            if since.is_some_and(|s| s.elapsed() > Duration::from_secs(5)) {
-                let found = Level::measured(*loudest);
-                self.measuring = None;
-                if let Some(l) = found { self.choose_level(l) }
-            }
+        let Some((since, loudest)) = &mut self.measuring else { return level };
+        let began = *self.began.get_or_insert_with(Instant::now);
+        // hum and noise don't begin it
+        if level >= levels::SOFTEST { since.get_or_insert_with(Instant::now); }
+        *loudest = loudest.max(level);
+        if since.map_or(began.elapsed() > BEGIN, |s| s.elapsed() > HARD) {
+            let found = Found::of(*loudest);
+            self.stop_measuring();
+            self.found = Some(found);
         }
+        self.speak();
         level
+    }
+
+    /// Listens to how hard the guitar is played, with the sound off.
+    pub fn measure(&mut self) {
+        self.stop_measuring();
+        // not what was played before
+        if let Some(i) = self.link.inputs.get(self.channel() as usize) { i.take(); }
+        self.measuring = Some((None, 0.0));
+        self.speak();
+    }
+    pub fn stop_measuring(&mut self) {
+        (self.measuring, self.began, self.found) = (None, None, None);
+        self.speak();
+    }
+    /// Uses the level that was found. If that makes it much louder, the volume goes back to where it starts.
+    pub fn take_found(&mut self) {
+        let found = self.found.take();
+        if let Some(Found::Level(l, _)) = found {
+            if l.trim() > self.level().trim() + 6.0 { self.set_volume(self.volume().min(QUIET)) }
+            self.choose_level(l);
+        }
     }
 
     // --- MIDI
@@ -705,7 +823,12 @@ impl Rig {
         for i in &self.items { i.face.tick() }
         self.collect();
         self.midi_steps();
-        if self.link.howled.swap(false, AcqRel) { self.silence = Some(Silence::Howled) }
+        self.hear_of_howling();
+        self.speak();
+        let calls = self.link.calls.load(Relaxed);
+        if self.stream.is_none() || calls != self.called.0 { self.called = (calls, Instant::now()) }
+        if self.opening.is_some_and(|t| t.elapsed() > FADED || self.faded()) { self.open() }
+        else if self.called.1.elapsed() > STALLED { self.stall() }
         let waited = self.tried.elapsed() > Duration::from_secs(1);
         if self.stream.as_ref().is_some_and(|s| s.lost()) { self.open() }
         else if waited && self.stream.is_none() && self.settings.input.is_some() {
@@ -727,6 +850,10 @@ impl Rig {
 
 impl Drop for Rig {
     fn drop(&mut self) {
+        // not with a click
+        self.link.sound.store(false, Release);
+        let since = Instant::now();
+        while !self.faded() && since.elapsed() < Duration::from_millis(80) { std::thread::sleep(Duration::from_millis(2)) }
         (self.stream, self.clock) = (None, None);
         let all = self.player().chain.empty();
         for p in all { self.home(p) }

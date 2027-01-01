@@ -1,5 +1,5 @@
 //! What boards cost: every block's time as a share of the time it has, with a guitar at full strength, on devices that don't exist.
-//!   cargo run --release -p synth-pedalboard --example cost [SAMPLES IN A BLOCK [TIMES]]
+//!   cargo run --release -p synth-pedalboard --example cost [SAMPLES IN A BLOCK [TIMES [BOARDS WITH THIS IN THEIR NAME]]]
 //! Every board is played several times over. A block calculates the same each time, so its quickest time is its own, and the rest was another program's.
 //! The slowest block is what crackles.
 
@@ -20,16 +20,16 @@ fn guitar(name: &str) -> Vec<f32> {
 fn main() {
     let frames: u32 = std::env::args().nth(1).map_or(64, |a| a.parse().unwrap());
     let times: usize = std::env::args().nth(2).map_or(7, |a| a.parse().unwrap());
+    let only = std::env::args().nth(3).unwrap_or_default();
     let dir = std::env::temp_dir().join(format!("pedalboard-cost-{}", std::process::id()));
     println!("percent of one core, blocks of {frames} at 48 kHz          mean   1 in 100   1 in 1000   slowest");
     let hot: &[(&str, f32)] = &[("distortion", 1.0), ("sustain", 1.0), ("drive", 1.0), ("fuzz", 1.0), ("volume", 1.0)];
     let all: Vec<&str> = pedals::ALL.iter().map(|k| k.id).collect();
-    for (name, board, set, state) in [
+    let alone: Vec<(String, [&str; 1])> = pedals::ALL.iter().map(|k| (format!("{} alone", k.name()), [k.id])).collect();
+    let boards = [
         ("nothing on the board", &[][..], &[][..], ""),
         ("wah, distortion, phaser, chorus", USUAL, &[], ""),
         ("the same, the distortion all the way up", USUAL, hot, ""),
-        ("Phase-Se68 alone", &["phasese68"], &[], ""),
-        ("Drive-Pc79 alone", &["drivepc79"], &[], ""),
         ("Drive-Pc79 into Phase-Se68", &["drivepc79", "phasese68"], &[], ""),
         ("the same, all the way up", &["drivepc79", "phasese68"], hot, ""),
         ("Phase-Se68 into Drive-Pc79, all the way up", &["phasese68", "drivepc79"], hot, ""),
@@ -38,7 +38,9 @@ fn main() {
         ("all of them, all the way up", &all, hot, ""),
         ("all of them, off", &all, &[], "off"),
         ("all of them, hidden", &all, &[], "hidden"),
-    ] {
+    ];
+    for (name, board, set, state) in boards.into_iter().chain(alone.iter().map(|(n, k)| (n.as_str(), &k[..], &[][..], ""))) {
+        if !name.contains(&only) { continue }
         let mut shares: Vec<f32> = Vec::new();
         for _ in 0..times {
             let world = MadeUp::new(vec![Nature::new("Box", 1, 2, 48000.0)]);
