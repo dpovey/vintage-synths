@@ -3168,6 +3168,9 @@ dependencies = [
 [[package]]
 name = "synth-dsp"
 version = "0.4.0"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "synth-host"
