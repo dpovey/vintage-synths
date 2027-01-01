@@ -704,8 +704,8 @@ impl Panel {
         let mut places = self.rows.iter().flatten().filter_map(|s| s.place);
         match self.style.look {
             Look::Stomp => places.next().unwrap_or(all),
-            // with the row of small knobs below its box
-            Look::Framed => places.reduce(|a, b| a.union(b)).unwrap_or(all),
+            // with the row of small knobs below its box, whose title starts at the very edge
+            Look::Framed => places.reduce(|a, b| a.union(b)).map_or(all, |r| r.expand(8.0)),
             _ => all,
         }
     }
