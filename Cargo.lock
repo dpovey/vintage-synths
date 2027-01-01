@@ -367,6 +367,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "chorusbo85"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "chorusr79"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "chorusr82"
 version = "0.4.0"
 dependencies = [
@@ -426,6 +448,18 @@ dependencies = [
  "core-graphics-types",
  "libc",
  "objc",
+]
+
+[[package]]
+name = "compad72"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -799,6 +833,18 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
+ "synth-schematic",
+]
+
+[[package]]
+name = "drumk66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -835,6 +881,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumr78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumr80"
 version = "0.4.0"
 dependencies = [
@@ -866,6 +923,42 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
+]
+
+[[package]]
+name = "echobo81"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
+name = "echoeh78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
+name = "echor77"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -1074,6 +1167,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "filtermu72"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1202,6 +1307,28 @@ dependencies = [
 
 [[package]]
 name = "fuzzeh70"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzse73"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzty75"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -1847,6 +1974,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monoob74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "review-host",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "monor82"
 version = "0.4.0"
 dependencies = [
@@ -2432,6 +2571,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "organh55"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "organvo66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "owned_ttf_parser"
 version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2481,6 +2642,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "phaseeh74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "phasemu75"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "phasemx74"
 version = "0.4.0"
 dependencies = [
@@ -2493,6 +2677,17 @@ dependencies = [
 
 [[package]]
 name = "phasemx75"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "phasemx76"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -2563,6 +2758,17 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "plateet57"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "png"
@@ -2756,6 +2962,18 @@ dependencies = [
  "clap-sys",
  "nih_plug",
  "serde_json",
+]
+
+[[package]]
+name = "rotorle63"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -3061,9 +3279,11 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3074,12 +3294,15 @@ dependencies = [
  "midir",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organh55",
+ "organvo66",
  "png",
  "polyr82",
  "polys78",
@@ -3089,6 +3312,7 @@ dependencies = [
  "serde",
  "serde_json",
  "stringa74",
+ "synth-dsp",
  "synth-host",
  "synth-plugin",
  "tablep82",
@@ -3100,6 +3324,9 @@ dependencies = [
 [[package]]
 name = "synth-dsp"
 version = "0.4.0"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "synth-host"
@@ -3134,7 +3361,9 @@ dependencies = [
  "nih_plug",
  "nih_plug_egui",
  "objc",
+ "synth-dsp",
  "synth-samples",
+ "synth-schematic",
  "synth-surface",
 ]
 
@@ -3143,6 +3372,60 @@ name = "synth-parts"
 version = "0.4.0"
 dependencies = [
  "synth-dsp",
+]
+
+[[package]]
+name = "synth-pedalboard"
+version = "0.4.0"
+dependencies = [
+ "atomic_refcell",
+ "block2 0.6.2",
+ "chorusbo85",
+ "chorusr79",
+ "chorusr82",
+ "compad72",
+ "compte62",
+ "crossbeam-queue",
+ "driveib79",
+ "drivepc79",
+ "echobo81",
+ "echoeh78",
+ "echor77",
+ "eframe",
+ "ensemblea74",
+ "filterma74",
+ "filtermu72",
+ "flangeeh78",
+ "fuzzda66",
+ "fuzzeh70",
+ "fuzzse73",
+ "fuzzty75",
+ "libc",
+ "nih_plug",
+ "objc2 0.6.5",
+ "objc2-core-audio",
+ "objc2-core-audio-types",
+ "objc2-core-foundation",
+ "phasecm74",
+ "phaseeh74",
+ "phasemu75",
+ "phasemx74",
+ "phasemx75",
+ "phasemx76",
+ "phasese68",
+ "pitchev75",
+ "plateet57",
+ "png",
+ "rotorle63",
+ "serde",
+ "serde_json",
+ "synth-dsp",
+ "synth-host",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+ "tape70",
+ "wahdu82",
 ]
 
 [[package]]
@@ -3666,9 +3949,11 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3677,9 +3962,12 @@ dependencies = [
  "hybridr87",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "octaob80",
  "octar81",
+ "organh55",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",
@@ -3699,9 +3987,11 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3713,10 +4003,13 @@ dependencies = [
  "js-sys",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organh55",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",

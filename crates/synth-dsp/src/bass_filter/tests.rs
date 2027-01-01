@@ -139,9 +139,13 @@ fn settles_whatever_it_is_given() {
 
 #[test]
 fn its_pitch_is_the_same_at_every_rate() {
+    // a little more load makes it ring
+    let more = List::read(Parts::STOCK.list).part("R110").value;
+    let list = Parts::STOCK.list.replace(&format!("R110 resistor {more} "), "R110 resistor 26k ").leak();
+    assert!(*list != *Parts::STOCK.list);
     for hz in [3000.0, 12_000.0] {
         let [low, high] = [88200.0, 384_000.0].map(|sr| {
-            let mut f = Linked::new(Parts { collector: 26e3, early: 1e9, ..Parts::STOCK }, sr);
+            let mut f = Linked::new(Parts { list, early: 1e9, ..Parts::STOCK }, sr);
             let y: Vec<f64> = (0..sr as usize / 2).map(|i| f.process(if i < 40 { 1.0 } else { 0.0 }, hz, 1.0)).collect();
             let late = &y[sr as usize / 4..];
             let ups: Vec<f64> = late.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f64 - w[0] / (w[1] - w[0])).collect();
@@ -164,13 +168,34 @@ fn it_does_not_ring_by_itself() {
     assert!(ours < 1e-3 && without > 1e-2, "{ours} {without}");
 }
 
+/// The whole drawing at rest, with every transistor: the currents that the filter takes for steady are about those of its parts, and as far off as they were found (F-1692). So a part that sets one can't be changed without it.
+#[test]
+fn its_steady_currents_are_those_of_the_parts() {
+    let list = List::read(Parts::STOCK.list);
+    let mut b = list.board();
+    let amperes = |name: &str| (list.part(name).other("gnd"), list.part(name).number());
+    let loads = [amperes("R108"), amperes("R96"), amperes("R94")];
+    let tail = b.at(list.edge("TAIL"));
+    b.source(list.edge("WAVE"));
+    let wave = b.at(list.edge("WAVE"));
+    list.divider(&mut b, "VR4a", "B");
+    for hangs in [list.edge("TAIL"), "rung1a", "rung2a", "rung3a", "e21"] { b.leak(hangs, "gnd", 1e10) }
+    list.place(&mut b, &[]);
+    let ways = [In::Volts(b.at("+12")), In::Volts(b.at("+5.3")), In::Volts(wave), In::Amps(tail)];
+    let out = loads.map(|(net, _)| b.volts(net));
+    let mut s = Steps::<1>::at_rest(None, &b.c, &ways, &out, SR, &[12.0, 16.0 / 3.0, 8.0, -8e-6]).unwrap();
+    for _ in 0..100 { s.process() }
+    let found = [0, 1, 2].map(|i| s.output(i)[0] / loads[i].1);
+    let ours = [Parts::STOCK.tail, Parts::STOCK.followers[0], Parts::STOCK.followers[1]];
+    println!("{found:?} for {ours:?}");
+    for ((a, b), off) in found.iter().zip(ours).zip([1.010, 1.011, 0.954]) { assert!((a / b / off - 1.0).abs() < 0.005, "{found:?} A, and the filter takes {ours:?}") }
+}
+
 /// `WRITE=1` writes it anew.
 #[test]
 fn the_code_is_that_of_the_loaded_filter() {
     let of = |sr| Loaded::new(Parts::STOCK, sr).unwrap().circuit;
-    let code = format!("//! Made by `the_code_is_that_of_the_loaded_filter` in `tests.rs`: change `Loaded` instead.\nuse crate::steps::{{Written, sums::*}};\n\n{}", of(96e3).write());
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/bass_filter/loaded_code.rs");
-    if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
-    assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
+    crate::bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/bass_filter/loaded_code.rs"), "bass_filter.rs", of);
+    if std::env::var_os("WRITE").is_some() { return }
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { for steps in [2.0, 4.0, 8.0] { assert!(of(steps * sr).is_written(), "{sr} Hz, {steps} steps") } }
 }

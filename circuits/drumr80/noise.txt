@@ -1,0 +1,24 @@
+# The TR-808's noise: page 8 of Roland's service notes, as it is from the sixth lot on. How to read this: circuits/README.md
+input hiss HISS
+output white WN
+output pink PN
+
+# a transistor whose junction breaks down, and its supply
+R124 resistor 100 +15 r124
+C29 capacitor 47u r124 ground
+R128 resistor 1M r124 hiss
+Q35 npn small ground c35 hiss
+# made larger some hundred times: white noise, without what is above 7 kHz
+C31 capacitor 1u hiss plus
+R131 resistor 100k plus ground
+IC24a op-amp 3M plus minus white
+R130 resistor 1M minus white
+C202 capacitor 22p minus white
+C200 capacitor 10u minus c200
+TM4 pot 22kB c200 ground at 0.5
+# and a low-pass at 270 Hz: pink, as the notes call it
+R133 resistor 22k white r133
+C32 capacitor 39n r133 pink
+R132 resistor 22k r133 b
+C33 capacitor 18n b ground
+IC24b op-amp 3M b pink pink

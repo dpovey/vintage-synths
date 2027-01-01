@@ -1,0 +1,64 @@
+[package]
+name = "synth-pedalboard"
+description = "A board of the effects, to play a guitar through."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-host.workspace = true
+synth-plugin.workspace = true
+synth-dsp.workspace = true
+wahdu82 = { path = "../plugins/wahdu82" }
+compte62 = { path = "../plugins/compte62" }
+driveib79 = { path = "../plugins/driveib79" }
+fuzzda66 = { path = "../plugins/fuzzda66" }
+phasemx75 = { path = "../plugins/phasemx75" }
+phasemx76 = { path = "../plugins/phasemx76" }
+filterma74 = { path = "../plugins/filterma74" }
+fuzzeh70 = { path = "../plugins/fuzzeh70" }
+drivepc79 = { path = "../plugins/drivepc79" }
+phasemx74 = { path = "../plugins/phasemx74" }
+flangeeh78 = { path = "../plugins/flangeeh78" }
+phasese68 = { path = "../plugins/phasese68" }
+phasemu75 = { path = "../plugins/phasemu75" }
+chorusr82 = { path = "../plugins/chorusr82" }
+ensemblea74 = { path = "../plugins/ensemblea74" }
+rotorle63 = { path = "../plugins/rotorle63" }
+phasecm74 = { path = "../plugins/phasecm74" }
+pitchev75 = { path = "../plugins/pitchev75" }
+filtermu72 = { path = "../plugins/filtermu72" }
+phaseeh74 = { path = "../plugins/phaseeh74" }
+chorusbo85 = { path = "../plugins/chorusbo85" }
+chorusr79 = { path = "../plugins/chorusr79" }
+echor77 = { path = "../plugins/echor77" }
+plateet57 = { path = "../plugins/plateet57" }
+echoeh78 = { path = "../plugins/echoeh78" }
+echobo81 = { path = "../plugins/echobo81" }
+fuzzse73 = { path = "../plugins/fuzzse73" }
+fuzzty75 = { path = "../plugins/fuzzty75" }
+compad72 = { path = "../plugins/compad72" }
+tape70 = { path = "../plugins/tape70" }
+crossbeam-queue = "0.3"
+atomic_refcell = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# the egui version the panels use
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+png = "0.18"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# the versions `cpal` uses in the app
+libc = "0.2"
+objc2 = "0.6"
+block2 = "0.6"
+objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2", "objc2-core-audio-types"] }
+objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes", "bitflags"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFBase", "CFDictionary", "CFNumber", "CFString"] }
+
+[dev-dependencies]
+synth-host = { workspace = true, features = ["trials"] }
+nih_plug.workspace = true
+synth-panel.workspace = true
+synth-surface.workspace = true

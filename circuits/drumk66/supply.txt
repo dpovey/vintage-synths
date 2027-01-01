@@ -1,0 +1,22 @@
+# What feeds the voices, and holds the emitters of those that are noise
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+output emitters TG-EMITTA
+
+supply +13.5b 13.5
+CSU1 capacitor 470u +20 ground
+RSU1 resistor 10k +20 su-base
+CSU2 capacitor 100u su-base ground
+QSU1 npn 2SC828 su-base +20 +19
+RSU2 resistor 150 +20 +15
+CSU3 capacitor 100u +15 ground
+RSU3 resistor 270 +20 lamps
+CSU4 capacitor 100u +19 ground
+RSU4 resistor 330 +19 +15
+CSU5 capacitor 220u +15 ground
+RSU5 resistor 10k +15 emitters
+DSU1 diode SG9150 emitters between
+DSU2 diode SG9150 between ground
+RSU6 resistor 2.2k +19 +13.5b
+CSU6 capacitor 100u +13.5b ground
+RSU7 resistor 1k +19 +13.5
+CSU7 capacitor 100u +13.5 ground

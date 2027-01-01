@@ -9,7 +9,8 @@ pub const FONTS: [(&str, &[u8]); 2] =
 const SIDE: f32 = 26.0;
 /// The panel, from the rail along its top to the ledge it stands on.
 const TOP: f32 = 40.0;
-const FOOT: f32 = 412.0;
+/// From the ledge down to the window's foot.
+const UNDER: f32 = 228.0;
 const LEDGE: f32 = 22.0;
 /// The plate with the wheels, and the bottom of the case.
 const PLATE: f32 = 162.0;
@@ -19,11 +20,14 @@ const KNOB: f32 = 21.0;
 const BIG: f32 = 25.0;
 const POINTER: f32 = 19.0;
 const ROCKER: Vec2 = vec2(46.0, 17.0);
+/// Between a slide switch's positions.
+const STEP: f32 = 19.0;
 
 pub(crate) fn frame(w: f32, h: f32) -> Frame {
-    let y = FOOT + LEDGE;
+    let foot = h - UNDER;
+    let y = foot + LEDGE;
     Frame {
-        rows: Rect::from_min_max(pos2(SIDE, TOP), pos2(w - SIDE, FOOT)),
+        rows: Rect::from_min_max(pos2(SIDE, TOP), pos2(w - SIDE, foot)),
         keys: Rect::from_min_max(pos2(SIDE + PLATE + 4.0, y + 4.0), pos2(w - SIDE - 2.0, h - FRONT - 2.0)),
         range: (29, 72),
         black_h: 112.0,
@@ -32,7 +36,7 @@ pub(crate) fn frame(w: f32, h: f32) -> Frame {
         wheels: [45.0, 117.0].map(|x| Rect::from_min_size(pos2(SIDE + x - 9.0, y + 64.0), vec2(18.0, 106.0))).to_vec(),
         display: Rect::from_min_size(pos2(w - 340.0, 7.0), vec2(230.0, 25.0)),
         effects: Rect::from_min_size(pos2(w - 470.0, 8.0), vec2(84.0, 23.0)),
-        list: Rect::from_min_max(pos2(SIDE + 8.0, TOP + 8.0), pos2(w - SIDE - 8.0, FOOT - 8.0)),
+        list: Rect::from_min_max(pos2(SIDE + 8.0, TOP + 8.0), pos2(w - SIDE - 8.0, foot - 8.0)),
     }
 }
 
@@ -42,6 +46,7 @@ pub fn reach(k: Kind) -> Vec2 {
         Kind::BigDial(_) => Vec2::splat(2.0 * BIG + 14.0),
         Kind::Rotary(_) => Vec2::splat(2.0 * POINTER + 40.0),
         Kind::Rocker(r) => if r.upright { vec2(ROCKER.y + 14.0, ROCKER.x + 12.0) } else { vec2(ROCKER.x + 8.0, ROCKER.y + 14.0) },
+        Kind::Slide(names) => vec2(STEP * names.len() as f32 + 8.0, 27.0),
         _ => Vec2::splat(2.0 * KNOB + 14.0),
     }
 }
@@ -57,8 +62,17 @@ fn turn(i: f32, n: usize) -> Vec2 {
     vec2(a.cos(), a.sin())
 }
 
+/// The middle of a slide switch's position.
+fn slide_x(c: &Placed, i: usize, n: usize) -> f32 {
+    c.rect.center().x + STEP * (i as f32 - (n as f32 - 1.0) / 2.0)
+}
+
 /// The value of the printed position the mouse points at, away from the knob itself.
 pub fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
+    if let Kind::Slide(names) = c.kind {
+        let i = (0..names.len()).min_by(|a, b| (at.x - slide_x(c, *a, names.len())).abs().total_cmp(&(at.x - slide_x(c, *b, names.len())).abs()))?;
+        return Some(names[i].1 as f32 / (names.len() as f32 - 1.0));
+    }
     let Kind::Rotary(names) = c.kind else { return None };
     let d = at - c.rect.center();
     if d.length() < POINTER || d.y > 14.0 { return None }
@@ -70,9 +84,13 @@ pub fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
 impl Pen {
     /// Panel print in thin geometric capitals, twice a pixel apart so it is as heavy as silk screen.
     pub(super) fn thin(&self, at: Pos2, a: Align2, t: &str, size: f32, medium: bool) {
+        self.thin_in(at, a, t, size, medium, self.ink());
+    }
+    /// The same in another colour. Gives its width.
+    pub(super) fn thin_in(&self, at: Pos2, a: Align2, t: &str, size: f32, medium: bool, c: Color32) -> f32 {
         let font = FontId::new(size * self.s, egui::FontFamily::Name(FONTS[medium as usize].0.into()));
         let half = vec2(0.5 / self.p.ctx().pixels_per_point(), 0.0);
-        for d in [-half, half] { self.p.text(self.at(at) + d, a, t, font.clone(), self.ink()); }
+        [-half, half].map(|d| self.p.text(self.at(at) + d, a, t, font.clone(), c).width())[0] / self.s
     }
     /// Lines of print whose last one is centred at `foot`.
     pub(super) fn heading(&self, foot: Pos2, t: &str, size: f32) {
@@ -225,6 +243,25 @@ fn rocker(p: &Pen, c: Pos2, r: &Rocker, on: bool, ghost: Option<f32>, hot: bool)
     }
 }
 
+/// A black slide switch: a ribbed cap over one of its positions.
+fn slide(p: &Pen, c: &Placed, names: &[(&str, u8)], v: f32, ghost: Option<f32>, hot: bool) {
+    let n = names.len();
+    let at = c.rect.center();
+    let slot = Rect::from_center_size(at, vec2(STEP * n as f32 + 2.0, 15.0));
+    p.fill(slot.expand(1.5).translate(vec2(0.0, 0.9)), 2.0, p.bevel());
+    p.fill(slot, 1.5, Color32::from_gray(0x04));
+    if ghost.is_some() { p.edge(slot.expand(4.0), 3.5, 1.4, AMBER) }
+    let g = |x: u8| Color32::from_gray(x + if hot { 0x14 } else { 0 });
+    for (i, (name, step)) in names.iter().enumerate() {
+        let x = slide_x(c, i, n);
+        p.thin(pos2(x + 2.5 * (i as f32 - (n as f32 - 1.0) / 2.0), slot.min.y - 8.0), Align2::CENTER_CENTER, name, 8.0, true);
+        if (v * (n as f32 - 1.0)).round() as u8 != *step { continue }
+        let cap = Rect::from_center_size(pos2(x, at.y), vec2(STEP, 13.0));
+        p.grad(cap, &[(0.0, g(0x5a)), (0.2, g(0x38)), (1.0, g(0x1c))]);
+        for k in -2..=2 { p.line(pos2(x + 3.0 * k as f32, cap.min.y + 2.5), pos2(x + 3.0 * k as f32, cap.max.y - 2.5), 1.0, shine(46)) }
+    }
+}
+
 pub(super) fn control(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool) {
     let at = c.rect.center();
     let above = match c.kind {
@@ -235,6 +272,7 @@ pub(super) fn control(p: &Pen, c: &Placed, v: f32, ghost: Option<f32>, hot: bool
             rocker(p, at, r, v > 0.5, ghost, hot);
             if !r.upright { ROCKER.y / 2.0 + 9.0 } else if r.ends[0].is_empty() { ROCKER.x / 2.0 + 9.0 } else { ROCKER.x / 2.0 + 19.0 }
         }
+        Kind::Slide(names) => { slide(p, c, names, v, ghost, hot); 32.0 }
         _ => return,
     };
     p.heading(at - vec2(0.0, above), c.label, 8.2);
@@ -260,12 +298,28 @@ fn wheel(p: &Pen, r: Rect, v: f32, hot: bool) {
     p.grad(mark, &[(0.0, Color32::BLACK), (0.3, Color32::from_gray(0xf4)), (0.8, Color32::from_gray(0xe0)), (1.0, Color32::BLACK)]);
 }
 
+/// A dashed outline with round corners.
+fn dashes(p: &Pen, r: Rect) {
+    const ROUND: f32 = 9.0;
+    let mut round = Vec::new();
+    for (i, c) in [r.shrink(ROUND).right_bottom(), r.shrink(ROUND).left_bottom(), r.shrink(ROUND).left_top(), r.shrink(ROUND).right_top()].into_iter().enumerate() {
+        for k in 0..=6 {
+            let a = (i as f32 + k as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
+            round.push(p.at(c + ROUND * vec2(a.cos(), a.sin())));
+        }
+    }
+    round.push(round[0]);
+    p.p.extend(Shape::dashed_line(&round, Stroke::new(1.3 * p.s, p.ink()), 6.0 * p.s, 3.6 * p.s));
+}
+
 pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str) {
     let (w, h) = (l.size.x, l.size.y);
     let sounding = sh.sounding();
+    let foot = h - UNDER;
+    let boxed = def.style.look == Look::Ivory;
 
     // the panel leans back: its top is further from the light
-    let plate = Rect::from_min_max(pos2(SIDE, TOP), pos2(w - SIDE, FOOT));
+    let plate = Rect::from_min_max(pos2(SIDE, TOP), pos2(w - SIDE, foot));
     p.grad(plate, &[(0.0, def.style.top), (1.0, def.style.bottom)]);
     let mut rnd = synth_noise(41);
     for i in 0..120 {
@@ -275,6 +329,11 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     }
     for (i, (r, title, _)) in l.sections.iter().enumerate() {
         if title.is_empty() { continue }
+        if boxed {
+            dashes(p, r.shrink(4.0));
+            p.thin(pos2(r.center().x, r.min.y + 17.0), Align2::CENTER_CENTER, title, 15.0, true);
+            continue;
+        }
         if i > 0 {
             // a switch on the line interrupts it, with its print
             let mut y = plate.min.y + 7.0;
@@ -287,11 +346,11 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
         }
         p.thin(pos2(r.center().x, plate.max.y - 24.0), Align2::CENTER_CENTER, title, 22.0, false);
     }
-    p.edge(plate.shrink(6.5), 0.0, 1.2, p.ink());
+    if !boxed { p.edge(plate.shrink(6.5), 0.0, 1.2, p.ink()) }
     for [a, b, c, d] in &l.rules { p.line(pos2(*a, *b), pos2(*c, *d), 1.2, p.ink()) }
 
     // the plate with the wheels
-    let keys_top = FOOT + LEDGE;
+    let keys_top = foot + LEDGE;
     let left = Rect::from_min_max(pos2(SIDE, keys_top), pos2(SIDE + PLATE, h - FRONT));
     p.fill(Rect::from_min_max(pos2(SIDE, keys_top), pos2(w - SIDE, h - FRONT)), 0.0, Color32::from_gray(0x08));
     p.grad(left, &[(0.0, def.style.bottom), (1.0, def.style.top)]);
@@ -317,18 +376,18 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     let rail = Rect::from_min_max(pos2(0.0, 0.0), pos2(w, TOP));
     walnut(p, rail, 0.02);
     p.grad(Rect::from_min_size(rail.left_bottom(), vec2(w, 9.0)), &[(0.0, shade(200)), (1.0, shade(0))]);
-    let ledge = Rect::from_min_max(pos2(0.0, FOOT), pos2(w, keys_top));
+    let ledge = Rect::from_min_max(pos2(0.0, foot), pos2(w, keys_top));
     walnut(p, ledge, 0.08);
     // the panel's shadow falls on the ledge, and the ledge's on the keys
-    p.grad(Rect::from_min_max(ledge.min, pos2(w, FOOT + 9.0)), &[(0.0, shade(215)), (1.0, shade(0))]);
-    p.line(pos2(SIDE, FOOT), pos2(w - SIDE, FOOT), 1.6, Color32::BLACK);
+    p.grad(Rect::from_min_max(ledge.min, pos2(w, foot + 9.0)), &[(0.0, shade(215)), (1.0, shade(0))]);
+    p.line(pos2(SIDE, foot), pos2(w - SIDE, foot), 1.6, Color32::BLACK);
     p.grad(Rect::from_min_size(ledge.left_bottom(), vec2(w, 10.0)), &[(0.0, shade(190)), (1.0, shade(0))]);
     walnut(p, Rect::from_min_max(pos2(0.0, h - FRONT), pos2(w, h)), 0.05);
     for x in [0.0, w - SIDE] {
-        walnut(p, Rect::from_min_max(pos2(x, 0.0), pos2(x + SIDE, FOOT + 6.0)), 0.0);
-        walnut(p, Rect::from_min_max(pos2(x, FOOT + 6.0), pos2(x + SIDE, h)), 0.06);
-        p.line(pos2(x, FOOT + 6.0), pos2(x + SIDE, FOOT + 6.0), 1.4, shade(190));
-        p.line(pos2(x, FOOT + 7.4), pos2(x + SIDE, FOOT + 7.4), 1.0, shine(50));
+        walnut(p, Rect::from_min_max(pos2(x, 0.0), pos2(x + SIDE, foot + 6.0)), 0.0);
+        walnut(p, Rect::from_min_max(pos2(x, foot + 6.0), pos2(x + SIDE, h)), 0.06);
+        p.line(pos2(x, foot + 6.0), pos2(x + SIDE, foot + 6.0), 1.4, shade(190));
+        p.line(pos2(x, foot + 7.4), pos2(x + SIDE, foot + 7.4), 1.0, shine(50));
     }
     p.line(pos2(SIDE, 0.0), pos2(SIDE, h), 1.6, shade(170));
     p.line(pos2(w - SIDE, 0.0), pos2(w - SIDE, h), 1.6, shade(170));
@@ -337,8 +396,10 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     let badge = Rect::from_min_size(pos2(SIDE + 8.0, 7.0), vec2(128.0, 26.0));
     p.shadow(badge, 2.0, 1.5, 4.0, 190);
     p.fill(badge, 2.0, Color32::from_gray(0x0c));
-    p.edge(badge.shrink(1.5), 1.0, 0.9, p.ink().gamma_multiply(0.8));
-    p.thin(badge.center(), Align2::CENTER_CENTER, def.name, 17.0, true);
+    // light on it, whatever the panel's print is
+    let light = Pen { p: p.p.clone(), style: crate::UPRIGHT, ..*p };
+    light.edge(badge.shrink(1.5), 1.0, 0.9, light.ink().gamma_multiply(0.8));
+    light.thin(badge.center(), Align2::CENTER_CENTER, def.name, 17.0, true);
     let soft = Color32::from_rgb(0xd8, 0xc4, 0xa8);
     p.text(pos2(badge.max.x + 14.0, badge.center().y), Align2::LEFT_CENTER, def.tagline, 11.0, soft);
     for (x, on, colour, name) in [(520.0, sounding != 0, LED, "GATE"), (590.0, sh.learning().is_some(), AMBER, "LEARN")] {

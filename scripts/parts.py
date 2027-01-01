@@ -23,7 +23,8 @@ MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.
 OURS = {}
 # Crates whose tests need a Mac though they don't say so
 MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor time, and GitHub's Linux takes longer",
-             "synth-host": "its window library compiles on Linux only together with the app's"}
+             "synth-host": "its window library compiles on Linux only together with the app's",
+             "synth-pedalboard": "it is a program for a Mac, and its window library has no part for Linux chosen"}
 # What a run on Macs with Intel leaves out: a part, or a crate. The run on Apple silicon has them
 NOT_ON_INTEL = {"numbers": "some numbers of three articles come out different there. The guide, which is in this part too, has nothing of a plug-in", "synth-samples": MAC_TESTS["synth-samples"].replace("Linux takes", "Intel Macs take")}
 KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
@@ -69,19 +70,19 @@ def parts():
     jobs, all_crates = choose.Jobs(), crates()
     articles = sorted(f.parent.name for f in Path("learn").glob("*/article.html"))
     mac_tests = {c for c, f in all_crates.items() if needs_a_mac(f)} | set(MAC_TESTS)
-    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
-    out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "tools"])}
+    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
+    out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "parts", "tools"])}
     for i, some in enumerate(spread(set(all_crates) - mac_tests, LINUX, lambda c: COST.get(c, 5))):
         out[f"tests-{i + 1}"] = empty | dict(on=ARM, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
     out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests if solves(all_crates[c])), chosen=["units"])
-    out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, whole=1)
+    out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, board=1, whole=1)
     out["fxmatch"] = empty | dict(on=X64, chosen=["fxmatch"])
     for a in articles:
         n, kinds = SHARES.get(a, 0), [k for k in KINDS if k not in MAC_KINDS]
         out[f"learn-{a}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[k for k in kinds if not n or k != "figures"])
         for i in range(n):
             out[f"learn-{a}-figures-{i + 1}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[f"figures.{i + 1}of{n}"])
-    out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, chosen=["app"])
+    out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, board=1, chosen=["app", "pedalboard"])
     out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
     placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels", "guide"} | set(OURS)
     for i, some in enumerate(spread(set(jobs.body) - placed, MACS, lambda j: JOBS.get(j, 5))):
@@ -98,7 +99,7 @@ def ours():
     """What GitHub can't do."""
     jobs = choose.Jobs()
     plays = set().union(*(jobs.plays.get(j, set()) for j in OURS))
-    return dict(first=["compile_plugins"] if plays else [], P=sorted(plays), crates=[], chosen=list(OURS), app=int("app" in OURS), whole=0, hosts=int(bool(plays)))
+    return dict(first=["compile_plugins"] if plays else [], P=sorted(plays), crates=[], chosen=list(OURS), app=int("app" in OURS), board=int("pedalboard" in OURS), whole=0, hosts=int(bool(plays)))
 
 
 def settings(name):

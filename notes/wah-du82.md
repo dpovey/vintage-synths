@@ -17,7 +17,7 @@ The paper's measurements were read off the drawing in its file, where each cross
 
 ## The circuit
 
-The whole sound path is solved part by part at each step: [`wah_circuit.rs`](../crates/synth-dsp/src/fx/wah_circuit.rs), by [the circuit solver](circuit-solver.md), at double the host's rate.
+The whole sound path is solved part by part at each step: [`wah_circuit.rs`](../crates/synth-dsp/src/fx/wah_circuit.rs), by [the circuit solver](circuit-solver.md), at double the host's rate. Its parts are in [one list](../circuits/wahdu82/sound.txt).
 
 | Part | Values | Ours |
 |---|---|---|
@@ -119,7 +119,7 @@ By the tests in `crates/synth-dsp/src/fx/wah_tests.rs`, `scripts/wah_circuit.py`
 - **Folding,** at full scale and 48 kHz: 93 dB below the tone at worst.
 - **What could throw it off:** noise far over full scale with the pedal jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **Loudness** with pink noise, from heel to toe: +0.6, +1.0, +1.9, +3.3 and +6.4 dB.
-- **Cost:** about 2 % of one core of an M5 Pro for a guitar and 6 % for white noise at full scale (F-1021), on a busy Mac. At rest it costs nothing.
+- **Cost:** about 2 % of one core of an M5 Pro for a guitar and 5 % for white noise at full scale (F-1033), on a busy Mac. At rest it costs nothing.
 - **Tail:** 2 s, by when it is silent.
 
 ## Against recordings of a real one

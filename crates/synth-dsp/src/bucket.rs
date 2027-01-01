@@ -37,25 +37,29 @@ pub struct Chip {
     pub lean: f32,
     /// What all stages together leave behind for the next sample: at a slow clock, and how much more for each megahertz.
     pub spill: [f32; 2],
+    /// Treble lost as a shelf that begins far below the clock: this share of a sound follows slowly, and keeps so much of itself from one sample to the next.
+    pub lag: [f32; 2],
     /// Its noise in every sample of its clock, in volts rms. Spread over half the clock's rate, so a faster clock leaves less of it to hear.
     pub hiss: f32,
 }
 impl Chip {
     /// One of the two halves of a Reticon SAD1024; also an SAD512. Its loss is from the curve at 1 MHz; what is left at a slow clock, and the noise, are assumed. The gain is that
     /// without a load, behind 900 ohms.
-    pub const SAD1024: Self = Self { stages: 512, gain: 1.254, window: 1.886, corner: 3, lean: 0.0, spill: [0.05, 0.36], hiss: 0.35e-3 };
+    pub const SAD1024: Self = Self { stages: 512, gain: 1.254, window: 1.886, corner: 3, lean: 0.0, spill: [0.05, 0.36], lag: [0.0; 2], hiss: 0.35e-3 };
     /// Panasonic's of 1024 stages, at 15 V.
-    pub const MN3007: Self = Self { stages: 1024, gain: 1.04, window: 3.312, corner: 5, lean: 0.0058, spill: [0.1, 0.0], hiss: 0.39e-3 };
+    pub const MN3007: Self = Self { stages: 1024, gain: 1.04, window: 3.312, corner: 5, lean: 0.0058, spill: [0.1, 0.0], lag: [0.0; 2], hiss: 0.39e-3 };
     /// 4096 stages, at 15 V.
-    pub const MN3005: Self = Self { stages: 4096, gain: 1.13, window: 2.487, corner: 11, lean: 0.0052, spill: [0.11, 0.0], hiss: 0.6e-3 };
+    pub const MN3005: Self = Self { stages: 4096, gain: 1.13, window: 2.487, corner: 11, lean: 0.0052, spill: [0.11, 0.0], lag: [0.0; 2], hiss: 0.6e-3 };
     /// 1024 stages, at 5 V. At 9 V its window is about twice as wide: `Chip { window: 1.9, ..Chip::MN3207 }`.
-    pub const MN3207: Self = Self { stages: 1024, gain: 1.2, window: 0.971, corner: 5, lean: 0.0166, spill: [0.13, 0.0], hiss: 0.17e-3 };
+    pub const MN3207: Self = Self { stages: 1024, gain: 1.2, window: 0.971, corner: 5, lean: 0.0166, spill: [0.13, 0.0], lag: [0.0; 2], hiss: 0.17e-3 };
     /// 512 stages, at 5 V.
-    pub const MN3204: Self = Self { stages: 512, gain: 1.01, window: 1.376, corner: 5, lean: 0.0134, spill: [0.08, 0.0], hiss: 0.17e-3 };
+    pub const MN3204: Self = Self { stages: 512, gain: 1.01, window: 1.376, corner: 5, lean: 0.0134, spill: [0.08, 0.0], lag: [0.0; 2], hiss: 0.17e-3 };
+    /// 4096 stages for a battery, at 5 V. Its treble is a fit to both curves of its sheet, within 0.6 dB up to half the clock.
+    pub const MN3205: Self = Self { stages: 4096, gain: 1.113, window: 0.923, corner: 5, lean: 0.0476, spill: [0.0; 2], lag: [0.376, 0.571], hiss: 0.3e-3 };
 
     /// What one stage's worth of sound comes out as.
     #[inline]
-    fn bend(&self, x: f32) -> f32 {
+    pub(crate) fn bend(&self, x: f32) -> f32 {
         let v = (x / self.window).clamp(-1.0, 1.0);
         let (mut left, mut square, mut power) = (self.corner / 2, v * v, v);
         while left > 0 {
@@ -138,6 +142,8 @@ pub struct Buckets<const C: usize> {
     lacks: [[f32; C]; TAPS],
     at: usize,
     now: [f32; C],
+    /// The part of the sound that follows slowly.
+    slow: [f32; C],
     /// The chip's volts at rest, off its best bias, and what comes out of that.
     bias: f32,
     rest: f32,
@@ -162,6 +168,7 @@ impl<const C: usize> Buckets<C> {
             lacks: [[0.0; C]; TAPS],
             at: 0,
             now: [0.0; C],
+            slow: [0.0; C],
             bias: 0.0,
             rest: 0.0,
             hiss: None,
@@ -260,8 +267,13 @@ impl<const C: usize> Buckets<C> {
             for (w, x) in weights.iter().rev().zip(newest) {
                 for (v, x) in v.iter_mut().zip(x) { *v += w * x }
             }
-            for v in &mut v {
+            let [share, stays] = self.chip.lag;
+            for (v, slow) in v.iter_mut().zip(&mut self.slow) {
                 *v = self.chip.gain * (self.chip.bend(*v + self.bias) - self.rest);
+                if share != 0.0 {
+                    *slow = *v + stays * (*slow - *v);
+                    *v += share * (*slow - *v);
+                }
                 if let Some(noise) = &mut self.hiss { *v += self.chip.hiss * 1.732 * noise.next() }
             }
             self.held[self.behind.count.wrapping_add(tick as u32) as usize & mask] = v;
@@ -275,7 +287,7 @@ impl<const C: usize> Buckets<C> {
         self.held.fill([0.0; C]);
         self.came = [[0.0; C]; 2 * TAPS];
         self.lacks = [[0.0; C]; TAPS];
-        (self.now, self.high) = ([0.0; C], false);
+        (self.now, self.slow, self.high) = ([0.0; C], [0.0; C], false);
     }
     /// As a new one with the same bias, noise and leak, without taking memory.
     pub fn renew(&mut self) {

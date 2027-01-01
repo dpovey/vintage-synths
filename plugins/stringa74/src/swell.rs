@@ -4,17 +4,39 @@
 //! The transistor stands between the amplifier's second input and ground, as a resistor whose size its base current sets, behind 1 uF. So the
 //! gain falls towards the bass, and a swell brings the low tones in first.
 
-use std::f32::consts::TAU;
+use crate::voicing::amplifier;
+use std::{f32::consts::TAU, sync::LazyLock};
 
-/// The feedback resistor, the capacitor in the transistor's path, and the resistor beside the transistor.
-const FEEDBACK: f32 = 68e3;
-const FARADS: f32 = 1e-6;
-const BESIDE: f32 = 220e3;
-/// The brass comes to the same input through a resistor; seen from there, its preamplifier adds to that.
-const BRASS: f32 = 22e3;
+/// What the list of parts has for it.
+struct Values {
+    /// The feedback resistor, the capacitor in the transistor's path, and the resistor beside the transistor.
+    feedback: f32,
+    farads: f32,
+    beside: f32,
+    /// The brass comes to the same input through a resistor.
+    brass: f32,
+    /// How far the amplifier chip reaches, in hertz times gain: an estimate, for its bandwidth isn't given.
+    reach: f32,
+    /// From the crescendo's voltage to the base: a resistor on either side of a capacitor.
+    smooth_s: f32,
+}
+impl Values {
+    /// Read once, by the first `Swell`, which isn't made while sound plays.
+    fn shared() -> &'static Self {
+        static VALUES: LazyLock<Values> = LazyLock::new(|| {
+            let [_, preamplifier, own] = amplifier();
+            let of = |name| own.part(name).number();
+            let (r73, r72) = (of("R73"), of("R72"));
+            Values {
+                feedback: of("R65") as f32, farads: of("C67") as f32, beside: of("R145") as f32, brass: preamplifier.part("R76").number() as f32, reach: of("IC60") as f32,
+                smooth_s: (r73 * r72 / (r73 + r72) * of("C74")) as f32,
+            }
+        });
+        &VALUES
+    }
+}
+/// That resistor with the preamplifier behind it: seen from there, R155 beside R144 adds to R76.
 const BEHIND: f32 = 31e3;
-/// How far the amplifier chip reaches, in hertz times gain: an estimate, for its bandwidth isn't given.
-const REACH: f32 = 3e6;
 /// How far its output goes, with 15 V on either side: many keys at once are cut off there.
 const SWING: f32 = 13.6;
 /// The crescendo's voltage at rest, and what of it is left over the transistor's base before a current flows, with how softly that begins.
@@ -23,8 +45,6 @@ const BASE: f32 = 0.506;
 const KNEE: f32 = 0.098;
 /// The transistor's ohms where the crescendo is at its end, from how thin recorded strings are: it was chosen by hand for each unit.
 const OPEN: f32 = 230.0;
-/// From the crescendo's voltage to the base: 220k and 10 nF from either side.
-const SMOOTH_S: f32 = 1.1e-3;
 /// Its capacitor, 22 uF: filled through the slider's 25k, emptied through 100 ohm.
 const FILL_S: f32 = 0.569;
 const EMPTY_S: f32 = 2.2e-3;
@@ -34,6 +54,7 @@ const LETS_GO_S: f32 = 0.028;
 
 #[derive(Clone)]
 pub struct Swell {
+    parts: &'static Values,
     /// The capacitor's voltage and how much longer it is being emptied.
     volts: f32,
     empties_s: f32,
@@ -49,14 +70,14 @@ pub struct Swell {
 }
 
 impl Default for Swell {
-    fn default() -> Self { Self { volts: FULL, empties_s: 0.0, free: 1.0, base: FULL, path: Self::path(FULL), out: 0.0, across: 0.0 } }
+    fn default() -> Self { Self { parts: Values::shared(), volts: FULL, empties_s: 0.0, free: 1.0, base: FULL, path: Self::path(FULL), out: 0.0, across: 0.0 } }
 }
 
 impl Swell {
     /// The transistor's path in siemens: as the base current rises its resistance falls.
     fn path(volts: f32) -> f32 {
         let over = (volts - BASE) / KNEE;
-        KNEE * if over < 20.0 { over.exp().ln_1p() } else { over } / ((FULL - BASE) * OPEN) + 1.0 / BESIDE
+        KNEE * if over < 20.0 { over.exp().ln_1p() } else { over } / ((FULL - BASE) * OPEN) + 1.0 / Values::shared().beside
     }
     /// A key goes down while none was.
     pub fn start(&mut self) { self.empties_s = EMPTIES_S }
@@ -72,25 +93,25 @@ impl Swell {
         }
         let to = FULL - slider * (FULL - self.volts);
         if (to - self.base).abs() < 1e-5 { return }
-        self.base += (to - self.base) * (dt / SMOOTH_S).min(1.0);
+        self.base += (to - self.base) * (dt / self.parts.smooth_s).min(1.0);
         self.path = Self::path(self.base);
     }
     /// The strings, and the brass, which the crescendo doesn't reach; `t` is a sample in seconds.
     #[inline]
     pub fn process(&mut self, strings: f32, brass: f32, t: f32) -> f32 {
-        // at the second input: v (1/FEEDBACK + 1/BEHIND + path) = out/FEEDBACK + across path + brass/BRASS
-        let g = self.path;
-        let all = 1.0 / (1.0 / FEEDBACK + 1.0 / BEHIND + g);
-        let (from_out, from_across) = (all / FEEDBACK, all * g);
-        let v = self.out * from_out + self.across * from_across + brass * all / BRASS;
+        // at the second input: v (1/feedback + 1/BEHIND + path) = out/feedback + across path + brass/22k
+        let (Values { feedback, farads, brass: from_brass, reach, .. }, g) = (self.parts, self.path);
+        let all = 1.0 / (1.0 / feedback + 1.0 / BEHIND + g);
+        let (from_out, from_across) = (all / feedback, all * g);
+        let v = self.out * from_out + self.across * from_across + brass * all / from_brass;
         // the chip follows with one pole, exactly so for an input that stands still between two samples
-        let settled = (strings - self.across * from_across - brass * all / BRASS) / from_out;
-        let keeps = (-TAU * REACH * from_out * t).exp();
+        let settled = (strings - self.across * from_across - brass * all / from_brass) / from_out;
+        let keeps = (-TAU * reach * from_out * t).exp();
         let before = self.out;
         self.out = (settled + (self.out - settled) * keeps).clamp(-SWING, SWING);
         // the capacitor, by the mean of both ends; what it takes on also lifts the input
         let after = v + (self.out - before) * from_out;
-        let k = 0.5 * t * g / FARADS;
+        let k = 0.5 * t * g / farads;
         self.across += k * (v + after - 2.0 * self.across) / (1.0 + k * (1.0 - from_across));
         self.out
     }
@@ -126,6 +147,14 @@ mod tests {
                 assert!((is - want).abs() < 0.5, "{sr}, {volts} V, {hz} Hz: {is}, not {want}");
             }
         }
+    }
+    /// `BEHIND`
+    #[test]
+    fn the_preamplifier_is_as_large_as_its_parts() {
+        let [_, list, _] = amplifier();
+        let [r76, r155, r144] = ["R76", "R155", "R144"].map(|r| list.part(r).number());
+        let is = r76 + r155 * r144 / (r155 + r144);
+        assert!((is / BEHIND as f64 - 1.0).abs() < 0.005, "{is}");
     }
     #[test]
     fn the_swell_does_not_reach_the_brass() {

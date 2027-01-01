@@ -23,7 +23,7 @@ The name: Ib for Ibanez, 79 for the year. [Analog Man's history](https://www.ana
 
 ## The circuit
 
-The whole sound path is solved part by part: [`overdrive_circuit.rs`](../crates/synth-dsp/src/fx/overdrive_circuit.rs), by [the circuit solver](circuit-solver.md). All three versions are one list of sums with other values. The numbers are the trace's; the SD-1 has its own on Boss's diagram.
+The whole sound path is solved part by part: [`overdrive_circuit.rs`](../crates/synth-dsp/src/fx/overdrive_circuit.rs), by [the circuit solver](circuit-solver.md). The parts are in [`circuits/driveib79`](../circuits/driveib79), one list for the two Ibanez and one for the SD-1. All three versions are one list of sums with other values. The numbers are the trace's; the SD-1 has its own on Boss's diagram.
 
 | Part | TS808 | TS9 | SD-1 |
 |---|---|---|---|
@@ -120,7 +120,7 @@ All three circuits are made beforehand, so a change asks for no memory. The new 
 
 ### Cost and folding
 
-In stereo on an M5 Pro, measured while the Mac did other work and before the solver's rounds got cheaper: with 4 steps a guitar now takes about 6 % and white noise 15 % (F-1032). Folding is the loudest tone that isn't in the sound, against the tone that went in, with DRIVE and TONE all the way up, the worse of 0.1 and 1 V:
+In stereo on an M5 Pro, measured while the Mac did other work and before the solver's rounds got cheaper: with 4 steps a guitar now takes about 6 % and white noise 14 % (F-1033). Folding is the loudest tone that isn't in the sound, against the tone that went in, with DRIVE and TONE all the way up, the worse of 0.1 and 1 V:
 
 | Steps a sample at 48 kHz | A chord | White noise at full scale | 442 Hz, TS808 and SD-1 | 1.1 kHz | 3.1 kHz | 5 kHz |
 |---|---|---|---|---|---|---|

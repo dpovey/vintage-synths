@@ -6,7 +6,7 @@
 //     tone HZ LEVEL      what goes into an effect from here on: this sine
 //     feed FILE.wav      or this file (16-bit, stereo as `wav` writes or mono), from its start, then silence
 //     side FILE.wav      the same into the side chain
-//     info               parameters, latency and how often the host has been told of another one, and an effect's tail
+//     info               parameters, latency and an effect's tail, and how often the host has been told of another of either, and the time
 //     ids                the parameters' numbers, in the order a host gets them
 //     hear N             from here on measure and record this output instead of the main one, 0; the others are rendered too
 //     set NAME=VALUE     set a parameter (the host's own scale)
@@ -17,6 +17,7 @@
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
 //                        rising zero crossings as pitches; for an effect also how far the output is from the input
 //     cost SECONDS       render without keeping it, and print the millions of instructions, and of cycles, and the milliseconds that a second of sound took
+//     wait SECONDS       render nothing, and let the plug-in say what it has to say
 //     live SECONDS       the same as run in real time, so another process can play the synth meanwhile; SIGTERM ends it early
 //     wav FILE           write everything rendered so far (16-bit stereo)
 //     raw FILE           the same as it came, 32-bit floats without a header
@@ -74,8 +75,12 @@ static void *plugin; static long passes;
 }
 @end
 
-static int latencies;
+static int latencies, tails; static double told_tail; static BOOL rendering;
 static void newLatency(void *u, AudioUnit a, AudioUnitPropertyID p, AudioUnitScope s, AudioUnitElement e) { latencies++; }
+static void newTail(void *u, AudioUnit a, AudioUnitPropertyID p, AudioUnitScope s, AudioUnitElement e) {
+  if (rendering || !pthread_main_np()) { puts("FAIL told of another tail from inside a render"); exit(1); }
+  UInt32 z = sizeof told_tail; CK(AudioUnitGetProperty(a, p, kAudioUnitScope_Global, 0, &told_tail, &z)); tails++;
+}
 
 // what an effect hears
 typedef struct { NSData *data; long at; } Sound;
@@ -166,7 +171,7 @@ static void block(AudioUnit u, float *l, float *r) {
   prepare();
   struct { UInt32 n; AudioBuffer b[2]; } a = {outs, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
   AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
-  AudioUnitRenderActionFlags f = 0; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a));
+  AudioUnitRenderActionFlags f = 0; rendering = YES; CK(AudioUnitRender(u, &f, &t, 0, BLOCK, (AudioBufferList *)&a)); rendering = NO;
   if (outs == 1) memcpy(r, l, BLOCK * 4);
   for (UInt32 i = 1; i < buses; i++) {   // as a host does that has them connected: the same time again, on each
     static float x[2][BLOCK]; struct { UInt32 n; AudioBuffer b[2]; } o = {2, {{1, BLOCK * 4, x[0]}, {1, BLOCK * 4, x[1]}}};
@@ -224,6 +229,9 @@ static void opened(void) {
   win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; [win.contentView addSubview:view]; [view setFrameOrigin:NSZeroPoint]; [win orderFrontRegardless];
 }
 static void open_editor(void) { opened(); look(4); printf("editor %.0f x %.0f\n", view.frame.size.width, view.frame.size.height); }
+// the window follows the editor, whose corner was dragged or which asked for more room
+static void fit(void) { if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; } }
+static NSView *under(double x, double y) { fit(); return [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; }
 static void photograph(NSString *path) {
   static CGImageRef (*cap)(CGRect, uint32_t, uint32_t, uint32_t); if (!cap) cap = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
   CGImageRef g = cap(CGRectNull, 1 << 3, (uint32_t)win.windowNumber, 1); if (!g) { fprintf(stderr, "no capture\n"); exit(1); }
@@ -242,7 +250,7 @@ static void film(NSString *dir, double s) {
   }
 }
 static void shot(NSString *path) {
-  if (!NSEqualSizes(view.frame.size, win.contentView.frame.size)) { [win setContentSize:view.frame.size]; [view setFrameOrigin:NSZeroPoint]; }   // the corner was dragged
+  fit();
   // paints a few more frames while audio runs, so held notes show
   float l[BLOCK], r[BLOCK]; for (int i = 0; i < 20; i++) { block(au, l, r); look(2); }
   photograph(path);
@@ -267,7 +275,7 @@ static NSView *held; static double heldX, heldY;
 // what the editor has changed reaches the synth, and what that changes the editor
 static void settle(void) { float l[BLOCK], r[BLOCK]; look(3); block(au, l, r); look(2); }
 static void hold(double x, double y, double dx, double dy) {
-  float l[BLOCK], r[BLOCK]; held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
+  float l[BLOCK], r[BLOCK]; held = under(x, y);
   [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
   [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; look(3); block(au, l, r);
   heldX = x + dx; heldY = y + dy;
@@ -278,7 +286,7 @@ static void hold(double x, double y, double dx, double dy) {
 static void twice(double x, double y) {
   __block double took;
   until("two quick presses", ^{
-    held = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
+    held = under(x, y); [held mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
     double from = NSProcessInfo.processInfo.systemUptime;
     for (int i = 0; i < 2; i++) {
       [held mouseDown:event(NSEventTypeLeftMouseDown, x, y)]; look(1); took = NSProcessInfo.processInfo.systemUptime - from;
@@ -287,7 +295,7 @@ static void twice(double x, double y) {
   held = nil; settle();
 }
 static void rest(double x, double y) {
-  NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)]; [t mouseMoved:event(NSEventTypeMouseMoved, x, y)];
+  NSView *t = under(x, y); [t mouseMoved:event(NSEventTypeMouseMoved, x, y)];
   double from = NSProcessInfo.processInfo.systemUptime; until("the mouse to have rested", ^{ return (BOOL)(NSProcessInfo.processInfo.systemUptime - from > .6); });
 }
 static void away(void) { [[win.contentView hitTest:NSMakePoint(10, 10)] mouseExited:event(NSEventTypeMouseMoved, -1, -1)]; settle(); }
@@ -354,7 +362,7 @@ static void onto(NSString *file) {
   if (took) until("the file to be read", ^{ return (BOOL)(filesRead > before); }); settle();
 }
 static void rclick(double x, double y) {
-  NSView *t = [win.contentView hitTest:NSMakePoint(x, view.frame.size.height - y)];
+  NSView *t = under(x, y);
   [t mouseMoved:event(NSEventTypeMouseMoved, x, y)]; look(2);
   [t rightMouseDown:event(NSEventTypeRightMouseDown, x, y)]; look(3); [t rightMouseUp:event(NSEventTypeRightMouseUp, x, y)]; settle();
 }
@@ -412,7 +420,7 @@ int main(int c, char **v) { @autoreleasepool {
   Dl_info own; dladdr(dlsym(h, factory), &own); plugin = own.dli_fbase;
   otherHook = pthread_introspection_hook_install(thread);
   comp = AudioComponentRegister(&d, CFSTR("Dpvy: test"), 0x7fffffff, (AudioComponentFactoryFunction)dlsym(h, factory));
-  au = make(); CK(AudioUnitAddPropertyListener(au, kAudioUnitProperty_Latency, newLatency, NULL));
+  au = make(); CK(AudioUnitAddPropertyListener(au, kAudioUnitProperty_Latency, newLatency, NULL)); CK(AudioUnitAddPropertyListener(au, kAudioUnitProperty_TailTime, newTail, NULL));
   for (int i = 3; i < c; i++) {
     NSString *a = @(v[i]);
 #define ARG (i + 1 < c ? v[++i] : (fprintf(stderr, "%s needs more\n", a.UTF8String), exit(2), ""))
@@ -422,6 +430,8 @@ int main(int c, char **v) { @autoreleasepool {
       for (UInt32 k = 0; k < n; k++) { AudioUnitParameterInfo f = pinfo(au, q[k]); printf("  %-14s %g..%g now %g\n", ((__bridge NSString *)f.cfNameString).UTF8String, f.minValue, f.maxValue, val(au, q[k])); }
       Float64 t; UInt32 z = sizeof t; CK(AudioUnitGetProperty(au, kAudioUnitProperty_Latency, kAudioUnitScope_Global, 0, &t, &z)); printf("latency %.0f samples\ntold of another %d times\noutputs %u\n", t * SR, latencies, buses);
       if (effect) { CK(AudioUnitGetProperty(au, kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0, &t, &z)); printf("tail %.3f s\n", t); }
+      printf("told its tail %d times, last %.3f s\n", tails, told_tail);
+      printf("clock %.2f s\n", clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e9);
     } else if ([a isEqual:@"ids"]) {
       AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q); for (UInt32 k = 0; k < n; k++) printf("%u%s", (unsigned)q[k], k + 1 < n ? " " : "\n");
     } else if ([a isEqual:@"hear"]) { heard_bus = atoi(ARG); if (heard_bus >= buses) { fprintf(stderr, "there are %u outputs\n", buses); return 1; } }
@@ -437,6 +447,7 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"offline"]) { UInt32 on = atoi(ARG); CK(AudioUnitSetProperty(au, kAudioUnitProperty_OfflineRender, kAudioUnitScope_Global, 0, &on, sizeof on)); }
     else if ([a isEqual:@"run"]) run(atof(ARG), NO);
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
+    else if ([a isEqual:@"wait"]) CFRunLoopRunInMode(kCFRunLoopDefaultMode, atof(ARG), false);
     else if ([a isEqual:@"cost"]) cost(atof(ARG));
     else if ([a isEqual:@"wav"]) wav(@(ARG));
     else if ([a isEqual:@"raw"]) [rec writeToFile:@(ARG) atomically:YES];

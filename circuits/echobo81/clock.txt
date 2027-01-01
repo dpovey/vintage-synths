@@ -1,0 +1,10 @@
+# Echo-Bo81's clock: two inverters in the MN3102, which halves what they make for the chip's two clocks. The diode D5 feeds it, about 8.4 V. The service notes' second edition; notes/echo-bo81.md
+IC4a inverter MN3102 pin7 pin6
+IC4b inverter MN3102 pin6 pin5
+C39 capacitor 100p pin5 timing
+R49 resistor 22k timing pin7
+# CLOCK: set for 146 microseconds with REPEAT RATE at its slowest, which comes to this (scripts/pedal_echo_circuit.py clock)
+VR3 pot 1MB pin6 trimmed at 0.5565
+R47 resistor 100k trimmed timing
+R48 resistor 18k pin6 fastest
+RATE pot 1MB fastest timing falls

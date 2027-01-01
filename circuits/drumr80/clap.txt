@@ -1,0 +1,95 @@
+# The TR-808's hand clap: page 9 of Roland's service notes, as it is from serial number 010600 on. How to read this: circuits/README.md
+input pulse T
+input white WN
+output follows P2
+output saw SAW
+output low-saw SAW-2
+output five −5-V
+output ten −10-V
+output socket CP-OUT
+
+# the noise, at about 1 kHz
+R332 resistor 27k white mid
+C127 capacitor 1.8n white mid
+R333 resistor 10k mid ground
+IC21b op-amp 3M ground minusn band
+R334 resistor 100k minusn band
+C128 capacitor 4.7n minusn mid
+C129 capacitor 4.7n mid band
+# the amplifier that the saw opens: the hands
+C136 capacitor 22n band c136
+R372 resistor 39k c136 in
+R382 resistor 1k in ground
+IC22 ota IC22 other in control hands
+R381 resistor 1k other ground
+R383 resistor 82k hands ground
+IC22b buffer IC22 hands follower
+C150 capacitor 1n follower c150
+R378 resistor 100k c150 minus
+# the pair of transistors that shares out its current
+R366 resistor 15k +15 pair
+Q71 pnp small b71 -15 pair
+Q72 pnp small b72 c72 pair
+R374 resistor 10k c72 control
+R368 resistor 470k low-saw b72
+R371 resistor 15k b72 ground
+R364 resistor 2.2k b71 ground
+R370 resistor 47k tm3 b71
+TM3 pot 10kB ground tm3 -15 at 0.33
+# an accent is louder
+Q69 npn small pulse +15 follows
+D68 diode small follows c143
+C143 capacitor 1u c143 ground
+R362 resistor 330k c143 b71
+# the tail: the room behind the hands
+D69 diode small follows c139
+C139 capacitor 18n c139 ground
+R348 resistor 1M c139 c138
+C138 capacitor 47n c138 ground
+R349 resistor 1M c138 b70
+R342 resistor 15k band r342
+R346 resistor 680 r342 ground
+C137 capacitor 33n b70 r342
+Q70 npn small b70 c70 e70
+R369 resistor 330 e70 ground
+R363 resistor 10k +15 c70
+C146 capacitor 18n c70 ground
+C152 capacitor 4.7n c70 c152
+R376 resistor 47k c152 minus
+# the 30 ms in which the hands repeat. C140 is printed as .0027 uF, which gives 3 ms; the notes' own text and diagram have 30, which takes ten times as much
+R360 resistor 27k pulse r360
+R361 resistor 22k r360 -15
+IC23a comparator IC23 ten r360 c140
+R350 resistor 1M ground c140
+C140 capacitor 27n c140 ground printed 2.7n
+IC23b comparator IC23 c140 five window
+R355 resistor 2.7k window turn
+R354 resistor 5.6k turn ground
+IC23c comparator IC23 five window climbs
+# the saw
+R365 resistor 82k ground climbs
+D71 diode small climbs saw
+C144 capacitor 470n saw ground
+R367 resistor 330 saw low-saw
+Q73 npn small b73 low-saw -15
+R356 resistor 1M saw r356
+IC23d comparator IC23 r356 turn top
+C142 capacitor 220p r356 top
+R359 resistor 10k top ground
+R358 resistor 68k top b73
+# the last clap, at the end of the 30 ms
+C141 capacitor 1n window c141
+D70 diode small -15 c141
+R357 resistor 68k c141 b73
+# a third and two thirds of -15 V
+R353 resistor 4.7k ground five
+R352 resistor 4.7k five ten
+R351 resistor 4.7k ten -15
+# the amplifier with LEVEL
+IC19b op-amp 3M plus minus out
+R375 resistor 470k minus out
+C149 capacitor 220p minus out
+VR17 pot 100kA minus vr17
+C145 capacitor 33u vr17 out
+R373 resistor 47k plus ground
+R296 resistor 1k out socket

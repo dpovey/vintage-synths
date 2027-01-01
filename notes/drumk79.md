@@ -35,7 +35,7 @@ How finely they are calculated, live and in a bounce, is as [in Drum-R80](drum-m
 ## Targets
 
 *Drawn* is a calculation of the circuit as printed, all knobs full, by a solver that shares no code with the plug-in ([drumk79_circuits.py](../scripts/drumk79_circuits.py), 1 µs steps, transistors and
-diodes by their equations). *Recorded* is one unit from 2019: bought single hits that are not in this repository, each scaled to its own peak. Times are from the start until the energy in
+diodes by their equations); the hi-hats, whose transistors switch too fast for that, by ngspice. *Recorded* is one unit from 2019: bought single hits that are not in this repository, each scaled to its own peak. Times are from the start until the energy in
 5 ms was last above −10, −20, −30 and −40 dB of its highest, without what lies below 90 Hz except for the bass drum.
 
 | Drum | Pitch, Hz: drawn | Recorded | Times, ms: drawn | Recorded | Volts, drawn |
@@ -49,8 +49,8 @@ diodes by their equations). *Recorded* is one unit from 2019: bought single hits
 | Rim shot | 488, 1442 (−11 dB), 2379 (−18) | 475, 1406 (−10), 2321 (−17) | 8, 12, 16, 20 | 8, 12, 16, 19 | 6.6 |
 | Claves | 2278 | 2283 | 10, 12, 14, 20 | 7, 9, 11, 13 | 3.9 |
 | Cow bell | 4104, 769, 4873, 3335 | the same | 50, 94, 126, 142 | 54, 101, 130, 147 | 0.9 |
-| Closed hi-hat | lines at 12960, 10270, 15840 | the same | 44, 72, 88, 98 | 33, 66, 84, 95 | 2.2 |
-| Open hi-hat | as the closed one | the same | 194, 238, 262, 274 | 198, 251, 281, 300 | 2.6 |
+| Closed hi-hat | lines at 12960, 10270, 15840 | the same | 30, 64, 84, 95 | 33, 66, 84, 95 | 3.1 |
+| Open hi-hat | as the closed one | the same | 185, 234, 260, 275 | 198, 251, 281, 300 | 3.0 |
 | Cymbal | 15840, 12955, 10268; 156 below | the same | 56, 152, 264, – | 96, 198, 280, 353 | 3.9 |
 
 For the metal drums, *drawn* uses the recorded unit's oscillator pitches, so that levels can be compared band by band: the hi-hats, the cow bell and the cymbal's first 200 ms are then mostly within 2 dB of the
@@ -116,11 +116,13 @@ oscillator pitches, and for the congas and the cymbal with the values set to the
 | High conga | +0.1 | **1.2 %** at 50 ms | **80**, 236, 318, 378 (94, 226, 324, 378) | by chance: other draws of 16 strokes move the drawn first time between 67 and 106 ms and its pitch by 3 %. With the same noise on both sides every octave from 90 Hz to 11 kHz is within 0.4 dB (compared once; no script is kept) |
 | Snare drum | +0.6 | 0.1 % | 42, 81, 102, 122 (38, 78, 102, 120) | nothing. With the same noise on both sides, octaves up to 11 kHz are within 0.4 dB, and the one above 0.5 |
 | Cow bell | +0.3 | as printed | 48, 94, 123, **158** (50, 96, 126, 142) | the end fades slower, 40 dB down |
-| Closed hi-hat | +0.7 | as recorded | **34**, 68, **99, 113** (44, 72, 88, 98) | up to 2.5 dB strong at first, so 10 dB below that comes sooner. The recorded unit takes 33 ms |
-| Open hi-hat | −0.4 | as recorded | 186, 232, 269, 285 (196, 240, 263, 277) | nothing |
+| Closed hi-hat | +0.4 | as recorded | 31, 64, 82, **108** (30, 64, 84, 95) | the last time, 40 dB down |
+| Open hi-hat | −0.1 | as recorded | 186, 235, 260, 290 (185, 234, 260, 275) | nothing |
 | Cymbal | −0.1 | as recorded | **87**, 198, 278, **569** (60, 180, 283, 499) | the first and the last time. The recorded unit takes 96, 198 and 280 ms to the first three |
 
-Octave by octave, every other band is within 3 dB until it is 30 dB down, but for the one from 2.9 kHz in the first 10 ms: it is 3.2 dB strong in the hi-hats, 19 dB below their strongest.
+Octave by octave, every other band is within 3 dB until it is 30 dB down; both hi-hats are within 1.1 dB. In the plug-in they play 0.8 (closed) and 1.2 LU (open) softer than that, so that rhythms made with 0.4.0 or before keep their balance.
+
+The hi-hats' reference has to be fine: our own solver at 1 µs has them 3 dB too quiet above 6 kHz in the first 10 ms, and comes within 0.3 dB of ngspice only at 1/16 µs. For the cymbal's first 10 ms 1 µs is enough, within 0.3 dB of ngspice above 2.9 kHz.
 
 The rest was tested in the plug-in:
 
@@ -139,9 +141,9 @@ These are not read off the drawing, over and above [those it doesn't settle](#wh
 
 | Value | Where | Stands for |
 |---|---|---|
-| 109, 14, 12.6 and 15 pF; 12 and 180 µs | base of the lower transistor: hi-hats; cymbal, low and high part; cow bell | how far that base sinks while the upper transistor is shut, and how soon it is back |
-| 7, 9 and 5 µs | hi-hats, cymbal, cow bell | how slowly the pair of transistors follows; without it the top octave is too loud |
-| 0.23 µF for the drawn 0.22 | the open hi-hat's capacitor | its latch and diode |
+| 230, 14, 12.6 and 15 pF; 12 and 155 µs | base of the lower transistor: hi-hats; cymbal, low and high part; cow bell | how far that base sinks while the upper transistor is shut, and how soon it is back |
+| 9 and 5 µs | cymbal, cow bell | how slowly the pair of transistors follows; without it the top octave is too loud. The hi-hats need none |
+| 0.235 µF for the drawn 0.22 | the open hi-hat's capacitor | its latch and diode |
 
 ## Balance
 

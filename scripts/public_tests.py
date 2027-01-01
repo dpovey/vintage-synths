@@ -65,6 +65,14 @@ class Public(unittest.TestCase):
         self.finds(f"{name}  the name of a file", f"{message}  message", f"{person}  author", f"{path}  c.py:1: a path", f"{path}  c.py:2: an email address")
         self.assertEqual(self.look("HEAD", "--since", "main", "--name", f"{WORD}-1")[1].count("its name"), 1)
 
+    def test_a_websites_page_called_home(self):
+        self.commit("a source", {"notes/b.md": "[a page](https://sites.example.com/site/someone/home/trouble/a-pedal), https://example.com/home/x\n"})
+        self.assertEqual(self.look()[0], 0, self.look()[1])
+        for n, text in enumerate(["see /ho" "me/me/x", "cc -I/ho" "me/me/x", "file:///ho" "me/me/x", "https://example.com/?file=/ho" "me/me/x", "https://example.com/home/x, then /ho" "me/me/x",
+                                  *(f"http://{host}/ho" "me/me/x" for host in ("a-mac.local", "a.b.lan", "box.home", "box.internal", "10.0.0.7", "127.0.0.1", "localhost"))]):
+            bad = self.commit("a path", {f"notes/c{n}.md": text + "\n"})
+            self.finds(f"{bad}  notes/c{n}.md:1: a path")
+
     def test_a_recording_a_rom_and_what_is_too_large(self):
         self.commit("sounds", {"demo/a.wav": b"RIFF" + b"\0\xff" * 99, "plugins/one/rom.bin": b"\0\xff" * 99, "notes/hidden.txt": b"RIFF" + b"\0\xfe" * 99, "demo/one.png": b"\x89PNG\r\n" + b"\0\xff" * 5000, "notes/table.txt": "1234567\n" * 200_000})
         self.finds("demo/a.wav: a kind", "plugins/one/rom.bin: a kind", "notes/hidden.txt: a kind", "demo/one.png: 10,006 bytes, larger", "notes/table.txt: 1,600,000 bytes of text")

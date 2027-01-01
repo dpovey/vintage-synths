@@ -4,8 +4,8 @@
 //! law here, with what `scripts/tb303.py` finds for the whole oscillator in ngspice. The follower and the square's transistor are solved as they play, at a high
 //! rate: that transistor switches in microseconds too.
 
-use super::{board, oscillator_code};
-use synth_dsp::{note_hz, oversample::Decimate, solver::{In, Which}, steps::Steps};
+use super::oscillator_code;
+use synth_dsp::{note_hz, oversample::Decimate, parts::Parts, solver::{In, Which}, steps::Steps};
 
 /// C33's volts at the top, and where the reset begins to lift it.
 const TOP: f64 = 10.835;
@@ -58,24 +58,26 @@ pub struct Oscillator {
 
 /// Q28 and Q8. In: C33. Out: the wave that the switch lets through, with the filter's R62 on it.
 fn waves(sample_rate: f64) -> (Steps<1>, [Which; 2], usize) {
-    let mut b = board();
-    let c33 = b.source("c33");
-    let (twelve, saw) = (b.at("+12"), b.at("saw"));
-    b.c.n_channel(c33, twelve, saw, 1e-3, 1.3); // Q28
-    b.r("saw", "gnd", 10e3); // R105
-    b.r("saw", "b8", 100e3); // R35
-    b.c("saw", "c10", 0.01e-6); // C10
-    b.r("c10", "b8", 10e3); // R34
-    b.pnp("square", "b8", "e8");
-    b.r("+12", "e8", 22e3); // R45
-    b.c("e8", "gnd", 1e-6); // C11
-    b.r("square", "+5.3", 10e3); // R36
-    let wave = [b.moving("saw", "wave"), b.moving("square", "wave")];
-    b.r("wave", "c17", 220e3); // R62
-    let c17 = b.c("c17", "r70", 1e-6); // C17
-    b.r("r70", "gnd", 2.2e3); // R70
-    let out = b.volts("wave");
-    (b.rested(oscillator_code::WRITTEN, &[(In::Volts(c33), 0.5 * (TOP + BOTTOM))], &[out], &[(wave[0], ON), (wave[1], OFF)], sample_rate), wave, c17)
+    let [list] = Parts::read(include_str!("../../../../circuits/bassr81/oscillator.txt")).cut(["Q28 R105 R35 C10 R34 Q8 R45 C11 R36"], &[
+        ("TM5 R106 R100 Q26a Q26b R103 R102 TM4 IC11a C34 R104 R118 VR2", "from a voltage to a pitch: `hertz`"),
+        ("C33 Q25 Q27 D25 Q24 R101", "the saw goes by its law: `Oscillator::c33`"),
+    ]);
+    let [load] = Parts::read(include_str!("../../../../circuits/bassr81/filter.txt")).cut(["R62 C17 R70"], &[
+        ("Q12a Q12b R69 C18 Q13 Q15 C19 Q14 Q17 C24 Q16 Q23 C26 Q22a Q22b R115 C30 C27 C25 R113 R114 Q21a Q21b R111 R110 Q20 R108 R116 C29 R112 R109 Q19 R96 R95 C28 C14 VR4a C15 R67 Q18 R99 R66 C22 R94 C23 R97 R98 R68 C16",
+            "behind R70 they are nothing beside R62: `bass_filter`"),
+    ]);
+    let (saw, square, wave) = (list.edge("SAW"), list.edge("SQUARE"), load.edge("WAVE"));
+    let list = list.with(load);
+    let mut b = list.board();
+    let c33 = b.source(list.part("Q28").ends[0]);
+    // the WAVEFORM switch
+    let ways = [b.moving(saw, wave), b.moving(square, wave)];
+    let c17 = list.numbered(&mut b, "C17", "c17");
+    let r70 = list.take("R70");
+    b.r(r70.other("bias12"), "gnd", r70.number());
+    list.place(&mut b, &[]);
+    let out = b.volts(wave);
+    (b.rested(oscillator_code::WRITTEN, &[(In::Volts(c33), 0.5 * (TOP + BOTTOM))], &[out], &[(ways[0], ON), (ways[1], OFF)], sample_rate), ways, c17)
 }
 
 impl Oscillator {

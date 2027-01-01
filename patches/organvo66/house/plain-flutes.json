@@ -1,0 +1,16 @@
+{
+  "name": "Plain Flutes",
+  "basis": "our own",
+  "notes": "The flutes' drawbar alone, which takes the overtones off.",
+  "demo": "60+64+67:.8 62+65+69:.8 64+67+71:.8 60+67+72:1.6",
+  "values": {
+    "feet16": 6,
+    "feet8": 8,
+    "feet4": 7,
+    "mixture": 0,
+    "flutes": 8,
+    "reeds": 0,
+    "volume": 1,
+    "gain": 1
+  }
+}

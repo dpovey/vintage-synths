@@ -3,13 +3,14 @@
 
 use crate::Patch;
 use crate::voicing::{Eight, GROUPS, four};
-use std::f32::consts::TAU;
+use std::{f32::consts::TAU, sync::LazyLock};
 use synth_dsp::Smooth;
 use synth_dsp::circuit::Filter;
 use synth_dsp::divider::{Divider, Spikes};
 use synth_dsp::ensemble::{Ensemble, Sweeps};
 use synth_dsp::filter::LowPass;
 use synth_dsp::highpass::HighPass;
+use synth_dsp::parts::Parts;
 use crate::swell::Swell;
 use synth_dsp::oversample::Decimate2;
 use synth_plugin::{BLOCK, Engine};
@@ -25,17 +26,43 @@ const BASS_END: u8 = LOWEST + 20;
 const SPIKE_A: f32 = 99.2e-6;
 /// What a key draws through its gate while it is down, as a share of that. The spike is cut off flat there.
 const HELD: f32 = 0.61;
-/// Each key's memory, 15 uF. It fills through 820 ohm, and the two gates' 100k empty it, to a little beyond where they shut.
-const OPEN_S: f32 = 0.0123;
+/// The two gates' 100k empty each key's memory, to a little beyond where they shut.
 const GATES_S: f32 = 0.876;
 const GATES_TO: f32 = -0.087;
 /// How far it is from a gate shut to one held, in volts, and where shut is.
 const HELD_V: f32 = 6.17;
 const SHUT_V: f32 = -11.69;
-/// Besides the gates, SUSTAIN LENGTH empties it through a diode, 5.6k, 2.2k and the slider, whose 10k go from -15 V to 3.3k at ground.
-const KEY_F: f32 = 15e-6;
+/// What the key's list of parts has for it.
+struct Key {
+    /// Its memory in farads, and the seconds in which the key fills it.
+    memory: f32,
+    opens_s: f32,
+    /// Besides the gates, SUSTAIN LENGTH empties it through a diode, two resistors and the slider, which goes from -15 V to one more resistor at ground. The first is each key's own.
+    own: f32,
+    shared: f32,
+    slider: f32,
+    below: f32,
+}
+impl Key {
+    /// Read once, by the first `Strings`, which isn't made while sound plays.
+    fn shared() -> &'static Self {
+        static KEY: LazyLock<Key> = LazyLock::new(|| {
+            let [list] = Parts::read(include_str!("../../../circuits/stringa74/key.txt")).cut(["C279 R296 R394 R435 SUS R3K3"], &[
+                ("C8 R18a D8 R22a R5a C4 R18b D4 R22b R5b", "the spikes are `Spikes`, all with one share of the cycle"),
+                ("R99 R81 Q8 C404 Q4 C403 R198 R180", "the gates: `SPIKE_A` and `HELD` are what they come to, and `GATES_S` is what R198 and R180 do with C279, so it changes with C279 too"),
+                ("KEY R431 D434", "what a new key does to the others: `CUT_S` and `CUT_V`"),
+                ("D345", "the diode is `DIODE_V`"),
+            ]);
+            let of = |name| list.part(name).number();
+            // `Wire::at` has the slider's ohms go evenly along it
+            assert_eq!(list.part("SUS").taper(), "B");
+            Key { memory: of("C279") as f32, opens_s: (of("R296") * of("C279")) as f32, own: of("R394") as f32, shared: of("R435") as f32, slider: of("SUS") as f32, below: of("R3K3") as f32 }
+        });
+        &KEY
+    }
+}
 const DIODE_V: f32 = 0.6;
-/// A new key lifts that wire for so long, and to this, through 5.6k: old notes are cut.
+/// A new key lifts that wire for so long, and to this: old notes are cut.
 const CUT_S: f32 = 0.0145;
 const CUT_V: f32 = -1.4;
 
@@ -76,11 +103,12 @@ struct Wire {
     per_s: f32,
 }
 impl Wire {
-    fn new(volts: f32, ohms: f32) -> Self { Self { to: (SHUT_V - volts + DIODE_V) / HELD_V, per_s: 1.0 / (ohms * KEY_F) } }
+    fn new(volts: f32, ohms: f32) -> Self { Self { to: (SHUT_V - volts + DIODE_V) / HELD_V, per_s: 1.0 / (ohms * Key::shared().memory) } }
     /// SUSTAIN LENGTH from 0 to 1.
     fn at(sustain: f32) -> Self {
-        let (above, below) = (10e3 * (1.0 - sustain), 3.3e3 + 10e3 * sustain);
-        Self::new(-15.0 * below / (above + below), 5.6e3 + 2.2e3 + above * below / (above + below))
+        let k = Key::shared();
+        let (above, below) = (k.slider * (1.0 - sustain), k.below + k.slider * sustain);
+        Self::new(-15.0 * below / (above + below), k.own + k.shared + above * below / (above + below))
     }
     /// The gate after `dt` seconds.
     #[inline]
@@ -126,6 +154,7 @@ impl LowOutput {
 
 pub struct Strings {
     sr: f32,
+    key: &'static Key,
     clock: Divider,
     spikes: &'static Spikes,
     /// Every key's gate, 0..1.
@@ -177,6 +206,7 @@ impl Engine for Strings {
         let sr2 = 2.0 * sr;
         Self {
             sr,
+            key: Key::shared(),
             clock: Divider::default(),
             spikes: Spikes::shared(),
             gate: [0.0; 128],
@@ -298,10 +328,10 @@ impl Engine for Strings {
 
         // the keys, into their groups
         let mut buses = [[[0.0f32; GROUPS]; 2 * BLOCK]; 2];
-        let (slider, lifted) = (Wire::at(p.sustain), Wire::new(CUT_V, 5.6e3));
+        let (slider, lifted) = (Wire::at(p.sustain), Wire::new(CUT_V, self.key.own));
         let shortest = Wire::at(0.0);
         let rate = |tau: f32| 1.0 - (-1.0 / (tau * sr)).exp();
-        let opens = rate(OPEN_S);
+        let opens = rate(self.key.opens_s);
         let mut keys = self.open;
         while keys != 0 {
             let key = keys.trailing_zeros() as u8;

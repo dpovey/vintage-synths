@@ -1,11 +1,46 @@
 use super::*;
-use crate::{bench, steps::Steps};
+use crate::{bench, breadboard::{Change, Chip, Kind, List}, steps::Steps};
+use std::sync::Mutex;
 use std::f64::consts::TAU;
+
+/// The circuit by itself, as the effect plays it: volts at the jack, left and right, and what comes to the live end of the volume pot.
+struct Path(Player<2>);
+impl Path {
+    fn new(sample_rate: f64) -> Self {
+        Self::of(parts(), sample_rate)
+    }
+    fn of(list: List, sample_rate: f64) -> Self {
+        Self(Board::new(list, vec![], &[0.15; 2], sample_rate, Some(WRITTEN), false).unwrap().1)
+    }
+    /// With a chip that is faster or slower.
+    fn with(hertz: f64, sample_rate: f64) -> Self {
+        let mut list = parts();
+        for p in &mut list.parts { if let Kind::Chip(t) = p.kind { p.kind = Kind::Chip(Box::leak(Box::new(Chip { hertz, ..*t }))) } }
+        Self::of(list, sample_rate)
+    }
+    /// How many ohms are left of the pots of distortion and filter.
+    fn ohms(&mut self, ohms: [f64; 2]) {
+        for (i, x) in ohms.into_iter().enumerate() { self.0.turn(i, x / 100e3) }
+    }
+    fn process(&mut self, volts: [f64; 2]) -> [f64; 2] {
+        self.0.process(volts)
+    }
+    fn netlist(ohms: [f64; 2]) -> String {
+        let mut w = parts().wired(&[]).unwrap();
+        for (pot, x) in w.pots.iter().zip(ohms) { w.circuit.resize(pot.1, 1.0 / x) }
+        w.circuit.netlist(&w.inputs, &w.outputs, &w.given)
+    }
+    fn troubles(&mut self) -> [usize; 2] {
+        let s = self.0.steps();
+        [s.strayed, s.missed]
+    }
+}
 
 /// `rat_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp rat::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/rat_written.rs"), "rat_circuit.rs", |rate| Path::new(rate).steps);
+    let w = parts().wired(&[]).unwrap();
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/rat_written.rs"), "rat_circuit.rs", |rate| Steps::by(WRITTEN, &w.circuit, &w.inputs, &w.outputs, rate).unwrap());
 }
 /// `scripts/rat_circuit.py wiring` asks for it, and compares it with its own.
 #[test]
@@ -50,10 +85,10 @@ fn it_is_the_circuit_that_ngspice_has() {
     for (ohms, theirs) in [
         (1.0, [-2.14, -1.7, -1.69, -2.09, -4.76, -11.04]), (15e3, [23.0, 30.23, 36.29, 46.51, 38.19, 22.65]), (100e3, [39.41, 47.0, 55.3, 51.78, 37.62, 22.59]),
     ] {
-        for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0].into_iter().zip(theirs) {
-            let mut path = Path::new(RATE);
-            path.ohms([ohms, HALF]);
-            let [first] = bench::harmonics(RATE, hz, 1e-6, 1.0, |x| path.process([x; 2])[0]);
+        let (mut path, tones) = (Path::new(RATE), [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0]);
+        path.ohms([ohms, HALF]);
+        let all = bench::answers(RATE, tones, 1e-6, 1.0, |x| path.process([x; 2])[0]);
+        for ((hz, first), theirs) in tones.into_iter().zip(all).zip(theirs) {
             let ours = db(first * 1e6);
             println!("{ohms} ohms, {hz} Hz: {ours:.2} dB, ngspice {theirs}");
             assert!((ours - theirs).abs() < 0.05);
@@ -82,7 +117,7 @@ fn it_is_the_circuit_that_ngspice_has() {
 fn code_lists_and_short_cuts_agree() {
     let play = |loud: f64, change: fn(&mut Steps<2>)| {
         let mut path = Path::new(RATE);
-        change(&mut path.steps);
+        change(path.0.steps());
         let mut noise = crate::Noise::new(5);
         let y: Vec<_> = (0..96_000).map(|i| {
             if i % 4800 == 0 { path.ohms([100e3 * (i as f64 / 96e3), 50e3 - 0.5 * i as f64]) }
@@ -124,10 +159,12 @@ fn nothing_throws_it_off() {
         r.run(&std::array::from_fn::<_, 3, _>(|_| 0.5 + 0.5 * noise.next()), &mut x, &mut y);
         assert!(x.iter().chain(&y).all(|x| x.abs() < 5.0));
     }
-    println!("strayed and missed: {:?}", r.path.troubles());
-    assert_eq!(r.path.troubles()[1], 0);
+    let s = r.player.steps();
+    println!("strayed and missed: {}, {}", s.strayed, s.missed);
+    assert_eq!(s.missed, 0);
     r.clear();
-    let rest = most(&through(&mut r, [1.0, 0.0, 1.0], &[0.0; 4800]));
+    // with the knobs where it was made: a chip's input takes a little current through DISTORTION, which is worth 35 µV elsewhere
+    let rest = most(&through(&mut r, [0.5, 0.5, 1.0], &[0.0; 4800]));
     println!("at rest {rest:.1e}");
     assert!(rest < 1e-6);
 }
@@ -192,13 +229,11 @@ fn clipping_folds_little_back() {
         for loud in [0.1, 0.3, 1.0] {
             let y = through(&mut Rat::new(sr as f32), [1.0, 0.0, 1.0], &sine(sr, hz, loud, 1.5));
             let y = &y[24_000..72_000];
-            let level = |f: f64| {
-                let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / 48e3).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
-                db(a.hypot(b).max(1e-9))
-            };
             // where the harmonics up to the second image of the circuit's own rate would land
             let folded = (1..(800e3 / hz) as usize).map(|n| hz * n as f64).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 20.0 && *x < 20e3 && (x % hz).min(hz - x % hz) > 20.0);
-            let (first, folded) = (level(hz), folded.map(|f| (level(f), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
+            let tones: Vec<f64> = std::iter::once(hz).chain(folded).collect();
+            let heard: Vec<f64> = bench::heard(y, sr, &tones).into_iter().map(|x| db(x.max(1e-9))).collect();
+            let (first, folded) = (heard[0], heard.into_iter().zip(tones).skip(1).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
             println!("{hz} Hz at {loud}: folded {:.1} dB at {:.0} Hz", folded.0 - first, folded.1);
             assert!(folded.0 - first < limit);
         }
@@ -232,6 +267,99 @@ fn how_loud_it_is() {
             if (distortion, loud) == (0.5, 1.0) { assert!((rms(&y) - rms(&x)).abs() < 1.5) }
         }
     }
+}
+/// The pedal with another circuit, as a project opens with its knobs there.
+fn changed(text: &str, v: [f32; 3]) -> (Arc<Workbench>, Box<dyn Effect>) {
+    let bench = Workbench::new(parts());
+    bench.read(text);
+    let pedal = live(&bench, 48e3, &v);
+    assert_eq!(bench.look().changes.len(), text.lines().count(), "{:?}", bench.look().said);
+    (bench, pedal)
+}
+/// What it does alone for so many seconds, at its loudest.
+fn alone(pedal: &mut dyn Effect, v: [f32; 3], seconds: f64) -> f32 {
+    most(&(0..(48e3 * seconds / 64.0) as usize).flat_map(|_| { let (mut l, mut r) = ([0.0; 64], [0.0; 64]); pedal.run(&v, &mut l, &mut r); l }).collect::<Vec<f32>>())
+}
+/// Twenty volts at most, whatever the circuit. The filter back to the host's rate would swing past that.
+#[test]
+fn nothing_louder_than_it_says_leaves() {
+    for text in ["D1 out\nD2 out\nsupply = 50\nhalf-supply = 25", "D1 out\nD2 out\nsupply = 50\nhalf-supply = 25\nR5 bridged\nR6 bridged\nC8 out"] {
+        let v = [1.0, 0.0, 1.0];
+        let (bench, mut pedal) = changed(text, v);
+        let (mut x, mut noise) = (sine(48e3, 997.0, 1.0, 0.5), crate::Noise::new(9));
+        x.extend((0..24_000).map(|_| noise.next()));
+        let mut r = x.clone();
+        pedal.run(&v, &mut x, &mut r);
+        bench.stop();
+        println!("{text:?}: {:.2} V", most(&x));
+        assert!((15.0..=20.0).contains(&most(&x)));
+    }
+}
+/// A project's circuit begins at rest with the knobs where they are, each with its own pot.
+#[test]
+fn a_changed_circuit_begins_in_silence() {
+    for v in [[0.1, 1.0, 1.0], [1.0, 0.1, 1.0]] {
+        let (bench, mut pedal) = changed("C5 bridged", v);
+        let loud = alone(&mut *pedal, v, 0.5);
+        bench.stop();
+        println!("{v:?}: {loud:.1e}");
+        assert!(loud < 1e-4);
+    }
+}
+/// The thread is done.
+fn made(bench: &Workbench) {
+    while bench.look().busy { std::thread::sleep(std::time::Duration::from_millis(1)) }
+}
+/// The balance of these moves with DISTORTION. A reset just after it was turned, before anybody has worked out where it rests there, is no louder than the turn: in a project's circuit, and in one
+/// that was made while it played.
+#[test]
+fn a_reset_after_a_turn_is_no_louder_than_the_turn() {
+    let mut louder = vec![];
+    for text in ["C5 bridged", "C5 bridged\nD1 out\nD2 out", "C6 bridged"] { for (from, to) in [(0.1, 1.0), (1.0, 0.1), (0.5, 0.6), (0.5, 0.45)] {
+        let [turned, reset, edited] = ["", "reset", "edit, reset"].map(|what| {
+            let v = [from, 0.0, 1.0];
+            let (bench, mut pedal) = changed(text, v);
+            if what == "edit, reset" { for step in [Workbench::original, Workbench::undo] { step(&bench); made(&bench); alone(&mut *pedal, v, 0.1); } }
+            alone(&mut *pedal, v, 0.1);
+            if !what.is_empty() { pedal.clear() }
+            let loud = alone(&mut *pedal, [to, 0.0, 1.0], 1.0);
+            bench.stop();
+            db(loud as f64)
+        });
+        println!("{text:?}, {from} to {to}: {turned:.1} dB, after a reset {reset:.1}, and when it was edited {edited:.1}");
+        if reset.max(edited) > turned { louder.push((text, from, to)) }
+    } }
+    assert!(louder.is_empty(), "{louder:?}");
+}
+/// Nor is an edit beside that turn: with no reset, made before the first block after one, and while the knobs are on their way.
+#[test]
+fn an_edit_beside_a_turn_is_no_louder_than_the_turn() {
+    let mut louder = vec![];
+    for text in ["C5 bridged", "C5 bridged\nD1 out\nD2 out", "C6 bridged"] { for (from, to) in [(0.1, 1.0), (1.0, 0.1)] { for stock in [true, false] {
+        // how long after the turn, and whether that came with a reset
+        let all = [None, Some((0.0, false)), Some((0.0, true)), Some((0.01, true)), Some((0.027, true))].map(|edit| {
+            let (bench, mut pedal) = changed(text, [from, 0.0, 1.0]);
+            let hand = Arc::new(Mutex::new([from, 0.0, 1.0]));
+            let asked = hand.clone();
+            bench.follow(Some(Box::new(move || turns(&*asked.lock().unwrap()))));
+            alone(&mut *pedal, [from, 0.0, 1.0], 0.1);
+            let to = [to, 0.0, 1.0];
+            *hand.lock().unwrap() = to;
+            let mut loud = 0.0f32;
+            if let Some((after, reset)) = edit {
+                if reset { pedal.clear() }
+                loud = alone(&mut *pedal, to, after);
+                if stock { bench.original() } else { bench.change("R2", Change::Be(Kind::Resistor(2e3)), true); }
+                made(&bench);
+            }
+            loud = loud.max(alone(&mut *pedal, to, 0.6));
+            bench.stop();
+            db(loud as f64)
+        });
+        println!("{text:?}, {from} to {to}, {}: the turn {:.1} dB; with the edit {:.1}; after a reset at once, 10 and 27 ms later {:.1?}", if stock { "STOCK" } else { "R2 = 2k" }, all[0], all[1], &all[2..]);
+        if all[1..].iter().any(|loud| *loud > all[0] + 0.1) { louder.push((text, from, to, stock)) }
+    } } }
+    assert!(louder.is_empty(), "{louder:?}");
 }
 #[test]
 #[ignore = "prints how long it takes"]

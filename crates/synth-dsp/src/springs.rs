@@ -9,6 +9,12 @@ use std::f32::consts::TAU;
 /// All-passes in a chain, and how strongly each bends the delay.
 const STAGES: usize = 60;
 const BEND: f32 = 0.68;
+/// The chain is cut into so many pieces, which work side by side, each on the sample that the piece before it had a sample ago: each all-pass has to wait for the one before it, and 60
+/// in a row took longer than all else in a voice. What comes out is as many samples less one late, and goes into the delay line behind the chain that much nearer to its end.
+const PIECES: usize = 6;
+const _: () = assert!(STAGES % PIECES == 0);
+/// Both springs' volts in every piece.
+type Row = [f32; 2 * PIECES];
 /// Nothing much gets through a spring above this.
 const TOP_HZ: f32 = 4600.0;
 /// Nor below this through its transducers.
@@ -20,7 +26,9 @@ pub struct Springs {
     /// Samples between an all-pass's input and its echo: half a wave at the top frequency.
     k: usize,
     /// The all-passes' memories, `k` rounds of them.
-    chain: Vec<[[f32; 2]; STAGES]>,
+    chain: Vec<[Row; STAGES / PIECES]>,
+    /// What came out of each piece the last time.
+    out: Row,
     at: usize,
     line: [Vec<f32>; 2],
     pos: [usize; 2],
@@ -41,11 +49,12 @@ impl Springs {
         let k = ((sr / (2.0 * TOP_HZ)).round() as usize).max(1);
         // what the chain delays a low note by
         let bent = STAGES as f32 * k as f32 * (1.0 - BEND) / (1.0 + BEND);
-        let samples = |s: f32| (s * sr - bent).round().max(1.0) as usize;
+        let samples = |s: f32| (s * sr - bent).round().max(PIECES as f32) as usize;
         let pole = |hz: f32| 1.0 - (-TAU * hz / sr).exp();
         Self {
             k,
-            chain: vec![[[0.0; 2]; STAGES]; k],
+            chain: vec![[[0.0; 2 * PIECES]; STAGES / PIECES]; k],
+            out: [0.0; 2 * PIECES],
             at: 0,
             // there and back
             line: pass_s.map(|s| vec![0.0; samples(2.0 * s)]),
@@ -69,7 +78,8 @@ impl Springs {
         self
     }
     pub fn clear(&mut self) {
-        self.chain.iter_mut().for_each(|c| *c = [[0.0; 2]; STAGES]);
+        self.chain.iter_mut().for_each(|c| *c = [[0.0; 2 * PIECES]; STAGES / PIECES]);
+        self.out = [0.0; 2 * PIECES];
         self.line.iter_mut().for_each(|l| l.fill(0.0));
         (self.dull, self.foot, self.top) = ([0.0; 2], 0.0, [0.0; 2]);
     }
@@ -78,25 +88,26 @@ impl Springs {
     pub fn next(&mut self, x: f32) -> f32 {
         self.foot += (x - self.foot) * self.foot_k;
         let x = x - self.foot;
-        let mut v = [0, 1].map(|i| {
+        let v = [0, 1].map(|i| {
             let home = self.line[i][self.pos[i]];
             self.dull[i] += (home - self.dull[i]) * self.dull_k;
             // the far end turns the wave over
             x - self.back[i] * self.dull[i]
         });
+        // each piece goes on with what the one before it had
+        let mut row: Row = std::array::from_fn(|i| if i < 2 { v[i] } else { self.out[i - 2] });
         for w in &mut self.chain[self.at] {
-            for i in 0..2 {
-                let into = v[i] - BEND * w[i];
-                v[i] = BEND * into + w[i];
-                w[i] = into;
-            }
+            let into: Row = std::array::from_fn(|i| row[i] - BEND * w[i]);
+            row = std::array::from_fn(|i| BEND * into[i] + w[i]);
+            *w = into;
         }
+        self.out = row;
         self.at = (self.at + 1) % self.k;
         let mut sum = 0.0;
         for i in 0..2 {
             let line = &mut self.line[i];
-            line[self.pos[i]] = v[i];
             let n = line.len();
+            line[(self.pos[i] + n - (PIECES - 1)) % n] = row[2 * (PIECES - 1) + i];
             sum += line[(self.pos[i] + n - self.far[i]) % n];
             self.pos[i] = (self.pos[i] + 1) % n;
         }
@@ -153,5 +164,28 @@ mod tests {
         assert!(most.is_finite() && most < 12.0, "{most}");
         s.clear();
         assert!((0..5000).all(|_| s.next(0.0) == 0.0));
+    }
+
+    /// The chain in pieces gives what one sample after the other through all of it gives, to the last bit.
+    #[test]
+    fn pieces_are_as_the_whole_chain() {
+        for sr in [8000.0, 22050.0, 48000.0, 192000.0] {
+            let mut s = Springs::new(sr, [0.025, 0.030], 2.0);
+            let (k, n) = (s.k, [0, 1].map(|i| s.line[i].len()));
+            let mut chain = vec![[[0.0f32; 2]; STAGES]; k];
+            let mut line = n.map(|n| vec![0.0f32; n]);
+            let (mut dull, mut foot, mut top) = ([0.0f32; 2], 0.0f32, [0.0f32; 2]);
+            let mut noise = crate::Noise::new(3);
+            for t in 0..40_000 {
+                let x = noise.next();
+                foot += (x - foot) * s.foot_k;
+                let mut v = [0, 1].map(|i| { dull[i] += (line[i][t % n[i]] - dull[i]) * s.dull_k; x - foot - s.back[i] * dull[i] });
+                for w in &mut chain[t % k] { for i in 0..2 { let into = v[i] - BEND * w[i]; v[i] = BEND * into + w[i]; w[i] = into } }
+                let mut sum = 0.0;
+                for i in 0..2 { line[i][t % n[i]] = v[i]; sum += line[i][(t + n[i] - s.far[i]) % n[i]] }
+                for top in &mut top { *top += (sum - *top) * s.top_k; sum = *top }
+                assert_eq!(s.next(x).to_bits(), sum.to_bits(), "{sr} Hz, sample {t}");
+            }
+        }
     }
 }

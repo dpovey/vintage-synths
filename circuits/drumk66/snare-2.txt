@@ -1,0 +1,33 @@
+# Snare drum 2 (SD2): noise through a transistor that a charge opens, with a coil as its load. The sheet prints 5500 Hz; 250 mH and 10 n, both plain to read, give 3184 if the core lost nothing
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger SD2
+input hiss WHITE-NOISE-OUT
+output emitters TG-EMITTA
+output bus PRE-IN
+
+# the pulse shuts the first transistor and a capacitor charges, which then opens the second for the noise
+RSD21 resistor 100k trigger ground
+CSD21 capacitor 22n trigger snare-2-edge
+RSD22 resistor 33k snare-2-edge snare-2-gate-base
+RSD23 resistor 220k +15 snare-2-gate-base
+RSD24 resistor 10k +15 snare-2-gate
+QSD21 npn 2SC828 snare-2-gate-base snare-2-gate ground
+DSD21 diode SG9150 snare-2-gate snare-2-hold
+VRSD2 pot 50kB snare-2-gate ground at 0.5
+CSD22 capacitor 10n snare-2-hold ground
+RSD25 resistor 2.2M snare-2-hold snare-2-held
+CSD23 capacitor 15n snare-2-hold snare-2-held
+RSD26 resistor 2.2M snare-2-held snare-2-base
+CSD24 capacitor 6.8n snare-2-base hiss
+QSD22 npn 2SC828 snare-2-base snare-2-collector emitters
+CSD25 capacitor 10n +15 snare-2-collector
+# only the snares' two coils are drawn with the lines of a laminated core. Currents in its sheets take off the more inductance the higher the pitch, and lose the rest: to 0.4 dB that is the 250 mH in
+# two parts, each with a resistor. The sheet doesn't say how much. 2 k is fitted to a recording, and so the pitch rises to where the sheet has it (notes/drum-k66.md)
+LSD2a coil 203m +15 snare-2-core printed 250m
+RCSD2a resistor 2k +15 snare-2-core printed nothing
+LSD2b coil 47m snare-2-core snare-2-wire printed nothing
+RCSD2b resistor 3.8k snare-2-core snare-2-wire printed nothing
+# its wire, as in the other small coils
+RLSD2 resistor 25 snare-2-wire snare-2-collector printed nothing
+CSD26 capacitor 4.7n snare-2-collector snare-2-through
+RSD27 resistor 470k snare-2-through bus

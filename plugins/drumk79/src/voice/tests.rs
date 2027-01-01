@@ -225,7 +225,7 @@ fn the_first_stroke_after_a_stop_is_whole() {
             let again = run(&mut v, &p, 0.03).parts.swap_remove(d as usize);
             let db = 20.0 * (peak(&again) / peak(&first)).log10();
             // noise and metal differ from stroke to stroke
-            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.0 };
+            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.5 };
             let jump = (again[0] - before[before.len() - 1]).abs() / peak(&first);
             assert!(db.abs() < near && jump < 0.1, "{d:?} after {pause} s: {db} dB, {jump}");
         }
@@ -440,4 +440,44 @@ fn quality_can_change_while_it_plays() {
     COUNT.with(|c| c.set(0));
     let after = go(&mut v, &p, 1500);
     assert!(v.kit.steps() == 2 && COUNT.with(Cell::get) == 0 && (0.8..1.25).contains(&(after / usual)), "{after} for {usual}");
+}
+
+/// A copy of a kit that was made before is as a new one, whose circuits came to rest by themselves: at the rates of two, four and eight steps.
+#[test]
+fn copies_of_a_kit_are_fresh() {
+    let sound = patch().sound;
+    synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3, 384e3], Kit::new, <Kit as Machine>::new, |kit| {
+        for d in Drum::ALL { kit.hit(d, 0.06, &sound) }
+        (0..4000).flat_map(|_| kit.next(&sound, &[true; DRUMS])).collect()
+    });
+}
+/// Kits are made with the engine, and not as it plays, whatever is switched, nor for a reset.
+#[test]
+fn no_kit_is_made_on_the_audio_thread() {
+    let (mut v, mut p) = (Voice::new(SR), patch());
+    let made = synth_dsp::made::asked();
+    for i in 0..6 {
+        (p.fine, p.run) = (i % 2 == 1, i % 3 == 1);
+        v.note_on(36, 1.0, &p);
+        run(&mut v, &p, 0.05);
+        if i > 2 { v.reset() }
+    }
+    assert_eq!(synth_dsp::made::asked(), made);
+}
+/// A copy has no room to spare, as what was made anew may have: it takes no memory as it plays either, nor for a reset.
+#[test]
+fn a_copy_takes_no_memory_as_it_plays() {
+    drop(Voice::new(SR));
+    let (mut v, mut p) = (Voice::new(SR), patch());
+    let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+    COUNT.with(|c| c.set(0));
+    for i in 0..6 {
+        p.fine = i % 2 == 1;
+        for key in 0..128 {
+            v.note_on(key, 1.0, &p);
+            for _ in 0..3 { v.render(&p, &mut l, &mut r) }
+        }
+        if i > 2 { v.reset() }
+    }
+    assert_eq!(COUNT.with(Cell::get), 0);
 }

@@ -18,7 +18,7 @@ The name: Da for Dallas Arbiter, 66 for the year in which Arbiter [introduced th
 
 ## The circuits
 
-Each is solved part by part, all in one piece: [`face_circuit.rs`](../crates/synth-dsp/src/fx/face_circuit.rs), by [the circuit solver](circuit-solver.md).
+Each is solved part by part, all in one piece: [`face_circuit.rs`](../crates/synth-dsp/src/fx/face_circuit.rs), by [the circuit solver](circuit-solver.md). Their parts are in [`circuits/fuzzda66`](../circuits/fuzzda66).
 
 | The fuzz | Germanium, Unsorted | Silicon |
 |---|---|---|
@@ -123,7 +123,7 @@ A change of CIRCUIT works as [Fuzz-Eh70's VERSION](fuzz-eh70.md#version).
 
 ### Cost and folding
 
-In stereo on an M5 Pro, at half of the blocks, measured while the Mac did other work and before the solver's rounds got cheaper: with 4 steps a guitar now takes about 4 % with the germanium ones, 6 % with Silicon and 3 % with the booster, and white noise at most 16 % (F-1032):
+In stereo on an M5 Pro, at half of the blocks, measured while the Mac did other work and before the solver's rounds got cheaper: with 4 steps a guitar now takes about 4 % with the germanium ones, 6 % with Silicon and 2.5 % with the booster, and white noise at most 14 % (F-1033):
 
 | Steps a sample at 48 kHz | Chord, Germanium | Silicon | Booster | White noise, the worst of them | Silence in a song |
 |---|---|---|---|---|---|

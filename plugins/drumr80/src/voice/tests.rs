@@ -118,7 +118,7 @@ fn drums_ring_where_their_parts_say() {
             near(pitch(ms(&stroke(key, PLAIN_STEP, &p, 0.3), late.0, late.1)), rings(820e3, leg, a, b), name);
         }
     }
-    near(pitch(ms(&stroke(75, PLAIN_STEP, &p, 0.1), 5.0, 20.0)), rings(820e3, 1e3, 0.0022, 0.0022), "claves");
+    near(pitch(ms(&stroke(75, PLAIN_STEP, &p, 0.1), 5.0, 20.0)), rings(820e3, 1e3, 0.00227, 0.00227), "claves");
     // the two of the cowbell and of the snare drum, by their share of the sound
     let bell = stroke(56, PLAIN_STEP, &p, 0.2);
     let beside_it = |hz: f64| level(ms(&bell, 0.0, 80.0), hz);
@@ -523,11 +523,11 @@ fn after_a_reset_it_is_silent_and_starts_afresh() {
     v.reset();
     assert_eq!(peak(&run(&mut v, &p, 0.1).mix), 0.0);
     // what has no noise in it is as from a new one
-    for key in [36, 75] {
+    for (key, velocity) in [(36, 0.8), (36, 1.0), (75, 0.8)] {
         v.reset();
-        v.note_on(key, 0.8, &patch());
+        v.note_on(key, velocity, &patch());
         let c = struck(key).unwrap().0 as usize;
-        assert_eq!(run(&mut v, &patch(), 0.2).parts[c], stroke(key, 0.8, &patch(), 0.2));
+        assert_eq!(run(&mut v, &patch(), 0.3).parts[c], stroke(key, velocity, &patch(), 0.3));
     }
 }
 
@@ -697,4 +697,59 @@ fn figures() {
         of(&format!("cymbal, both {k:?}"), 49, PLAIN_STEP, &|s| (s.cymbal_tone, s.cymbal_decay) = (k, k));
     }
     of("cymbal, TONE 0", 49, PLAIN_STEP, &|s| s.cymbal_tone = Knob::new(0.0));
+}
+
+/// A copy of a kit that was made before is as a new one, whose circuits came to rest by themselves: at the rates of two, four and eight steps.
+#[test]
+fn copies_of_a_kit_are_fresh() {
+    let sound = patch().sound;
+    synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3, 384e3], Kit::new, |sr| Rested::new(sr).kit, |kit| {
+        for d in Channel::ALL { kit.hit(d, 8.0, &sound) }
+        (0..4000).flat_map(|_| kit.next(&sound, &[true; CHANNELS])).collect()
+    });
+}
+/// A knob gives a part of its circuit another value, as an edit would. That stays in the kit whose knob it is, and the next one has the drawing's parts again.
+#[test]
+fn a_changed_circuit_is_not_kept() {
+    let sound = patch().sound;
+    let ends = |x: f32| Sound { bass_tone: Knob::reversed(x), bass_decay: Knob::new(x), snare_tone: Knob::new(x), tuning: [Knob::new(x); 3], cymbal_tone: Knob::new(x), ..sound };
+    let play = |kit: &mut Kit, sound: &Sound| -> Vec<f32> {
+        for d in Channel::ALL { kit.hit(d, 8.0, sound) }
+        (0..4000).flat_map(|_| kit.next(sound, &[true; CHANNELS])).collect()
+    };
+    let want = play(&mut Kit::new(2.0 * SR), &sound);
+    for x in [0.0, 1.0] {
+        assert!(play(&mut Rested::new(2.0 * SR).kit, &ends(x)) != want, "the knobs change nothing");
+        assert!(play(&mut Rested::new(2.0 * SR).kit, &sound) == want, "a kit after one with its knobs at {x}");
+    }
+}
+/// Kits are made with the engine, and not as it plays, whatever is switched, nor for a reset.
+#[test]
+fn no_kit_is_made_on_the_audio_thread() {
+    let (mut v, mut p) = (Voice::new(SR), patch());
+    let made = synth_dsp::made::asked();
+    for i in 0..6 {
+        (p.fine, p.run) = (i % 2 == 1, i % 3 == 1);
+        v.note_on(36, 1.0, &p);
+        run(&mut v, &p, 0.05);
+        if i > 2 { v.reset() }
+    }
+    assert_eq!(synth_dsp::made::asked(), made);
+}
+/// A copy has no room to spare, as what was made anew may have: it takes no memory as it plays either, nor for a reset.
+#[test]
+fn a_copy_takes_no_memory_as_it_plays() {
+    drop(Voice::new(SR));
+    let (mut v, mut p) = (Voice::new(SR), patch());
+    let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+    COUNT.with(|c| c.set(0));
+    for i in 0..6 {
+        p.fine = i % 2 == 1;
+        for key in 0..128 {
+            v.note_on(key, 1.0, &p);
+            for _ in 0..3 { v.render(&p, &mut l, &mut r) }
+        }
+        if i > 2 { v.reset() }
+    }
+    assert_eq!(COUNT.with(Cell::get), 0);
 }

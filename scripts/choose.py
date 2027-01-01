@@ -17,15 +17,18 @@ HERE = Path.cwd()
 CHECK = "scripts/check.sh"
 OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
-ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "learn", "guide", "reads", "tools")
+ANY, OTHER = ("formats", "order", "panels"), ("app", "pedalboard", "units", "site", "fxmatch", "parts", "learn", "guide", "reads", "tools")
+# and the jobs that open a program of ours, by its crate
+PROGRAMS = {"synth-app": "app", "synth-pedalboard": "pedalboard"}
 
-# Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same.
+# Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same. Who reads the lists in circuits/ stands in the programs: see readers().
 READS = [
     (r"patches/(\w+)/.*", r"\1", "crate"),
     (r"demo/small/(\w+)\.png", "synth-app", "crate"),   # only a synth's: see readers()
     (r"docs/vst-compatible\.png|THIRD-PARTY\.txt", "synth-app", "crate"),
     (r"README\.md", "synth-app", "tests"),
     (r"docs/using\.md", "synth-plugin", "tests"),
+    (r"web/engine/src/which\.rs", "synth-app", "tests"),   # whether the browser's engine knows every synth
     (r"scripts/measured/.*", "synth-dsp", "tests"),
     (r"scripts/release/parameters(-changed)?\.txt", "synth-plugin", "crate"),   # for the tests of every plug-in
     (r"demo/talke77-voice\.wav", "talke76", "crate"), (r"demo/talke77-voice\.wav", "talke77", "crate"),   # their jobs play it too
@@ -33,7 +36,7 @@ READS = [
     (r"plugins/(drumob80|druml82)/(sounds/.*|src/sounds\.rs)", "synth-kit", "tests"),
 ]
 # What no crate reads and no job runs, but for the documents and the website, which are always checked. (Scripts that no job runs belong here too: see place().)
-QUIET = r"(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
+QUIET = r"circuits/.*|(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
 
 
 def sh(*words):
@@ -56,6 +59,13 @@ class Crates:
                 for k in d["dep_kinds"]:
                     (self.tested_with if k["kind"] == "dev" else self.used_by)[self.name[d["pkg"]]].add(self.name[node["id"]])
 
+        # a circuit's list may sound in several plug-ins, and types.txt in all
+        self.lists = defaultdict(set)
+        found = subprocess.run(["git", "grep", "-I", "--untracked", "-E", r"/circuits/.*\.txt\"", "--", "*.rs"], capture_output=True, text=True).stdout
+        for line in found.splitlines():
+            for text in re.findall(r"/(circuits/[\w./-]+\.txt)\"", line):
+                self.lists[text].add(self.of(line.partition(":")[0]))
+
     def of(self, file):
         """The crate in whose folder a file is."""
         for up in Path(file).parents:
@@ -74,6 +84,8 @@ class Crates:
 
     def readers(self, file):
         """The crates that READS gives a file: (which, "crate" or "tests")."""
+        for crate in self.lists[file]:
+            yield crate, "crate"
         for pattern, crate, how in READS:
             if m := re.fullmatch(pattern, file):
                 if file.startswith("demo/small/") and crate not in self.used_by[m[1]]:
@@ -106,7 +118,7 @@ def scripts_in(text):
         text = re.sub(r"(?m)^\s*#.*|\s#\s.*", "", todo.pop())
         named = set(re.findall(r"scripts/[\w./-]*\w", text))
         for line in re.findall(r"(?m)^\s*(?:from (\w+) import|import ([\w, ]+))", text):
-            named |= {f"scripts/{m.strip()}.py" for m in (line[0] or line[1]).split(",")}
+            named |= {f"scripts/{m.split(' as ')[0].strip()}.py" for m in (line[0] or line[1]).split(",")}
         for f in named - seen:
             if Path(f).is_file() and f not in OWN:
                 seen.add(f)
@@ -147,8 +159,8 @@ class Choice:
             self.tested.add(word)
         elif word in self.crates.members:
             self.tested.add(word)
-            if word == "synth-app":
-                self.run.add("app")
+            if word in PROGRAMS:
+                self.run.add(PROGRAMS[word])
         elif word in self.jobs.body:
             self.run.add(word)
             self.compiled |= set(self.jobs.plugins) if word in ANY else self.jobs.plays[word]
@@ -172,6 +184,11 @@ class Choice:
         crates, tests = {}, {}   # each with the first file that says so
         for f in files:
             self.place(f, base, crates, tests)
+            # it reads all of these, and takes no time
+            if re.match(r"circuits/|learn/|(plugins/\w+|crates/synth-dsp)/src/.*\.rs$", f):
+                self.run.add("parts")
+            if re.match(r"circuits/\w+/", f):   # the article's drawing is held to it
+                self.run.add("learn")
         reached = self.crates.reached(crates)
         for c, f in crates.items():
             if len(more := self.crates.reached([c]) & self.crates.members) > 1:
@@ -179,8 +196,7 @@ class Choice:
         self.tested |= (reached | set(tests) | {t for c in reached for t in self.crates.tested_with[c]}) & self.crates.members
         self.run |= {j for j, plays in self.jobs.plays.items() if plays & reached}
         self.plug_ins(reached & set(self.jobs.plugins))
-        if "synth-app" in reached:
-            self.run.add("app")
+        self.run |= {j for c, j in PROGRAMS.items() if c in reached}
         for j in self.run - set(ANY):
             self.compiled |= self.jobs.plays[j]
 
@@ -250,14 +266,14 @@ class Choice:
         if self.tested:
             self.run |= {"units", "reads"} & set(jobs)
         self.run.add("site")
-        app = int("app" in self.run)
+        app, board = (int(j in self.run) for j in PROGRAMS.values())
         run = [j for j in jobs if j in self.run]
         left = [j for j in jobs if j not in self.run]
         plugins, untested = sorted(self.compiled), sorted(self.crates.members - self.tested)
         out = [("jobs not run", left), ("plug-ins not compiled", sorted(set(self.jobs.plugins) - self.compiled)), ("crates not tested", untested)]
         print(f"plug-ins: {' '.join(plugins) or 'none'}\ntests of: {' '.join(sorted(self.tested)) or 'none'}\njobs: {' '.join(run)}, and the documents", file=sys.stderr)
         quoted = " ".join(f"'{what}: {' '.join(some)}'" for what, some in out if some)
-        print(f"part=1 app={app} P=({' '.join(plugins)}) crates=({' '.join(sorted(self.tested))}) chosen=({' '.join(run)}) left=({quoted})")
+        print(f"part=1 app={app} board={board} P=({' '.join(plugins)}) crates=({' '.join(sorted(self.tested))}) chosen=({' '.join(run)}) left=({quoted})")
 
 
 def audit():
@@ -283,6 +299,8 @@ def audit():
         if crate := by_file.get(d.stem.rpartition("-")[0]):
             read += 1
             text = d.read_text()
+            # clippy names its own settings beside what the crate reads
+            if "# env-dep:CLIPPY_ARGS" in text: text = re.sub(r"^(Cargo|clippy)\.toml:$", "", text, flags=re.M)
             how = "crate" if re.search(r"^\S+\.(rlib|dylib):", text, re.M) else "tests"
             for file in re.findall(r"^(\S.*):$", text, re.M):
                 saw(crate, HERE / file, how)

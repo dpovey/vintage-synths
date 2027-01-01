@@ -2,7 +2,7 @@
 
 use crate::beat::{Bar, Leader, Part, Score, Time, VARIATIONS, groups, has};
 use crate::kit::{DRUMS, Drum, GROUPS, Kit, Sound, mixer_seconds};
-use synth_dsp::{Smooth, taper::audio_taper, arp::Transport, stepped::{Machine, Stepped}};
+use synth_dsp::{Smooth, taper::audio_taper, arp::Transport, made::Made, stepped::{Machine, Stepped}};
 use synth_plugin::{BLOCK, Engine, READINGS};
 
 /// Own steps: patterns A and B and the fill.
@@ -113,6 +113,11 @@ const LINE_S: [f32; 2] = [0.01, 0.08];
 const RAIL: f32 = 6.2;
 /// Drums' peaks are far above how loud they seem. This makes a rhythm about as loud as the other synths.
 const MAKE_UP: f32 = 1.9;
+/// The hi-hats' treble was 2 to 3 dB too weak up to and with 0.4.0. With what they gained they are this much quieter than drawn, so that a rhythm made before keeps its
+/// balance: closed 0.8 and open 1.2 LU.
+fn kept(d: Drum) -> f32 {
+    match d { Drum::Closed => 0.912, Drum::Open => 0.871, _ => 1.0 }
+}
 /// Straight nearly up to the supply, as an op-amp is.
 #[inline]
 fn limited(volts: f32) -> f32 {
@@ -152,7 +157,10 @@ struct Strip {
 }
 
 impl Machine for Kit {
-    fn new(sr: f32) -> Self { Kit::new(sr) }
+    fn new(sr: f32) -> Self {
+        static MADE: Made<Kit> = Made::new();
+        MADE.at(sr, Kit::new)
+    }
     fn settle(&mut self) { Kit::settle(self) }
 }
 
@@ -380,7 +388,7 @@ impl Engine for Voice {
                 if s.awake {
                     s.gain += (s.goal - s.gain) * if s.goal > 0.0 { turn } else { fade };
                     let x = y[d];
-                    v = s.gain * level[d] * x;
+                    v = s.gain * level[d] * kept(Drum::ALL[d]) * x;
                     (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > QUIET { 0 } else { s.quiet + 1 });
                     if s.quiet > if sound.balance[Drum::ALL[d].group()] > 1e-3 { still } else { longest } {
                         s.awake = false;

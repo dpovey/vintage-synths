@@ -2,6 +2,8 @@
 //! shines, and lags behind. A sensor conducts as long as light sets charges free in it: many at once, and then they find each other ever more slowly as they get
 //! fewer, so it is quick to answer light and slow to forget it.
 //!
+//! `Coupled` is an LED with such sensors, a Hamamatsu one; `led_cell` has a Vactec one, with a law of its own.
+//!
 //! The values are those of one unit of 1968, fitted to what was published of it; `notes/phase-se68.md` says how and how well.
 
 /// Of the bulb, 28 V and 40 mA when fully lit: its resistance cold, how hot it is when fully lit, and its power then.
@@ -72,11 +74,53 @@ impl Sensor {
     pub fn steady(cell: Cell, light: f32) -> Self {
         Self { cell, lit: (cell.gain * light / cell.loss).powf(1.0 / LAW) }
     }
+    /// The light in which a cell with `gain` equal to `loss` comes to conduct so many microsiemens: for one whose data sheet says what it comes to.
+    pub fn light_for(microsiemens: f32) -> f32 {
+        microsiemens.powf(LAW)
+    }
     pub fn step(&mut self, light: f32, seconds: f32) {
         let c = &self.cell;
         self.lit = (self.lit + seconds * c.gain * light) / (1.0 + seconds * c.loss * self.lit.powf(LAW - 1.0));
     }
     pub fn ohms(&self) -> f32 {
         1e6 / (self.lit + self.cell.dark) + self.cell.least
+    }
+}
+
+/// An LED and light sensors in one dark case, which an LED has no lag of its own in: a Hamamatsu P873-13, by its data sheet. `notes/filter-mu72.md` says how its speeds were chosen.
+#[derive(Clone, Copy)]
+pub struct Coupled {
+    sensor: Sensor,
+}
+/// What the sheet's curve comes to, in kiloohms by milliamperes.
+const SHEET: (f32, f32, f32) = (20.5, 1.1, 1.3);
+/// The law of how it gets there is that of `Sensor`. How fast is ours: the middle of what its data sheet and its maker's catalogue leave open, and when it gets darker so many times as fast.
+const FORGETS: Cell = Cell { gain: 0.35, loss: 0.35, dark: 0.1, least: 0.0 };
+const DARKER: f32 = 1.3 / 0.35;
+impl Coupled {
+    /// What a sensor conducts in the dark, in siemens.
+    pub const DARK: f32 = 1e-6 * FORGETS.dark;
+    /// Siemens of a sensor after long in the light of so many amperes, without what it conducts in the dark.
+    pub fn lit(amperes: f32) -> f32 {
+        1e-3 / (SHEET.0 * (amperes * 1e3).max(1e-6).powf(-SHEET.1) + SHEET.2)
+    }
+    fn light(amperes: f32) -> f32 {
+        Sensor::light_for(1e6 * Self::lit(amperes))
+    }
+    /// After a long time with so many amperes in its LED.
+    pub fn steady(amperes: f32) -> Self {
+        Self { sensor: Sensor::steady(FORGETS, Self::light(amperes)) }
+    }
+    /// In the dark, and never lit.
+    pub fn dark() -> Self {
+        Self { sensor: Sensor::steady(FORGETS, 0.0) }
+    }
+    /// `seconds` on with so many amperes, at most a few milliseconds.
+    pub fn step(&mut self, amperes: f32, seconds: f32) {
+        let faster = if 1e6 * Self::lit(amperes) < 1e6 / self.sensor.ohms() - FORGETS.dark { DARKER } else { 1.0 };
+        self.sensor.step(Self::light(amperes), faster * seconds);
+    }
+    pub fn ohms(&self) -> f32 {
+        self.sensor.ohms()
     }
 }

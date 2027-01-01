@@ -154,13 +154,15 @@ fn aliases_stay_low() {
 #[test]
 #[ignore = "writes files"]
 fn cases() {
+    let c62 = synth_dsp::parts::Parts::read(include_str!("../../../../circuits/bassr81/control.txt")).part("C62").number();
     let out = std::path::PathBuf::from(std::env::var("OUT").expect("OUT, a folder"));
     for (n, line) in std::fs::read_to_string(out.join("cases.txt")).unwrap().lines().enumerate() {
         let x: Vec<f64> = line.split_whitespace().map(|x| x.parse().unwrap()).collect();
         let k = Knobs { cutoff: x[0] as f32, resonance: x[1] as f32, env_mod: x[2] as f32, decay: x[3] as f32, accent: x[4] as f32 };
         let steps = x[13] as usize;
         let (sr, over) = (48000.0, steps as f64 * 48000.0);
-        let mut control = Control::trimmed(super::control::TRIM, x[12], sr);
+        assert!((x[12] / c62 - 1.0).abs() < 1e-9, "tb303.py has {} for C62, and the list {c62}", x[12]);
+        let mut control = Control::new(sr);
         let mut osc = Oscillator::new(over);
         let mut filter = Loaded::new(Parts::STOCK, over).unwrap();
         let mut amplifier = Amplifier::new(over);
@@ -196,12 +198,18 @@ fn cases() {
 #[test]
 fn the_code_is_that_of_the_circuits() {
     let all = |sr: f64| [("control", Control::new(sr).steps), ("oscillator", Oscillator::new(2.0 * sr).steps), ("amplifier", Amplifier::new(2.0 * sr).steps)];
-    for (name, steps) in all(48e3) {
-        let code = format!("//! Made by `the_code_is_that_of_the_circuits` in `tests.rs`: change `{name}.rs` instead.\nuse synth_dsp::steps::{{Written, sums::*}};\n\n{}", steps.write());
-        let path = format!("{}/src/circuits/{name}_code.rs", env!("CARGO_MANIFEST_DIR"));
-        if std::env::var_os("WRITE").is_some() { std::fs::write(path, code).unwrap(); continue }
-        assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");
+    for (i, name) in ["control", "oscillator", "amplifier"].into_iter().enumerate() {
+        // the second and the third run at double the rate of the first
+        let of = |rate: f64| all(if i == 0 { rate } else { 0.5 * rate }).into_iter().nth(i).unwrap().1;
+        synth_dsp::bench::code_is_current(&format!("{}/src/circuits/{name}_code.rs", env!("CARGO_MANIFEST_DIR")), &format!("{name}.rs"), of);
     }
     if std::env::var_os("WRITE").is_some() { return }
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { for (name, steps) in all(sr) { assert!(steps.is_written(), "{name}, {sr} Hz") } }
+}
+
+/// 100 kΩ and 0.22 µF.
+#[test]
+fn a_slide_takes_the_converter_s_resistance_and_c35() {
+    let s = super::pitch::slide_s();
+    assert!((s / 0.022 - 1.0).abs() < 1e-12, "{s}");
 }

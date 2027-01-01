@@ -47,11 +47,15 @@ fn notches_from(lowest: f32, sr: f32, ohms: [f32; 4]) -> Vec<(f32, f32)> {
     (6..y.len() - 6).filter(|i| y[*i] < -6.0 && y[i - 6..i + 7].iter().all(|x| *x >= y[*i])).map(|i| (at(i as i32), y[i])).collect()
 }
 
-/// The circuit at double 48 kHz with a tone in it: volts of its first three harmonics, its sensors at these resistances.
-fn tone(ohms: [f32; 4], vibrato: usize, volts: f64, hz: f64) -> [f32; 3] {
+fn tested(ohms: [f32; 4], vibrato: usize) -> Path {
     let mut path = Path::new(96_000.0);
     path.sensors(Throb::conducted(ohms));
     path.switch(vibrato as f64);
+    path
+}
+/// The circuit at double 48 kHz with a tone in it: volts of its first three harmonics, its sensors at these resistances.
+fn tone(ohms: [f32; 4], vibrato: usize, volts: f64, hz: f64) -> [f32; 3] {
+    let mut path = tested(ohms, vibrato);
     let harmonics = bench::harmonics(96_000.0, hz, volts, 4.0, |x| path.process([x; 2])[vibrato][0]);
     assert_eq!(path.troubles()[1], 0);
     harmonics.map(|x| x as f32)
@@ -63,8 +67,11 @@ fn it_is_the_circuit_that_ngspice_has() {
         (MEAN, 0, [-4.1, 4.79, -4.57, 0.99, 5.57, 6.22]), (MEAN, 1, [2.48, 4.76, 5.65, 6.23, 6.59, 6.67]),
         (BRIGHT, 0, [1.72, -5.71, -3.79, 4.66, 3.0, -9.4]), (BRIGHT, 1, [0.09, 2.44, 3.53, 4.11, 4.97, 5.72]),
     ] {
-        for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0].into_iter().zip(theirs) {
-            let ours = 20.0 * (tone(ohms, vibrato, 1e-3, hz)[0] * 1e3).log10();
+        let (mut path, tones) = (tested(ohms, vibrato), [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0]);
+        let all = bench::answers(96_000.0, tones, 1e-3, 4.0, |x| path.process([x; 2])[vibrato][0]);
+        assert_eq!(path.troubles()[1], 0);
+        for ((hz, first), theirs) in tones.into_iter().zip(all).zip(theirs) {
+            let ours = 20.0 * (first * 1e3).log10();
             println!("{hz} Hz: {ours:.2} dB, ngspice {theirs}");
             // beside a notch a little more is as near
             assert!((ours - theirs).abs() < if theirs < -9.0 { 0.8 } else { 0.12 });

@@ -1,6 +1,8 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
 pub mod bench;
+pub mod sheet;
+mod louvred;
 pub mod cabinet;
 mod cables;
 pub mod compact;
@@ -9,21 +11,28 @@ pub mod reels;
 pub mod diagram;
 pub mod desktop;
 pub mod digital;
+pub mod drawbars;
 pub mod faceplate;
 pub mod fascia;
 pub mod figure;
 pub mod glow;
+pub mod boxed;
+pub mod slabs;
 pub mod buttoned;
 pub mod gridded;
 pub mod keyed;
+pub mod looped;
 pub mod machines;
 pub mod moulded;
 pub mod outboard;
+mod outlined;
 pub mod patchbay;
 pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
 pub mod rack;
+pub mod racked;
+mod sloped;
 pub mod sparse;
 pub mod spectrum;
 mod framed;
@@ -75,11 +84,11 @@ fn slot(r: Rect) -> Rect {
 }
 pub fn fader_travel(look: Look, r: Rect) -> f32 {
     match look {
-        Look::Wood | Look::Upright => slot(r).height() - 16.0,
+        Look::Wood | Look::Upright | Look::Ivory => slot(r).height() - 16.0,
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Reels | Look::Units | Look::Faceplate | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -90,11 +99,14 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Sparse(_) => sparse::TRAVEL,
         Look::Studio(_) => studio::TRAVEL,
         Look::Table => table::TRAVEL,
+        Look::Drawbars(_) => drawbars::THROW,
         Look::Compact => compact::TRAVEL,
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
+        Look::Boxed(_) => boxed::TRAVEL,
+        Look::Slabs(_) => slabs::TRAVEL,
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -103,13 +115,19 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
+        Look::Sheet => sheet::reach(k),
+        Look::Louvred => louvred::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
         Look::Framed => framed::reach(k),
+        Look::Sloped => sloped::reach(k),
+        Look::Outlined => outlined::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
+        Look::Looped => looped::reach(k),
         Look::Faceplate => faceplate::reach(k),
+        Look::Racked => racked::reach(k),
         Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
         Look::Rack => rack::reach(k),
@@ -122,6 +140,8 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Plated(_) => plated::reach(k),
         Look::Gridded(_) => gridded::reach(k),
         Look::Buttoned(_) => buttoned::reach(k),
+        Look::Boxed(_) => boxed::reach(k),
+        Look::Slabs(_) => slabs::reach(k),
         Look::Machines(_) => machines::reach(k),
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
@@ -130,6 +150,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Keyed(_) => keyed::reach(k),
         Look::Sparse(_) => sparse::reach(k),
         Look::Table => table::reach(k),
+        Look::Drawbars(_) => drawbars::reach(k),
         Look::Compact => compact::reach(k),
         _ => upright::reach(k),
     }
@@ -148,7 +169,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
     let now = q.value();
     match (look, c.kind) {
         (_, Kind::Note) => if dragging { None } else { pedals::pointed(c, now, q.steps(), at) },
-        (Look::Upright, _) => if dragging { None } else { upright::pointed(c, at) },
+        (Look::Upright | Look::Ivory, _) => if dragging && !matches!(c.kind, Kind::Slide(_)) { None } else { upright::pointed(c, at) },
         (Look::Patchbay, _) => if dragging { None } else { patchbay::pointed(c, at) },
         (Look::Studio(_), _) => studio::pointed(c, q.steps(), now, at, dragging),
         (Look::Monitor(_), _) => monitor::pointed(c, at, dragging),
@@ -158,12 +179,18 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
+        (Look::Sheet, _) => sheet::pointed(c, at),
+        (Look::Louvred, _) => louvred::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
+        (Look::Sloped, _) => sloped::pointed(c, at),
+        (Look::Outlined, _) => outlined::pointed(c, at),
         (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
+        (Look::Looped, _) => if dragging { None } else { looped::pointed(c, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
         (Look::Faceplate, _) => if dragging { None } else { faceplate::pointed(c, at) },
+        (Look::Racked, _) => if dragging { None } else { racked::pointed(c, at) },
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
@@ -175,10 +202,13 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Plated(_), _) => plated::pointed(c, now, q.steps(), at, dragging),
         (Look::Gridded(_), _) => gridded::pointed(c, now, q.steps(), at, dragging),
         (Look::Buttoned(_), _) => buttoned::pointed(c, now, q.steps(), at, dragging),
+        (Look::Boxed(_), _) => boxed::pointed(c, now, q.steps(), at, dragging),
+        (Look::Slabs(_), _) => slabs::pointed(c, now, q.steps(), at, dragging),
         (Look::Machines(_), _) => machines::pointed(c, now, q.steps(), at, dragging),
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Table, _) => table::pointed(c, at),
         (Look::Compact, _) => if dragging { None } else { compact::pointed(c, q.steps(), at) },
+        (Look::Drawbars(_), _) => if dragging { None } else { drawbars::pointed(c, at) },
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -487,18 +517,24 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
     match def.style.look {
         Look::Wood => wood_panel(&p, def, l, ps, sh, v, preset),
         Look::Moulded => moulded::panel(&p, def, l, ps, sh, v, preset),
-        Look::Upright => upright::panel(&p, def, l, ps, sh, v, preset),
+        Look::Upright | Look::Ivory => upright::panel(&p, def, l, ps, sh, v, preset),
         Look::Banded => banded::panel(&p, def, l, ps, sh, v, preset),
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
+        Look::Sheet => sheet::panel(&p, def, l, ps, v),
+        Look::Louvred => louvred::panel(&p, def, l, ps, sh, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
-        Look::Stomp => stomp::panel(&p, def, l, ps, v),
+        Look::Stomp => stomp::panel(&p, def, l, ps, sh, v),
         Look::Framed => framed::panel(&p, def, l, ps, v),
+        Look::Sloped => sloped::panel(&p, def, l, ps, v),
+        Look::Outlined => outlined::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
+        Look::Looped => looped::panel(&p, def, l, ps, sh, v),
         Look::Faceplate => faceplate::panel(&p, def, l, ps, sh, v),
+        Look::Racked => racked::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset, cables),
@@ -511,6 +547,8 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Plated(w) => plated::panel(&p, w, def, l, ps, sh, v, preset),
         Look::Gridded(g) => gridded::panel(&p, g, def, l, ps, sh, v, preset),
         Look::Buttoned(b) => buttoned::panel(&p, b, def, l, ps, sh, v, preset),
+        Look::Boxed(b) => boxed::panel(&p, b, def, l, ps, sh, v, preset),
+        Look::Slabs(b) => slabs::panel(&p, b, def, l, ps, sh, v, preset),
         Look::Machines(m) => machines::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),
@@ -518,6 +556,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Monitor(m) => monitor::panel(&p, m, def, l, ps, sh, v, preset),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
         Look::Table => table::panel(&p, def, l, ps, sh, v, preset),
+        Look::Drawbars(organ) => drawbars::panel(&p, organ, def, l, ps, sh, v, preset),
         Look::Compact => compact::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
@@ -537,6 +576,27 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         p.text(pos2(w - 30.0, h - 22.0), Align2::RIGHT_BOTTOM, &t, 20.0, LED);
     }
     if let Some(words) = v.tip.shown().and_then(|(h, _)| crate::tip::words(h, def.style.look, l, ps, cables)) { tip::label(&p, l, &tip::Painted::new(ctx), v, words) }
+}
+
+/// The button that opens the circuit, and beside it, when the circuit isn't the original, a mark that brings that back.
+pub(super) fn circuit(ctx: &egui::Context, s: f32, def: &Panel, [open, mark]: [Rect; 2], changed: bool, hover: Option<Hit>) {
+    let p = Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style };
+    let hot = hover == Some(Hit::Circuit);
+    p.fill(open, 4.0, shade(if hot { 60 } else { 110 }));
+    p.edge(open, 4.0, 1.0, shine(if hot { 120 } else { 60 }));
+    // a resistor between two wires
+    let m = open.center() - vec2(0.0, 8.0);
+    let zigzag: Vec<Pos2> = [(-26.0, 0.0), (-14.0, 0.0), (-11.0, -5.0), (-6.0, 5.0), (-1.0, -5.0), (4.0, 5.0), (9.0, -5.0), (12.0, 0.0), (26.0, 0.0)].map(|(x, y)| m + vec2(x, y)).into();
+    for w in zigzag.windows(2) { p.line(w[0], w[1], 1.4, p.ink()) }
+    p.thin(open.center() + vec2(0.0, 9.0), Align2::CENTER_CENTER, "CIRCUIT", 11.0, true);
+    if !changed { return }
+    let hot = hover == Some(Hit::Stock);
+    p.fill(mark, 4.0, if hot { Color32::from_rgb(0x4a, 0x3a, 0x1c) } else { Color32::from_rgb(0x2c, 0x23, 0x12) });
+    p.edge(mark, 4.0, 1.2, AMBER);
+    for (y, t, size, c) in [(-8.0, "MODIFIED", 11.0, AMBER), (9.0, "BACK TO STOCK", 9.5, if hot { Color32::WHITE } else { p.ink() })] {
+        let wide = p.thin_in(mark.center() + vec2(0.0, y), Align2::CENTER_CENTER, t, size, true, c);
+        debug_assert!(wide < mark.width() - 8.0, "{t} is {wide} wide");
+    }
 }
 
 /// What the display says: the preset, or what learning waits for.
@@ -613,7 +673,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across | Kind::Paddle(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }

@@ -1,0 +1,62 @@
+# The TR-909's rim shot: page 11 of Roland's service notes of 15 June 1984, with R417 as it is from serial number 415300 on. How to read this: circuits/README.md
+input trig TRIG
+input accent ACCENT
+output out OUT
+
+# the accent, a converter's volts, made larger
+IC48b op-amp 7M accent m48b height
+R397 resistor 4.7k m48b ground
+R406 resistor 10k m48b height
+# the trigger's rising edge
+C111 capacitor 18n trig edge
+D89 diode small edge d89
+R396 resistor 22k d89 blow
+R395 resistor 22k blow ground
+# the envelope
+R399 resistor 22k edge b63
+R398 resistor 10k b63 ground
+Q63 npn small b63 c63 ground
+D90 diode small d90 c63
+R400 resistor 47k b64 d90
+R402 resistor 1M height b64
+Q64 pnp small b64 c64 height
+R401 resistor 2.7k c64 env
+C119 capacitor 47n env ground
+R403 resistor 1M env b65
+# three op-amps with a bridged T in their feedback, which ring
+IC48a op-amp 7M blow m48a ring1
+R407 resistor 470k m48a ring1
+C113 capacitor 10n m48a mid1
+C112 capacitor 10n mid1 ring1
+R394 resistor 2.2k mid1 ground
+R408 resistor 12k ring1 round
+IC49a op-amp 7M blow m49a ring2
+R414 resistor 330k m49a ring2
+C116 capacitor 27n m49a mid2
+C115 capacitor 27n mid2 ring2
+R411 resistor 2.2k mid2 ground
+R415 resistor 12k ring2 round
+IC49b op-amp 7M blow m49b ring3
+R416 resistor 470k m49b ring3
+C118 capacitor 4.7n m49b mid3
+C117 capacitor 4.7n mid3 ring3
+R404 resistor 2.2k mid3 ground
+R417 resistor 3.3k ring3 round
+# two diodes round them all, and Q65 turns them down
+D91 diode small ground round
+D92 diode small round ground
+R423 resistor 12k round body
+R418 resistor 680 body ground
+Q65 npn 2SD1469 b65 body sum
+# the amplifier with LEVEL
+IC50a op-amp 7M ground sum loud
+VR19 pot 100kB sum loud
+C120 capacitor 220p sum loud
+# and a high-pass
+C121 capacitor 10n loud c121
+C122 capacitor 10n c121 p50b
+R420 resistor 220k p50b ground
+IC50b op-amp 7M p50b m50b out
+R419 resistor 4.7k m50b ground
+R421 resistor 4.7k m50b out
+R422 resistor 22k c121 m50b

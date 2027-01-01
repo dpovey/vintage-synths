@@ -33,6 +33,7 @@ fn data(s: &Sheet) -> String {
         let kind = match p.symbol {
             Symbol::Resistor => "R", Symbol::Capacitor => "C", Symbol::Diode => "D", Symbol::Pot => "P", Symbol::Rheostat => "V", Symbol::Amplifier => "A",
             Symbol::Follower => "B", Symbol::Transistor => "Q", Symbol::Pulse => "S", Symbol::Noise => "N", Symbol::Output => "J",
+            Symbol::Input | Symbol::Wire | Symbol::Coil | Symbol::Channel | Symbol::Rail => unreachable!("only in the drawing of a list"),
         };
         let origin = match p.about.origin { Origin::ServiceNotes => 0, Origin::Later => 1, Origin::Ours => 2, Origin::Simplified => 3, Origin::Unrecorded => 4 };
         let _ = write!(o, "{}{{\"kind\":\"{kind}\",\"x\":{},\"y\":{},\"up\":{},\"pins\":{},\"value\":{},\"label\":{},\"name\":{},\"no\":{},\"says\":{},\"origin\":{origin},\"linear\":{},\"gives\":{},\"section\":{}}}",

@@ -121,15 +121,15 @@ pub(crate) fn pointed(c: &Placed, now: f32, steps: Option<usize>, at: Pos2, drag
     }
 }
 
-fn text(p: &Pen, at: Pos2, t: &str, size: f32, c: Color32) -> f32 {
+pub(super) fn text(p: &Pen, at: Pos2, t: &str, size: f32, c: Color32) -> f32 {
     p.bold(at, Align2::CENTER_CENTER, t, size, c)
 }
 /// Printed so small that it fits.
-fn fitted(p: &Pen, at: Pos2, t: &str, size: f32, wide: f32, c: Color32) {
+pub(super) fn fitted(p: &Pen, at: Pos2, t: &str, size: f32, wide: f32, c: Color32) {
     let is = p.p.layout_no_wrap(t.into(), FontId::new(size * p.s, moulded::lettering()), c).size().x / p.s;
     text(p, at, t, size.min(size * wide / is), c);
 }
-fn lamp(p: &Pen, at: Pos2, on: bool, r: f32) {
+pub(super) fn lamp(p: &Pen, at: Pos2, on: bool, r: f32) {
     if on { for (k, a) in [(2.4, 0.12), (1.7, 0.25)] { p.p.circle_filled(p.at(at), r * k * p.s, RED.gamma_multiply(a)); } }
     p.disc(at, r + 1.0, Color32::from_gray(0x08), Color32::from_gray(0x50));
     let core = if on { RED } else { Color32::from_rgb(0x58, 0x12, 0x12) };
@@ -167,7 +167,7 @@ fn square(p: &Pen, r: Rect, c: Color32, down: bool, hot: bool) {
     p.grad(top, &[(0.0, mix(c, Color32::BLACK, if down { 0.32 } else { 0.18 })), (1.0, mix(c, Color32::WHITE, if down { 0.02 } else { 0.12 }))]);
 }
 /// A chromed lever in a slot, for the lid and the drawer.
-fn lever(p: &Pen, c: &Placed, now: usize, names: &[(&str, u8)], ink: Color32, hot: bool) {
+pub(super) fn lever(p: &Pen, c: &Placed, now: usize, names: &[(&str, u8)], ink: Color32, hot: bool) {
     let (m, n) = (c.rect.center(), names.len());
     text(p, m - vec2(0.0, 22.0), &c.label.to_uppercase(), 8.2, ink);
     let half = stand(n - 1, n) + 8.0;

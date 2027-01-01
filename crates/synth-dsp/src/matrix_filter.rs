@@ -66,12 +66,22 @@ const CAPACITORS: usize = 8;
 /// The parts whose size is the ladder's current, in the order they are added: the input pair and its bases, three pairs of diodes, and the three in a row at the top.
 const LADDER: usize = 6;
 
+/// Between which hertz the synths let it go.
+pub const HZ: [f32; 2] = [1.0, 21e3];
+/// The most that `MatrixFilter::warped` stretches them by: tan(1.4) / 1.4.
+const STRETCH: f64 = 4.15;
+
 /// Of a pair of diodes that share a current, in volts.
 const WIDE: f64 = 2.0 * DIODE.1 * VT;
 
 /// Half of what the frequency's transistor draws: the ladder alone would ring at the root of 18/19 of its corner.
 fn half(corner: f64) -> f64 {
     FARADS * TAU * corner * (19.0f64 / 18.0).sqrt() * WIDE
+}
+/// The least and the most of that, past the bases. What the resistor at the emitters and the amplifier's bases add matters at the lowest notes only.
+fn ends(parts: &Parts) -> [f64; 2] {
+    let [low, high] = [HZ[0] as f64, STRETCH * HZ[1] as f64].map(|hz| half(hz * parts.tune as f64));
+    [GAIN / (GAIN + 1.0) * low, 1.05 * high]
 }
 /// Volts of the ladder's top, and the current that the amplifier takes from each side of it, at a current in the ladder.
 fn top(p: &Parts, amperes: f64) -> (f64, f64) {
@@ -119,6 +129,9 @@ fn drawn(parts: &Parts, still: bool) -> (Circuit, [In; 7], Node) {
     c.pair(right, left, &bases, 1.0, 2.0 * VT);
     for i in 0..3 { c.pair(d[i + 1], d[i], &[(d[i + 1], d[i], 1.0)], 1.0, WIDE); }
     c.pair(GROUND, d[3], &[(GROUND, d[3], 1.0)], 1.0, 3.0 * WIDE);
+    if !still {
+        for i in 0..LADDER { c.goes(i, ends(parts)) }
+    }
     // the two sides' voltages from what they have in common and their difference; no part of the circuit, and nothing loads the ladder here
     c.amplifier(d[3], top, top);
     c.resistor(top, a, 1e3);
@@ -314,16 +327,17 @@ impl MatrixFilter {
     pub fn missed(&self) -> usize {
         self.net.missed as usize
     }
-    /// Its sums as Rust code, for `Parts::written`, and whether what is there now fits at this sample rate.
-    pub fn code(parts: &Parts, sample_rate: f64) -> (String, bool) {
+    /// The circuit alone, by `Parts::written` where that fits: for the test that writes it.
+    pub fn steps(parts: &Parts, sample_rate: f64) -> Steps<1> {
         let (c, inputs, level) = drawn(parts, false);
-        let is = Steps::<1>::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate).unwrap();
-        (is.write(), is.is_written())
+        Steps::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate).expect("every node is held")
     }
     /// For a test: with one of its resistors taken out, how many of 2000 loud samples the written code's way and the solver's own don't solve, and the most volts between them.
     pub fn without(parts: &'static Parts, resistor: usize, sample_rate: f32) -> ([usize; 2], f32) {
         let (mut c, inputs, level) = drawn(parts, false);
         c.resistors[resistor].2 = 1e-12;
+        // what nothing holds any more may be at kilovolts, and the current past the frequency's transistor follows it
+        for i in 0..LADDER { c.goes(i, [ends(parts)[0], 1.0]) }
         let outputs = heard(parts, level);
         let play = |net: Option<Steps<1>>| {
             let mut f = Self::new(parts, sample_rate);

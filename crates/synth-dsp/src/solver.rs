@@ -33,6 +33,8 @@ pub struct Bend {
     pub(crate) size: f64,
     /// The capacitor that a `Curve::Mean` charges.
     pub(crate) charges: Option<usize>,
+    /// The least and the most that its size becomes, if that was said: `goes`.
+    pub(crate) ends: Option<[f64; 2]>,
 }
 
 /// Which bending part of a circuit, in the order they were added.
@@ -40,7 +42,7 @@ pub type Which = usize;
 
 impl Circuit {
     fn bend(&mut self, curve: Curve, across: (Node, Node), flows: Vec<(Node, Node, f64)>, size: f64) -> Which {
-        self.bends.push(Bend { curve, across, flows, size, charges: None });
+        self.bends.push(Bend { curve, across, flows, size, charges: None, ends: None });
         self.bends.len() - 1
     }
     /// A pair of transistors that divides `amperes` between its two sides as the voltage across its bases says. Each of `flows` is a way that the
@@ -74,6 +76,15 @@ impl Circuit {
     pub fn n_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
         [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Square(shut), (gate, a), vec![(b, a, 1.0)], amperes / (shut * shut)))
     }
+    /// The same for a p-channel one that opens softly round `shut`, as a junction does, instead of at once: for a compressor, which holds it there. `amperes`: for each
+    /// volt squared.
+    pub fn soft_p_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Valve(2.0 * 0.02585, shut, 2.0), (a, gate), vec![(a, b, 1.0)], amperes))
+    }
+    /// Holds its anode no more than `volts` below its cathode: what it passes there is `amperes`. The other way round it passes nothing here.
+    pub fn zener(&mut self, cathode: Node, anode: Node, volts: f64, amperes: f64) -> Which {
+        self.bend(Curve::Limit(volts), (cathode, anode), vec![(cathode, anode, 1.0)], amperes)
+    }
     /// Lets a node go only so many volts either way, where `amperes`, the most that anything drives it with, are held: where an amplifier's output runs out of supply.
     pub fn limited(&mut self, node: Node, volts: f64, amperes: f64) -> [Which; 2] {
         [(node, GROUND), (GROUND, node)].map(|(a, b)| self.bend(Curve::Limit(volts), (a, b), vec![(a, b, 1.0)], amperes))
@@ -86,15 +97,17 @@ impl Circuit {
             self.bend(Curve::Limit(volts), (a, b), vec![flow], amperes)
         })
     }
+    /// Farads inside an `op_amp`.
+    pub const INSIDE: f64 = 30e-12;
     /// An op-amp that isn't ideal: it amplifies up to `hertz`, moves by no more than `slew` volts a second, and stops at `rail` volts either way. Inside, a
-    /// pair of transistors charges a capacitor.
-    pub fn op_amp(&mut self, plus: Node, minus: Node, out: Node, hertz: f64, slew: f64, rail: f64) {
-        const FARADS: f64 = 30e-12;
+    /// pair of transistors charges a capacitor. Gives that pair: its size is `slew` times `Self::INSIDE`, and both speeds go with it.
+    pub fn op_amp(&mut self, plus: Node, minus: Node, out: Node, hertz: f64, slew: f64, rail: f64) -> Which {
         let inside = self.node();
-        self.capacitor(inside, GROUND, FARADS);
-        self.pair(plus, minus, &[(GROUND, inside, 1.0)], slew * FARADS, slew / (std::f64::consts::TAU * hertz));
-        self.limited(inside, rail, slew * FARADS);
+        self.capacitor(inside, GROUND, Self::INSIDE);
+        let pair = self.pair(plus, minus, &[(GROUND, inside, 1.0)], slew * Self::INSIDE, slew / (std::f64::consts::TAU * hertz));
+        self.limited(inside, rail, slew * Self::INSIDE);
         self.amplifier(inside, out, out);
+        pair
     }
     /// `amperes`: its saturation current. `volts`: for each factor e.
     pub fn diode(&mut self, anode: Node, cathode: Node, amperes: f64, volts: f64) -> Which {
@@ -128,6 +141,12 @@ impl Circuit {
     /// A resistor that moves while it sounds: its size is in siemens.
     pub fn swept(&mut self, a: Node, b: Node, ohms: f64) -> Which {
         self.bend(Curve::Swept, (a, b), vec![(a, b, 1.0)], 1.0 / ohms)
+    }
+    /// Between which sizes a part moves, for the search for quick code and the test of that code, which try it at both. A moving resistor of which nothing is said may go
+    /// from 1e-12 to 10 siemens, and not every circuit has an order of divisors that is sound all over that. The other parts have to stay as they are drawn, if nothing is said.
+    pub fn goes(&mut self, which: Which, [a, b]: [f64; 2]) {
+        assert!(a > 0.0 && b > 0.0);
+        self.bends[which].ends = Some([a.min(b), a.max(b)]);
     }
 }
 

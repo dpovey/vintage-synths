@@ -54,6 +54,8 @@ fn spots(look: Look, l: &Layout, hard: impl Fn(u8) -> f32) -> Vec<Spot> {
         // its notes are played with buttons under a printed keyboard
         Look::Plated(_) => l.keys.iter().map(|(n, r, b)| Spot::button(1 << n, plated::note(*r, *b))).collect(),
         Look::Buttoned(b) => b.keys.iter().enumerate().map(|(i, k)| Spot::button(1 << k.0 | 1 << k.1, buttoned::place(crate::grid::Part::Name(i as u8 + 1)))).collect(),
+        Look::Boxed(b) => b.pads.iter().enumerate().map(|(i, k)| Spot::button(1 << k.1, boxed::place(crate::grid::Part::Name(i as u8)))).collect(),
+        Look::Slabs(b) => b.pads.iter().enumerate().map(|(i, k)| Spot::button(1 << k.1, slabs::place(crate::grid::Part::Name(i as u8)))).collect(),
         Look::Gridded(g) => g.keys.iter().enumerate().map(|(i, k)| Spot::button(1 << k.0 | k.1.map_or(0, |o| 1 << o.1), gridded::place(crate::grid::Part::Name(i as u8 + 1)))).collect(),
         // a pad lights for the drum it plays with PERC too, whether or not that is on, if it plays it about as hard
         Look::Machines(m) => (0..m.drums.len()).filter_map(|n| {

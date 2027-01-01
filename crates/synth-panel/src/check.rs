@@ -1,10 +1,11 @@
 //! For the tests of every synth and effect: labels and lit values on its panel, for every control in every state of it, and the glow of its keys.
 use super::*;
+pub use crate::circuit::check::circuit;
 use draw::tip::Painted;
 use egui::{Event, Shape};
 
 /// A host that changes nothing.
-struct Host;
+pub(crate) struct Host;
 impl GuiContext for Host {
     fn plugin_api(&self) -> PluginApi { PluginApi::Clap }
     fn request_resize(&self) -> bool { false }

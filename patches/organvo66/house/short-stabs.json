@@ -1,0 +1,16 @@
+{
+  "name": "Short Stabs",
+  "basis": "our own",
+  "notes": "Played short, the four contacts of each key are heard as they close.",
+  "demo": "60+63+67:.12:.18 60+63+67:.12:.3 58+62+65:.12:.18 60+63+67+72:.3:.3 55+60+63:.5",
+  "values": {
+    "feet16": 0,
+    "feet8": 8,
+    "feet4": 6,
+    "mixture": 8,
+    "flutes": 2,
+    "reeds": 8,
+    "volume": 0.949,
+    "gain": 0.539
+  }
+}

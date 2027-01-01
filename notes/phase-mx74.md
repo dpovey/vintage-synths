@@ -34,13 +34,13 @@ The sound path and the oscillator are solved part by part by [the circuit solver
 **Why it has two notches:** a stage passes every pitch as loud as it came, and turns the high ones over. Four in a row turn some pitch by half a turn, and another by one and a half. Mixed with the sound as it came, those two cancel. The transistors' resistance moves both together, always a factor of 5.8 apart.
 BLOCK's feedback makes a peak of 9 dB between them, and leaves the upper notch only 10 dB deep.
 
-**The sweep isn't a triangle or a sine.** The capacitor fills through a resistor, so its sides bend; and the 47 nF at the gates, with a time of 38 ms, holds back a fast sweep and rounds it. The gates move by 0.34 V at the slowest speed and 0.22 at SCRIPT's fastest, 0.15 at BLOCK's:
+**The sweep isn't a triangle or a sine.** The capacitor fills through a resistor, so its sides bend; and the 47 nF at the gates, with a time of 38 ms, holds back a fast sweep and rounds it. The gates move by 0.36 V at the slowest speed and 0.23 at SCRIPT's fastest, 0.16 at BLOCK's:
 
 | SPEED | Lower notch | Upper notch |
 |---|---|---|
-| 0.13 Hz | 138 Hz to 1.3 kHz | 0.80 to 7.6 kHz |
-| 1.2 Hz | 164 Hz to 1.3 kHz | 0.96 to 7.4 kHz |
-| 5.4 Hz, SCRIPT's fastest | 350 Hz to 1.1 kHz | 2.0 to 6.3 kHz |
+| 0.13 Hz | 138 Hz to 1.4 kHz | 0.81 to 8.0 kHz |
+| 1.15 Hz | 164 Hz to 1.3 kHz | 0.96 to 7.8 kHz |
+| 5.4 Hz, SCRIPT's fastest | 362 Hz to 1.1 kHz | 2.1 to 6.6 kHz |
 
 That is SCRIPT; BLOCK's upper notch is about a sixth lower.
 
@@ -68,20 +68,20 @@ What one step either way does, SCRIPT at the slowest speed, with the trimmer set
 
 | Changed | Lower notch | Upper notch |
 |---|---|---|
-| nothing | 138 Hz to 1.31 kHz | 0.80 to 7.6 kHz |
+| nothing | 138 Hz to 1.36 kHz | 0.81 to 8.0 kHz |
 | shut by 1.3 or 3.5 V, not 2.18 | the same | the same |
-| 0.8 mA for a volt squared, not 1.21 | 112 to 888 Hz | 0.66 to 5.2 kHz |
-| 1.6 mA | 162 Hz to 1.71 kHz | 0.94 to 10.0 kHz |
-| four that differ by 25 mV from one to the next | 118 Hz to 1.30 kHz | 0.84 to 7.6 kHz |
-| four that differ by 100 mV | 121 Hz to 1.21 kHz | 1.37 to 7.5 kHz |
-| the trimmer 20 mV lower | 69 Hz to 1.24 kHz | 0.41 to 7.2 kHz |
-| the trimmer 20 mV higher | 206 Hz to 1.38 kHz | 1.20 to 8.0 kHz |
-| the oscillator's chip stops at 0.5 and 8.5 V, not 1 and 8, with the trimmer as it is | 64 Hz to 1.39 kHz | 0.37 to 8.1 kHz |
-| it stops at 1.5 and 7.5 V | 223 Hz to 1.22 kHz | 1.30 to 7.1 kHz |
+| 0.8 mA for a volt squared, not 1.21 | 113 to 925 Hz | 0.66 to 5.4 kHz |
+| 1.6 mA | 163 Hz to 1.78 kHz | 0.95 to 10.4 kHz |
+| four that differ by 25 mV from one to the next | 118 Hz to 1.36 kHz | 0.85 to 8.0 kHz |
+| four that differ by 100 mV | 121 Hz to 1.27 kHz | 1.38 to 7.9 kHz |
+| the trimmer 20 mV lower | 71 Hz to 1.30 kHz | 0.41 to 7.6 kHz |
+| the trimmer 20 mV higher | 207 Hz to 1.43 kHz | 1.21 to 8.3 kHz |
+| the oscillator's chip stops at 0.5 and 8.5 V, not 1 and 8, with the trimmer as it is | 64 Hz to 1.45 kHz | 0.37 to 8.4 kHz |
+| it stops at 1.5 and 7.5 V | 226 Hz to 1.28 kHz | 1.31 to 7.4 kHz |
 
 So the volts that shut them don't matter once the trimmer is set, what they conduct for a volt squared scales the range, and four that differ among themselves still give two notches, in other places.
 
-**The trimmer** has no right setting on any drawing. Builders set it for the deepest and most even sweep: as low as it goes without the transistors staying shut. Ours leaves them 0.02 V from there at the slowest speed. The upper notch then starts at 0.80 kHz, about where the paper's figure 8 seems to have it, 0.75. Its highest is about 3.4 kHz there and 7.6 in ours: the clone has another network at the gates, so this can't settle which is right for an original.
+**The trimmer** has no right setting on any drawing. Builders set it for the deepest and most even sweep: as low as it goes without the transistors staying shut. Ours leaves them 0.02 V from there at the slowest speed. The upper notch then starts at 0.81 kHz, about where the paper's figure 8 seems to have it, 0.75. Its highest is about 3.4 kHz there and 8.0 in ours: the clone has another network at the gates, so this can't settle which is right for an original.
 
 **Loud sounds bend, and that is the circuit.** The transistors are resistors only for a tenth of a volt or so. A tone of 200 Hz at 0.5 V, near the lowest point of the sweep, comes out with its second harmonic 15 dB below it as SCRIPT and 10 as BLOCK; with the gates 0.15 V higher, one at 0.3 V has it 45 below.
 
@@ -104,14 +104,14 @@ By the tests in `crates/synth-dsp/src/fx/ninety_tests.rs`, `scripts/phase_circui
 
 - **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately: both versions, with the gates 0.02 and 0.15 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.03 dB. In 24 tones of 0.1 to 2 V the tone agrees within 0.13 %, and harmonics louder than -60 dB within 0.1 dB.
   Both have ideal chips there; the table above says what a 741's limits change.
-- **The oscillator against ngspice,** at six settings of the pot: its speed within 0.05 %, its volts within 1.4 mV. The knob gives the speed it shows within 0.1 %.
+- **The oscillator against ngspice,** at six settings of the pot, with a 741 that stops as sharply as a real one: its speed within 0.1 %, its volts within 2.3 mV. The knob gives the speed it shows within 0.1 %.
 - **At rest,** ngspice has 4.32, 3.75 and 2.56 V at half the supply and at the mixer's base and collector. A builder measured 4.32, 3.77 and 2.65 with a supply of 9.24 V.
 - **Folding,** at full scale and 48 kHz: what comes back is 78 dB below a tone of 1.1 kHz, 73 below 3.1 kHz, 59 below 5 kHz and 48 below 9 kHz.
 - **Clicks:** none when the version is switched, at the fastest speed and in silence. The sweep goes on from where it is: its volts never move further in one step than they do without the switch.
 - **What could throw it off:** noise far over full scale with the knobs jumping. Every sample was solved.
 - **Sample rates:** as loud within 0.04 dB at 44.1 to 192 kHz.
 - **Loudness** with pink noise: SCRIPT 1.1 dB louder than what comes in, BLOCK 1.6.
-- **Cost:** about 3 % of one core of an M5 Pro for a guitar, 8 % for white noise at full scale and 0.2 % at rest (F-1032), on a busy Mac.
+- **Cost:** about 2 % of one core of an M5 Pro for a guitar, 6 % for white noise at full scale and 0.2 % at rest (F-1033), on a busy Mac.
 - **Rests:** about 0.1 s after the sound ends the sound path is no longer worked out, and only the oscillator goes on, for about 0.1 % of a core. Notes of 0.2 s with silence between them are the same within -66 dB as when a hiss keeps everything running.
 
 **What this doesn't show:** nobody has heard it, tried it in Logic or compared it with a recording of a real one. [EGFxSet](https://egfxset.github.io/)'s phaser is a Phase 45, and serves [Phase-Mx75](phase-mx75.md#against-recordings-of-a-real-one). The two versions, the trimmer and one clone's transistor are choices within what the sources allow, not one unit measured as a whole.

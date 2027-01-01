@@ -129,3 +129,35 @@ fn no_text_can_end_the_pages_script() {
     s.nets[0] = "</script>\"".into();
     assert_eq!(page("t", &s).matches("</script>").count(), page("t", &Sheet::new(&r(1e3))).matches("</script>").count());
 }
+
+#[test]
+fn a_players_parts_find_a_free_place_and_the_same_one_again() {
+    use crate::{EARTH, Item, Symbol};
+    use synth_dsp::breadboard::{DIODES, Kind, List, part};
+    let list = List::read("R1 + resistor 1k input middle\nC1 + capacitor 1n middle ground\nV + supply 9 plus ground\nR2 + resistor 1k middle plus\nC2 + capacitor 1n middle output\nR3 + resistor 1M output ground", "input", "output").unwrap();
+    let sheet = Sheet::listed(&list, &[Item::On("R1"), Item::Down(&["C1"]), Item::Up(&["R2", "V"]), Item::On("C2"), Item::Down(&["R3"])]).unwrap();
+    assert!(sheet.faults().is_empty() && sheet.missing(&list).is_empty(), "{:?}", sheet.faults());
+    let diode = Kind::Diode(&DIODES[0]);
+    let parts = [part("X1", diode, "middle ground"), part("X2", diode, "ground middle"), part("X3", Kind::Resistor(1e3), "plus free"), part("X4", Kind::Wire, "free output"), part("X5", Kind::Resistor(1.0), "off input")];
+    let at = (40, 0);
+    let added = sheet.added(&list, &parts, &[("off".into(), at)]);
+    let again = sheet.added(&list, &parts, &[("off".into(), at)]);
+    assert!(added.parts.iter().zip(&again.parts).all(|(a, b)| a.1.at == b.1.at));
+    assert_eq!(added.parts.len(), 5);
+    let rects: Vec<_> = added.parts.iter().map(|p| p.1.rect()).chain(sheet.parts.iter().map(|p| p.rect())).collect();
+    for (i, a) in rects.iter().enumerate() { assert!(!rects[..i].iter().any(|b| a.meets(b, 0)), "{i} lies over another") }
+    // one that is in line with another, as the last here, lies flat over the wire
+    assert!(!added.parts[4].1.upright && added.parts[0].1.upright);
+    let flat = &added.parts[4].1;
+    assert!(flat.words().all(|w| w.rect().y1 < flat.at.1), "its leads go down from its ends");
+    // every pin has a wire, a sign for ground or a supply's name, and a lead ends on its net
+    assert_eq!((added.leads.len(), added.grounds.len(), added.rails.len()), (6, 2, 1));
+    assert!(added.leads.iter().any(|l| l.to == at));
+    for l in added.leads.iter().filter(|l| l.net < sheet.nets.len()) { assert_eq!(sheet.near(l.net, l.to), Some(l.to)) }
+    assert_eq!((sheet.net("ground"), sheet.net("free")), (Some(EARTH), None));
+    // each symbol is drawn from pin to pin
+    for p in sheet.parts.iter().chain(added.parts.iter().map(|p| &p.1)).filter(|p| !matches!(p.symbol, Symbol::Rail)) {
+        let strokes = p.strokes();
+        for (x, y, _) in &p.pins { assert!(strokes.iter().flat_map(|s| &s.points).any(|q| (q.0 - *x as f32).abs() + (q.1 - *y as f32).abs() < 0.5), "{:?}: no line to {x}, {y}", p.symbol) }
+    }
+}

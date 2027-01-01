@@ -38,7 +38,7 @@ impl Equal {
         if self.set == Some(*b) { return }
         self.set = Some(*b);
         let a = 10f32.powf(b.low_db / 40.0);
-        let (s, c) = (TAU * b.low_hz / self.sr).sin_cos();
+        let (s, c) = (TAU * (b.low_hz / self.sr).min(0.45)).sin_cos();
         let k = 2.0 * a.sqrt() * s * std::f32::consts::FRAC_1_SQRT_2;
         self.low.set(
             [a * ((a + 1.0) - (a - 1.0) * c + k), 2.0 * a * ((a - 1.0) - (a + 1.0) * c), a * ((a + 1.0) - (a - 1.0) * c - k)],

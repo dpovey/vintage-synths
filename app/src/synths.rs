@@ -10,6 +10,7 @@ pub enum Kind {
     Duophonic,
     Polyphonic,
     Strings,
+    Organ,
     Digital,
     Patching,
     Drums,
@@ -22,6 +23,7 @@ impl Kind {
             Kind::Duophonic => "Duophonic",
             Kind::Polyphonic => "Polyphonic",
             Kind::Strings => "Strings",
+            Kind::Organ => "Organ",
             Kind::Digital => "Digital",
             Kind::Patching => "Cables and pins",
             Kind::Drums => "Drums",
@@ -51,12 +53,17 @@ macro_rules! synths {
 }
 
 synths! {
+    organh55 Organ,
+    drumk66 Drums,
+    organvo66 Organ,
     monom70 Monophonic,
     deske71 Patching,
     gride71 Patching,
+    monoob74 Monophonic,
     stringa74 Strings,
     wireom75 Monophonic,
     twiny77 Polyphonic,
+    drumr78 Drums,
     duoa78 Duophonic,
     monok78 Monophonic,
     polys78 Polyphonic,
@@ -101,9 +108,16 @@ pub fn find(id: &str) -> Option<&'static Entry> {
 #[cfg(test)]
 #[test]
 fn they_are_in_the_order_of_their_years() {
-    // the name ends in the year: 70 is 1970, 26 is 2026
-    let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 30) % 100, name) };
+    // the name ends in the year: 55 is 1955, 26 is 2026
+    let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 50) % 100, name) };
     assert!(ALL.is_sorted_by_key(key));
+}
+
+#[cfg(test)]
+#[test]
+fn each_is_built_for_the_browser() {
+    let which = include_str!("../../web/engine/src/which.rs");
+    for e in ALL { assert!(which.contains(&format!("return {}::APART;", e.id)), "web/engine/src/which.rs lacks {}", e.id) }
 }
 
 #[cfg(test)]

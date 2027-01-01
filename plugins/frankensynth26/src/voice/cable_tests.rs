@@ -213,7 +213,7 @@ fn loops_stay_finite_and_within_reach() {
     ];
     let wirings: Vec<(usize, Plugged)> = wirings.into_iter().enumerate().collect();
     side_by_side(wirings, |(n, wiring)| {
-        for (what, p) in every_part(p) {
+        for (what, p) in each_part(p) {
             let mut s = Frankensynth::new(SR);
             s.cables(&wiring);
             for n in 0..8 { s.note_on(24 + 11 * n, 1.0, &p) }

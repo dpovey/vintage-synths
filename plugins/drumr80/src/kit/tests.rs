@@ -92,6 +92,87 @@ fn cymbal_and_hats_are_as_they_are_at_a_far_higher_rate() {
     }
 }
 
+/// What a formula has as a rounded number, worked out again from the lists: none is further off than it says here, as a share.
+#[test]
+fn the_rounded_numbers_are_those_of_the_parts() {
+    let beside = |r: &[f64]| 1.0 / r.iter().map(|r| 1.0 / r).sum::<f64>();
+    let mut all: Vec<(&str, f64, f64, f64)> = vec![];
+    let mut held = |name, typed: f32, parts: f64, off: f64| all.push((name, typed as f64, parts, off));
+
+    for which in [LOW, MID, HIGH] {
+        let list = tom_parts(which);
+        let r = |n: &str| list.part(n).number();
+        let fed = beside(&[r("R216"), r("R217")]) + r("R220");
+        held("ROOM_FED", ROOM_FED, r("R218"), 1e-6);
+        held("ROOM_LOAD", ROOM_LOAD, r("R221"), 1e-6);
+        held("ROOM_BASE", ROOM_BASE, fed, 0.01);
+        held("ROOM_SHARE", ROOM_SHARE, r("R217") / (r("R216") + r("R217")), 0.01);
+        held("ROOM_HIGH", ROOM_HIGH, r("R221") + beside(&[r("R222"), r("R223")]), 0.01);
+        held("ROOM_LOW", ROOM_LOW, beside(&[r("R222") + beside(&[r("R221"), r("R223")]), r("R232")]), 0.03);
+        held("ROOM_KEPT, by R223", ROOM_KEPT, r("R223") / (r("R221") + r("R223")), 0.01);
+        held("ROOM_KEPT, by R232", ROOM_KEPT, r("R232") / (r("R222") + r("R232")), 0.01);
+        held("AFTER_S", Hiss::AFTER_S, r("C71") * fed, 0.02);
+        // what `Level` counts in
+        held("R232", 100e3, r("R232"), 1e-6);
+        held("R233", 100e3, r("R233"), 1e-6);
+    }
+
+    let rim = rim_parts();
+    let r = |n: &str| rim.part(n).number();
+    held("MIX_OHMS", MIX_OHMS as f32, beside(&[r("R317"), r("R318"), r("R320")]), 0.03);
+    held("EDGE_OHMS, C111", EDGE_OHMS[0], beside(&[r("R307"), r("R301") + r("R302")]), 0.01);
+    held("EDGE_OHMS, C114", EDGE_OHMS[1], beside(&[r("R306"), r("R310") + r("R311")]), 0.01);
+    held("GATE_S", GATE_S, r("C113") * beside(&[r("R305"), r("R327")]), 0.01);
+
+    let clap = clap_parts();
+    let r = |n: &str| clap.part(n).number();
+    // its envelope's end is at -15 V, and the comparator's -5 are a third of them
+    held("WINDOW", Saw::WINDOW, r("R350") * r("C140") * 3f64.ln(), 0.01);
+    held("TOP", Saw::TOP, -15.0 * r("R354") / (r("R354") + r("R355")), 0.02);
+    // the trimmer where it gives the notes' 6 V
+    held("TRIMMER, volts", TRIMMER.0 as f32, -15.0 * 0.65, 1e-6);
+    held("TRIMMER, ohms", TRIMMER.1 as f32, 0.35 * 0.65 * r("TM3"), 0.04);
+
+    let maracas = maracas_parts();
+    let r = |n: &str| maracas.part(n).number();
+    held("HOLDS_S", HOLDS_S, r("C135") * beside(&[r("R345"), r("R344")]), 0.01);
+    held("SWELLS_S", SWELLS_S, r("C134") * r("R341"), 0.01);
+    held("STOPS_S", STOPS_S, r("C134") * r("R343"), 0.01);
+
+    let metal = metal_parts();
+    let r = |n: &str| metal.part(n).number();
+    for ([ic, c, by, trimmer], hz) in [
+        ["IC1f", "C1", "R40", ""], ["IC1d", "C3", "R42", ""], ["IC1e", "C2", "R41", ""], ["IC1c", "C4", "R43", ""], ["IC1b", "C5", "R45", "TM2"], ["IC1a", "C6", "R44", "TM1"],
+    ].into_iter().zip(PITCHES) {
+        let [high, up, down] = ["high", "up", "down"].map(|n| metal.part(ic).of_type(n));
+        let (rise, fall) = (((high - down) / (high - up)).ln(), (up / down).ln());
+        let ohms = r(by) + if trimmer.is_empty() { 0.0 } else { r(trimmer) * metal.part(trimmer).at.unwrap() };
+        held("PITCHES", hz, 1.0 / (r(c) * ohms * (rise + fall)), 0.001);
+        held("DUTY", DUTY, rise / (rise + fall), 0.001);
+        let into = ["R50", "R48", "R46", "R39", "R37", "R35"].map(r);
+        held("SUM", SUM, high / into[0] * beside(&[beside(&into), r("R53")]), 0.001);
+        assert!(into.iter().all(|r| *r == into[0]));
+    }
+    for (name, typed, parts, _) in &all { println!("{name}: {typed} for {parts:.6}, {:+.2} %", 100.0 * (typed / parts - 1.0)) }
+    for (name, typed, parts, off) in all { assert!((typed / parts - 1.0).abs() < off, "{name}: {typed} for {parts}") }
+}
+
+/// What differs between the three toms, from page 9 of the service notes: the article draws the low one only, so nothing else holds the other two.
+#[test]
+fn the_three_toms_have_the_service_notes_parts() {
+    for (name, each) in [
+        ("C73", [6.8e-9, 2.7e-9, 2.7e-9]), ("R225", [4.7e3, 6.8e3, 5.6e3]), ("R224", [1.5e3, 2.2e3, 1.5e3]), ("C76", [56e-9, 27e-9, 27e-9]), ("C78", [12e-9, 12e-9, 5.6e-9]), ("C77", [47e-9, 27e-9, 22e-9]),
+        ("C72", [39e-9, 33e-9, 33e-9]), ("C74", [47e-9, 33e-9, 27e-9]), ("C75", [18e-9, 15e-9, 10e-9]), ("C81", [47e-9, 39e-9, 33e-9]),
+    ] {
+        assert_eq!([LOW, MID, HIGH].map(|which| tom_parts(which).part(name).number()), each, "{name}");
+    }
+    // only the middle one has a second capacitor here, and its contact
+    assert_eq!([LOW, MID, HIGH].map(|which| ["C89", "TOM2"].map(|n| tom_parts(which).part(n).value)), [["none", "none"], ["8.2n", "LOW=tom"], ["none", "none"]]);
+    // all else is the same in the three
+    let differ = |l: &&str| l.split_whitespace().nth(2).is_some_and(|v| v.contains('/'));
+    assert_eq!(include_str!("../../../../circuits/drumr80/tom.txt").lines().filter(|l| !l.starts_with('#')).filter(differ).count(), 12);
+}
+
 /// The toms' diodes and TUNING are solved with the rest of the circuit: against themselves at eight times the rate, also while the knob turns.
 #[test]
 fn a_tom_is_as_it_is_at_a_far_higher_rate() {
@@ -130,7 +211,7 @@ fn clap_and_rim_shot_are_as_their_circuits_calculate() {
     };
     let sound = Sound { level: [Knob::new(1.0); CHANNELS], ..Default::default() };
     let mut kit = Kit::new(sr);
-    // plain steps are 4.4 V high and the hardest accents 14.4
+    // plain steps are 4.4 V high and the hardest accents 14.4. The rim shot's 2.28 V is of C117 to C119 as printed; with ours the article's circuit gives 2.21
     for (c, volts, strokes, over, is, long) in [
         (Ch::Clap, 4.4, 12, 20.0, 6.1, 103.0), (Ch::Clap, 14.4, 12, 20.0, 9.2, 121.0), (Ch::Rim, 4.4, 1, 4.0, 2.28, 12.0), (Ch::Rim, 14.4, 1, 4.0, 9.2, 15.0),
     ] {
@@ -163,6 +244,12 @@ fn the_claves_fade_as_in_a_recorded_unit() {
         println!("{volts} V: {fades:.3} dB/ms");
         assert!((fades - 0.87).abs() < 0.05, "{fades} dB/ms");
         assert!(db(at(4.0), at(40.0)) > 50.0);
+        // upward crossings from 5 to 20 ms
+        let part = &y[(5e-3 * sr) as usize..(20e-3 * sr) as usize];
+        let up: Vec<f32> = (1..part.len()).filter(|&i| part[i - 1] < 0.0 && part[i] >= 0.0).map(|i| i as f32 - part[i] / (part[i] - part[i - 1])).collect();
+        let hertz = (up.len() - 1) as f32 * sr / (up[up.len() - 1] - up[0]);
+        println!("{volts} V: {hertz:.0} Hz");
+        assert!((hertz / 2422.0 - 1.0).abs() < 0.005, "{hertz} Hz");
     }
 }
 

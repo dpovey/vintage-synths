@@ -1,7 +1,8 @@
 //! Alone in its binary, because it counts every allocation of its thread.
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use synth_dsp::fx::{Slot, every};
+use synth_dsp::breadboard::{Board, Workbench, read_changes};
+use synth_dsp::fx::{Slot, every, rat};
 use synth_dsp::shifter::{self, Shifter, Side};
 use synth_dsp::tape::{Key, Machine, Settings, Song};
 
@@ -58,6 +59,40 @@ fn the_tape_machine_neither_allocates_nor_frees_while_it_runs() {
 }
 
 #[test]
+fn the_chip_echo_neither_allocates_nor_frees_while_it_runs() {
+    use synth_dsp::chip_echo::{ChipEcho, Settings};
+    let mut e = ChipEcho::new(48000.0);
+    let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+    let before = COUNT.get();
+    for i in 0..1000 {
+        let odd = i / 7 % 2 == 1;
+        e.process(&Settings { level: if odd { 4.0 } else { 1.0 }, time: if odd { 0.05 } else { 0.5 }, feedback: if i < 300 { 1.0 } else { 0.2 }, depth: odd as u8 as f32, vibrato: odd, on: !odd, split: odd, ..Settings::default() }, &mut l, &mut r);
+        std::hint::black_box((e.reading(), e.tail_s()));
+        if i == 450 { e.clear() }
+        // long enough in silence to rest
+        (l, r) = ([if i < 500 { 0.1 } else { 0.0 }; 512], [0.0; 512]);
+    }
+    assert_eq!(COUNT.get(), before);
+}
+
+#[test]
+fn the_pedal_echo_neither_allocates_nor_frees_while_it_runs() {
+    use synth_dsp::pedal_echo::{PedalEcho, Settings};
+    let mut e = PedalEcho::new(48000.0);
+    let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+    let before = COUNT.get();
+    for i in 0..1000 {
+        let odd = i / 7 % 2 == 1;
+        e.process(&Settings { time: if odd { 0.05 } else { 0.25 }, intensity: if i < 300 { 1.0 } else { 0.2 }, echo: odd as u8 as f32, on: !odd }, &mut l, &mut r);
+        std::hint::black_box(e.tail_s());
+        if i == 450 { e.clear() }
+        // long enough in silence to rest
+        (l, r) = ([if i < 500 { 0.1 } else { 0.0 }; 512], [0.0; 512]);
+    }
+    assert_eq!(COUNT.get(), before);
+}
+
+#[test]
 fn the_pitch_shifter_neither_allocates_nor_frees_while_it_runs() {
     let mut s = Shifter::new(48000.0);
     let side = |i: usize| Side { level: 1.0, feedback: 0.9, cents: [14.0, -1200.0, 1200.0][i % 3], wander: 5.0, delay_s: [0.0, 0.065, 0.12][i % 3] };
@@ -71,4 +106,91 @@ fn the_pitch_shifter_neither_allocates_nor_frees_while_it_runs() {
         (l, r) = ([if i < 700 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
     }
     assert_eq!(COUNT.get(), before);
+}
+
+/// Taking a new circuit over, playing both and going on by itself, whatever was changed. Only the board, on its own thread, builds one and frees one.
+#[test]
+fn a_circuit_changes_without_the_player_allocating_or_freeing() {
+    let rate = 192e3;
+    let (mut board, mut player, _) = Board::<2>::new(rat::parts(), vec![], &[0.15; 2], rate, Some(rat::WRITTEN), false).unwrap();
+    for changes in ["", "C8 = 10n", "D1 out", "X1 + capacitor 47n clipped ground", "C7.2 > nowhere", ""] {
+        board.set(read_changes(changes, board.stock()).0).unwrap();
+        let before = COUNT.get();
+        for block in 0..20 {
+            player.begin();
+            player.turn(0, 0.02 * block as f64);
+            for i in 0..512 { std::hint::black_box(player.process([0.2 * (i as f64 * 0.01).sin(); 2])); }
+            if block == 1 { player.clear() }
+        }
+        assert_eq!(COUNT.get(), before, "{changes}");
+    }
+    // one that gets too dear gives way to the one before it, that one to the stock circuit, and the rests come and go meanwhile
+    board.dearest(150.0);
+    for (i, changes) in ["C8 = 10n", "C8 = 10n\nR8 = 1k", "C8 = 10n\nD1 out"].into_iter().enumerate() {
+        board.set(read_changes(changes, board.stock()).0).unwrap();
+        for _ in 0..2 { board.look(&[0.1 * (i + 1) as f64, 0.15]); }
+        let (mut noise, before) = (synth_dsp::Noise::new(5), COUNT.get());
+        let mut go_on = |blocks: usize, loud: f64| for _ in 0..blocks { player.begin(); for _ in 0..512 { std::hint::black_box(player.process([loud * noise.next() as f64, loud * noise.next() as f64])); } };
+        go_on(20, 0.0);
+        if changes.contains("D1") { go_on(100, 10.0) }
+        player.clear();
+        assert_eq!(COUNT.get(), before, "{changes}");
+    }
+    assert!(board.look(&[0.3, 0.15]).fell.is_some() && board.changes().is_empty());
+    // a reset brings those back, and then takes one that waits
+    for waits in [false, true] {
+        if waits { board.set(read_changes("C8 = 33n", board.stock()).0).unwrap(); }
+        let before = COUNT.get();
+        for _ in 0..2 { player.renew(); for _ in 0..512 { std::hint::black_box(player.process([0.1; 2])); } }
+        assert_eq!(COUNT.get(), before);
+        assert!(board.look(&[0.3, 0.15]).fell.is_none() && board.changes() == read_changes(if waits { "C8 = 33n" } else { "C8 = 10n\nD1 out" }, board.stock()).0);
+    }
+}
+
+/// The same as a plug-in has it, with the thread of its window, knobs that move where the circuit rests, and a reset by the host.
+#[test]
+fn a_pedal_whose_circuit_is_changed_neither_allocates_nor_frees() {
+    let bench = Workbench::new(rat::parts());
+    let knobs = |i: usize| [0.3 + 0.1 * (i / 40 % 5) as f32, 0.5, 0.7];
+    let at = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let block = at.clone();
+    bench.follow(Some(Box::new(move || rat::turns(&knobs(block.load(std::sync::atomic::Ordering::Relaxed))))));
+    let mut slot = Slot::with(&rat::INFO, rat::live(&bench, 48000.0, &knobs(0)), 48000.0);
+    for changes in ["D1 = red-LED", "D1 out\nX1 + resistor 100k chip-plus ground", ""] {
+        assert!(bench.set(read_changes(changes, bench.stock()).0, true));
+        let mut taken = 0;
+        for i in 0..400 {
+            let (mut l, mut r) = ([0.1; 256], [-0.1; 256]);
+            let before = COUNT.get();
+            at.store(i, std::sync::atomic::Ordering::Relaxed);
+            slot.process(true, &knobs(i), &mut l, &mut r);
+            if i % 130 == 129 { slot.clear() }
+            assert_eq!(COUNT.get(), before, "{changes:?}, block {i}");
+            if !bench.look().busy { taken += 1 } else { std::thread::sleep(std::time::Duration::from_millis(5)) }
+        }
+        assert!(taken > 100, "{changes:?} was never heard");
+    }
+    bench.stop();
+}
+
+#[test]
+fn the_tape_echo_neither_allocates_nor_frees_while_it_runs() {
+    use synth_dsp::{tape_echo::{Mode, Settings, TapeEcho}, value::Position};
+    for rate in [48_000.0, 96_000.0] {
+        let mut it = TapeEcho::new(rate);
+        let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+        let before = COUNT.get();
+        for i in 0..400 {
+            let (on, turn) = (i / 50 % 2 == 0, i as f32 / 400.0);
+            let s = Settings {
+                input: 2.0, direct: on, chorus: on, chorus_rate: turn, echo: i % 90 > 9, mode: Mode::ALL[i / 30 % 6], volume: turn, time: 0.2 + 0.5 * turn as f64, intensity: turn, single: !on,
+                sound_on_sound: i > 200, reverb: turn, bass: turn, treble: 1.0 - turn, split: on, wear: turn,
+            };
+            it.process(&s, &mut l, &mut r);
+            std::hint::black_box((it.reading(), it.tail_s()));
+            if i == 250 { it.clear() }
+            (l, r) = ([if i < 300 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
+        }
+        assert_eq!(COUNT.get(), before);
+    }
 }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["app", "web/engine", "web/panel", "crates/*", "plugins/*"]
+members = ["app", "pedalboard", "web/engine", "web/panel", "crates/*", "plugins/*"]
 exclude = ["vendor"]
 
 [workspace.package]
@@ -38,6 +38,8 @@ opt-level = 0
 opt-level = 0
 [profile.dev.package.synth-host]
 opt-level = 0
+[profile.dev.package.synth-pedalboard]
+opt-level = 1
 [profile.dev.package.synth-plugin]
 opt-level = 0
 [profile.dev.package.synth-schematic]

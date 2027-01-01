@@ -16,6 +16,8 @@ import argparse, collections, os, re, subprocess, sys
 from pathlib import Path
 
 PATHS = re.compile(rb"/Users/(?!Shared\b)\w|/home/(?!(?:runner|linuxbrew)\b)\w|/Volumes/\w|/private/(?:tmp|var)/|[A-Z]:\\Users\\\w|~/(?:src|\.claude|\.t3|\.codex)\b|\b192\.168\.\d+\.\d+\b", re.I)
+# a website may have a page called home; only that is let through, so a folder behind a web address (?file=/…) is still found, and so is one on a computer by its number or its name at home
+SITE = re.compile(rb"(https?://(?![\d.]+/)(?![\w.-]+\.(?:local|lan|home|internal|localdomain)/)[\w-]+(?:\.[\w-]+)+(?:/[\w.%-]+)*)/home/", re.I)
 EMAIL = re.compile(rb"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 NOBODY = re.compile(rb"no-?reply@|@users\.noreply\.|@(?:[\w-]+\.)*example\.\w+$|^git@|@[23]x\.", re.I)
 KEYS = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY|\bgh[pousr]_\w{20}|\bgithub_pat_\w{20}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\botpauth(?:-migration)?://[^\s\x22'`{}]*[?&](?:secret|data)=\w|=\s*[\x22']?otpauth(?:-migration)?://\w|\bsk-[\w-]{20}|\bxox[abprs]-\w{8}|\bAIza[\w-]{35}|\bglpat-[\w-]{20}|\bhf_[A-Za-z]{30}|\bnpm_\w{36}|\b[sr]k_(?:live|test)_\w{16}|\beyJ[\w-]{10,}\.eyJ[\w-]{10}")
@@ -25,7 +27,7 @@ GIVEN = re.compile(rb"""(?:passw(?:or)?d|passphrase|secret|(?<!publickey)token|a
 WORDS = re.compile(rb"""(?:passw(?:or)?d|passphrase)["']?\s*(?::|=|=>)\s*(?:"(?![$<{(%])[^"]{6,}"|'(?![$<{(%])[^']{6,}'|(?![$<{(%"'\[])(?=\S*\d)[^\s(){};,]{8,}(?=\s|$))|(?-i:\b[A-Z][A-Z0-9_]*_PASS)=["']?(?![$<{(%"'])[^\s(){};]{6,}|--(?:password|passphrase|token|secret|api-key)[ =](?![$<{(%"'\[\\-])(?=\S*[\d\W])\S{6,}|--(?:password|passphrase)[ =]["'](?![$<{(%])[^"']{6,}["']""", re.I)
 KEY_FILES = re.compile(r"(?:.*/)?(?:\.env[^/]*|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]*\.(?:p12|pfx|p8|pem|key|jks|keychain(?:-db)?|ppk))", re.I)
 # (a file's path, its largest size) for kinds that main hasn't got in such a folder yet
-KINDS = []
+KINDS = [(r"pedalboard/icon/icon\.icns", 400_000)]   # the board's own icon, made by scripts/icon.py from the drawing beside it
 LICENCES = r"THIRD-PARTY\.txt|vendor/.*|(.*/)?(LICENSE|OFL)[^/]*"   # these name their authors
 TEXT = 1_000_000   # bytes: no document or table is near that
 MAGIC = [(b"\x89PNG", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif"), (b"%PDF", "pdf"), (b"RIFF", "riff"), (b"FORM", "aiff"), (b"fLaC", "flac"), (b"ID3", "mp3"), (b"OggS", "ogg"), (b"II*\0", "tiff"), (b"MM\0*", "tiff"),
@@ -99,7 +101,7 @@ class Look:
             yield f"a private word (line {hit[0]} of the list)"
         elif KEYS.search(data) or self.is_text(data) and (GIVEN.search(data) or WORDS.search(data)):
             yield "a key or a password"
-        elif PATHS.search(data):
+        elif PATHS.search(SITE.sub(rb"\1/", data)):
             yield "a path or address of somebody's computer"
         if self.is_text(data) and any(not NOBODY.search(m) and m.lower() not in self.public for m in EMAIL.findall(data)):
             yield "an email address"

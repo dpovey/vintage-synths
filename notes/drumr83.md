@@ -24,6 +24,8 @@ Each analogue voice is split where the original has a point that nothing after i
 | Rim shot | all of it: three filters that ring, and the diodes that bend them | nothing | [`rim.rs`](../plugins/drumr83/src/kit/rim.rs) |
 | Hand clap | the noise's filters, the room, output | four comparators and the capacitors that they switch; the amplifier's law | [`clap.rs`](../plugins/drumr83/src/kit/clap.rs) |
 
+The parts, their values and how they are joined are in [`circuits/drumr83`](../circuits/README.md), one list for each drawing. The code reads them, for the sums too, and `python3 scripts/drumr83_circuits.py parts` holds their values against the netlists for ngspice, which were typed on their own. Not in a list: the noise generator's shift register, the converters' chains of resistors and the mixer.
+
 **The oscillators** are a Schmitt trigger and an integrator that chase each other. Between two turns there is nothing to solve, so ours turns between two samples, where the solver would round the moment to one.
 
 **The envelopes** are solved at every sample from the trigger until 10 ms after it ends. Then their capacitors only run down, so the same circuit is solved 12,000 times a second with straight lines between. This more than halves the cost of a beat, and what differs from ngspice changes by at most 0.1 dB.
@@ -74,6 +76,8 @@ By the tests in `plugins/drumr83/src`, the checks in `plugins/drumr83/checks.sh`
 | 15.6 to 19.2 dB | 14.7 to 17.3 dB | 17.2 to 20.3 dB | 16.3 to 20.1 dB | 14.9 to 20.5 dB | 19.6 to 21.1 dB | 21.2 dB |
 
 Loudness is within 0.4 dB everywhere. Most of the rest is timing: the oscillators' periods differ by a fraction of a percent. For the clap two readings are left out, at the trigger and where its window shuts, because it jumps there by 10 V within microseconds.
+Hi-hats, crash and ride, from their converters on and with dice in place of the memory's sounds: ours are 0.3 to 0.7 dB louder, mostly because the sums leave out that the transistor that turns them down loads the converter's 22 Ω (F-1699). With that taken out, what differs is 30 to 40 dB below the sound. Op-amps are ideal in both; real ones would change the crash most, by 13 dB below it (F-1700).
+
 A second netlist, typed by another reader of the notes, agrees on every part and on loudness within 0.25 dB. At other knob positions it puts the high tom's difference at 10.6 dB, nearly all of it timing. The transistors' forward gain is 210 in the solver and 300 in ngspice.
 
 **A second stroke** 30 to 120 ms after the first is as much louder or softer than it as in ngspice: within 0.5 dB over the first 9 ms for bass drum, snare, low tom and rim shot. The clap opens much quieter then, in both: over its first 3 ms by 15, 14 and 22 dB in ngspice after 30, 50 and 80 ms, by 14, 12 and 21 in ours, and hardly after 120.
@@ -98,13 +102,13 @@ A second netlist, typed by another reader of the notes, agrees on every part and
 
 **Steps and folding:** at 48 kHz the drums are solved at 96. Against steps eight times as fine, what differs up to 20 kHz is 40 dB below the sound or less, for the clap 21 dB: its bursts start at the nearest sample.
 
-**What it costs,** in % of a core at 4 GHz: cycles of a second of pattern at 48 kHz and 124 BPM, least of three runs of the plug-in, loading taken off:
+**What it costs,** in % of a core at 4 GHz, before written code worked out the whole sample (about a quarter more than now): cycles of a second of pattern at 48 kHz and 124 BPM, least of three runs of the plug-in, loading taken off:
 
 | Nothing sounding | Usual beat (bass drum, clap, hi-hats) | The same, FINE | Beat with snare and toms | Every drum on every step |
 |---|---|---|---|---|
 | 0.4 | 2.8 | 4.8 | 5.6 | 15 |
 
-One drum on every step takes 0.8 for hi-hats and cymbals, 1.5 for the clap, 1.8 for the rim shot, 2.3 for the bass drum, 2.7 for the snare and 3.4 to 3.5 for each tom. On a busy Mac, whose cores run at about 2.3 GHz, the patterns that come with it take 5 to 12 % (F-1032).
+One drum on every step takes 0.8 for hi-hats and cymbals, 1.5 for the clap, 1.8 for the rim shot, 2.3 for the bass drum, 2.7 for the snare and 3.4 to 3.5 for each tom. On a busy Mac, whose cores run at about 2.3 GHz, the patterns that come with it take 4 to 11 %, and every drum eight times a second 21 to 24 (F-1033).
 Only a pattern with nearly everything on nearly every step passes 10 %. The circuits after the oscillators of toms and snare take most of that, at every step of 96 kHz; solving fewer of their parts together would make it cheaper.
 
 **In a browser** (`web/test.mjs` in Chrome) it opens, a key is heard, and START/STOP starts and stops the pattern. The metal sounds are made one after another there, because a browser has no threads.

@@ -411,6 +411,25 @@
      }
  
      fn set_current_voice_capacity(&self, capacity: u32) {
+--- upstream/src/wrapper/clap/wrapper.rs
++++ vendor/nih_plug/src/wrapper/clap/wrapper.rs
+@@ -735,6 +735,16 @@ impl<P: ClapPlugin> Wrapper<P> {
+         wrapper
+     }
+ 
++    // Patch (vintage-synths): for a program that hosts the plug-in and draws its panel itself
++    pub fn gui_context(self: Arc<Self>) -> Arc<dyn crate::prelude::GuiContext> {
++        self.make_gui_context()
++    }
++
++    // Patch (vintage-synths): see `gui_context()`. Not while it plays: this takes the plug-in's lock
++    pub fn with_plugin<T>(&self, f: impl FnOnce(&P) -> T) -> T {
++        f(&self.plugin.lock())
++    }
++
+     fn make_gui_context(self: Arc<Self>) -> Arc<WrapperGuiContext<P>> {
+         Arc::new(WrapperGuiContext {
+             wrapper: self,
 --- upstream/src/wrapper/util/buffer_management.rs
 +++ vendor/nih_plug/src/wrapper/util/buffer_management.rs
 @@ -316,6 +316,18 @@ impl BufferManager {
@@ -432,3 +451,136 @@
          // The auxiliary output buffers can point directly to the host's buffers. This logic is the
          // same as the main outputs, minus the copying of input cdata
          for (output_channel_pointers, output_buffer) in self
+--- upstream/src/wrapper/clap/wrapper.rs
++++ vendor/nih_plug/src/wrapper/clap/wrapper.rs
+@@ -45,7 +45,7 @@
+     CLAP_RENDER_REALTIME,
+ };
+ use clap_sys::ext::state::{clap_plugin_state, CLAP_EXT_STATE};
+-use clap_sys::ext::tail::{clap_plugin_tail, CLAP_EXT_TAIL};
++use clap_sys::ext::tail::{clap_host_tail, clap_plugin_tail, CLAP_EXT_TAIL};
+ use clap_sys::ext::thread_check::{clap_host_thread_check, CLAP_EXT_THREAD_CHECK};
+ use clap_sys::ext::voice_info::{
+     clap_host_voice_info, clap_plugin_voice_info, clap_voice_info, CLAP_EXT_VOICE_INFO,
+@@ -154,6 +154,8 @@
+     output_events: AtomicRefCell<VecDeque<PluginNoteEvent<P>>>,
+     /// The last process status returned by the plugin. This is used for tail handling.
+     last_process_status: AtomicCell<ProcessStatus>,
++    /// Patch (vintage-synths): the tail of which the host was last told, for a plugin with `ClapPlugin::tail()`.
++    told_tail: AtomicU32,
+     /// The current latency in samples, as set by the plugin through the [`ProcessContext`]. Uses
+     /// the latency extension.
+     pub current_latency: AtomicU32,
+@@ -243,6 +245,7 @@
+     clap_plugin_state: clap_plugin_state,
+ 
+     clap_plugin_tail: clap_plugin_tail,
++    host_tail: AtomicRefCell<Option<ClapPtr<clap_host_tail>>>,
+ 
+     auv2_param_ordering: Auv2ParamOrdering,
+ 
+@@ -558,6 +561,7 @@
+             input_events: AtomicRefCell::new(VecDeque::with_capacity(512)),
+             output_events: AtomicRefCell::new(VecDeque::with_capacity(512)),
+             last_process_status: AtomicCell::new(ProcessStatus::Normal),
++            told_tail: AtomicU32::new(0),
+             current_latency: AtomicU32::new(0),
+             // This is initialized just before calling `Plugin::initialize()` so that during the
+             // process call buffers can be initialized without any allocations
+@@ -670,6 +674,7 @@
+             clap_plugin_tail: clap_plugin_tail {
+                 get: Some(Self::ext_tail_get),
+             },
++            host_tail: AtomicRefCell::new(None),
+ 
+             auv2_param_ordering: Auv2ParamOrdering { get_param_order: Self::ext_auv2_param_order },
+ 
+@@ -1769,9 +1774,27 @@
+             } else {
+                 self.current_latency.store(old_latency, Ordering::SeqCst);
+             }
++        }
++    }
++
++    /// Patch (vintage-synths): the status until the first block. Upstream's `Normal` says that there is no tail.
++    fn status_before(plugin: &P) -> ProcessStatus {
++        match plugin.tail() {
++            None => ProcessStatus::Normal,
++            Some(u32::MAX) => ProcessStatus::KeepAlive,
++            Some(samples) => ProcessStatus::Tail(samples),
+         }
+     }
+ 
++    /// Patch (vintage-synths): tells the host of another tail. Only from inside `process()`: CLAP has this call on the audio thread.
++    fn tell_tail(&self, samples: u32) {
++        if self.told_tail.swap(samples, Ordering::SeqCst) != samples {
++            if let Some(host_tail) = &*self.host_tail.borrow() {
++                unsafe_clap_call! { host_tail=>changed(&*self.host_callback) };
++            }
++        }
++    }
++
+     pub fn set_current_voice_capacity(&self, capacity: u32) {
+         match P::CLAP_POLY_MODULATION_CONFIG {
+             Some(config) => {
+@@ -1841,6 +1864,7 @@
+             });
+             if success {
+                 process_wrapper(|| plugin.reset());
++                self.last_process_status.store(Self::status_before(&plugin));
+             }
+         }
+ 
+@@ -1874,6 +1898,8 @@
+             query_host_extension::<clap_host_latency>(&wrapper.host_callback, CLAP_EXT_LATENCY);
+         *wrapper.host_params.borrow_mut() =
+             query_host_extension::<clap_host_params>(&wrapper.host_callback, CLAP_EXT_PARAMS);
++        *wrapper.host_tail.borrow_mut() =
++            query_host_extension::<clap_host_tail>(&wrapper.host_callback, CLAP_EXT_TAIL);
+         *wrapper.host_voice_info.borrow_mut() = query_host_extension::<clap_host_voice_info>(
+             &wrapper.host_callback,
+             CLAP_EXT_VOICE_INFO,
+@@ -1927,6 +1953,8 @@
+             // pointers into a set of `Buffer` objects for the plugin's main and auxiliary IO
+             *wrapper.buffer_manager.borrow_mut() =
+                 BufferManager::for_audio_io_layout(max_frames_count as usize, audio_io_layout);
++
++            wrapper.last_process_status.store(Self::status_before(&plugin));
+ 
+             // Also store this for later, so we can reinitialize the plugin after restoring state
+             wrapper.current_buffer_config.store(Some(buffer_config));
+@@ -1951,7 +1979,7 @@
+         let wrapper = &*((*plugin).plugin_data as *const Self);
+ 
+         // Always reset the processing status when the plugin gets activated or deactivated
+-        wrapper.last_process_status.store(ProcessStatus::Normal);
++        wrapper.last_process_status.store(Self::status_before(&wrapper.plugin.lock()));
+         wrapper.is_processing.store(true, Ordering::SeqCst);
+ 
+         // To be consistent with the VST3 wrapper, we'll also reset the buffers here in addition to
+@@ -2270,6 +2298,11 @@
+                     let mut context = wrapper.make_process_context(transport);
+                     let result = plugin.process(buffers.main_buffer, &mut aux, &mut context);
+                     wrapper.last_process_status.store(result);
++                    let own_tail = plugin.tail();
++                    drop(plugin);
++                    if let Some(samples) = own_tail {
++                        wrapper.tell_tail(samples);
++                    }
+                     result
+                 } else {
+                     ProcessStatus::Normal
+--- upstream/src/plugin/clap.rs
++++ vendor/nih_plug/src/plugin/clap.rs
+@@ -24,6 +24,11 @@
+     /// all others, which it lists by number, so that the places of the old ones stay.
+     const ADDED_PARAMETERS: &'static [&'static str] = &[];
+ 
++    /// Patch (vintage-synths): how many samples it goes on after its input ends, at its present settings; `u32::MAX` if that has no end.
++    /// It is asked on the audio thread after each block, and once the plugin is initialized. `process()` must return
++    /// the status that says the same. The host is told when it changes. A plugin without one tells the host nothing, as upstream.
++    fn tail(&self) -> Option<u32> { None }
++
+     /// This function can be implemented to define plugin-specific [remote control
+     /// pages](https://github.com/free-audio/clap/blob/main/include/clap/ext/draft/remote-controls.h)
+     /// that the host can use to provide better hardware mapping for a plugin. See the linked

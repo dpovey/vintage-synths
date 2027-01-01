@@ -5,21 +5,21 @@ use std::f32::consts::TAU;
 const SR: f32 = 48000.0;
 
 /// An effect and its knobs, from (name, value) pairs; the others at their defaults.
-fn set(info: &Info, knobs: &[(&str, f32)]) -> Vec<f32> {
+pub(super) fn set(info: &Info, knobs: &[(&str, f32)]) -> Vec<f32> {
     assert!(knobs.iter().all(|(id, _)| info.knobs.iter().any(|k| k.id == *id)));
     info.knobs.iter().map(|k| knobs.iter().find(|x| x.0 == k.id).map_or(k.default, |x| x.1)).collect()
 }
 /// A mono sound through a slot, in blocks as a host would send them.
-fn run(s: &mut Slot, on: bool, v: &[f32], x: &[f32]) -> [Vec<f32>; 2] {
+pub(super) fn run(s: &mut Slot, on: bool, v: &[f32], x: &[f32]) -> [Vec<f32>; 2] {
     let (mut l, mut r) = (x.to_vec(), x.to_vec());
     l.chunks_mut(100).zip(r.chunks_mut(100)).for_each(|(l, r)| s.process(on, v, l, r));
     [l, r]
 }
-fn sine(hz: f32, secs: f32) -> Vec<f32> {
+pub(super) fn sine(hz: f32, secs: f32) -> Vec<f32> {
     (0..(secs * SR) as usize).map(|i| (TAU * ((hz as f64 * i as f64 / SR as f64) % 1.0) as f32).sin()).collect()
 }
 /// Pink noise and a low saw chord: the first is what the levels are set for, the second what a synth sends.
-fn sounds(secs: f32) -> [Vec<f32>; 2] {
+pub(super) fn sounds(secs: f32) -> [Vec<f32>; 2] {
     let (mut n, mut p) = (Noise::new(7), Pink::default());
     let count = (secs * SR) as usize;
     let mut phase = [0.0f32; 4];
@@ -29,7 +29,7 @@ fn sounds(secs: f32) -> [Vec<f32>; 2] {
     }).sum()).collect();
     [(0..count).map(|_| p.next(n.next())).collect(), chord]
 }
-fn db(x: &[f32]) -> f32 {
+pub(super) fn db(x: &[f32]) -> f32 {
     10.0 * (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).max(1e-20).log10()
 }
 fn sum(o: &[Vec<f32>; 2]) -> Vec<f32> {
@@ -181,7 +181,7 @@ fn the_reverb_is_as_strong_at_any_setting() {
 }
 
 /// The sharpest corner in the sound: what a click has and a low sine has not.
-fn corner(x: &[f32]) -> f32 {
+pub(super) fn corner(x: &[f32]) -> f32 {
     assert!(x.iter().all(|x| x.abs() < 4.0), "it blew up");
     x.windows(3).map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).fold(0.0, f32::max)
 }
@@ -191,8 +191,9 @@ fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
-        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45
-        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "comp" => 0.1, "leveler" => 0.002, _ => 1.0 };
+        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45; the rotating speaker's valves 34.
+        // The compressor with a limiter and an expander adds 37, and its limiter takes a peak down within 0.1 ms, which is a corner at any sample rate: a sine that the limiter leaves alone
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "touch" => 0.002, "comp" => 0.1, "leveler" => 0.002, "threefold" => 0.004, "scoop" => 0.0005, "rotor" => 0.1, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();

@@ -37,6 +37,6 @@ Five guitar notes [recorded through a real Tube Screamer Mini](https://egfxset.g
 - In the original, turning DRIVE moves a steady voltage by about a hundredth of a volt. Ours leaves that out, as a host can move a knob much faster than a hand and would make it click.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - Sounds over twice that, 6 dB above full scale, would run into the original's supply. Ours goes on without that.
-- It takes about 6 % of one core of an M5 Pro for a guitar, and up to 15 % for loud noise. At rest it takes nothing.
+- It takes about 6 % of one core of an M5 Pro for a guitar, and up to 14 % for loud noise. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/drive-ib79.md).

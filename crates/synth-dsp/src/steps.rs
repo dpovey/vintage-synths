@@ -11,6 +11,8 @@
 //! The answers are `Module`'s (same rule, same `Curve`s, same limit). A voice that is done stays as it is while others go on, so what it plays doesn't
 //! depend on them. The few samples that don't settle at once go to `Slow`, one voice at a time.
 
+#[cfg(debug_assertions)]
+use std::sync::Arc;
 use crate::{
     circuit::{Circuit, GROUND, Node},
     solver::{Breath, Curve, In, Linear, Out, PATIENT, STUCK, Hold, exp, ln, ln_1p, plus, solve_slices},
@@ -39,6 +41,75 @@ impl Step {
             Self::Less(d, a, b, c) => Self::Less(n(d), n(a), n(b), n(c)), Self::More(d, a, b, c) => Self::More(n(d), n(a), n(b), n(c)), Self::Inverse(d, a) => Self::Inverse(n(d), n(a)),
         }
     }
+    /// About how many cycles until what it makes can be used.
+    fn takes(self) -> u32 {
+        match self { Self::Add(..) | Self::Sub(..) | Self::Mul(..) => 3, Self::Less(..) | Self::More(..) => 4, Self::Inverse(..) => 8 }
+    }
+}
+/// The cycles until each register of a list is there, if only what it is made of holds it up; and the last of them.
+#[cfg(any(test, debug_assertions))]
+fn ready(list: &[Step], registers: usize) -> (Vec<u32>, u32) {
+    let mut at = vec![0; registers];
+    for s in list { let (d, of) = s.parts(); at[d as usize] = of.iter().flatten().map(|r| at[*r as usize]).max().unwrap_or(0) + s.takes() }
+    let last = at.iter().copied().max().unwrap_or(0);
+    (at, last)
+}
+/// The same sums with long ones added up in pairs, what is there first first: a processor does several sums at once, but not those that wait for each other. As many steps as before. `kept`: what
+/// something else reads, which has to keep its register.
+fn paired(list: &[Step], kept: &[bool]) -> Vec<Step> {
+    let mut reads = vec![0u32; kept.len()];
+    for r in list.iter().flat_map(|s| s.parts().1).flatten() { reads[r as usize] += 1 }
+    let mut by = vec![None; kept.len()];
+    for s in list { by[s.parts().0 as usize] = Some(*s) }
+    let sum = |r: Reg| match by[r as usize] { Some(s @ (Step::Add(..) | Step::Sub(..) | Step::Less(..) | Step::More(..))) if reads[r as usize] == 1 && !kept[r as usize] => Some(s), _ => None };
+    // what a sum is of, each with its sign: a number, or a product of two; and the registers that the sums within it had
+    fn of(s: Step, minus: bool, sum: &impl Fn(Reg) -> Option<Step>, terms: &mut Vec<(bool, Reg, Option<Reg>)>, free: &mut Vec<Reg>) {
+        let (d, x) = s.parts();
+        free.push(d);
+        let mut add = |r: Reg, minus: bool| match sum(r) { Some(s) => of(s, minus, sum, terms, free), None => terms.push((minus, r, None)) };
+        add(x[0].unwrap(), minus);
+        match s {
+            Step::Add(_, _, b) => add(b, minus),
+            Step::Sub(_, _, b) => add(b, !minus),
+            Step::Less(_, _, b, c) => terms.push((!minus, b, Some(c))),
+            Step::More(_, _, b, c) => terms.push((minus, b, Some(c))),
+            _ => unreachable!(),
+        }
+    }
+    let mut within = vec![false; kept.len()];
+    for s in list.iter().rev().filter(|s| matches!(s, Step::Add(..) | Step::Sub(..) | Step::Less(..) | Step::More(..))) {
+        let x = s.parts().1;
+        let whole = if matches!(s, Step::Add(..) | Step::Sub(..)) { 2 } else { 1 };
+        for r in x.iter().flatten().take(whole) { if sum(*r).is_some() { within[*r as usize] = true } }
+    }
+    let mut at = vec![0u32; kept.len()];
+    let mut out = Vec::with_capacity(list.len());
+    for s in list {
+        let (d, x) = s.parts();
+        if within[d as usize] { continue }
+        let mut put = |s: Step, at: &mut Vec<u32>| { let (d, of) = s.parts(); at[d as usize] = of.iter().flatten().map(|r| at[*r as usize]).max().unwrap() + s.takes(); out.push(s) };
+        if x.iter().flatten().count() < 2 || matches!(s, Step::Mul(..)) { put(*s, &mut at); continue }
+        let (mut terms, mut free) = (vec![], vec![]);
+        of(*s, false, &sum, &mut terms, &mut free);
+        // its own register lies at the bottom, for the last step
+        while terms.len() > 1 {
+            let when = |t: &(bool, Reg, Option<Reg>)| at[t.1 as usize].max(t.2.map_or(0, |c| at[c as usize]));
+            let least = |terms: &[(bool, Reg, Option<Reg>)], ok: &dyn Fn(&(bool, Reg, Option<Reg>)) -> bool| (0..terms.len()).filter(|i| ok(&terms[*i])).min_by_key(|i| (when(&terms[*i]), *i));
+            // a product goes onto a number, so the first number takes whatever is there next. At least one of them has no minus, and so has what they end as
+            let first = terms.remove(least(&terms, &|t| t.2.is_none()).expect("a sum starts from a number"));
+            let next = terms.remove(least(&terms, &|_| true).unwrap());
+            let to = free.pop().expect("as many steps as before");
+            let (minus, step) = match next {
+                (m, b, Some(c)) => (first.0, if m == first.0 { Step::More(to, first.1, b, c) } else { Step::Less(to, first.1, b, c) }),
+                (m, b, None) if m == first.0 => (m, Step::Add(to, first.1, b)),
+                (_, b, None) => (false, if first.0 { Step::Sub(to, b, first.1) } else { Step::Sub(to, first.1, b) }),
+            };
+            put(step, &mut at);
+            terms.push((minus, to, None));
+        }
+        assert!(free.is_empty() && !terms[0].0 && terms[0].1 == d, "a sum keeps its sign, its register and its number of steps");
+    }
+    out
 }
 
 /// A number that is known when the list is made; 1 where the equations have it, whatever the parts are; or a register. The last two perhaps with the other sign.
@@ -73,11 +144,14 @@ struct Maker {
     /// `Written` code has to fit all of them.
     apart: bool,
     values: Vec<(Reg, f64)>,
+    /// See `ready`: of what changes from round to round.
+    ready: Vec<u32>,
 }
 impl Maker {
     fn reg(&mut self, when: When, trial: Trial) -> Reg {
         self.when.push(when);
         self.trial.push(trial);
+        self.ready.push(0);
         Reg::try_from(self.when.len() - 1).expect("a circuit of a sensible size")
     }
     fn leaf(&mut self, when: When, trial: Trial) -> Val {
@@ -105,6 +179,7 @@ impl Maker {
     fn step(&mut self, of: &[Reg], trial: Trial, step: impl Fn(Reg) -> Step) -> Reg {
         let when = of.iter().map(|r| self.when[*r as usize]).max().unwrap();
         let d = self.reg(when, trial);
+        if when == When::Round { self.ready[d as usize] = of.iter().map(|r| self.ready[*r as usize]).max().unwrap() + step(d).takes() }
         self.steps.push((when, step(d)));
         d
     }
@@ -206,6 +281,9 @@ pub struct Written<const N: usize> {
     pub order: &'static [(usize, usize)],
     /// In a sample, in every round, when all is settled, and when a resistor moved.
     pub lists: [fn(&mut [[f64; N]]); 4],
+    /// How many of everything there are, and a whole sample of exactly so many: `Steps::play`.
+    pub shape: Shape,
+    pub play: fn(&mut Steps<N>),
 }
 
 /// Volts that a shut part may move any other by without being asked again.
@@ -247,6 +325,12 @@ struct Bunch {
 }
 #[inline(always)]
 fn each(f: impl Fn(usize) -> f64) -> Lanes { std::array::from_fn(f) }
+/// All ones in each lane where it is so, and nothing in the others.
+#[inline(always)]
+fn where_so(f: impl Fn(usize) -> bool) -> [u64; LANES] { std::array::from_fn(|l| (f(l) as u64).wrapping_neg()) }
+/// `a` in the lanes of ones, and `b` in the others.
+#[inline(always)]
+fn pick(of: [u64; LANES], a: Lanes, b: Lanes) -> Lanes { each(|l| f64::from_bits(a[l].to_bits() & of[l] | b[l].to_bits() & !of[l])) }
 impl Bunch {
     /// `Curve::at` of each, for one kind: what flows, and the slope.
     #[inline(always)]
@@ -292,8 +376,11 @@ impl Bunch {
     fn all<const N: usize>(parts: &[Part], still: &[[f64; N]]) -> Vec<Self> {
         (0..parts.len() * N / LANES).map(|k| {
             let of = |f: &dyn Fn(&Part) -> f64| each(|l| f(&parts[(k * LANES + l) / N]));
+            let mut power: [Lanes; 3] = std::array::from_fn(|i| of(&|p| p.curve.power()[i]));
+            // valves divide by it, and nothing should be no number in the lanes that are left over either
+            if power[2] != [0.0; LANES] { for per in &mut power[0] { if *per == 0.0 { *per = 1.0 } } }
             Self {
-                power: std::array::from_fn(|i| of(&|p| p.curve.power()[i])),
+                power,
                 near: of(&|p| 1.0 / p.curve.near()), far: of(&|p| p.curve.plain()[0]), high: of(&|p| p.curve.plain()[1]), knee: of(&|p| p.knee),
                 still: each(|l| still[(k * LANES + l) / N][(k * LANES + l) % N]), reach: of(&|p| p.curve.reach()),
             }
@@ -309,16 +396,22 @@ fn lines(bunches: &[Bunch], [v, size]: [&[Lanes]; 2], [slope, rest]: [&mut [Lane
         *rest = each(|l| plus(size[l] * amps[l], -slope[l], v[l]));
     }
 }
+/// How many registers there are, bunches, where the kinds end among them, and where what is where.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub struct Shape { pub registers: usize, pub bunches: usize, pub kinds: [usize; 5], pub side: Side, pub outputs: usize }
 /// Where in `r` the parts' numbers begin, a register for each part in the order of `Steps::parts`: size, slope, rest, and what is solved for. Then the
 /// capacitors' as they are, and as they will be, and the divisors.
-#[derive(Clone, Copy, Default)]
-struct Side { slope: usize, rest: usize, solved: usize, now: usize, next: usize, divisors: usize, end: usize }
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub struct Side { pub slope: usize, pub rest: usize, pub solved: usize, pub now: usize, pub next: usize, pub divisors: usize, pub end: usize }
 
 
 
 /// `N` voices of a circuit.
 #[derive(Clone)]
 pub struct Steps<const N: usize> {
+    /// The circuit that it was made from.
+    #[cfg(debug_assertions)]
+    from: Arc<Drawn>,
     /// How many volts an ampere of each part makes anywhere, at most, with all others flat.
     most: Vec<f64>,
     side: Side,
@@ -366,6 +459,8 @@ pub struct Steps<const N: usize> {
     /// Rounds in the last sample; and samples of a voice that needed the slow way, or didn't settle at all.
     pub rounds: usize,
     pub strayed: usize,
+    /// Rounds of the slow way, over all voices: see `slow_sums`.
+    pub slow_rounds: usize,
     pub missed: usize,
 }
 
@@ -381,7 +476,9 @@ impl<const N: usize> Steps<N> {
     pub fn by(written: Written<N>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
         let made = |order| Self::made(c, inputs, outputs, sample_rate, Some(order));
         match made(written.order) {
-            Some(mut s) if s.mark() == written.mark => { s.written = Some(written); Some(s) }
+            Some(mut s) if s.mark() == written.mark && s.shape() == written.shape && !searching(c) => { s.written = Some(written); Some(s) }
+            #[cfg(debug_assertions)]
+            _ if searching(c) => Self::searched(&SEARCH.with_borrow(Vec::clone), sample_rate).or_else(|| made(&[])),
             _ => made(&[]),
         }
     }
@@ -410,7 +507,97 @@ impl<const N: usize> Steps<N> {
         it.begins_here();
         Some(it)
     }
+    /// The order of divisors whose rounds are probably the quickest, among many that are chosen partly by chance, always the same ones. Only those count that are sound in each of `alike`, by `MARGIN`, and in
+    /// circuits like them no less often than the solver's own, which makes the fewest sums. In some circuits that feed themselves a divisor goes through 0 on the way from flat to steep
+    /// whatever the order; there it only has to keep its sign as the knobs move.
+    #[cfg(debug_assertions)]
+    fn searched(alike: &[Arc<Drawn>], sample_rate: f64) -> Option<Self> {
+        let (c, inputs, outputs, _) = &**alike.first()?;
+        let margin = |s: &Self| alike.iter().map(|d| s.margin(d)).fold([1.0f64; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])]);
+        let unsound = |s: &Self| alike.iter().map(|d| s.unsound(d)).sum::<usize>();
+        let most = unsound(&Self::made(c, inputs, outputs, sample_rate, Some(&[]))?);
+        let mut best = [const { None::<(f64, Self)> }; 2];
+        for chance in 0..300 {
+            let Some(s) = Self::made_by(c, inputs, outputs, sample_rate, Some(&[]), &mut Taking { chance, ..Taking::default() }) else { continue };
+            let score = s.score();
+            let quicker = |best: &Option<(f64, Self)>, score: f64| best.as_ref().is_none_or(|b| score < b.0);
+            if !quicker(&best[0], score) { continue }
+            let margin = margin(&s);
+            if margin[1] < MARGIN { continue }
+            let n = unsound(&s);
+            if n > most { continue }
+            // one that is always unsound would have to be a third quicker
+            let score = score * (1.0 + 0.5 * n as f64 / (LIKE * alike.len()) as f64);
+            let kind = (margin[0] < MARGIN) as usize;
+            if quicker(&best[kind], score) { best[kind] = Some((score, s)) }
+        }
+        best.into_iter().flatten().next().map(|b| b.1)
+    }
+    /// How long a sample takes, more or less: a round can't be quicker than its longest chain of sums that wait for each other, and a sample has one or more rounds.
+    #[cfg(debug_assertions)]
+    fn score(&self) -> f64 {
+        let n = self.count();
+        ready(&self.round, self.r.len()).1 as f64 + 0.2 * n[2] as f64 + 0.05 * (n[1] + n[3]) as f64
+    }
+    /// The least of this order's divisors, beside the largest that could be taken in its place, at every rate that is played and with what moves at its ends: each by itself, and all.
+    /// 0 or less where one has another sign than in the circuit as drawn at the same rate, because in between it is 0, and where the lists would be others. The second: if a divisor may have
+    /// another sign where the parts that bend have another slope.
+    #[cfg(debug_assertions)]
+    fn margin(&self, (c, inputs, outputs, made): &Drawn) -> [f64; 2] {
+        let moving: Vec<usize> = (0..c.bends.len()).filter(|i| ends(&c.bends[*i]).is_some()).collect();
+        let c = within(c);
+        let mut all = vec![c.clone()];
+        for end in 0..2 {
+            for which in moving.iter().map(std::slice::from_ref).chain([&moving[..]]) {
+                let mut c = c.clone();
+                for i in which { c.bends[*i].size = ends(&c.bends[*i]).unwrap()[end] }
+                all.push(c);
+            }
+        }
+        RATES.into_iter().flat_map(|rate| {
+            // the drawn one is the first
+            let (rate, mut signs) = (rate * quicker(*made), vec![]);
+            all.iter().map(|c| self.least(c, inputs, outputs, rate, 0, &mut signs).filter(|x| x.1 == self.mark()).map_or([0.0; 2], |x| x.0)).collect::<Vec<_>>()
+        }).fold([1.0f64; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])])
+    }
+    /// For how many of `LIKE` circuits like this one its order of divisors is not sound: each has every part up to twice or half as large, what moves anywhere between its ends,
+    /// the bending parts at any slope, and a sample rate from the lowest host's own to the highest's at 8 steps a sample.
+    #[cfg(debug_assertions)]
+    fn unsound(&self, (c, inputs, outputs, made): &Drawn) -> usize {
+        let (c, mut signs) = (within(c), vec![]);
+        self.least(&c, inputs, outputs, quicker(*made) * RATES[0], 0, &mut signs);
+        let mut seed = 0x9e3779b97f4a7c15;
+        let mut dice = || (throw(&mut seed) >> 11) as f64 / (1u64 << 52) as f64 - 1.0;
+        (1..=LIKE as u64).filter(|i| {
+            let mut c = c.clone();
+            for x in c.resistors.iter_mut().chain(&mut c.capacitors) { x.2 *= 2f64.powf(dice()) }
+            for x in &mut c.transistors { x.3 *= 2f64.powf(dice()) }
+            for b in &mut c.bends { if let Some([from, to]) = ends(b) { b.size = from * (to / from).powf(0.5 + 0.5 * dice()) } else { b.size *= 2f64.powf(dice()) } }
+            self.least(&c, inputs, outputs, quicker(*made) * 8e3 * 200f64.powf(0.5 + 0.5 * dice()), i.wrapping_mul(0x9e3779b97f4a7c15), &mut signs).is_none_or(|x| x.0[0] < 10.0 * SOUND_GIVEN)
+        }).count()
+    }
+    /// The least of this order's divisors in this circuit, as in `margin`, and the lists' mark. `signs`: which signs they should have, or none yet. `slopes`: see `Taking`.
+    #[cfg(debug_assertions)]
+    fn least(&self, c: &Circuit, inputs: &[In], outputs: &[Out], rate: f64, slopes: u64, signs: &mut Vec<Trial>) -> Option<([f64; 2], u64)> {
+        let mut taking = Taking { least: 0.0, smallest: 0.0, slopes, ..Taking::default() };
+        let made = Self::made_by(c, inputs, outputs, rate, Some(&self.order), &mut taking)?;
+        if signs.is_empty() { *signs = taking.ratios.iter().map(|x| x.map(f64::signum)).collect() }
+        let all = taking.ratios.iter().zip(signs.iter()).flat_map(|(x, sign)| (0..TRIALS).map(move |t| [x[t] * sign[0], x[t] * sign[t]]));
+        Some((all.fold([1.0f64; 2], |a, b| [a[0].min(b[0]), a[1].min(b[1])]), made.mark()))
+    }
+    /// For `bench::code_is_current`: what this was made from, how sound its order is (`margin`), and how sound the solver's own is.
+    #[cfg(debug_assertions)]
+    pub(crate) fn soundness(&self) -> (Arc<Drawn>, [f64; 2], [f64; 2]) {
+        let (c, inputs, outputs, _) = &*self.from;
+        let own = Self::made(c, inputs, outputs, 96e3, Some(&[])).expect("it was made before");
+        (self.from.clone(), self.margin(&self.from), own.margin(&self.from))
+    }
     fn made(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>) -> Option<Self> {
+        Self::made_by(c, inputs, outputs, sample_rate, order, &mut Taking::default())
+    }
+    fn made_by(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>, taking: &mut Taking) -> Option<Self> {
+        #[cfg(debug_assertions)]
+        let from = Arc::new((c.clone(), inputs.to_vec(), outputs.to_vec(), sample_rate));
         let n = c.nodes;
         let mut k = Maker { apart: order.is_some(), ..Maker::default() };
         let mut a = vec![vec![NOTHING; n]; n];
@@ -436,11 +623,11 @@ impl<const N: usize> Steps<N> {
         let (mut parts, mut sizes) = (vec![], vec![]);
         for (i, bend) in c.bends.iter().enumerate() {
             let swept = matches!(bend.curve, Curve::Swept);
-            let size = leaf(&mut k, When::Moved, [bend.size.abs().max(1e-6); TRIALS]);
+            let size = leaf(&mut k, When::Moved, [bend.size.abs().max(taking.smallest); TRIALS]);
             sizes.push((size, swept));
             let (g, rest) = if swept { (Held(size, false), NOTHING) } else {
                 let steep = bend.curve.steep(bend.size);
-                let g = leaf(&mut k, When::Round, [0.0, steep, if i % 2 == 0 { steep } else { 0.0 }, if i % 3 == 0 { 0.0 } else { steep }, 0.3 * steep]);
+                let g = leaf(&mut k, When::Round, taking.trials(i, steep));
                 let rest = leaf(&mut k, When::Round, [0.0; TRIALS]);
                 parts.push((i, Part { curve: bend.curve, size, slope: g, rest, solved: 0, knee: match bend.curve { Curve::Limit(volts) => volts, Curve::Valve(_, early, _) => -early, _ => f64::INFINITY }, index: Some(i) }));
                 (Held(g, false), Held(rest, false))
@@ -472,7 +659,7 @@ impl<const N: usize> Steps<N> {
             for (node, minus) in [(plus, false), (minus, true)] { if node != GROUND { a[out][node] = k.add(a[out][node], One(minus)) } }
         }
 
-        let (volts, divisors, order) = eliminate(&mut k, a, b, order.unwrap_or(&[]))?;
+        let (volts, divisors, order) = eliminate(&mut k, a, b, order.unwrap_or(&[]), taking)?;
         let between = |k: &mut Maker, (p, m): (Node, Node)| {
             let (p, m) = (if p == GROUND { NOTHING } else { volts[p] }, if m == GROUND { NOTHING } else { volts[m] });
             k.add(p, m.minus())
@@ -527,6 +714,9 @@ impl<const N: usize> Steps<N> {
             match when { When::Once | When::Moved => &mut moved, When::Sample => &mut sample, When::Round if o => &mut round, When::Round => &mut end }.push(*step);
         }
         for list in [&mut moved, &mut sample, &mut round, &mut end] { list.reverse() }
+        let mut kept = vec![false; k.when.len()];
+        for r in parts.iter().map(|p| p.solved).chain(divisors.iter().copied()).chain(outputs.iter().copied()).chain(states.iter().map(|s| s.1)).chain(end.iter().flat_map(|s| s.parts().1).flatten()) { kept[r as usize] = true }
+        let mut round = paired(&round, &kept);
         // what the rounds need lies side by side, parts of one kind together
         let mut slots: Vec<Option<Part>> = vec![];
         let ends = [Kind::Diode, Kind::Pair, Kind::Bent, Kind::Valve, Kind::Soft, Kind::Mean].map(|kind| {
@@ -572,9 +762,11 @@ impl<const N: usize> Steps<N> {
         let first = vec![0.0; states.len() + 2 * bends];
         let spare = vec![[0.0; N]; 2 * states.len() + 4 * bends + outs];
         let it = Self {
+            #[cfg(debug_assertions)]
+            from,
             most, side, moved, sample, round, end, r, parts, bunches, kinds, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], gone: vec![[0.0; N]; bends], more: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
-            dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
+            dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, slow_rounds: 0, missed: 0,
         };
         #[cfg(debug_assertions)]
         it.clone().each_is_its_kind();
@@ -585,13 +777,17 @@ impl<const N: usize> Steps<N> {
     fn each_is_its_kind(&mut self) {
         for volts in [-0.3, 0.02, 0.6, 5.0] {
             self.v.fill([volts; N]);
-            self.bend();
+            self.bend(self.shape());
             for (i, p) in self.parts.iter().enumerate().filter(|p| p.1.index.is_some()) {
                 let (size, slope) = (self.r[p.size as usize][0], self.r[p.slope as usize][0]);
                 let right = size * p.curve.since(self.before[i][0], volts, size).1;
                 assert!((slope - right).abs() <= 1e-9 * (right.abs() + size.abs() / p.curve.volts()), "{:?} is worked out as another kind of part: a slope of {slope} for {right}", p.curve);
             }
         }
+    }
+    /// Sums of `count` that take as long as one of the `slow_rounds`: `examples/breadboard.rs` measures it, with 9 to 33 bending parts.
+    pub fn slow_sums(&self) -> usize {
+        4 * self.slow.bending.len().pow(2)
     }
     /// How many steps: when a resistor moved, in a sample, in every round, and when all is settled.
     pub fn count(&self) -> [usize; 4] {
@@ -622,8 +818,9 @@ impl<const N: usize> Steps<N> {
     }
     /// The lists as Rust code, to go into a file: for a circuit that is always the same, and too slow otherwise.
     pub fn write(&self) -> String {
+        assert!(cfg!(debug_assertions) || std::env::var_os("WRITE").is_none(), "without --release: only there is a quick order looked for");
         let lists = [("sample", &self.sample), ("round", &self.round), ("end", &self.end), ("moved", &self.moved)];
-        let mut out = format!("pub const WRITTEN: Written<{N}> = Written {{\n    mark: {:#x},\n    order: &{:?},\n    lists: [sample, round, end, moved],\n}};\n", self.mark(), self.order);
+        let mut out = format!("pub const WRITTEN: Written<{N}> = Written {{\n    mark: {:#x},\n    order: &{:?},\n    lists: [sample, round, end, moved],\n    shape: SHAPE,\n    play: |s| s.play(SHAPE, sample, round, end),\n}};\nconst SHAPE: Shape = {:?};\n", self.mark(), self.order, self.shape());
         // what anything but the list itself reads has to go back into the registers
         let read: Vec<Reg> = self.parts.iter().map(|p| p.solved).chain(self.divisors.iter().copied()).chain(self.outputs.iter().copied()).chain(self.states.iter().map(|s| s.1)).collect();
         for (i, (name, list)) in lists.iter().enumerate() {
@@ -663,6 +860,15 @@ impl<const N: usize> Steps<N> {
     #[inline]
     pub fn size(&mut self, which: usize, voice: usize, size: f64) {
         let (r, swept) = self.sizes[which];
+        #[cfg(debug_assertions)]
+        {
+            let bend = &self.from.0.bends[which];
+            match ends(bend) {
+                // one that bends and is at 0 is flat, as in one of the trials
+                Some([from, to]) => assert!((0.999 * from..=1.001 * to).contains(&size) || !swept && size == 0.0, "a part of the size {size} that is said to go from {from} to {to}: `Circuit::goes`"),
+                None => assert!(self.written.is_none() || size == bend.size, "part {which} goes from {} to {size}, and the test of its circuit's code doesn't know how far it may: `Circuit::goes`", bend.size),
+            }
+        }
         let old = &mut self.r[r as usize][voice];
         if *old == size { return }
         *old = size;
@@ -695,11 +901,17 @@ impl<const N: usize> Steps<N> {
         }
     }
     pub fn reset(&mut self) {
+        self.breath = [Breath::default(); N];
         for voice in 0..N { self.empty(voice) }
     }
     /// Charges capacitor `i` of one voice to these volts, with nothing flowing into it.
     pub fn charge(&mut self, i: usize, voice: usize, volts: f64) {
         self.r[self.states[i].0 as usize][voice] = self.rate[i] * volts;
+    }
+    /// The volts of capacitor `i` of one voice, as `charge` takes them: where they will be half a sample from now, if it goes on as it did. To carry them to a circuit
+    /// whose capacitors are others, or in another order; `take_over` is for the same ones.
+    pub fn charged(&self, i: usize, voice: usize) -> f64 {
+        self.r[self.states[i].0 as usize][voice] / self.rate[i]
     }
     /// The first voice as it is now is how every voice starts from now on: for a circuit whose supply charges it.
     pub fn begins_here(&mut self) {
@@ -716,20 +928,41 @@ impl<const N: usize> Steps<N> {
         self.silent[voice] = 0;
     }
 
+    fn shape(&self) -> Shape {
+        Shape { registers: self.r.len(), bunches: self.bunches.len(), kinds: self.kinds, side: self.side, outputs: self.outputs.len() }
+    }
     /// One sample of every voice.
     #[inline]
     pub fn process(&mut self) {
-        if self.dirty { self.moved() }
-        self.go(0);
-        let mut going = [true; N];
-        for round in 1..=PATIENT {
-            self.rounds = round;
-            self.bend();
-            self.go(1);
-            if self.compare(&mut going) { break }
+        match &self.written {
+            Some(w) => (w.play)(self),
+            None => self.by_list(),
         }
+    }
+    #[cold]
+    fn by_list(&mut self) {
+        // while the lists are still there
+        if self.dirty { self.moved() }
+        let lists = [&mut self.sample, &mut self.round, &mut self.end].map(std::mem::take);
+        let [sample, round, end] = &lists;
+        self.play(self.shape(), |r| walk(sample, r), |r| walk(round, r), |r| walk(end, r));
+        [self.sample, self.round, self.end] = lists;
+    }
+    /// A sample by these sums. `shape` is this circuit's. Written code has it as a constant, so that every loop here has a length that the compiler knows.
+    #[inline(always)]
+    pub fn play(&mut self, shape: Shape, sample: impl Fn(&mut [[f64; N]]), round: impl Fn(&mut [[f64; N]]), end: impl Fn(&mut [[f64; N]])) {
+        if self.dirty { self.moved() }
+        sample(&mut self.r[..shape.registers]);
+        let mut going = [u64::MAX; N];
+        for n in 1..=PATIENT {
+            self.rounds = n;
+            self.bend(shape);
+            round(&mut self.r[..shape.registers]);
+            if self.compare(shape, &mut going) { break }
+        }
+        let mut going = going.map(|g| g != 0);
         // an answer that doesn't last is none
-        let odd = self.odd();
+        let odd = self.odd(shape.side);
         for l in 0..N { going[l] |= odd[l] != self.odd[l] }
         let mut lost = [false; N];
         // the same whatever the other voices do
@@ -739,20 +972,20 @@ impl<const N: usize> Steps<N> {
                 self.strayed += 1;
                 lost[voice] = !self.slowly(voice);
             }
-            self.bend();
-            self.go(1);
+            self.bend(shape);
+            round(&mut self.r[..shape.registers]);
         }
-        self.go(2);
+        end(&mut self.r[..shape.registers]);
         for &(state, part) in &self.forgets {
             let (p, next) = (self.parts[part], self.states[state].1 as usize);
             for l in 0..N { self.r[next][l] -= self.r[p.rest as usize][l] + self.r[p.slope as usize][l] * self.r[p.solved as usize][l] }
         }
         for (told, o) in self.told.iter_mut().zip(&self.outputs) { *told = self.r[*o as usize] }
         // the next sample starts from where this one was heading, unless that is far
-        let (side, caps) = (self.side, self.states.len());
+        let (side, caps) = (shape.side, shape.side.divisors - shape.side.next);
         let solved = self.r[side.solved..side.now].as_flattened().as_chunks::<LANES>().0;
         let [v, before, gone, more] = [&mut self.v, &mut self.before, &mut self.gone, &mut self.more].map(|x| x.as_flattened_mut().as_chunks_mut::<LANES>().0);
-        for (((((b, v), before), gone), more), now) in self.bunches.iter().zip(v).zip(before).zip(gone).zip(more).zip(solved) {
+        for (((((b, v), before), gone), more), now) in self.bunches[..shape.bunches].iter().zip(&mut v[..shape.bunches]).zip(&mut before[..shape.bunches]).zip(&mut gone[..shape.bunches]).zip(&mut more[..shape.bunches]).zip(&solved[..shape.bunches]) {
             // on in a straight line, or in a curve if that would have been closer the last time
             let far = each(|l| now[l] - before[l]);
             let new = each(|l| far[l] - gone[l]);
@@ -815,23 +1048,23 @@ impl<const N: usize> Steps<N> {
         self.go(3);
         for p in &self.parts { (self.r[p.slope as usize], self.r[p.rest as usize]) = ([0.0; N], [0.0; N]) }
         self.go(1);
-        self.odd = self.odd();
+        self.odd = self.odd(self.side);
     }
     /// Which voices have an odd number of divisors below 0.
     #[inline]
-    fn odd(&self) -> [bool; N] {
-        self.r[self.side.divisors..self.side.end].iter().fold([0; N], |odd, d| std::array::from_fn(|l| odd[l] ^ d[l].to_bits())).map(|b: u64| b >> 63 == 1)
+    fn odd(&self, side: Side) -> [bool; N] {
+        self.r[side.divisors..side.end].iter().fold([0; N], |odd, d| std::array::from_fn(|l| odd[l] ^ d[l].to_bits())).map(|b: u64| b >> 63 == 1)
     }
     /// A straight line through every part, where it was.
-    #[inline]
-    fn bend(&mut self) {
-        let side = self.side;
+    #[inline(always)]
+    fn bend(&mut self, shape: Shape) {
+        let (side, all) = (shape.side, shape.bunches);
         let n = side.slope * N;
         let (size, r) = self.r.as_flattened_mut().split_at_mut(n);
         let (slope, r) = r.split_at_mut(n);
         let (size, slope, rest) = (size.as_chunks().0, slope.as_chunks_mut().0, r[..n].as_chunks_mut().0);
         let v = self.v.as_flattened().as_chunks().0;
-        let [a, b, c, d, e] = self.kinds;
+        let [a, b, c, d, e] = shape.kinds;
         // a loop for each kind: what they have in common stays in the processor's registers
         macro_rules! kind { ($range:expr, $at:expr) => { lines(&self.bunches[$range], [&v[$range], &size[$range]], [&mut slope[$range], &mut rest[$range]], $at) } }
         kind!(..a, |_, b, v, _| b.diodes(v));
@@ -842,7 +1075,7 @@ impl<const N: usize> Steps<N> {
             kind!(c..d, |_, b, v, _| b.valves(v));
             kind!(d..e, |_, b, v, _| b.opened(v));
         }
-        kind!(e.., |i, _, v, size| {
+        kind!(e..all, |i, _, v, size| {
             let at: [(f64, f64); LANES] = std::array::from_fn(|l| {
                 let at = (e + i) * LANES + l;
                 let p = &self.parts[at / N];
@@ -852,45 +1085,47 @@ impl<const N: usize> Steps<N> {
         });
     }
     /// Which voices have a part that moved, and moves those; and whether there are none.
-    #[inline]
-    fn compare(&mut self, going: &mut [bool; N]) -> bool {
+    #[inline(always)]
+    fn compare(&mut self, shape: Shape, going: &mut [u64; N]) -> bool {
         const { assert!(LANES % N == 0 || N % LANES == 0, "every bunch has the same voices, or a voice's are all in others") }
-        let solved = self.r[self.side.solved..self.side.now].as_flattened().as_chunks::<LANES>().0;
-        let v = self.v.as_flattened_mut().as_chunks_mut::<LANES>().0;
+        let solved = &self.r[shape.side.solved..shape.side.now].as_flattened().as_chunks::<LANES>().0[..shape.bunches];
+        let v = &mut self.v.as_flattened_mut().as_chunks_mut::<LANES>().0[..shape.bunches];
+        let bunches = &self.bunches[..shape.bunches];
         // how many bunches until the voices come round again
         let turns = N.div_ceil(LANES);
-        let mut there = [true; N];
-        for turn in 0..turns {
-            let mut far = [0u64; LANES];
-            for ((b, v), to) in self.bunches.iter().zip(&*v).zip(solved).skip(turn).step_by(turns) {
-                // so that what is no number is far
-                let near: [u64; LANES] = std::array::from_fn(|l| ((to[l] - v[l]).abs() * b.near[l] <= 1.0) as u64);
-                let still: [u64; LANES] = std::array::from_fn(|l| (to[l] <= b.still[l]) as u64 & (v[l] <= b.still[l]) as u64);
-                far = std::array::from_fn(|l| far[l] | ((near[l] | still[l]) ^ 1));
-            }
-            for l in 0..LANES { there[(turn * LANES + l) % N] &= far[l] == 0 }
+        // all ones for a voice that goes on, and for what is so in a lane: the processor picks by such words without a question
+        let mut far = [0u64; N];
+        for (i, ((b, v), to)) in bunches.iter().zip(&*v).zip(solved).enumerate() {
+            // so that what is no number is far
+            let near = where_so(|l| (to[l] - v[l]).abs() * b.near[l] <= 1.0);
+            let [now, then] = [to, v].map(|x| where_so(|l| x[l] <= b.still[l]));
+            for l in 0..LANES { far[(i % turns * LANES + l) % N] |= !(near[l] | (now[l] & then[l])) }
         }
-        for l in 0..N { going[l] &= !there[l] }
-        if *going == [false; N] { return true }
-        let [a, b, c, _, e] = self.kinds;
-        for (i, ((bunch, v), to)) in self.bunches.iter().zip(v).zip(solved).enumerate() {
-            let goes: [bool; LANES] = std::array::from_fn(|l| going[(i * LANES + l) % N]);
+        for l in 0..N { going[l] &= far[l] }
+        if going.iter().fold(0, |any, g| any | g) == 0 { return true }
+        let [a, b, c, _, e] = shape.kinds;
+        for (i, ((bunch, v), to)) in bunches.iter().zip(v).zip(solved).enumerate() {
+            let goes: [u64; LANES] = std::array::from_fn(|l| going[(i % turns * LANES + l) % N]);
             let from = *v;
-            let to = if (a..b).contains(&i) {
+            let (at, stops) = if (a..b).contains(&i) {
                 // from one flat end of a pair to the other: see `Curve::step`
-                each(|l| if (from[l] * to[l] < 0.0) & ((to[l] - from[l]).abs() * bunch.power[0][l] > 2.0) { 0.0 } else { to[l] })
+                let [other, flat] = [where_so(|l| from[l] * to[l] < 0.0), where_so(|l| (to[l] - from[l]).abs() * bunch.power[0][l] > 2.0)];
+                ([0.0; LANES], std::array::from_fn(|l| other[l] & flat[l]))
             } else if (c..e).contains(&i) {
                 // and from well below where a valve opens to there
-                each(|l| if ((bunch.knee[l] - from[l]) * bunch.power[0][l] > 2.0) & (to[l] > bunch.knee[l]) { bunch.knee[l] } else { to[l] })
+                let [below, above] = [where_so(|l| (bunch.knee[l] - from[l]) * bunch.power[0][l] > 2.0), where_so(|l| to[l] > bunch.knee[l])];
+                (bunch.knee, std::array::from_fn(|l| below[l] & above[l]))
             } else {
-                each(|l| if (from[l] < bunch.knee[l]) & (to[l] > bunch.knee[l]) { bunch.knee[l] } else { to[l] })
+                let [below, above] = [where_so(|l| from[l] < bunch.knee[l]), where_so(|l| to[l] > bunch.knee[l])];
+                (bunch.knee, std::array::from_fn(|l| below[l] & above[l]))
             };
-            *v = each(|l| if goes[l] { to[l] } else { from[l] });
+            *v = pick(goes, pick(stops, at, *to), from);
             if i >= a { continue }
             // nearly always a diode goes the whole way
-            let steep: [u64; LANES] = std::array::from_fn(|l| (to[l] - from[l] > bunch.far[l]) as u64 & (to[l] > bunch.high[l]) as u64);
-            if steep == [0; LANES] { continue }
-            for l in (0..LANES).filter(|l| goes[*l] && to[*l] != bunch.knee[*l]) { v[l] = self.parts[(i * LANES + l) / N].curve.step(from[l], to[l], 1) }
+            let [more, high] = [where_so(|l| to[l] - from[l] > bunch.far[l]), where_so(|l| to[l] > bunch.high[l])];
+            let steep: [u64; LANES] = std::array::from_fn(|l| more[l] & high[l] & goes[l] & !stops[l]);
+            if steep.iter().fold(0, |any, s| any | s) == 0 { continue }
+            for l in (0..LANES).filter(|l| steep[*l] != 0) { v[l] = self.parts[(i * LANES + l) / N].curve.step(from[l], to[l], 1) }
         }
         false
     }
@@ -903,6 +1138,7 @@ impl<const N: usize> Steps<N> {
         let most = self.breath[voice].rounds();
         let whole = self.slow.fold(self.states.iter().map(|s| at(s.0)), self.inputs.iter().map(|x| at(*x)), at);
         let found = if whole { self.slow.solve(at, most) } else { None };
+        self.slow_rounds += found.unwrap_or(most);
         // the quick rounds before are not counted while there is little left, or it would never get more
         self.breath[voice].spent(if most <= PATIENT { PATIENT } else { PATIENT + found.unwrap_or(most) });
         for (at, found) in self.slow.slots.iter().zip(&self.slow.v) { self.v[*at][voice] = *found }
@@ -912,13 +1148,87 @@ impl<const N: usize> Steps<N> {
 
 /// How large a divisor has to be, beside the largest that could be taken in its place. Smaller ones lose that much of every number's precision.
 const SOUND: f64 = 1e-3;
-/// The same where the order is given: less, so that written code serves at any sample rate. In our circuits as drawn it is 2.6e-5 or more from 8 kHz to 1.6 MHz. With one part taken out,
-/// bridged or changed, answers were off by up to 27 V, all of them at 4e-7 and below.
-const SOUND_GIVEN: f64 = 1e-6;
+/// The same where the order is given: less, because a part may have changed since. Then it goes by the lists. With parts taken out, bridged or changed up to 1000 times,
+/// answers were off by up to 310 V at 1.6e-6 and below. What is written has `MARGIN` with the circuit as drawn.
+const SOUND_GIVEN: f64 = 1e-5;
+
+/// See `Steps::unsound`.
+#[cfg(debug_assertions)]
+const LIKE: usize = 190;
+/// How large the divisors of code that is written have to be, with the knobs anywhere: nothing looks at them while it plays. All our circuits have orders like that that are about as quick as the quickest.
+#[cfg(debug_assertions)]
+pub(crate) const MARGIN: f64 = 1e-4;
+#[cfg(debug_assertions)]
+const RATES: [f64; 10] = [8e3, 16e3, 32e3, 44.1e3, 88.2e3, 176.4e3, 352.8e3, 384e3, 768e3, 1.6e6];
+/// A circuit that the test makes for more than 96 kHz always runs at so many times the others' rates.
+#[cfg(debug_assertions)]
+fn quicker(made: f64) -> f64 { (made / 96e3).max(1.0) }
+/// What one is made from, and for which sample rate.
+#[cfg(debug_assertions)]
+pub(crate) type Drawn = (Circuit, Vec<In>, Vec<Out>, f64);
+#[cfg(debug_assertions)]
+thread_local!(static SEARCH: std::cell::RefCell<Vec<Arc<Drawn>>> = const { std::cell::RefCell::new(vec![]) });
+/// What `make` makes, with a new order for the circuits that are `alike`, only the values of their parts differ: one that is sound in all of them.
+#[cfg(debug_assertions)]
+pub(crate) fn search<T>(alike: Vec<Arc<Drawn>>, make: impl FnOnce() -> T) -> T {
+    SEARCH.set(alike);
+    let it = make();
+    SEARCH.take();
+    it
+}
+#[cfg(debug_assertions)]
+fn searching(c: &Circuit) -> bool {
+    SEARCH.with_borrow(|all| all.iter().any(|d| (d.0.nodes, &d.0.resistors, &d.0.capacitors) == (c.nodes, &c.resistors, &c.capacitors)))
+}
+#[cfg(not(debug_assertions))]
+fn searching(_: &Circuit) -> bool { false }
+/// Between which sizes a part moves: from a photocell in the dark to a contact of a tenth of an ohm, if nobody said it of a resistor (`Circuit::goes`).
+#[cfg(debug_assertions)]
+fn ends(b: &crate::solver::Bend) -> Option<[f64; 2]> {
+    b.ends.or(matches!(b.curve, Curve::Swept).then_some([1e-12, 10.0]))
+}
+/// The circuit with what moves no further than it goes: some are drawn with nothing.
+#[cfg(debug_assertions)]
+fn within(c: &Circuit) -> Circuit {
+    let mut c = c.clone();
+    for b in &mut c.bends { if let Some([from, to]) = ends(b) { b.size = b.size.clamp(from, to) } }
+    c
+}
+
+/// How `eliminate` goes about it, and what it found.
+struct Taking {
+    /// 0, or a number that stands for another choice among the sound divisors, which also minds how late one is there.
+    chance: u64,
+    least: f64,
+    /// A moving resistor that is drawn with fewer siemens than this, as an open switch, counts as one with so many: it will have more.
+    smallest: f64,
+    /// 0 for the usual trials, or a number that stands for others.
+    slopes: u64,
+    /// Each divisor beside the largest in its place, with its own sign, in each trial.
+    ratios: Vec<Trial>,
+}
+impl Default for Taking {
+    fn default() -> Self { Self { chance: 0, least: SOUND_GIVEN, smallest: 1e-6, slopes: 0, ratios: vec![] } }
+}
+impl Taking {
+    /// What slopes a bending part has in the trials: all flat, all steep, and some of each.
+    fn trials(&mut self, i: usize, steep: f64) -> Trial {
+        if self.slopes == 0 { return [0.0, steep, if i % 2 == 0 { steep } else { 0.0 }, if i % 3 == 0 { 0.0 } else { steep }, 0.3 * steep] }
+        std::array::from_fn(|_| steep * 10f64.powf(-5.0 * (throw(&mut self.slopes) % 1000) as f64 / 1000.0))
+    }
+}
+/// The next number by chance.
+fn throw(x: &mut u64) -> u64 {
+    for by in [13, -7, 17i32] { *x ^= if by > 0 { *x << by } else { *x >> -by } }
+    *x
+}
 
 /// Every node's voltage, and the divisors that change from round to round. Takes next what makes the fewest steps in every round, among the divisors that vanish in none of the trials; or what
-/// `given` says, if that is for so many equations. Says what it took. None if there is no way, or none that is sound in the given order.
-fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usize, usize)]) -> Option<(Vec<Val>, Vec<Reg>, Vec<(usize, usize)>)> {
+/// `given` says, if that is for so many equations. Says what it took. None if there is no way, or if a divisor of the given order is less than `Taking::least` of what could be taken in its place.
+fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usize, usize)], taking: &mut Taking) -> Option<(Vec<Val>, Vec<Reg>, Vec<(usize, usize)>)> {
+    // 0: none. Else how much it minds a divisor that is there late, and how much is left to chance
+    let late = [0.0, 0.1, 0.3, 1.0][taking.chance as usize % 4];
+    let mut chance = taking.chance.wrapping_mul(0x9e3779b97f4a7c15);
     let n = b.len();
     let (mut rows, mut columns): (Vec<usize>, Vec<usize>) = ((0..n).collect(), (0..n).collect());
     let (mut order, mut divisors, mut taken) = (vec![], vec![], vec![]);
@@ -933,7 +1243,7 @@ fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usi
                 let trial = k.trial(a[r][c]);
                 if trial.iter().any(|x| !(x.abs() > 1e-18)) { continue }
                 let sound = |least: f64| trial.iter().zip(most).all(|(x, most)| x.abs() >= least * most);
-                if next.is_some() && !sound(SOUND_GIVEN) { return None }
+                if next.is_some() && !sound(taking.least) { return None }
                 let sound = sound(SOUND);
                 let p = k.when(a[r][c]);
                 let mut sum = cost(p);
@@ -942,10 +1252,16 @@ fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usi
                     sum += cost(f);
                     for v in columns.iter().filter(|x| **x != c).map(|x| a[r][*x]).chain([b[r]]) { if !v.is_nothing() { sum += cost(f.max(k.when(v))) } }
                 }
+                if chance != 0 {
+                    if let Held(r, _) = a[r][c] { sum += late * k.ready[r as usize] as f64 }
+                    sum = (sum + 1.0) * (1.0 + 0.5 * (throw(&mut chance) % 1000) as f64 / 1000.0);
+                }
                 if best.is_none_or(|(s, x, ..)| (sound, -sum) > (s, -x)) { best = Some((sound, sum, r, c)) }
             }
         }
         let (_, _, r, c) = best?;
+        let trial = k.trial(a[r][c]);
+        taking.ratios.push(std::array::from_fn(|t| trial[t] / rows.iter().map(|r| k.trial(a[*r][c])[t].abs()).fold(0.0, f64::max)));
         taken.push((r, c));
         rows.retain(|x| *x != r);
         columns.retain(|x| *x != c);

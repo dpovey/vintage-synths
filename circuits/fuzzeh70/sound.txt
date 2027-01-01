@@ -1,0 +1,65 @@
+# Fuzz-Eh70's sound path, after four Electro-Harmonix Big Muffs as Kit Rae traced them: Triangle 72#2, Ram's Head 76#1, V3 76#3 and V7C. notes/fuzz-eh70.md says why these, and where other
+# sources differ. Parts are numbered as on those traces, whose transistors count from the output back.
+# The Triangle and the Ram's Head have PNP transistors and -9 V. Ours are turned over, which is the same circuit.
+versions triangle rams-head late-1970s green-russian
+input input IN
+output output OUT
+supply supply 9
+
+# The stage that amplifies. The traces have four other transistors; all of ours are 2N5088, and with half the gain or double the loud sounds are the same
+R2 resistor 33k/39k/39k/39k input coupled4
+# the Ram's Head's: 1 uF on the trace, and sometimes 10, as the redraw has. Nobody could hear it
+C1 capacitor 0.1u/10u/10u/0.1u coupled4 base4 printed 0.1u/1u/10u/0.1u
+R14 resistor 82k/47k/47k/100k base4 ground
+R9 resistor 390k/470k/470k/470k collector4 base4
+C10 capacitor 560p/560p/470p/470p collector4 base4
+R13 resistor 22k/10k/15k/12k supply collector4
+Q4 npn 2N5088 base4 collector4 emitter4 printed FS37000/2N5087/BC239/3102EM
+R22 resistor 82/120/100/390 emitter4 ground
+
+C4 capacitor 0.1u/0.1u/1u/0.1u collector4 sustain-top
+SUSTAIN pot 100kB sustain-top sustain-wiper sustain-bottom
+R23 resistor 820/1k/1k/1k sustain-bottom ground
+
+# the first that clips
+C5 capacitor 0.1u sustain-wiper coupled3
+R19 resistor 8.2k/10k/10k/10k coupled3 base3
+R20 resistor 82k/100k/100k/100k base3 ground
+R17 resistor 390k/470k/470k/470k collector3 base3
+C12 capacitor 560p/560p/470p/470p collector3 base3
+R18 resistor 12k/10k/15k/12k supply collector3
+Q3 npn 2N5088 base3 collector3 emitter3 printed FS37000/2N5087/BC239/3102EM
+R21 resistor 150/150/150/390 emitter3 ground
+C6 capacitor 0.05u/1u/1u/0.047u base3 clipper3
+D4 diode 1N914 clipper3 collector3
+D3 diode 1N914 collector3 clipper3
+
+# and the second
+C13 capacitor 0.1u collector3 coupled2
+R12 resistor 8.2k/10k/10k/10k coupled2 base2
+R16 resistor 82k/100k/100k/100k base2 ground
+R15 resistor 390k/470k/470k/470k collector2 base2
+C11 capacitor 560p/560p/470p/470p collector2 base2
+R11 resistor 22k/15k/15k/12k supply collector2
+Q2 npn 2N5088 base2 collector2 emitter2 printed FS37000/2N5087/BC239/3102EM
+R10 resistor 82/150/150/390 emitter2 ground
+C7 capacitor 0.05u/1u/1u/0.047u base2 clipper2
+D2 diode 1N914 clipper2 collector2
+D1 diode 1N914 collector2 clipper2
+
+# TONE, between a bright copy and a dark one
+C9 capacitor 4n/3.9n/4n/3.9n collector2 bright
+R5 resistor 39k/22k/22k/22k bright ground
+R8 resistor 39k/39k/39k/20k collector2 dark
+C8 capacitor 10n dark ground
+TONE pot 100kB bright tone-wiper dark
+
+# the stage that makes up for it
+C3 capacitor 0.1u tone-wiper base1
+R7 resistor 390k/430k/430k/470k supply base1
+R3 resistor 100k base1 ground
+R6 resistor 12k/15k/15k/10k supply collector1
+Q1 npn 2N5088 base1 collector1 emitter1 printed FS37000/2N5087/BC239/3102EM
+R4 resistor 2.7k/3.3k/3.3k/2.7k emitter1 ground
+C2 capacitor 0.1u/1u/0.1u/0.1u collector1 volume-top
+VOLUME pot 100kB volume-top output ground
