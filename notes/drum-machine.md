@@ -20,7 +20,7 @@ it as they do on the parts.
 
 Every transistor that chops or amplifies, and its diodes, is solved with the rest of the drum's circuit ([how](circuit-solver.md)). Transistors that only follow a voltage are taken as perfect. The hand clap has two more shortcuts: its comparators are a table of times, and the diodes before two capacitors lose a fixed voltage.
 
-Each circuit is a list of parts, in `plugins/drumr80/src/kit/drawn.rs` for bass drum, cow bell, cymbal and hi-hats. The plug-in plays sums made from that list, about four times as fast as solving the list itself. A test fails if they no longer fit the parts; run it with `WRITE=1` to make them anew.
+Each circuit is a [list of parts](../circuits/README.md) in `circuits/drumr80`, which the article's drawings have too. For bass drum, cow bell, cymbal and hi-hats the plug-in plays sums made from that list, about four times as fast as solving the list itself. A test fails if they no longer fit the parts; run it with `WRITE=1` to make them anew.
 
 ## Steps
 
