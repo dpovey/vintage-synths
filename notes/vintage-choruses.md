@@ -1,13 +1,14 @@
 # Vintage choruses: what each one can be matched to
 
 For building effect plug-ins based on classic choruses. Checked on 28 Dec 2026, the CE-1 on 30 Dec. Only the Juno-60's and the
-Solina's have been matched to recordings. The Dimension D is built from its circuit: [Chorus-R79](chorus-r79.md).
+Solina's have been matched to recordings. The Dimension D and the CE-2 are built from their circuits: [Chorus-R79](chorus-r79.md), [Chorus-Bo79](chorus-bo79.md).
 
 | Based on | Delays | Sweep | Can be matched to |
 |---|---|---|---|
 | Juno-60 | measured (F-31) | measured (F-31) | recordings of a real unit, already used |
 | Roland Dimension D (SDD-320) | in the service notes, for each mode | in the service notes, for each mode | the service notes; no recording we may use found |
 | Boss CE-1 | 1.28 to 4.1 ms, from the factory schematic | 0.42 to 3.08 Hz chorus, 3.08 to 11.1 Hz vibrato, second-hand | the factory schematic; no recording found |
+| Boss CE-2 | 4.7 ms with DEPTH down, by one owner's measurement of the clock; 4.0 to 5.1 with it at noon | 0.3 to 3.5 Hz, second-hand | the factory schematic and that clock; no recording found |
 | ARP Solina ensemble | sweeps measured (F-119); middle, 1.88 ms, solved from the circuit (F-840) | measured (F-119) | the service manual and recordings of a real unit, already used |
 | Boss CE-3 | MN3207, 1024 stages; delay not worked out | one sweep in 3 s to 0.27 s, ± 20 % | recordings of a real pedal with the dry notes, CC BY 4.0 |
 

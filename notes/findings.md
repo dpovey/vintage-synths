@@ -2439,11 +2439,23 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-1843** (2027-01-02, sourced) The MN3205's sheet has curves over the supply. From 5 to 9 V it takes twice the level at 2.5 % of distortion (0.5 and 1.0 V rms), and with a clock of 40 kHz it is 3 dB down at 11.2 kHz instead of 8.3. Echo-Bo81 uses both.
   Evidence: `notes/echo-bo81.md` (Assumed). Affects: Echo-Bo81.
 - **F-1844** (2027-01-02, measured) Echo-Bo81 takes 4.1 to 5.0 % of one core of an M5 Pro while something plays, 7.4 % for loud noise and 0.1 % at rest, at 48 kHz, as the plug-in.
-
-- **F-1845** (2027-01-02, sourced) The MN3205's sheet contradicts itself on treble at a slow clock: at 10 kHz, its curve by signal frequency has 1 kHz at -0.5 dB, and its curve by clock frequency at about +0.9. Without any treble lost in the chip, the DM-2's circuit runs away from 46, 53 and 58 % of INTENSITY at 50, 120 and 298 ms, instead of 54, 64 and 84.
-
-- **F-1910** (2027-01-02, measured) Echo-Eh78's compressor started at 0 V, while the NE570's offset rests it at -0.2 mV: the step was heard by the loop alone, and with FEEDBACK at 100 % it grew into a howl in silence, after 1.4 s at 45 ms of delay and 9 s at 150. Started at rest it stays silent until a sound comes. Notes sound the same: a guitar differs by less than -110 dBFS. Its comparison with ngspice, now from ngspice's own operating point too (F-1840), agrees within 0.5 dB over the first four echoes and 1.3 dB at the eighth, instead of 2 dB.
   Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
+- **F-1845** (2027-01-02, sourced) The MN3205's sheet contradicts itself on treble at a slow clock: at 10 kHz, its curve by signal frequency has 1 kHz at -0.5 dB, and its curve by clock frequency at about +0.9. Without any treble lost in the chip, the DM-2's circuit runs away from 46, 53 and 58 % of INTENSITY at 50, 120 and 298 ms, instead of 54, 64 and 84.
+  Evidence: `notes/echo-bo81.md` (Assumed, What was checked). Affects: Echo-Bo81.
+- **F-1910** (2027-01-02, measured) Echo-Eh78's compressor started at 0 V, while the NE570's offset rests it at -0.2 mV: the step was heard by the loop alone, and with FEEDBACK at 100 % it grew into a howl in silence, after 1.4 s at 45 ms of delay and 9 s at 150. Started at rest it stays silent until a sound comes. Notes sound the same: a guitar differs by less than -110 dBFS. Its comparison with ngspice, now from ngspice's own operating point too (F-1840), agrees within 0.5 dB over the first four echoes and 1.3 dB at the eighth, instead of 2 dB.
+  Evidence: `notes/echo-eh78.md`, `silence_stays_silent_and_a_sound_starts_it` in `crates/synth-dsp/src/chip_echo/tests.rs`. Affects: Echo-Eh78.
+- **F-1911** (2027-01-02, measured) The Boss CE-2's sound path, typed from the factory's drawing, passes sounds as ngspice's netlist from ElectroSmash's redraw does: within 0.13 dB from 40 Hz to 6 kHz at four places, and where the chorus and the dry sound add and cancel within 1.2 % of the dry sound.
+  Evidence: `notes/chorus-bo79.md` (What was checked), `scripts/pedal_chorus_circuit.py`. Affects: Chorus-Bo79.
+- **F-1912** (2027-01-02, sourced) One owner measured a CE-2's clock at its delay chip: about 110 kHz with DEPTH down, and 100 to 128 kHz with it at noon, so 4.7 ms, and 4.0 to 5.1. Two others, known only from a search engine's summary, had 75 to 115 and 113 to 233 kHz with DEPTH up. So real ones differ in their delay, and nothing in the circuit trims it.
+  Evidence: `notes/chorus-bo79.md` (Sources, The sweep). Affects: Chorus-Bo79.
+- **F-1913** (2027-01-02, estimate) With the MN3101's gates turning at half the supply, ngspice gives the CE-2 a clock of 102 kHz with DEPTH down; at 47.5 % it gives the measured 110. With the triangle's op-amps stopping 1 V from either end, DEPTH at noon then gives 100 to 122 kHz. Gates twice as fast or slow change the clock by 1 to 5 %, and 1 or 10 pF at pin 7 by 7 to 8 %.
+  Evidence: `scripts/pedal_chorus_circuit.py doubts`, `the_clock_goes_as_far_as_a_measured_one` in `crates/synth-dsp/src/pedal_chorus/tests.rs`. Affects: Chorus-Bo79.
+- **F-1914** (2027-01-02, estimate) In the CE-2 the triangle swings about a middle of its own, held by 47 µF behind 5 kΩ, and the RATE pot's current moves that. So with DEPTH down the clock still goes from 108 to 112 kHz at the slowest RATE. ElectroSmash's redraw joins that middle to the sound's and doesn't show it. Calculated, not measured on a pedal.
+  Evidence: `notes/chorus-bo79.md` (The sweep), `scripts/pedal_chorus_circuit.py sweep`. Affects: Chorus-Bo79.
+- **F-1915** (2027-01-02, unverified) How loud a sound an MN3007 takes on 9 V isn't in its sheet, which is for 14 to 16 V. Chorus-Bo79 assumes 1.9 V, by the rule that fits the MN3205 from 5 to 9 V.
+  Evidence: `notes/chorus-bo79.md` (Assumed). Affects: Chorus-Bo79, a Small Clone.
+- **F-1916** (2027-01-02, measured) Where a dry sound goes beside a short delay, both have to go through the same filters of the doubled rate: with the dry one alone filtered down it came about a sample late, and a tone of 2 kHz came out 30 % too soft where the two meet.
+  Evidence: `it_adds_up_as_in_the_circuit` in `crates/synth-dsp/src/pedal_chorus/tests.rs`. Affects: Chorus-Bo79, other choruses and flangers that double their rate for a part only.
 
 ## Vocoder
 

@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Twenty-four are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mu75](phase-mu75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Echo-Bo81](echo-bo81.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md) and [Comp-Ad72](comp-ad72.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Twenty-five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mu75](phase-mu75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo79](chorus-bo79.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Echo-Bo81](echo-bo81.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md) and [Comp-Ad72](comp-ad72.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -69,7 +69,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | **Choruses** | | | |
 | Boss CE-1 | the first chorus pedal | [what it can be matched to](vintage-choruses.md) | S |
 | Roland Dimension D | studio chorus | seen: [service notes](https://archive.org/details/roland_SDD-320_SERVICE_NOTES) | built |
-| Boss CE-2 | the small chorus pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossCE-2.gif); [stage by stage](https://electrosmash.com/posts/boss-ce2-analysis/) | S |
+| Boss CE-2 | the small chorus pedal | built: [Chorus-Bo79](chorus-bo79.md) | S |
 | Boss CE-3 | its stereo successor | seen: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--CE-3--service--ID10972), with the schematic and the sweep's rates; [recordings](vintage-choruses.md#ce-3) | S |
 | Boss DC-2 | the Dimension D as a pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossDC-2.gif) | built |
 | Electro-Harmonix Small Clone | [Kurt Cobain, "Come As You Are"](https://catalinbread.com/blogs/kulas-cabinet/electro-harmonix-small-clone) | seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/FilterMod/pdf/Touchstone24.pdf), with the MN3007. Units had either of two delay chips, by the page on the left | S |

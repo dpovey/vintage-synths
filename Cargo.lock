@@ -367,6 +367,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "chorusbo79"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "chorusbo85"
 version = "0.4.0"
 dependencies = [

@@ -2,8 +2,8 @@
 //! foot switch and its clock; the chips are `bucket` and `compander`. `notes/echo-bo81.md` has the sources, and says what is assumed.
 //!
 //! It is one pedal with one input, so a stereo sound goes in as the sum of its sides.
-use crate::{bucket::Buckets, compander::{Compressor, Expander}, oversample::Doubled};
-use circuits::{AMPLIFIER, CHIP, Circuits, Clock, Foot, LATE};
+use crate::{bucket::Buckets, compander::{Compressor, Expander}, foot_switch::Foot, oversample::Doubled};
+use circuits::{AMPLIFIER, CHIP, Circuits, Clock, LATE};
 use std::sync::LazyLock;
 
 mod circuits;
@@ -127,7 +127,7 @@ impl PedalEcho {
             settings: Settings::default(), fresh: true, resting: true, quiet: 0,
             sharp: (fine == 2).then(Doubled::default),
             circuits, compressor, chip: Buckets::new(&CHIP, rate), expander, rests,
-            share: circuits::back(), back: [0.0; 2], foot: Foot::new(), ohms: 0.0, pots: [0.0; 2], still: false, period: [100e-6, 0.0], at: 0,
+            share: circuits::back(), back: [0.0; 2], foot: circuits::foot(), ohms: 0.0, pots: [0.0; 2], still: false, period: [100e-6, 0.0], at: 0,
             #[cfg(test)]
             seen: [0.0; 7],
         }

@@ -76,6 +76,22 @@ fn the_chip_echo_neither_allocates_nor_frees_while_it_runs() {
 }
 
 #[test]
+fn the_pedal_chorus_neither_allocates_nor_frees_while_it_runs() {
+    use synth_dsp::pedal_chorus::{PedalChorus, Settings};
+    let mut c = PedalChorus::new(48000.0);
+    let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+    let before = COUNT.get();
+    for i in 0..600 {
+        let odd = i / 7 % 2 == 1;
+        c.process(&Settings { rate: 1.0 - odd as u8 as f32, depth: odd as u8 as f32, on: i % 5 != 0 }, &mut l, &mut r);
+        if i == 250 { c.clear() }
+        // long enough in silence to rest
+        (l, r) = ([if i < 300 { 0.1 } else { 0.0 }; 512], [0.0; 512]);
+    }
+    assert_eq!(COUNT.get(), before);
+}
+
+#[test]
 fn the_pedal_echo_neither_allocates_nor_frees_while_it_runs() {
     use synth_dsp::pedal_echo::{PedalEcho, Settings};
     let mut e = PedalEcho::new(48000.0);
