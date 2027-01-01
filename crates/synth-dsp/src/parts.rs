@@ -70,6 +70,7 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         "resistor" | "capacitor" | "coil" | "diode" | "contact" | "buffer" | "inverter" => 2..=2,
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
+        "transformer" => 5..=5,
         "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" => 3..=3,
         "ota" | "delay-line" => 4..=4,
         _ => panic!("{kind} is no kind of part"),
@@ -412,6 +413,7 @@ mod tests {
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
             let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], _ => &[] };
+            let needs = if w[0] == "transformer" { &["turns", "henries", "first", "second"] } else { needs };
             for what in needs { assert!(of_type(w[0], w[1], what).is_some_and(|x| x > 0.0), "{} {} has no {what}", w[0], w[1]) }
         }
         // the one that `board` has too

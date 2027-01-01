@@ -4,6 +4,7 @@
 # npn, pnp      is: saturation current in amperes. gain and reverse: current gain, forwards and backwards
 # diode         is: the same. slope: how many times the thermal voltage, 25.85 mV, makes its current e times larger
 # n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
+# transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms
 # A transistor may have more. cb, be: farads from collector to base and from base to emitter. forward, backward: the slopes of its two junctions, as a diode's. leak: amperes from
 # collector to emitter with its base open. Only a plug-in that asks for them has them in its sound
 
@@ -36,3 +37,10 @@ pnp AC128:Q2 is=23.75e-6 gain=120 reverse=37.68852459016394 leak=100e-6 forward=
 pnp OC44 is=2.029e-6 gain=108.1 reverse=8.602 forward=1.062 backward=1.105 cb=10e-12 be=410e-12
 npn BC108C:Q1 is=7.6e-14 gain=420 reverse=4 forward=1 backward=1 cb=2.5e-12 be=9e-12
 npn BC108C:Q2 is=7.6e-14 gain=480 reverse=4 forward=1 backward=1 cb=2.5e-12 be=9e-12
+
+# Fuzz-Ty75's. The first transistor works the wrong way round, so its gain that way counts. No sheet has it: 12 is fitted to the four volts on the maker's drawing. The others by their
+# sheets. The diode stands for any germanium one. The transformer by the two numbers on that drawing, 180 Ω and 1.6 k; its henries are a guess
+npn MPSA18:octavia is=7.6e-14 gain=850 reverse=12 cb=1.7e-12 be=9e-12
+pnp MPS6519 is=2e-14 gain=350 reverse=4 cb=4e-12 be=10e-12
+diode 1N270 is=2e-7 slope=1.3
+transformer octavia turns=3 henries=1 first=180 second=1600

@@ -18,7 +18,7 @@ const transistor = p => ({ is: p.is ?? BJT.is, gain: p.beta ?? BJT.beta, reverse
 const NUMBERS = { D: p => ({ is: p.is ?? DIODE.is, slope: p.nn ?? DIODE.n }), Q: transistor, J: p => ({ amperes: p.idss, shut: Math.abs(p.vp) }), I: p => ({ high: p.high, up: p.up, down: p.down }), N: p => ({ high: p.high, turns: p.mid }), L: p => ({ stages: p.stages }) };
 const typed_as = (kind, numbers) => [...TYPES].filter(([k, has]) => k.startsWith(`${kind} `) && Object.entries(has).every(([n, v]) => near(v, numbers[n]))).map(([k]) => k.split(' ')[1]);
 const KINDS = { R: p => p.taper || p.knob || p.trim ? 'pot' : 'resistor', C: () => 'capacitor', P: () => 'pot', D: () => 'diode', Q: p => p.pnp ? 'pnp' : 'npn', J: p => p.pch ? 'p-channel' : 'n-channel', A: () => 'op-amp', G: () => 'ota', B: () => 'buffer', K: () => 'comparator', I: () => 'inverter', N: p => p.xor ? 'xor' : 'nand', S: () => 'switch', W: () => 'contact', L: () => 'delay-line' };
-const ENDS = { resistor: [2], capacitor: [2], coil: [2], diode: [2], contact: [2], buffer: [2], inverter: [2], pot: [2, 3], npn: [3], pnp: [3], 'n-channel': [3], 'p-channel': [3], 'op-amp': [3], comparator: [3], nand: [3], xor: [3], switch: [3], ota: [4], 'delay-line': [4] };
+const ENDS = { resistor: [2], capacitor: [2], coil: [2], diode: [2], contact: [2], buffer: [2], inverter: [2], pot: [2, 3], npn: [3], pnp: [3], 'n-channel': [3], 'p-channel': [3], 'op-amp': [3], comparator: [3], nand: [3], xor: [3], switch: [3], ota: [4], 'delay-line': [4], transformer: [5] };
 
 // What a drawn part may say of itself. First how it is drawn and told, then how the articles' solver treats it, which a list hasn't got: these are named in the README. Anything else is a fault, so
 // that a property that changes the sound can't come in unseen. `at` is compared for a trimmer, and for a knob it is only where the article begins.
@@ -77,6 +77,7 @@ function listed(where, text, version) {
     if (!ENDS[kind]?.includes(nets.length)) { fault(`${where}: ${w.join(' ')}: no part, or not with so many ends`); continue; }
     if (each.length > 1 && each.length !== l.versions.length) fault(`${where}: ${name} has ${each.length} values for ${l.versions.length} versions`);
     for (const v of each) if (v !== 'none' && (['resistor', 'capacitor', 'coil', 'op-amp', 'switch'].includes(kind) ? !(number(v) > 0) : kind === 'pot' ? !(number(v.replace(/[ABC]$/, '')) > 0) : /^(diode|npn|pnp|[np]-channel|inverter|nand|xor|delay-line)$/.test(kind) && !TYPES.has(`${kind} ${v}`))) fault(`${where}: ${name} is a ${kind} of ${v}, which is no number, or no type in circuits/types.txt`);
+    if (kind === 'transformer' && !TYPES.has(`${kind} ${value}`)) fault(`${where}: ${name} is a ${kind} of ${value}, which is no type in circuits/types.txt`);
     const v = each[each.length > 1 ? Math.max(0, column) : 0];
     // one for each version too, where some are as they are printed
     const all_printed = printed?.split('/') ?? [], p = all_printed.length > 1 && all_printed.length === l.versions.length ? all_printed[Math.max(0, column)] : printed;
