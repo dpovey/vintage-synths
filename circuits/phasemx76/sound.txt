@@ -1,0 +1,86 @@
+# Phase-Mx76's sound path, after the MXR Phase 100: names and values as on General Guitar Gadgets' drawing of 3 February 2009, which notes/phase-mx76.md links to. The sensors' light is from
+# sweep.txt. scripts/phase100_circuit.py has the same circuit for ngspice, typed from the drawing by itself.
+input input IN
+output output OUT
+supply supply 9
+# R39 and R40, both 47 k, make it, and C17, 15 uF, holds it
+supply half-supply 4.5
+
+# what comes in, half as loud again
+R2 resistor 10k input coupled
+C1 capacitor 0.01u coupled first-plus
+R12 resistor 470k first-plus half-supply
+R13 resistor 20k first-minus half-supply
+R3 resistor 10k first-minus first
+C2 capacitor 300p first-minus first
+IC4a chip TL022 first-plus first-minus first supply
+
+# ten stages, in the order that the sound takes them. Two with a fixed resistor
+R4 resistor 10k first minus1
+R5 resistor 10k minus1 stage1
+C3 capacitor 0.01u first plus1
+R14 resistor 20k plus1 half-supply
+IC5b chip TL022 plus1 minus1 stage1 supply
+R6 resistor 10k stage1 minus2
+R7 resistor 10k minus2 stage2
+C4 capacitor 0.01u stage1 plus2
+R15 resistor 20k plus2 half-supply
+IC6a chip TL022 plus2 minus2 stage2 supply
+# six with a light sensor
+R8 resistor 10k stage2 minus3
+R9 resistor 10k minus3 stage3
+C5 capacitor 0.01u stage2 plus3
+R16 resistor 100k plus3 half-supply
+VR3a light-sensor VTL5C3-2 plus3 half-supply
+IC6b chip TL022 plus3 minus3 stage3 supply
+R10 resistor 10k stage3 minus4
+R11 resistor 10k minus4 stage4
+C6 capacitor 0.01u stage3 plus4
+R17 resistor 100k plus4 half-supply
+VR3b light-sensor VTL5C3-2 plus4 half-supply
+IC5a chip TL022 plus4 minus4 stage4 supply
+R31 resistor 10k stage4 minus5
+R30 resistor 10k minus5 stage5
+C13 capacitor 0.01u stage4 plus5
+R38 resistor 100k plus5 half-supply
+VR2a light-sensor VTL5C3-2 plus5 half-supply
+IC4b chip TL022 plus5 minus5 stage5 supply
+R29 resistor 10k stage5 minus6
+R28 resistor 10k minus6 stage6
+C12 capacitor 0.01u stage5 plus6
+R37 resistor 100k plus6 half-supply
+VR2b light-sensor VTL5C3-2 plus6 half-supply
+IC3a chip TL022 plus6 minus6 stage6 supply
+R27 resistor 10k stage6 minus7
+R26 resistor 10k minus7 stage7
+C11 capacitor 0.01u stage6 plus7
+R36 resistor 100k plus7 half-supply
+VR1a light-sensor VTL5C3-2 plus7 half-supply
+IC2b chip TL022 plus7 minus7 stage7 supply
+R25 resistor 10k stage7 minus8
+R24 resistor 10k minus8 stage8
+C10 capacitor 0.01u stage7 plus8
+R35 resistor 100k plus8 half-supply
+VR1b light-sensor VTL5C3-2 plus8 half-supply
+IC1a chip TL022 plus8 minus8 stage8 supply
+# and two fixed ones
+R23 resistor 10k stage8 minus9
+R22 resistor 10k minus9 stage9
+C9 capacitor 0.01u stage8 plus9
+R34 resistor 20k plus9 half-supply
+IC2a chip TL022 plus9 minus9 stage9 supply
+R21 resistor 10k stage9 minus10
+R20 resistor 10k minus10 stage10
+C8 capacitor 0.01u stage9 plus10
+R33 resistor 20k plus10 half-supply
+IC3b chip TL022 plus10 minus10 stage10 supply
+
+# from the ninth stage back to the third, in two of the switch's four places. The drawing's switch has no numbers: these are from General Guitar Gadgets' building instructions
+SW2b contact INTENSITY=2|4 stage9 back printed nothing
+R1 resistor 15k back minus3
+
+# the sound as it came and as it went through the stages
+R18 resistor 6.2k first mixed
+R19 resistor 6.2k stage10 mixed
+C7 capacitor 1u mixed output
+R32 resistor 150k output ground

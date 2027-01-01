@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Twenty-two are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md), [Comp-Ad72](comp-ad72.md) and [Rotor-Le63](rotor-le63.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Twenty-three are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md), [Comp-Ad72](comp-ad72.md) and [Rotor-Le63](rotor-le63.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -149,7 +149,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 | Part | First needed by | Then |
 |---|---|---|
-| A lamp and its light sensors, with their lag | Uni-Vibe, Mu-Tron III: built, `lamp.rs` in `synth-dsp` | the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A lamp and its light sensors, with their lag | Uni-Vibe, Mu-Tron III: built, `lamp.rs` in `synth-dsp`. Sensors lit by an LED, which has no lag of its own | Phase 100: built, `led_cell.rs`; the Bi-Phase, and the tremolo (neon) |
 | A transconductance amplifier, CA3094 or CA3080 | Small Stone: built, `transconductance.rs` in `synth-dsp`; without its follower it is `Circuit::pair` | the Mu-Tron III, compressors such as the Dyna Comp, synth filters |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
 | A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |

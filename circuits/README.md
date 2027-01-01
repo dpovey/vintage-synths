@@ -33,6 +33,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `inverter` | type | input, output |
 | `nand`, `xor` | type | two inputs, output |
 | `switch` | ohms when it is on | two sides, control |
+| `light-sensor` | type; its numbers are in [`led_cell.rs`](../crates/synth-dsp/src/led_cell.rs), and its LED is a `diode` of its own | two |
 | `contact` | the switch and its position, as `RIM=claves` | two sides |
 | `delay-line` | type | input, two clocks, output |
 
@@ -68,7 +69,7 @@ To begin a list from a drawing that is there: `node learn/checks/parts.mjs --pri
 
 [`bass` of Drum-R80](../plugins/drumr80/src/kit/drawn.rs) is an example. Every part goes one of three ways:
 
-- **Taken** by its name, where the plug-in does something else with it than place it: a pot that a knob moves (`track`, `divider`), an op-amp or a buffer (`ideal`, `slow`), an output follower (`ideal_follower`, `real_follower`), an analogue switch (`switch`), a capacitor whose charge the code sets (`numbered`), a resistor that is as good as a wire (`as_wire`, which comes before the others), or several resistors as one (`as_one`). A circuit solved only for what moves takes its resistors from a supply with `from_supply`, and one solved as the difference of two like sides takes a part of each with `both`. Anything else with `take`: what is then put on the board with its `number()` or `of_type(..)` doesn't count as typed.
+- **Taken** by its name, where the plug-in does something else with it than place it: a pot that a knob moves (`track`, `divider`), an op-amp or a buffer (`ideal`, `slow`), an output follower (`ideal_follower`, `real_follower`), an analogue switch (`switch`), an op-amp with its limits (`chip`), a contact that the code opens and shuts (`contact`), a capacitor whose charge the code sets (`numbered`), a resistor that is as good as a wire (`as_wire`, which comes before the others), or several resistors as one (`as_one`). A circuit solved only for what moves takes its resistors from a supply with `from_supply`, and one solved as the difference of two like sides takes a part of each with `both`. Anything else with `take`: what is then put on the board with its `number()` or `of_type(..)` doesn't count as typed.
 - **Left out,** with the reason.
 - **Placed** as it is drawn: all the others, by `place`, which comes last and stops if a part is left that it can't place.
 
