@@ -51,7 +51,7 @@ At the slowest it rises for 56 % of the turn and falls for 44: the 3.9 M to the 
 | Half the supply | the redraw's builder: 4.0 V. The Smoothie, built: 3.6 V | 4.0 V | the first has the drawing's 1N5230. The Smoothie's parts list suggests a 1 W type, which falls further short of 4.7 V at half a milliampere. At 3.6 V the sweep is the same once the trimmer is set |
 | How firm that is | not said; the two builders' volts give 0.194 V for each factor e in current | 388 Ω | from those two points |
 | What the transistors conduct | the data sheet: 4 to 8 mA, shut by 1.3 to 3.5 V | 0.5 mA for a volt squared, shut by 2.18 V | [fitted to recordings](#against-recordings-of-a-real-one). With the 2.18 V, which is the Phase 90 transistor's, it makes 2.4 mA with gate and source together, less than the data sheet has; with 3 V it makes 4.5 |
-| The trimmer | both builders set it by ear, and the Smoothie's until the sweep rises and falls equally long | 0.03 V below what shuts the transistors, at the slowest speed | fitted to the same recordings |
+| The trimmer | both builders set it by ear, and the Smoothie's until the sweep rises and falls equally long | 0.03 V below what shuts the transistors, at the slowest speed | fitted to the same recordings of one unit of 1980 |
 | Which chips | TL072s, or others that fit | stops of a TL072 at the input, ideal in the stages | with TL072s everywhere tones up to 1.5 V are no different |
 
 What one step either way does, at the slowest speed:
@@ -74,10 +74,11 @@ So the top of the sweep follows the transistors and the bottom stays where the 2
 
 ## Against recordings of a real one
 
-**The circuit moves as the real one does, within 0.6 to 1.7 dB, on eight notes of EGFxSet.** Its phaser goes round 1.92 times a second. [`phase45_recording.py`](../scripts/phase45_recording.py) follows each partial of the dry note and of the same note through the pedal, lays all turns over each other, and compares how much is missing at 32 moments of a turn. Where the turns differ from each other by more than 2 dB it leaves the moment out.
+**At the one speed recorded, the notch's range agrees with a real pedal's: eight notes of EGFxSet are 0.6 to 1.7 dB off.** That pedal was built in the U.S.A. in 1980, so our transistors and trimmer are those of one late unit. It goes round 1.92 times a second.
+[`phase45_recording.py`](../scripts/phase45_recording.py) follows each partial of the dry note and of the same note through the pedal, lays all turns over each other, and compares how much is missing at 32 moments of a turn. Where the turns differ from each other by more than 2 dB it leaves the moment out.
 
 - **Fitted, on five notes:** the trimmer and what the transistors conduct, 0.022 V above what shuts them at that speed and 0.50 mA for a volt squared. The oscillator's circuit gives the gates' swing, 0.316 V.
-- **Fitted for each comparison:** where in its turn each note starts, how loud it is, and the corner of a high-pass near 330 Hz. That isn't in the circuit. The pedal's last 47 nF into an input of 10 k would make it.
+- **Fitted for each comparison:** where in its turn each note starts, how loud it is, and the corner of a high-pass near 330 Hz. It isn't in the circuit, and its cause isn't known. The recorder's input could make it, if that is as low as 5 k: the pedal's last 47 nF has another 5 k in series, from the two mixing resistors.
 
 | Note | Partials, up to | The real one moves by, dB rms | Ours is off by, dB rms |
 |---|---|---|---|
@@ -98,7 +99,31 @@ A note is its pickup, string and fret. The three that weren't fitted have only t
 
 **What it leaves out:** the deepest part of the notch, where the recording's turns differ most, up to 62 % of a note's moments. `fxmatch.py movement` keeps all of them, and has plug-in and recording 3.1 to 4.0 dB apart where the pedal moves by 4.9 to 5.9. The recording's own turns are 3.3 to 4.4 dB apart by the same count.
 
-**What these can't show:** other speeds, how far loud sounds bend, and how loud the pedal is: the files' levels were evened out.
+**How much hangs on those 2 dB:** a fit to the first five notes, and the other three by what it gave, mean dB off by note:
+
+| Turns may differ by | The circuit: five, three | A filter that stands still: five, three |
+|---|---|---|
+| 1.5 dB | 0.94, 0.74 | 2.15, 1.66 |
+| 2 dB, as above | 1.03, 0.83 | 2.40, 1.89 |
+| 3 dB | 2.36, 1.21 | 5.15, 4.53 |
+| 5 dB | 4.29, 6.17 | 6.44, 8.48 |
+| anything | 5.22, 6.61 | 7.43, 8.32 |
+
+The circuit is closer than a still filter at every limit, but from 5 dB on neither is close: the noisy moments then decide.
+
+**What the recordings confirm,** by fitting other circuits the same way (1.03 dB as drawn):
+
+- two stages: four are 2.66 dB off;
+- the top of the sweep, by the transistors' 0.50 mA.
+
+**What they can't tell:**
+
+- the stages' capacitors: 33 and 100 nF fit as well as 47 with other transistors, and 22 nF a little better, 0.85 dB;
+- the 20 k beside the transistors: without it, the same;
+- the sweep's shape and direction: 1.02 dB with the sweep backwards, 1.00 with a cosine;
+- other speeds, how far loud sounds bend, and how loud the pedal is: the files' levels were evened out.
+
+All of these are from the drawings alone. `phase45_recording.py --doubts` prints the numbers.
 
 ## Decisions
 
@@ -118,10 +143,11 @@ By the tests in `crates/synth-dsp/src/fx/fortyfive_tests.rs`, `scripts/phase45_c
 - **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed separately, with the gates 0.02, 0.1 and 0.3 V above what shuts the transistors. At six pitches from 30 Hz to 8 kHz the loudness of a small sound agrees within 0.02 dB. In 15 tones of 0.1 to 1 V the tone agrees within 0.02 %, and harmonics louder than -60 dB within 0.1 dB.
 - **The oscillator against ngspice,** at five settings of the pot: its speed within 0.05 %, at the slowest 0.14 %, its volts within 2 mV. The knob gives the speed it shows within 0.1 %.
 - **Folding,** at full scale and 48 kHz: what comes back is 105 dB below a tone of 1.1 kHz, 88 below 3.1 kHz, 79 below 5 kHz and 65 below 9 kHz.
-- **What could throw it off:** noise far over full scale with the knob jumping, and input that is no number. Every sample was solved.
+- **What could throw it off:** noise far over full scale with the knob jumping. Every sample was solved.
 - **Sample rates:** as loud within 0.01 dB at 44.1 to 192 kHz.
 - **Loudness** with pink noise: 0.1 dB quieter than what comes in.
 - **Cost:** 1.9 to 2.4 % of one core of an M5 Pro for a chord in stereo, 2.4 to 3.2 % for white noise at full scale.
-- **Silence:** two seconds after the sound ends the output is exactly zero and the effect rests.
+- **Rests:** about 0.1 s after the sound ends the sound path is no longer worked out, and only the oscillator goes on, for less than 0.1 % of a core. Notes of 0.2 s with silence between them are the same within -47 dB as when a hiss keeps everything running.
+- **The speed as heard:** the notch passes a tone of 700 Hz twice a turn, at the slowest and the fastest SPEED.
 
 **What this doesn't show:** nobody has heard it or tried it in Logic.

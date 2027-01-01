@@ -21,14 +21,14 @@ Not tried in Logic yet.
 
 ## What differs from the original
 
-The sound and the sweep both come from the original's circuit, calculated part by part. Units differ from each other: their transistors vary, and a small trimmer inside sets how low the sweep goes. We set both by recordings of one real pedal, from [EGFxSet](https://egfxset.github.io/) (Pedroza, Meza-de la Rosa, Roman and others, 2022; CC BY 4.0).
+The sound and the sweep both come from the original's circuit, calculated part by part. Units differ from each other: their transistors vary, and a small trimmer inside sets how low the sweep goes. We set both by recordings of one real pedal, built in 1980, from [EGFxSet](https://egfxset.github.io/) (Pedroza, Meza-de la Rosa, Roman and others, 2022; CC BY 4.0).
 
 - Those recordings have one speed and no word on how loud the guitar was, so other speeds and the way loud sounds bend rest on the circuit alone.
 - Ours is stereo, with both sides in the same sweep. The original is mono.
 - It doesn't hiss, and it doesn't tick when the sweep turns round, as the original can.
 - The original has no lamp.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- When nothing plays, the sweep waits where it was; the original's goes on.
+- Switched off, the sweep goes back to where it starts. While the plug-in is on it goes on through rests, as the original's does, unless your music software stops a plug-in that has nothing to play.
 - It takes about 2 % of one core of an M5 Pro while something plays, up to 3 with loud noise.
 
 [Where each value is from, and how well it fits](../../notes/phase-mx75.md).
