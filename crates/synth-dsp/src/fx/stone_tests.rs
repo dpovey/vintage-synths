@@ -131,32 +131,35 @@ fn one_transistor_does_for_the_two_of_the_follower() {
 fn turn(rate: f64, hz: f64, color: bool) -> (f64, f64, [f64; 8]) {
     let mut s = Sweep::new();
     for _ in 0..(3.0 / hz * rate) as usize { s.step(hz, color, 1.0 / rate); }
-    let x: Vec<f64> = (0..(4.0 / hz * rate) as usize).map(|_| 1e6 * s.step(hz, color, 1.0 / rate)).collect();
+    let x: Vec<f64> = (0..(12.0 / hz * rate) as usize).map(|_| 1e6 * s.step(hz, color, 1.0 / rate)).collect();
     let ends = |least: bool| (1..x.len() - 1).filter(|i| if least { x[*i] < x[i - 1] && x[*i] <= x[i + 1] } else { x[*i] > x[i - 1] && x[*i] >= x[i + 1] }).collect::<Vec<usize>>();
     let (low, high) = (ends(true), ends(false));
     let (turns, whole) = (low.len() - 1, (low[low.len() - 1] - low[0]) as f64);
     let top = high.iter().find(|i| **i > low[0]).unwrap();
     let one = whole / turns as f64;
-    (rate / one, (top - low[0]) as f64 / one, std::array::from_fn(|i| { let at = low[0] as f64 + one * (i as f64 + 0.5) / 8.0; x[at as usize] + at.fract() * (x[at as usize + 1] - x[at as usize]) }))
+    // a turn begins between two steps, so where by all of them
+    let start = low.iter().enumerate().map(|(i, x)| *x as f64 - one * i as f64).sum::<f64>() / low.len() as f64;
+    (rate / one, (top - low[0]) as f64 / one, std::array::from_fn(|i| { let at = start + one * (i as f64 + 0.5) / 8.0; x[at as usize] + at.fract() * (x[at as usize + 1] - x[at as usize]) }))
 }
-/// `scripts/stone_circuit.py swept` prints these. The first number is the pot's ohms; the speed with COLOR off is what the knob shows.
+/// `scripts/stone_circuit.py swept` prints these, of the whole pedal. The first number is the pot's ohms; the speed with COLOR off is what the knob shows.
 #[test]
 fn the_sweep_is_the_one_that_ngspice_has() {
     let sweeps = [
-        (1.0, 0.0, 19.5625, 0.500, [81.8, 163.4, 298.3, 487.7, 482.2, 294.7, 161.6, 81.2]),
-        (20000.0, 0.0, 4.7947, 0.500, [87.1, 168.3, 298.6, 478.8, 476.4, 296.5, 167.0, 86.5]),
-        (1000000.0, 0.0, 0.1357, 0.531, [89.5, 164.6, 281.1, 439.4, 521.2, 323.7, 180.9, 92.3]),
-        (1.0, 1.0, 13.6449, 0.499, [59.1, 161.9, 371.8, 686.8, 677.6, 366.0, 159.5, 58.6]),
-        (20000.0, 1.0, 3.2867, 0.500, [64.4, 170.8, 380.1, 688.4, 684.0, 376.6, 169.0, 63.9]),
-        (1000000.0, 1.0, 0.0923, 0.532, [66.7, 165.7, 352.6, 624.2, 769.0, 425.1, 189.8, 69.8]),
+        (1.0, 0.0, 19.0328, 0.500, [81.8, 163.6, 298.4, 486.8, 481.4, 294.8, 161.8, 81.2]),
+        (20000.0, 0.0, 4.6669, 0.501, [87.1, 168.5, 298.7, 478.1, 475.8, 296.6, 167.2, 86.6]),
+        (1000000.0, 0.0, 0.1323, 0.532, [89.5, 164.5, 280.6, 437.9, 521.7, 324.4, 181.3, 92.3]),
+        (1.0, 1.0, 13.2648, 0.499, [59.2, 162.6, 372.6, 685.5, 676.4, 366.8, 160.1, 58.7]),
+        (20000.0, 1.0, 3.1971, 0.500, [64.5, 171.3, 380.6, 686.9, 682.7, 377.2, 169.5, 64.0]),
+        (1000000.0, 1.0, 0.0900, 0.533, [66.7, 165.8, 352.2, 621.5, 769.3, 426.6, 190.6, 69.9]),
     ];
     for (i, (ohms, color, hz, rising, theirs)) in sweeps.into_iter().enumerate() {
         for rate in [2900.0, 3200.0] {
             let shown = sweeps[i % 3].2;
             let (got, up, ours) = turn(rate, shown, color > 0.5);
-            println!("{ohms} ohms, color {color}: {got:.4} Hz, rises {up:.3}, {ours:.1?} uA; ngspice {hz}, {rising}, {theirs:?}");
-            assert!((got / hz - 1.0).abs() < 0.03 && (up - rising).abs() < 0.015);
-            assert!(ours.iter().zip(theirs).all(|(a, b)| (a / b - 1.0).abs() < 0.1));
+            let apart = ours.iter().zip(theirs).fold(0.0f64, |m, (a, b)| m.max((a / b - 1.0).abs()));
+            println!("{apart:.3} {ohms} ohms, color {color}: {got:.4} Hz, rises {up:.3}, {ours:.1?} uA; ngspice {hz}, {rising}, {theirs:?}");
+            assert!((got / hz - 1.0).abs() < 0.015 && (up - rising).abs() < 0.015);
+            assert!(apart < 0.05);
         }
     }
 }
@@ -220,7 +223,7 @@ fn nothing_throws_it_off() {
     let silence = [0.0; 4800];
     assert!(through(&mut p, [1.0, 1.0], &silence) == through(&mut Stone::new(48e3), [1.0, 1.0], &silence));
 }
-/// A chip that gives less current needs more volts at its input to hold up its follower, so the stages' outputs move by up to 5 mV with the sweep, here and in the circuit (`scripts/stone_circuit.py leaks`). That is a slow
+/// A chip that gives less current needs more volts at its input to hold up its follower, so the stages' outputs move by up to 6 mV with the sweep, here and in the circuit (`scripts/stone_circuit.py leaks`). That is a slow
 /// wave below hearing, and is shut off after the tail so that the effect can rest. Nor does the switch click.
 #[test]
 fn the_sweep_and_the_switch_are_hardly_heard() {
@@ -238,6 +241,67 @@ fn the_sweep_and_the_switch_are_hardly_heard() {
     println!("the switch: {:.1e}, above 100 Hz {:.1e}", most(&y), most(&heard(&y)));
     assert!(most(&heard(&y)) < 2e-4);
 }
+/// `RESTED` is where the circuit rests. `cargo test -p synth-dsp stone::tests::the_table -- --nocapture` prints it, as `circuit::RESTED` has it.
+#[test]
+fn the_table_of_rests_is_the_circuits() {
+    let (rows, [low, high]) = (17, circuit::PLACES);
+    let at = |i: f64| low * (high / low).powf(i / (rows - 1) as f64);
+    let rest = |amperes: f64| { let path = Path::new(amperes, 0.0, RATE); std::array::from_fn::<f64, 9, _>(|i| path.steps.charged(i, 0)) };
+    let table: Vec<_> = (0..rows).map(|i| rest(at(i as f64))).collect();
+    for row in &table { println!("    [{}],", row.map(|x| format!("{x:.6}")).join(", ")) }
+    assert!(circuit::RESTED.len() == rows && circuit::RESTED.iter().flatten().zip(table.iter().flatten()).all(|(a, b)| (a - b).abs() < 2e-6));
+    // and halfway between two rows, for what comes out
+    for i in 0..rows - 1 {
+        let amperes = at(i as f64 + 0.5);
+        let mut path = Path::new(200e-6, 0.0, RATE);
+        path.sweep(amperes);
+        path.rested(amperes);
+        let y = (0..9600).fold(0.0f64, |m, _| m.max(path.process([0.0; 2])[0].abs()));
+        println!("{:.0} uA: {y:.1e} V", 1e6 * amperes);
+        assert!(y < 1e-4);
+    }
+}
+/// The sweep goes on in a rest, and moves what the circuit rests at by some millivolts. Nothing of that is heard when the sound comes back, neither after a rest nor while the output is shut before one.
+#[test]
+fn sound_comes_back_without_a_thump() {
+    for (hz, limit) in [(super::RATE[0], 2e-4), (0.3, 2e-4), (1.0, 2e-4), (5.0, 5e-4)] {
+        for color in [0.0, 1.0] {
+            let (mut whole, mut heard) = (0.0f32, 0.0f32);
+            for k in 0..16 {
+                let mut slot = Slot::new(&INFO, 48e3);
+                let mut play = |x: Vec<f32>| { let (mut l, mut r) = (x.clone(), x); slot.process(true, &[hz, color], &mut l, &mut r); l };
+                play(sine(48e3, 440.0, 0.3, 0.5));
+                // from before the output shuts to long after the rest began
+                let silence = play(vec![0.0; if k < 8 { 90_500 + 1001 * k } else { 120_000 + 11_003 * (k - 8) }]);
+                // just loud enough to wake it
+                let y = play(sine(48e3, 440.0, 2e-6, 0.3));
+                let (mut a, mut b, c) = (0.0, 0.0, 1.0 - (-TAU as f32 * 100.0 / 48e3).exp());
+                for (i, x) in silence[silence.len() - 4800..].iter().chain(&y).enumerate() {
+                    a += c * (x - a);
+                    b += c * (x - a - b);
+                    if i > 2400 { (whole, heard) = (whole.max(x.abs()), heard.max((x - a - b).abs())) }
+                }
+            }
+            println!("{hz} Hz, color {color}: {whole:.1e}, above 100 Hz {heard:.1e}");
+            assert!(heard < limit);
+        }
+    }
+}
+/// Each side has its own sound, as if it were alone.
+#[test]
+fn left_and_right_are_two_pedals() {
+    let (a, b) = (sine(48e3, 440.0, 0.3, 0.5), sine(48e3, 1310.0, 0.5, 0.5));
+    for sr in [48e3, 96e3] {
+        for color in [0.0, 1.0] {
+            let (mut l, mut r) = (a.clone(), b.clone());
+            Stone::new(sr).run(&[2.0, color], &mut l, &mut r);
+            let alone = [&a, &b].map(|x| through(&mut Stone::new(sr), [2.0, color], x));
+            let far = l.iter().zip(&alone[0]).chain(r.iter().zip(&alone[1])).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+            println!("{sr}, color {color}: {far:.1e}");
+            assert!(far < 1e-4);
+        }
+    }
+}
 /// At the usual rates it is as loud as at 48 kHz.
 #[test]
 fn other_rates_agree() {
@@ -254,24 +318,23 @@ fn other_rates_agree() {
 /// The sweep held, so that all else is at multiples of the tone or folded.
 #[test]
 fn bending_folds_little_back() {
-    let sr = 48e3;
-    for (hz, limit) in [(1102.0, -70.0), (3110.0, -60.0), (5002.0, -50.0), (9001.0, -40.0)] {
+    for sr in [48e3, 96e3] { for (hz, limit) in [(1102.0, -70.0), (3110.0, -60.0), (5002.0, -50.0), (9001.0, -40.0)] {
         for color in [0.0, 1.0] {
             for loud in [0.1, 0.3, 1.0] {
-                let (mut path, mut rate) = (Path::new(200e-6, color, 2.0 * sr), Doubled::default());
-                let y: Vec<f32> = sine(sr, hz, loud, 1.5).into_iter().map(|x| { let [a, b] = rate.up(x).map(|x| path.process([x as f64; 2])[0] as f32); rate.down([a, b]) }).collect();
-                let y = &y[24_000..72_000];
+                let (mut path, mut rate) = (Path::new(200e-6, color, 96e3), Doubled::default());
+                let y: Vec<f32> = sine(sr, hz, loud, 1.5).into_iter().map(|x| { if sr > 80e3 { return path.process([x as f64; 2])[0] as f32 } let [a, b] = rate.up(x).map(|x| path.process([x as f64; 2])[0] as f32); rate.down([a, b]) }).collect();
+                let y = &y[sr as usize / 2..3 * sr as usize / 2];
                 let level = |f: f64| {
-                    let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / 48e3).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
+                    let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / sr).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
                     db(a.hypot(b).max(1e-9))
                 };
                 let folded = (1..(200e3 / hz) as usize).map(|n| hz * n as f64).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 20.0 && *x < 20e3 && (x % hz).min(hz - x % hz) > 20.0);
                 let (first, folded) = (level(hz), folded.map(|f| (level(f), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
-                println!("{hz} Hz at {loud}, color {color}: folded {:.1} dB at {:.0} Hz", folded.0 - first, folded.1);
+                println!("{hz} Hz at {loud}, color {color}, host at {sr}: folded {:.1} dB at {:.0} Hz", folded.0 - first, folded.1);
                 assert!(folded.0 - first < limit);
             }
         }
-    }
+    } }
 }
 /// The host is told when it has nothing more to say.
 #[test]
@@ -306,19 +369,19 @@ fn how_loud_it_is() {
 #[test]
 #[ignore = "prints how long it takes"]
 fn what_it_costs() {
-    let chord = |i: usize| [110.0, 164.8, 220.0, 277.2].iter().enumerate().map(|(k, hz)| ((hz * (1.0 + 0.001 * k as f64) * i as f64 / 48000.0).fract() as f32 - 0.5) * 0.5).sum::<f32>();
+    let chord = |sr: f64, i: usize| [110.0, 164.8, 220.0, 277.2].iter().enumerate().map(|(k, hz)| ((hz * (1.0 + 0.001 * k as f64) * i as f64 / sr).fract() as f32 - 0.5) * 0.5).sum::<f32>();
     let mut noise = crate::Noise::new(3);
     let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
-    for (name, loud) in [("chord", 0.0), ("chord", 0.1), ("chord", 0.4), ("chord", 1.0), ("noise", 0.1), ("noise", 1.0)] {
+    for sr in [48e3, 96e3, 192e3] { for (name, loud) in [("chord", 0.0), ("chord", 0.4), ("noise", 0.25), ("noise", 1.0)] {
         for color in [0.0, 1.0] {
-            let mut p = Stone::new(48e3);
-            let x: Vec<f32> = (0..96_000).map(|i| loud * if name == "chord" { chord(i) } else { noise[i] }).collect();
+            let mut p = Stone::new(sr as f32);
+            let x: Vec<f32> = (0..96_000).map(|i| loud * if name == "chord" { chord(sr, i) } else { noise[i] }).collect();
             // the Mac does other work too, so each color's own time, sorted
-            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); std::hint::black_box(through(&mut p, [1.0, color], x)); t.elapsed().as_secs_f64() * 48e3 / 256.0 }).collect();
+            let mut times: Vec<f64> = x.chunks(256).map(|x| { let t = std::time::Instant::now(); std::hint::black_box(through(&mut p, [1.0, color], x)); t.elapsed().as_secs_f64() * sr / 256.0 }).collect();
             times.sort_by(f64::total_cmp);
-            println!("{name} {loud}, color {color}: {:.1} % of a core at a quarter of the blocks, {:.1} at half; steps {:?}, strayed {:?}", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2], p.path.steps.count(), p.path.troubles());
+            println!("{sr}: {name} {loud}, color {color}: {:.1} % of a core at a quarter of the blocks, {:.1} at half; steps {:?}, strayed {:?}", 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2], p.path.steps.count(), p.path.troubles());
         }
-    }
+    } }
     let start = std::time::Instant::now();
     Stone::new(48e3);
     println!("made in {:?}", start.elapsed());

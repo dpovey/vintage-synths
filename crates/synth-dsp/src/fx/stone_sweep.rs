@@ -4,8 +4,8 @@
 
 const VT: f64 = 0.02585;
 const FARADS: f64 = 33e-6;
-/// Amperes at which it turns round, with COLOR off and on: by the circuit in ngspice, `scripts/stone_circuit.py turns`.
-pub(super) const ENDS: [[f64; 2]; 2] = [[62.0e-6, 580e-6], [39.5e-6, 862e-6]];
+/// Amperes at which it turns round, with COLOR off and on, each at the slowest and the fastest RATE: by the circuit in ngspice, `scripts/stone_circuit.py turns`.
+const ENDS: [[[f64; 2]; 2]; 2] = [[[65.6e-6, 574.5e-6], [57.4e-6, 590.9e-6]], [[42.3e-6, 858.5e-6], [36.0e-6, 858.6e-6]]];
 /// The follower's two transistors: saturation current and gain, and the 47 k from the second one's base to its emitter. Then a bias pin's.
 const FIRST: (f64, f64) = (2e-16, 140.0);
 const SECOND: (f64, f64) = (4e-15, 200.0);
@@ -34,8 +34,8 @@ fn logarithm(amperes: f64) -> f64 {
 
 #[derive(Clone)]
 pub(super) struct Sweep {
-    /// The capacitor's volts at either end, with COLOR off and on.
-    ends: [[f64; 2]; 2],
+    /// The capacitor's volts at either end, by COLOR and by the slowest and the fastest RATE.
+    ends: [[[f64; 2]; 2]; 2],
     /// What the follower takes, by its mean.
     taken: f64,
     volts: f64,
@@ -45,21 +45,31 @@ pub(super) struct Sweep {
 }
 impl Sweep {
     pub(super) fn new() -> Self {
-        let ends = ENDS.map(|e| e.map(|amperes| at(logarithm(amperes)).1));
-        let taken = 0.5 * ENDS[0].iter().map(|amperes| at(logarithm(*amperes)).2).sum::<f64>();
+        let ends = ENDS.map(|color| color.map(|e| e.map(|amperes| at(logarithm(amperes)).1)));
+        let taken = 0.5 * ENDS[0][0].iter().map(|amperes| at(logarithm(*amperes)).2).sum::<f64>();
         // a pedal that is switched on fills its capacitor from nothing
-        Self { ends, taken, volts: ends[0][0], x: logarithm(ENDS[0][0]), up: true }
+        Self { ends, taken, volts: ends[0][0][0], x: logarithm(ENDS[0][0][0]), up: true }
+    }
+    /// Amperes for the bias pins as it is now.
+    pub(super) fn now(&self) -> f64 { at(self.x).0 }
+    /// The capacitor's volts at either end at this speed: they part as the square root of it grows, within 1 % of the circuit's amperes in the middle of RATE too.
+    fn ends(&self, hz: f64, color: bool) -> [f64; 2] {
+        let [slow, fast] = super::RATE.map(|hz| (hz as f64).sqrt());
+        let t = ((hz.sqrt() - slow) / (fast - slow)).clamp(0.0, 1.0);
+        let [a, b] = self.ends[color as usize];
+        std::array::from_fn(|i| a[i] + t * (b[i] - a[i]))
     }
     /// What the chip fills and empties the capacitor with, in amperes, where COLOR off gives `hz` turns a second. The follower takes some of it, so it rises a little slower than it falls.
     fn amperes(&self, hz: f64) -> f64 {
-        let q = FARADS * (self.ends[0][1] - self.ends[0][0]) * hz;
+        let [low, high] = self.ends(hz, false);
+        let q = FARADS * (high - low) * hz;
         q + (q * q + self.taken * self.taken).sqrt()
     }
     /// Amperes for the four bias pins together, after so many seconds more.
     pub(super) fn step(&mut self, hz: f64, color: bool, mut seconds: f64) -> f64 {
-        let (amperes, [low, high]) = (self.amperes(hz), self.ends[color as usize]);
+        let (amperes, [low, high]) = (self.amperes(hz), self.ends(hz, color));
         let taken = at(self.x).2;
-        // it turns round within the step too; after COLOR went off, from outside both ends
+        // it turns round within the step too; after COLOR went off or RATE down, from outside both ends
         for _ in 0..4 {
             let slope = if self.up { amperes - taken } else { -amperes - taken } / FARADS;
             let to = self.volts + slope * seconds;

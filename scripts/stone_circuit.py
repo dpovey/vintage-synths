@@ -2,6 +2,7 @@
 # dependencies = ["numpy"]
 # ///
 """The Electro-Harmonix Small Stone's circuit, issue J, in ngspice, and the one in `crates/synth-dsp/src/fx/stone_circuit.rs` against it. notes/phase-eh74.md has the sources.
+`swept` has the whole pedal on one supply, `swept_alone` what sweeps it.
 Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/stone_circuit.py NAME...   sheet, turns, rest, curves, swept; `tested` for the rows in stone_tests.rs; `leaks` for what of the sweep comes out; `wiring` for whether the solver's circuit has the same parts
@@ -17,7 +18,7 @@ def run(net, control, columns):
     if control.startswith("tran") and d[-1, 0] < .9999 * float(control.split()[2]): sys.exit(f"ngspice stopped at {d[-1, 0]} s of {control}")
     return d
 
-LIMIT = ".options temp=26.826 tnom=26.826 cputime=120\n"
+LIMIT = ".options temp=26.826 tnom=26.826 cputime=900\n"
 # A CA3094 from its transistors, by its data sheet's drawing: a CA3080 with two transistors after it. Its tail takes 1.14 times what goes into the bias pin, which gives the
 # sheet's 2200 uS at 100 uA. `first`: where the collector of the first of the two goes, by 2 k to the supply as the sheet has it, or to the second's, as a repairer found in the pedal's own chip.
 def chip(first="sheet", vaf=100):
@@ -51,7 +52,7 @@ def sweeper(color=1, rate=0., first="own", supply=9, more="", gain=200, reltol=1
     """What sweeps the stages: one chip that charges 33 uF, with its output's own current telling two transistors when to turn round. `rate`: ohms of the pot.
     With ngspice's usual method and `reltol` its own errors turn the two over, long before the circuit does."""
     return f"""* the sweep
-{LIMIT.strip()} method=gear reltol={reltol} vntol=1e-9 abstol=1e-15
+{LIMIT.strip()} reltol={reltol} vntol=1e-9 abstol=1e-15
 {chip(first)}
 .model qp pnp(IS=6e-15 BF={gain} BR=4 VAF=45 CJE=8p CJC=5p TF=.5n)
 Vs vs 0 {supply}
@@ -78,16 +79,26 @@ D2 bus 0 d4
 D3 bus 0 d4
 D4 bus 0 d4
 {more}"""
-def turning(color, rate, first="own", steps=2000, **k):
+def whole(color, rate, first="own", **k):
+    """The sweep with the sound path on the same supply, which that lowers, and the four chips' own pins in place of four diodes."""
+    path = sound("DC 0", 4, color)[len("* the sound path\n") + len(LIMIT):].replace(chip(), "").replace("Vs vs 0 9\nRs vs vp 47\n", "")
+    path = re.sub(r"^I(\d) 0 (p\d) 1.0$", r"Vj\1 bus \2 0", path, flags=re.M)
+    assert path.count("Vj") == 4 and "Vs" not in path
+    sheet = "" if first == "sheet" else chip()   # the stages' chips are as the sheet has them
+    # by the trapezoidal rule, and without a little capacitance at each node, it can't get past where the two turn over
+    sweep = sweeper(color, rate, first, **k).replace("vntol=1e-9 abstol=1e-15", "vntol=1e-7 abstol=1e-13 cshunt=1e-13 method=gear")
+    return re.sub(r"^D\d bus 0 d4\n", "", sweep, flags=re.M) + f"Xs vp bus stages\n.subckt stages vp bus\n{sheet}{path}.ends\n.ic v(cap)=2\n"
+def turning(color, rate, first="own", steps=2000, all=False, **k):
     """Time, the four stages' amperes together, and the volts of the capacitor, P, E and N."""
     slow = (rate + 5870) / 1.3 * 33e-6 * .25 * 2
+    if all: return run(whole(color, rate, first, **k), f"tran {slow / steps} {4.5 * slow} 0 {slow / steps}", "i(vi) v(cap) v(p) v(e) v(n)")
     return run(sweeper(color, rate, first, **k), f"tran {slow / steps} {3.5 * slow} 0 {slow / steps} uic", "i(vi) v(cap) v(p) v(e) v(n)")
 def turns():
-    """The sweep's ends. The current jumps for some microseconds as it turns round, so the ends are a hundredth of a turn away from that."""
+    """The sweep's ends. The current jumps for some microseconds as it turns round, so the ends are a hundredth of a turn away from that. The pedal's own chip with the sound path, and the sheet's without."""
     for first in ("own", "sheet"):
         for color in (0, 1):
             for rate in (1, 20e3, 1e6):
-                hz, up, _, d, (a, peak, b) = one(color, rate, first=first)
+                hz, up, _, d, (a, peak, b) = one(color, rate, first=first, **({"all": True, "steps": 1000} if first == "own" else {}))
                 at = lambda t, k: float(np.interp(t, d[:, 0], d[:, k]))
                 near = .002 * (b - a)
                 print(f"{first:<6}color {color} pot {rate/1e3:5.0f}k: {hz:.4f} Hz, up {up:.3f}; {1e6*at(a + near, 1):.1f} to {1e6*at(peak - near, 1):.1f} uA, {at(a, 2):.4f} to {at(peak, 2):.4f} V; before the top P {at(peak - near, 3):.2f} E {at(peak - near, 4):.2f} N {at(peak - near, 5):.2f}")
@@ -174,11 +185,12 @@ def tested():
         jobs = [(c, a, hz, x) for c, a in PLACES for hz, x in TONES]
         print("// the same, hertz and volts in; volts of the first harmonic, and the second to the fifth below it")
         for (c, a, hz, x), y in zip(jobs, together(lambda c, a, hz, x: tone(x, hz, color=c, amps=a, alike=alike), jobs)): print(f"    ({c}.0, {a:.2e}, {hz}.0, {float(x)}, [{y[0]:.4f}, {', '.join(f'{z:.1f}' for z in db(y[1:] / y[0]))}]),", flush=True)
-def swept():
+def swept(all=True):
     """The sweep for the tests: microamperes at eight moments of a turn, from the lowest."""
     print("// the pot's ohms, color, turns a second, the part of a turn that it rises, and microamperes at eight moments of it from the lowest")
     jobs = [(c, r) for c in (0, 1) for r in (1, 2e4, 1e6)]
-    for (c, r), x in zip(jobs, together(one, jobs)): print(f"    ({float(r)}, {c}.0, {x[0]:.4f}, {x[1]:.3f}, {[round(float(y), 1) for y in x[2]]}),")
+    for (c, r), x in zip(jobs, together(lambda c, r: one(c, r, all=all, **({"steps": 1000} if all else {})), jobs)): print(f"    ({float(r)}, {c}.0, {x[0]:.4f}, {x[1]:.3f}, {[round(float(y), 1) for y in x[2]]}),")
+def swept_alone(): swept(False)
 def one(color, rate, **k):
     d = turning(color, rate, **k)
     t, i, v = d[:, 0], d[:, 1] * 1e6, d[:, 2]
@@ -192,8 +204,8 @@ def one(color, rate, **k):
     return 1 / (b - a), (peak - a) / (b - a), list(np.interp(grid, t, i)), d, (a, peak, b)
 def leaks():
     """How much of the sweep itself comes out in silence, peak volts, and how much of that is above 100 Hz: the sweep's current, as a triangle between the logarithms of its ends, into all four chips."""
-    def one(alike, color, hz):
-        low, span = (-10.139, 3.083) if color else (-9.688, 2.235)   # 39.5 to 862 uA, or 62 to 580
+    def one(alike, color, hz, least, most):
+        low, span = round(np.log(least), 4), round(np.log(most / least), 4)
         wave = f"exp({low}+{span}*abs(2*({hz}*time-floor({hz}*time))-1))"
         net = re.sub(r"^I(\d) 0 (p\d) 1.0$", lambda m: f"Bi{m[1]} 0 {m[2]} I=.25*{wave}", sound(amps=4, color=color, alike=alike), flags=re.M)
         net = re.sub(r"(B\d[123] .* I=)([\d.e-]+)\*", lambda m: f"{m[1]}{float(m[2])/4}*{wave}*", net)
@@ -201,8 +213,8 @@ def leaks():
         t = np.linspace(d[0, 0], d[-1, 0], 2 ** 16); y = np.interp(t, d[:, 0], d[:, 1]); y = y - y.mean()
         z = np.fft.rfft(y); z[np.fft.rfftfreq(len(y), t[1] - t[0]) < 100] = 0
         return np.abs(y).max(), np.abs(np.fft.irfft(z))[3000:-3000].max()
-    jobs = [(alike, *place) for alike in ("", 1) for place in ((0, .7), (1, .7), (0, 19.6), (1, 13.6))]
-    for (alike, color, hz), (whole, high) in zip(jobs, together(one, jobs)):
+    jobs = [(alike, *place) for alike in ("", 1) for place in ((0, .7, 64.6e-6, 576e-6), (1, .7, 41.3e-6, 858.5e-6), (0, 19., 57.4e-6, 590.9e-6), (1, 13.3, 36e-6, 858.6e-6))]
+    for (alike, color, hz, *_), (whole, high) in zip(jobs, together(one, jobs)):
         print(f"{'our chip' if alike else 'the chip'}, color {color}, {hz} Hz: {whole:.1e} V, above 100 Hz {high:.1e}")
 def wiring():
     for color in (0, 1):

@@ -10,7 +10,7 @@ Not tried in Logic yet.
 
 ## Controls
 
-- **RATE** goes from one turn in 7.4 seconds to 20 a second. It shows the speed with COLOR off.
+- **RATE** goes from one turn in 7.6 seconds to 19 a second. It shows the speed with COLOR off.
 - **COLOR** feeds the last stage back to the input, and lets the sweep go lower and higher. It then takes longer to turn, so the speed falls to about 70 % of what RATE shows. That is how the original works.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
@@ -31,6 +31,6 @@ The sound and the sweep both come from the original's circuit, calculated part b
 - The original has no lamp.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - Switched off, the sweep goes back to where it starts. While the plug-in is on it goes on through rests, as the original's does, unless your music software stops a plug-in that has nothing to play.
-- It takes about 6 to 7 % of one core of an M5 Pro for a chord, and up to 13 % for loud noise.
+- At 48 kHz it takes about 6 to 7 % of one core of an M5 Pro for a chord, and up to 13 % for loud noise. At 96 kHz that is 4 % and up to 26, at 192 kHz 7 % and up to 29.
 
 [Where each value is from, and how well it fits](../../notes/phase-eh74.md).

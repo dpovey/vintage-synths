@@ -92,6 +92,7 @@ typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
 typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
 typed crates/synth-dsp/src/fx/overdrive_circuit.rs 44
 typed crates/synth-dsp/src/fx/rat_circuit.rs 30
+typed crates/synth-dsp/src/fx/stone_circuit.rs 29
 typed crates/synth-dsp/src/fx/throb_circuit.rs 35
 typed crates/synth-dsp/src/fx/throb_oscillator.rs 25
 typed crates/synth-dsp/src/fx/touch_circuit.rs 20
@@ -100,6 +101,7 @@ typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
 typed crates/synth-dsp/src/tape_echo/circuits.rs 95
+typed crates/synth-dsp/src/transconductance.rs 1
 typed plugins/bassr81/src/circuits/amplifier.rs 25
 typed plugins/bassr81/src/circuits/control.rs 74
 typed plugins/bassr81/src/circuits/oscillator.rs 14

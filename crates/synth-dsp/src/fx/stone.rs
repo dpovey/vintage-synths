@@ -11,7 +11,7 @@ mod circuit;
 mod sweep;
 
 /// What the pot goes from and to, with COLOR off.
-pub const RATE: [f32; 2] = [0.136, 19.6];
+pub const RATE: [f32; 2] = [0.132, 19.0];
 
 pub const INFO: Info = Info {
     id: "stone",
@@ -30,13 +30,20 @@ const FULL_V: f32 = 1.0;
 /// Nothing louder goes in, so that what a broken plug-in before it sends doesn't get far.
 const MOST: f32 = 10.0;
 
+/// How long it takes to let go of what the sweep had moved the output by while it was shut: too slow to hear.
+const LETS_GO_S: f32 = 0.05;
+
 struct Stone {
+    /// Two steps to a sample, but for a host that has as many itself.
+    twice: bool,
     doubled: [Doubled; 2],
     path: Path,
     sweep: Sweep,
     /// Amperes for the chips, and what is added to them each sample until the sweep moves on.
     amperes: f64,
     slope: f64,
+    /// Whether the sweep went on without the sound path, whose capacitors then have to follow.
+    rested: bool,
     /// Samples until then, out of so many.
     left: usize,
     every: usize,
@@ -49,13 +56,17 @@ struct Stone {
     silent: usize,
     open: f32,
     tail: usize,
+    /// What came out of the circuit in the last sample, and what is added to it since it was opened, so that the output goes on from where it was.
+    last: [f32; 2],
+    offset: [f32; 2],
+    lets_go: f32,
 }
 impl Stone {
     fn new(sr: f32) -> Self {
         let every = (sr / 3000.0).round().max(1.0) as usize;
         let sweep = Sweep::new();
-        let amperes = sweep::ENDS[0][0];
-        Self { doubled: Default::default(), path: Path::new(amperes, 0.0, 2.0 * sr as f64), sweep, amperes, slope: 0.0, left: 0, every, sr: sr as f64, color: None, over: 1.0 / (0.01 * sr), silent: 0, open: 1.0, tail: ((TAIL_S - 0.1) * sr) as usize }
+        let (amperes, twice) = (sweep.now(), sr < 80e3);
+        Self { twice, doubled: Default::default(), path: Path::new(amperes, 0.0, if twice { 2.0 } else { 1.0 } * sr as f64), sweep, amperes, slope: 0.0, rested: false, left: 0, every, sr: sr as f64, color: None, over: 1.0 / (0.01 * sr), silent: 0, open: 1.0, tail: ((TAIL_S - 0.1) * sr) as usize, last: [0.0; 2], offset: [0.0; 2], lets_go: (-1.0 / (LETS_GO_S * sr)).exp() }
     }
     /// Moves the sweep on by so many samples, no more than are left until its next step.
     #[inline]
@@ -81,25 +92,41 @@ impl Effect for Stone {
             }
             self.turn(v[0], to, 1);
             self.path.sweep(self.amperes);
-            let [a, b] = [(&*l, 0), (&*r, 1)].map(|(x, i)| self.doubled[i].up(x.clamp(-MOST, MOST)));
-            let mut out = [[0.0; 2]; 2];
-            for k in 0..2 {
-                let y = self.path.process([a[k], b[k]].map(|x| (x * FULL_V) as f64));
-                for i in 0..2 { out[i][k] = y[i] as f32 / FULL_V }
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
+            let mut play = |x: [f32; 2]| self.path.process(x.map(|x| (x * FULL_V) as f64)).map(|y| y as f32 / FULL_V);
+            let y = if self.twice {
+                let [a, b] = [0, 1].map(|i| self.doubled[i].up(x[i]));
+                let [first, second] = [0, 1].map(|k| play([a[k], b[k]]));
+                [0, 1].map(|i| self.doubled[i].down([first[i], second[i]]))
+            } else {
+                play(x)
+            };
+            if l.abs().max(r.abs()) < HUSH {
+                self.silent += 1;
+            } else {
+                if self.open < 1.0 { self.offset = self.last.map(|x| x * (self.open - 1.0)) }
+                (self.silent, self.open) = (0, 1.0);
             }
-            if l.abs().max(r.abs()) < HUSH { self.silent += 1 } else { (self.silent, self.open) = (0, 1.0) }
             if self.silent > self.tail { self.open = (self.open - 1e-3).max(0.0) }
-            (*l, *r) = (self.doubled[0].down(out[0]) * self.open, self.doubled[1].down(out[1]) * self.open);
+            self.last = y;
+            (*l, *r) = (y[0] * self.open + self.offset[0], y[1] * self.open + self.offset[1]);
+            for x in &mut self.offset { *x = if x.abs() < 1e-9 { 0.0 } else { *x * self.lets_go } }
         }
     }
     fn rest(&mut self, v: &[f32], mut samples: usize) {
         // the switch is over by the time there is sound again
-        self.color = None;
+        (self.color, self.rested) = (None, true);
         while samples > 0 {
             let some = samples.min(if self.left == 0 { self.every } else { self.left });
             self.turn(v[0], v[1], some);
             samples -= some;
         }
+    }
+    fn wake(&mut self) {
+        if !std::mem::take(&mut self.rested) { return }
+        for d in &mut self.doubled { d.clear() }
+        self.path.rested(self.amperes);
+        (self.last, self.offset) = ([0.0; 2], [0.0; 2]);
     }
     /// The mixer is part of the circuit.
     fn levels(&self, _: &[f32]) -> [f32; 2] {
@@ -112,7 +139,8 @@ impl Effect for Stone {
         for d in &mut self.doubled { d.clear() }
         self.path.clear();
         self.sweep = Sweep::new();
-        (self.amperes, self.slope, self.left, self.color, self.silent, self.open) = (sweep::ENDS[0][0], 0.0, 0, None, 0, 1.0);
+        (self.amperes, self.slope, self.left, self.color, self.silent, self.open, self.rested) = (self.sweep.now(), 0.0, 0, None, 0, 1.0, false);
+        (self.last, self.offset) = ([0.0; 2], [0.0; 2]);
     }
 }
 
