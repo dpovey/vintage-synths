@@ -21,7 +21,8 @@ pub trait Effect: 'static {
     /// The ids of the parameters that came after a release, in the order they came: an Audio Unit lists them last.
     const ADDED: &'static [&'static str] = &[];
     const INFO: &'static Info;
-    /// How long it goes on after its input ends; the host is told, for bounces and freezing. An effect whose `tail_s` depends on its knobs says so itself.
+    /// How long it goes on after its input ends; the host is told, for bounces and freezing. An effect whose `tail_s` depends on its knobs says so itself, and the
+    /// host is told each time that changes.
     const TAIL_S: f32;
     /// The parameter that a foot pedal moves over MIDI: controller 4 (foot) or 11 (expression), on any channel.
     const PEDAL: Option<usize> = None;
@@ -299,6 +300,11 @@ impl<U: Unit> Plugin for Outboard<U> {
         }
         self.sample_rate = config.sample_rate;
         self.widen = io.main_input_channels != io.main_output_channels;
+        // a little silence, so that it knows from its knobs how long it goes on before the first block
+        let song = Song { playing: false, beat: 0.0, tempo: 120.0, beats_in_bar: 4.0 };
+        let (mut l, mut r) = ([0.0; 64], [0.0; 64]);
+        self.run(&song, &mut l, &mut r);
+        if let Some(sound) = &mut self.sound { U::clear(sound) }
         true
     }
 
@@ -347,9 +353,9 @@ impl<U: Unit> Plugin for Outboard<U> {
             }
             at = end;
         }
-        match self.sound.as_ref().map(U::tail_s) {
-            Some(Some(s)) => ProcessStatus::Tail((s * self.sample_rate).ceil() as u32),
-            Some(None) => ProcessStatus::KeepAlive,
+        match self.tail() {
+            Some(u32::MAX) => ProcessStatus::KeepAlive,
+            Some(samples) => ProcessStatus::Tail(samples),
             None => ProcessStatus::Normal,
         }
     }
@@ -362,4 +368,8 @@ impl<U: Unit> ClapPlugin for Outboard<U> {
     const CLAP_SUPPORT_URL: Option<&'static str> = None;
     const CLAP_FEATURES: &'static [ClapFeature] = &[ClapFeature::AudioEffect, ClapFeature::Stereo, ClapFeature::Mono];
     const ADDED_PARAMETERS: &'static [&'static str] = U::ADDED;
+
+    fn tail(&self) -> Option<u32> {
+        self.sound.as_ref().map(|s| U::tail_s(s).map_or(u32::MAX, |s| (s * self.sample_rate).ceil() as u32))
+    }
 }
