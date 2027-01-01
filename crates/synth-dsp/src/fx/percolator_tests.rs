@@ -387,6 +387,21 @@ fn it_is_at_rest_when_its_tail_ends() {
         }
     }
 }
+/// The slowest and the fastest that hosts offer: loud noise and then a tone, and every sample is solved.
+#[test]
+fn it_runs_at_the_rates_that_hosts_have() {
+    for c in 0..CIRCUITS {
+        for sr in [8e3, 11.025e3, 48e3, 384e3] {
+            let (mut r, mut noise) = (Percolator::new(sr as f32), crate::Noise::new(5));
+            let x: Vec<f32> = (0..(0.3 * sr) as usize).map(|_| noise.next()).collect();
+            for v in [ALL_UP, [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 0.0, 1.0]] { assert!(through(&mut r, c, v, &x).iter().all(|y| y.abs() < 10.0)) }
+            let y = through(&mut r, c, ALL_UP, &sine(sr, 220.0, 0.1, 2.0));
+            let level = rms(&y[y.len() / 2..]);
+            println!("circuit {c} at {sr}: {level:.2} dB, {:?}", r.paths.paths[c].troubles());
+            assert!(r.paths.paths[c].troubles()[1] == 0 && (-20.0..0.0).contains(&level));
+        }
+    }
+}
 /// After a loud sound the output can pass through nothing on its way back. Once it has been silent for as long as `AWAKE_S`, it has nothing more to say.
 #[test]
 fn once_silent_it_stays_so() {
