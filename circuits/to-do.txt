@@ -110,7 +110,6 @@ typed plugins/drumr80/src/kit/snare.rs 2
 typed plugins/drumr83/src/kit/clap.rs 17
 typed plugins/drumr83/src/kit/drawn.rs 7
 typed plugins/drumr83/src/kit/metal.rs 7
-typed plugins/drumr83/src/kit/rim.rs 33
 typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/organvo66/src/circuits/card.rs 39
