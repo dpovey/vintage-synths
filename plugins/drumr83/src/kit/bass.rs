@@ -20,7 +20,8 @@ pub fn list() -> Parts {
 }
 // What each circuit leaves to the others. R54, R42 and R495 with the transistors that they lead to are in both.
 const ACCENT: (&str, &str) = ("IC11b R38 R37", "the accent comes at the height that they make of it: `kit::lifted`");
-const WAVE: (&str, &str) = ("R27 R28 R25 IC12a R29 R31 R30 R23 R24 Q10 IC12b R59 C14 R51 IC13a IC13b", "the oscillator goes by its law: `Bass::next`");
+const WAVE: (&str, &str) = ("R27 R28 R59 C14 R51", "the oscillator goes by its law: `Bass::next`");
+const IDEAL: (&str, &str) = ("R25 IC12a R29 R31 R30 R23 R24 Q10 IC12b IC13a IC13b", "the oscillator's law has no number of theirs: op-amps are ideal, Q10 is a switch with two resistors, R29 to R31 are alike, and no current flows in R25");
 
 /// Pitch envelope, reset pulse, trigger pulse, and the envelopes of the body and of the click.
 fn control(sr: f64) -> Drawn<2> {
@@ -34,7 +35,7 @@ fn control(sr: f64) -> Drawn<2> {
     for q in ["Q11", "Q12", "Q6"] { takes(&list, &mut b, q) }
     within(&mut b, &["hold", "b11", "low", "c4", "c3", "c5", "b12"]);
     list.place(&mut b, &[
-        ACCENT, WAVE,
+        ACCENT, WAVE, IDEAL,
         ("R52 D10 D11 R53 R43 R5 R6 Q8 C5 R14 C2 R7 R15 R16 C4 C3 Q9 R8 C11 R44 R10 R9 C15 R46 C13 R45 R56 VR3 R55 IC11a VR4", "what is heard: `sound`"),
     ]);
     // Q7 also holds the Schmitt trigger high, as it is at rest
@@ -54,7 +55,7 @@ fn sound(sr: f64) -> Drawn<1> {
     b.c.emptied(e8, GROUND);
     let out = list.edge("OUT");
     list.place(&mut b, &[
-        ACCENT, WAVE,
+        ACCENT, WAVE, IDEAL,
         ("R1 R2 Q1 D4 R3 R4 R11 C6 Q2 R19 C1 R12 R13 Q7 R47 Q11 R48 D12 R49 R50 D7 R21 C9 R57 VR2 R26 D6 R20 C7 R18 R17 Q3 R32 R33 Q4 R35 D8 R36 R22 D9 C8 VR5 R58 D5 R34 R39 Q5 R41 C12", "the envelopes: `control`"),
     ]);
     Drawn::new(b, sound_code::WRITTEN, &inputs, &[out], [(attack, track(all_attack, 0.5))], sr)

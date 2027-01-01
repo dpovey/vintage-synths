@@ -21,12 +21,16 @@ fn noise() -> Parts {
 }
 // What each circuit leaves to the others. R101, R107 to R110 with the transistors that they lead to are in both.
 const ACCENT: (&str, &str) = ("IC18b R120 R119 R118", "the accent comes at the height that they make of it: `kit::lifted`");
-const CHARGE: (&str, &str) = ("R95 D18 R97", "`Tom::charge`");
+const CHARGE: (&str, &str) = ("R97", "`Tom::charge`");
 const WAVES: (&str, &str) = (
-    "R113 VR10 R112 IC14a R68 IC14b R66 R64 R65 D16 D13 R62 R63 R67 R69 IC15a R70 IC16a IC16f R73 C18 IC15b Q13 R71 D33 R89 R82 R79 R81 IC17a R80 IC16d IC16e R78 C19 IC17b Q14 R77 \
-     D32 R88 R87 R85 R86 IC19a R83 IC16b IC16c R75 C20 IC19b Q22 R84",
+    "R113 VR10 R112 R66 R64 R67 R69 R73 C18 R71 R79 R81 R78 C19 R77 R85 R86 R75 C20 R84",
     "the oscillators go by their law: `Tom::next`",
 );
+const IDEAL: (&str, &str) = (
+    "IC14a R68 IC14b R65 D16 D13 R62 R63 IC15a R70 IC16a IC16f IC15b Q13 D33 R89 R82 IC17a R80 IC16d IC16e IC17b Q14 D32 R88 R87 IC19a R83 IC16b IC16c IC19b Q22",
+    "the oscillators' law has no number of theirs, but for Q13's type: op-amps are ideal, the inverters one resistor, and into op-amps and gates no current flows",
+);
+const SWITCH: (&str, &str) = ("R95 D18", "`Tom::charge` has no number of theirs: it takes R97 alone for what opens Q17");
 
 /// The envelopes.
 fn control(sr: f64, which: usize) -> Drawn<1> {
@@ -54,7 +58,7 @@ fn control(sr: f64, which: usize) -> Drawn<1> {
         b.c.emptied(n, GROUND);
     }
     list.place(&mut b, &[
-        ACCENT, CHARGE, WAVES,
+        ACCENT, CHARGE, WAVES, IDEAL, SWITCH,
         ("R102 R103 D20 D21 R104 R99 R105 D22 D23 R106 R98 R117 D28 D27 R116 R115 R114 IC18a VR12", "what is heard: `body`"),
     ]);
     Drawn::new(b, control_code::WRITTEN, &[(trig, 0.0), ("charge", 0.0)], &["pulse", "slow", "fast", "open", "env1", "env2", "env3", "gate"], [(decay, track(all_decay, 0.5))], sr)
@@ -69,7 +73,7 @@ fn body(sr: f64) -> Drawn<0> {
     into_level(&list, &mut b, "IC18a", "VR12");
     let out = list.edge("OUT");
     list.place(&mut b, &[
-        ACCENT, CHARGE, WAVES,
+        ACCENT, CHARGE, WAVES, IDEAL, SWITCH,
         ("R93 R94 Q16 R92 R90 R91 Q15 R96 Q17 D15 C16 R60 D14 C17 R61 R72 R74 R76 D17 C24 D24 C22 D25 C25 D19 C21 VR11 R111 R100 C23", "the envelopes: `control`"),
     ]);
     Drawn::new(b, body_code::WRITTEN, &inputs, &[out], [], sr)
@@ -126,6 +130,8 @@ struct Law {
     /// How far below ground that transistor still holds it: what it passes backwards for its base's current through R72, times R71.
     /// The base is half a volt above its collector then, so it gets a little more the lower that is.
     holds: f64,
+    /// Where a Schmitt trigger turns, on both sides of ground: R67 and R69.
+    turns: f64,
     decay: f64,
     /// Amperes that Q17 passes for each volt at its base's resistor, times the ohms of R96.
     most: f64,
@@ -135,12 +141,13 @@ impl Law {
         let of = |name: &str| list.part(name).number();
         let same = |names: [&str; 3]| { assert!(names.iter().all(|n| of(n) == of(names[0])), "{names:?} differ, and the oscillators go by one law"); of(names[0]) };
         let (hold, base, into) = (same(["R71", "R77", "R84"]), same(["R72", "R74", "R76"]), same(["R73", "R78", "R75"]) + INVERTER);
+        let (ground, back) = (same(["R67", "R79", "R85"]), same(["R69", "R81", "R86"]));
         let whole = of("R113") + of("VR10") + of("R112");
         assert!(of("R64") == of("R66"), "the two supplies are alike");
         Self {
             still: 15.0 * of("R112") / whole, tune: 15.0 * of("VR10") / whole, slow: of("R64") / of("R60"), fast: of("R64") / of("R61"),
             rest: hold / into, share: into / hold, holds: list.part("Q13").of_type("reverse") * hold / (base + BASE),
-            decay: of("VR11"), most: of("R96") * list.part("Q17").of_type("gain") / of("R97"),
+            turns: SWING * ground / (ground + back), decay: of("VR11"), most: of("R96") * list.part("Q17").of_type("gain") / of("R97"),
         }
     }
     fn holds(&self, at: f64) -> f64 { self.holds * (14.38 - at) }
@@ -203,7 +210,7 @@ impl Tom {
                 self.waves[i].volts -= (above - law.share * holds) * self.each[i];
                 self.waves[i].volts
             }
-        } else { self.waves[i].next(below * self.each[i], above * self.each[i], -SWING / 2.0, SWING / 2.0) });
+        } else { self.waves[i].next(below * self.each[i], above * self.each[i], -law.turns, law.turns) });
         let [y] = self.body.next([tri[0], tri[1], tri[2], hiss, open, env1, env2, env3]);
         y
     }

@@ -43,10 +43,13 @@ fn sound(sr: f64) -> Drawn<0> {
     let out = list.edge("OUT");
     list.place(&mut b, &[
         ("IC26a R206 R212 R496", "the accent comes at the height that they make of it: `kit::lifted`"),
-        ("R215 R216 Q35 R210 R211 Q36 R213 R218 R219 R217 R214 IC29a R229 C62 IC29b R227 R228 IC29c R220 D54 C65 R225 IC29d C63 R222 R221 Q40 R223 C64 D55 R226", "the teeth and the tail of the saw are sums: `Clap::next`"),
-        ("R235 R224 R238 Q38a Q38b R230 R494 TM IC30", "the amplifier goes by its law: `Clap::next`"),
+        ("R229 C62 R227 R228 R220 C65 R225 C63 R222 R221 R223 C64 R226", "the teeth and the tail of the saw are sums: `Clap::next`"),
+        ("R215 R216 Q35 R210 R211 Q36 R213 R218 IC29a IC29b IC29c IC29d D54 Q40 D55", "no sum has a number from them: the trigger counts as on above 1.5 V, and what comparators, diodes and Q40 do is typed (`pulled`, `GAIN`, drops of 0.45 and 0.6 V)"),
+        ("R219 R217 R214 R230 R494 TM", "what they set is typed, as `TURNS` and `TRIM`, and a test holds it against them"),
+        ("R235 R224 R238 Q38a Q38b IC30", "the amplifier goes by its law: `Clap::next`"),
         ("R236", "the amplifier takes no current there"),
-        ("D52 C59 R233 C61 D53", "the room's envelope is a sum: `Clap::next`"),
+        ("C59 R233 C61", "the room's envelope is a sum: `Clap::next`"),
+        ("D52 D53", "no sum has a number from them: their drops are typed, 0.6 and 0.55 V"),
     ]);
     Drawn::new(b, sound_code::WRITTEN, &inputs, &[out, "in"], [], sr)
 }

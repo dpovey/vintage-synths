@@ -17,6 +17,7 @@ n-channel 2SK30A-Y amperes=2e-3 shut=1.6
 
 # the TR-909's transistors that turn its drums down. They work backwards for half of every wave, and no source gives their gain that way: 3.3 is fitted to the balance of noise and body in a recorded
 # snare drum, and 60 for the two that open its noise to how that holds and then falls, where 20 to 100 do about equally. Why one type should need both isn't known (F-1122)
+# The drawing names the type only at Q47 and Q48. That the others, which it marks (S), are 2SD1469 too is inferred
 npn 2SD1469 is=1e-14 gain=300 reverse=3.3
 npn 2SD1469:Q47 is=1e-14 gain=300 reverse=60
 npn 2SD1469:Q48 is=1e-14 gain=300 reverse=60

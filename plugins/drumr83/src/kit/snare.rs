@@ -12,15 +12,18 @@ mod snares_code;
 
 /// What the inverters add to the resistor that they charge the integrators through: an estimate for three of a 4069's side by side.
 const INVERTER: f64 = 500.0;
+/// Volts at a transistor's base when it has come on.
+const BASE: f64 = 0.6131;
 
 pub fn list() -> Parts {
     Parts::read(include_str!("../../../../circuits/drumr83/snare.txt"))
 }
 // What each circuit leaves to the others. R297, R280, R290 and R293 with the transistors that they lead to are in `control` and again where they are heard.
 const ACCENT: (&str, &str) = ("IC34b R240 R241 IC34a R255 R243", "the accent comes at the height that they make of it: `kit::lifted`, `Snare::next`");
-const WAVES: (&str, &str) = (
-    "IC35a R250 IC35b R251 R252 R253 D57 D62 R275 R262 R260 R269 IC37a R259 IC36d IC36e IC36f R261 C69 IC37b R258 Q44 R263 D63 R274 R271 R272 R273 IC38a R270 IC36a IC36b IC36c R264 C71 IC38b R267 Q45 R268",
-    "the oscillators go by their law: `Snare::next`",
+const WAVES: (&str, &str) = ("R275 R262 R260 R261 C69 R263 R274 R271 R272 R264 C71 R268", "the oscillators go by their law: `Snare::next`");
+const IDEAL: (&str, &str) = (
+    "IC35a R250 IC35b R251 R252 R253 D57 D62 R269 IC37a R259 IC36d IC36e IC36f IC37b R258 Q44 D63 R273 IC38a R270 IC36a IC36b IC36c IC38b R267 Q45",
+    "the oscillators' law has no number of theirs: op-amps are ideal, R251 and R252 alike, the inverters one resistor, transistors switches, and into op-amps and gates no current flows",
 );
 const SNARES: (&str, &str) = ("R286 R285 C85 R302 R301 R300 C84 IC40a C81 C80 R299 R298 C76 C75 R277 IC39a R276 R278 R279 IC39b VR9 C77 C78 R294", "the noise: `snares`");
 const BODY: (&str, &str) = ("R283 D65 D66 R288 R289 R305 D69 D70 R304 R303", "the rounded triangles: `body`");
@@ -59,7 +62,7 @@ fn control(sr: f64) -> Drawn<2> {
     for q in ["Q48", "Q47", "Q50", "Q51"] { takes(&list, &mut b, q) }
     within(&mut b, &["low", "c68", "d58", "c42", "charge", "b47", "b48", "b50", "b51"]);
     for n in ["b47", "late3", "late2"] { let n = b.at(n); b.c.emptied(n, GROUND) }
-    list.place(&mut b, &[ACCENT, WAVES, SNARES, BODY, ("R287 VR6 R284", "one source with its ohms: `Wiper`"), ("IC40b VR8", "the amplifier's input stays at ground")]);
+    list.place(&mut b, &[ACCENT, WAVES, IDEAL, SNARES, BODY, ("R287 VR6 R284", "one source with its ohms: `Wiper`"), ("IC40b VR8", "the amplifier's input stays at ground")]);
     Drawn::new(b, control_code::WRITTEN, &[(trig, 0.0), (height, 5.0), ("wiper", 1.8), ("under", -0.5)], &["pulse", "pitch", "env4", "env5", "late3", "late2"], [(tone, track(all_tone, 0.5)), (tune, wiper[1])], sr)
 }
 const ENVELOPES: (&str, &str) = (
@@ -74,7 +77,7 @@ fn body(sr: f64) -> Drawn<0> {
     within(&mut b, &["b50", "b51"]);
     into_level(&list, &mut b, "IC40b", "VR8");
     let out = list.edge("OUT");
-    list.place(&mut b, &[ACCENT, WAVES, ENVELOPES, SNARES, ("R297 Q48 R280 Q47", SNARES.1)]);
+    list.place(&mut b, &[ACCENT, WAVES, IDEAL, ENVELOPES, SNARES, ("R297 Q48 R280 Q47", SNARES.1)]);
     Drawn::new(b, body_code::WRITTEN, &inputs, &[out], [], sr)
 }
 
@@ -88,7 +91,7 @@ fn snares(sr: f64) -> Drawn<0> {
     into_level(&list, &mut b, "IC39b", "VR9");
     into_level(&list, &mut b, "IC40b", "VR8");
     let out = list.edge("OUT");
-    list.place(&mut b, &[ACCENT, WAVES, ENVELOPES, BODY, ("R290 Q50 R293 Q51", BODY.1)]);
+    list.place(&mut b, &[ACCENT, WAVES, IDEAL, ENVELOPES, BODY, ("R290 Q50 R293 Q51", BODY.1)]);
     Drawn::new(b, snares_code::WRITTEN, &inputs, &[out], [], sr)
 }
 
@@ -102,6 +105,10 @@ struct Law {
     /// R260 from a Schmitt trigger's output, and with R262 beside it.
     back: f64,
     grounded: f64,
+    /// The upper threshold: nothing pulls then but R260 and R262.
+    top: f64,
+    /// Volts of the pulse's line above which Q43 is on, by R265 and R266.
+    opens: f64,
     /// Where R263 with Q44 holds an integrator, in shares of its supply, upside down.
     rest: f64,
     /// What IC34a makes of the accent.
@@ -112,8 +119,10 @@ impl Law {
         let of = |name: &str| list.part(name).number();
         let same = |a: &str, b: &str| { assert!(of(a) == of(b), "{a} and {b} differ, and both oscillators go by one law"); of(a) };
         let (series, line) = (same("R275", "R274"), line(list));
+        let (back, ground) = (same("R260", "R272"), same("R262", "R271"));
         Self {
-            wiper: Wiper::of(list), tone: of("VR7"), line: [1.0 / (series + line), 1.0 / (series + 2.0 * line)], back: 1.0 / same("R260", "R272"), grounded: 1.0 / same("R260", "R272") + 1.0 / same("R262", "R271"),
+            top: SWING * ground / (back + ground), opens: BASE * (of("R266") + of("R265")) / of("R265"),
+            wiper: Wiper::of(list), tone: of("VR7"), line: [1.0 / (series + line), 1.0 / (series + 2.0 * line)], back: 1.0 / back, grounded: 1.0 / back + 1.0 / ground,
             rest: same("R263", "R268") / (same("R261", "R264") + INVERTER), under: of("R243") / of("R255"),
         }
     }
@@ -163,11 +172,10 @@ impl Snare {
             if struck {
                 self.waves[i].down = false;
                 self.waves[i].held(cv * self.law.rest, self.held[i])
-            } else { self.waves[i].next(step, step, low, SWING / 2.0) }
+            } else { self.waves[i].next(step, step, low, self.law.top) }
         });
         let [body] = self.body.next([tri[0], f3, tri[1], f2]);
-        // Q43 is on while the pulse is above what R265 and R266 make of a diode's volts
-        let [snares] = self.snares.next([noise, env4, if pulse > 3.4 { 0.0 } else { env5 }]);
+        let [snares] = self.snares.next([noise, env4, if pulse > self.law.opens { 0.0 } else { env5 }]);
         // the second amplifier turned it over
         body + k.snappy as f64 * snares
     }

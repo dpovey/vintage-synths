@@ -5,7 +5,7 @@ use synth_dsp::bench::code_is_current;
 fn the_code_is_that_of_the_circuit() {
     code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/clap/sound_code.rs"), "clap.rs", |sr| sound(sr).steps);
 }
-/// The numbers that `next` has for itself were worked out from the parts, so a part that sets one can't be changed without it. Q40's base gets 7 % more here than its resistors give, and loses 12 % less.
+/// The numbers that `next` has for itself were worked out from the parts, so a part that sets one can't be changed without it. Q40's base gets 7 % more here than its resistors give, and loses 9 % more.
 #[test]
 fn its_own_numbers_are_those_of_the_parts() {
     let list = list();
@@ -19,7 +19,7 @@ fn its_own_numbers_are_those_of_the_parts() {
         ("LETS_GO", LETS_GO, -pulled(of("R227") + of("R228")), 1e-3),
         ("SEES", SEES, 1.0 / (1.0 / of("R224") + 1.0 / of("R238")), 3e-3),
         ("GETS", GETS, -BASE / (of("R222") + of("R221")), 0.08),
-        ("LOSES", LOSES, (BASE - pulled(of("R222"))) / of("R221"), 0.15),
+        ("LOSES", LOSES, (BASE - pulled(of("R222"))) / of("R221"), 0.1),
     ] {
         println!("{name}: {is} for {parts}");
         assert!((is / parts - 1.0).abs() < within, "{name} is {is}, and the parts give {parts}");
