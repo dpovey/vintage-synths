@@ -21,10 +21,10 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
   `~/Library/Application Support/vintage-synths`.
 - **Glow on played keys:** a tick box on the first page, for all synths; see [On the panel](#on-the-panel).
 
-There is no song to follow, so the arpeggiators of Mono-R82, Quad-R78 and Octa-R81, and an echo set to a note, keep 120 beats a minute. Once the pattern of
-Bass-R81, Drum-K79, Drum-R80, Drum-Ob80 or Drum-L82 has run, its echo keeps to the TEMPO knob.
-[Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app lists its options for
-testing.
+There is no song to follow, so Table-P82's arpeggio, Sample-F83's patterns and an echo set to a note keep 120 beats a minute. So do the arpeggiators of
+Mono-R82, Quad-R78 and Octa-R81 when their clock is set to the song's instead of their own. Once the pattern of Bass-R81, Drum-K79, Drum-R80, Drum-Ob80
+or Drum-L82 has run, its echo keeps to the TEMPO knob. [Live control](#live-control) works as it does in a DAW. `--help` on the program inside the app
+lists its options for testing.
 
 ## On the panel
 
