@@ -94,7 +94,7 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
 
 ## Mac
 
-- **Intel:** an installer of its own, since 0.4.0. Dean decides when it ends, by [the download counts](one-button-release.md#reading-the-counts). Intel Macs are ending themselves: [macOS 26 is the
+- **Intel:** an installer of its own, since 0.5.0. Dean decides when it ends, by [the download counts](one-button-release.md#reading-the-counts). Intel Macs are ending themselves: [macOS 26 is the
   last for Intel](https://developer.apple.com/documentation/macos-release-notes/macos-26_4-release-notes), and Rust already
   gives Intel Macs [its second level of support](https://doc.rust-lang.org/nightly/rustc/platform-support.html).
 - **Oldest macOS:** the files are marked for macOS 11, the oldest Rust supports on Apple silicon. We have run only macOS
