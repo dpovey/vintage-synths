@@ -1,6 +1,6 @@
 # How to make music with circuits: the plan for the tutorial
 
-Status, 1 Jan 2027: steps 1 and 2, lessons 1 to 8, are built in `learn/guide` (`node learn/build.mjs guide/sound` and `guide/volts`). Dean has heard the first five and wants to go on. Next: step 3, diodes and transistors.
+Status, 1 Jan 2027: lessons 1 to 8 (steps 1 and 2) and lessons 10 and 11, the transistor as a switch and as an amplifier, are built in `learn/guide` (`node learn/build.mjs guide/sound`, `guide/volts` and `guide/silicon`). Next: Dean tries lessons 10 and 11, then the rest of step 3: lessons 9, 12 and 13.
 
 A guide in 25 short lessons, from what a note is to a whole schematic read without help. As a page to click through:
 [tutorial-flow.html](tutorial-flow.html) (download it and open it in a browser).

@@ -4,8 +4,8 @@ const r = (id, x, y, v, turn, more) => ({ id, t: 'R', x, y, v, turn, ...more }),
 const lamp = (x, y) => r('L1', x, y, 100, 'v', { name: 'lamp' });
 
 /* ---- lesson 10 ---- */
-export const npn = sheet({ parts: [r('R1', 7, 10, 10e3, 'h'), q('Q1', 13, 10), lamp(14, 5)], wires: ['3,10 5,10', '9,10 11,10', '14,7 14,8'], supplies: [at('+9', 14, 3), at('gnd', 14, 12)], tags: [tag('push', 3, 10, 'l')] });
-export const pnp = sheet({ parts: [r('R1', 7, 5, 10e3, 'h'), q('Q1', 13, 5, { pnp: true }), lamp(14, 10)], wires: ['3,5 5,5', '9,5 11,5', '14,7 14,8'], supplies: [at('+9', 14, 3), at('gnd', 14, 12)], tags: [tag('push', 3, 5, 'l')] });
+export const npn = sheet({ parts: [r('R1', 7, 10, 10e3, 'h'), q('Q1', 13, 10), lamp(14, 5)], wires: ['3,10 5,10', '9,10 11,10', '14,7 14,8'], supplies: [at('+9', 14, 3), at('gnd', 14, 12)], tags: [tag('push', 3, 10, 'l', 'control')] });
+export const pnp = sheet({ parts: [r('R1', 7, 5, 10e3, 'h'), q('Q1', 13, 5, { pnp: true }), lamp(14, 10)], wires: ['3,5 5,5', '9,5 11,5', '14,7 14,8'], supplies: [at('+9', 14, 3), at('gnd', 14, 12)], tags: [tag('push', 3, 5, 'l', 'control')] });
 /** Two switches for a tone: one in its way, one that leads it to ground. */
 export const inway = sheet({ parts: [{ id: 'S1', name: '4066', t: 'S', x: 10, y: 5 }, r('R1', 16, 8, 100e3)], wires: ['4,5 8,5', '12,5 20,5', '16,5 16,6', '10,7 10,11'], supplies: [at('gnd', 16, 10)], tags: [tag('in', 4, 5, 'l', 'tone'), tag('gate', 10, 11, 'd'), tag('out', 20, 5, 'r')] });
 export const toground = sheet({ parts: [r('R1', 8, 5, 10e3, 'h'), r('R2', 9, 9, 10e3, 'h'), q('Q1', 15, 9)], wires: ['4,5 6,5', '10,5 20,5', '16,5 16,7', '11,9 13,9', '4,9 7,9'], supplies: [at('gnd', 16, 11)], tags: [tag('in', 4, 5, 'l', 'tone'), tag('gate', 4, 9, 'l'), tag('out', 20, 5, 'r')] });

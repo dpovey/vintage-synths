@@ -48,8 +48,8 @@ export const stage = (R1, amp, wave = 'pure') => netlist([c.stage], { ...NINE, i
 /** Overdriven, the tone fills C1 a little and moves the rest, which takes C1 some rounds: so they are let go by first.
  * Where collector and emitter rest and what comes out there: its size, and how bent, the other harmonics beside the first. */
 export function worked(place, R1, amp, wave = 'pure') {
-  const still = rest(c.stage, { ...NINE, in: 0 }, { values: { R1 } })(place), t = traces(stage(R1, amp, wave), ['in', 'c', 'e'], A, .0125, 4, undefined, 16), y = t.ys[place === 'c' ? 1 : 2], h = Array.from({ length: 30 }, (_, k) => harmonic(y, t.n, k + 1)), one = y.slice(0, t.n), hi = Math.max(...one), lo = Math.min(...one);
-  return { t, still, hi, lo, h, size: (hi - lo) / 2, goes: (Math.max(...t.ys[0]) - Math.min(...t.ys[0])) / 2, bent: Math.hypot(...h.slice(1)) / Math.max(h[0], 1e-9), off: Math.max(...t.ys[1]) > 8.9, full: Math.min(...t.ys[1].map((v, i) => v - t.ys[2][i])) < .25 };
+  const still = rest(c.stage, { ...NINE, in: 0 }, { values: { R1 } })(place), t = traces(stage(R1, amp, wave), ['in', 'c', 'e'], A, .0125, 4, undefined, 16), y = t.ys[place === 'c' ? 1 : 2], h = Array.from({ length: 30 }, (_, k) => harmonic(y, t.n, k + 1)), one = y.slice(0, t.n), hi = Math.max(...one), lo = Math.min(...one), share = is => one.filter((_, i) => is(i)).length / t.n;   // of each round
+  return { t, still, hi, lo, h, size: (hi - lo) / 2, goes: (Math.max(...t.ys[0]) - Math.min(...t.ys[0])) / 2, bent: Math.hypot(...h.slice(1)) / Math.max(h[0], 1e-9), off: share(i => t.ys[1][i] > 8.9), full: share(i => t.ys[1][i] - t.ys[2][i] < .25) };
 }
 export const COPIERS = { wire: c.wire, transistor: c.follower };
 export const copied = (kind, at, R1) => { const net = rest({ ...COPIERS[kind], parts: COPIERS[kind].parts.map(p => p.id === 'P1' ? { ...p, at } : p) }, NINE, { values: { R1 } }), parts = netlist([COPIERS[kind]], {}); return { knob: net('k'), load: net(parts.find(p => p.id === 'R1').n[0]), at: net }; };
