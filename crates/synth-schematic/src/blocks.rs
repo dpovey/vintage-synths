@@ -1,5 +1,7 @@
 //! Where each kind of block puts what is in it.
 
+pub mod listed;
+
 use crate::{Anchor, Device, Drawn, EARTH, Knob, Net, Rect, Sheet, Symbol, Text, Wire};
 use synth_dsp::schematic::{About, Block, Charge, Chopper, Kind, Level, Origin, Part, Pot, Source};
 
@@ -36,6 +38,8 @@ pub struct Draw {
     made: usize,
     /// The one that what is drawn now belongs to.
     section: Option<usize>,
+    /// In a listed drawing: the nets at which the line turned.
+    turns: Vec<Net>,
 }
 
 impl Picture {
@@ -51,7 +55,7 @@ impl Picture {
     }
     fn part(&mut self, (number, p): (usize, Drawn)) -> usize {
         self.taken.push(p.rect());
-        if !p.label.text.is_empty() { self.taken.push(p.label.rect()) }
+        self.taken.extend(p.words().map(Text::rect));
         for (x, y, n) in &p.pins {
             if *n == EARTH && p.upright { self.ground((*x, *y)) }
         }
@@ -70,6 +74,7 @@ impl Picture {
         self.parts.extend(other.parts.into_iter().map(|(i, mut p)| {
             p.at = to(p.at);
             p.label.at = to(p.label.at);
+            if let Some(a) = &mut p.amount { a.at = to(a.at) }
             for q in &mut p.pins { (q.0, q.1) = to((q.0, q.1)) }
             (i, p)
         }));
@@ -159,6 +164,9 @@ impl Draw {
     pub fn whole(mut self, block: &Block) -> Sheet {
         let (from, to) = (self.net("Input"), if block.stays() { 0 } else { self.net("Output") });
         let picture = self.block(block, from, to);
+        self.finish(picture)
+    }
+    fn finish(self, picture: Picture) -> Sheet {
         let mut s = self.sheet;
         let mut parts = picture.parts;
         parts.sort_by_key(|p| p.0);
@@ -184,7 +192,7 @@ impl Draw {
         let linear = matches!(symbol, Symbol::Amplifier | Symbol::Follower);
         // its tip or wiper, else its right or lower end, unless that is ground
         let gives = pins.get(2).filter(|_| symbol != Symbol::Transistor).or(pins.get(1)).map(|p| p.2).filter(|n| *n != EARTH).unwrap_or(pins[0].2);
-        (self.made - 1, Drawn { symbol, at, upright, pins: pins.to_vec(), value: None, label, about, linear, gives, section: self.section })
+        (self.made - 1, Drawn { symbol, at, upright, pins: pins.to_vec(), value: None, label, amount: None, about, linear, gives, section: self.section })
     }
     /// A resistor or capacitor around `at`, 60 long.
     fn piece(&mut self, p: &Part, (x, y): (i32, i32), upright: bool, nets: [Net; 2], label: Text, linear: bool) -> (usize, Drawn) {
