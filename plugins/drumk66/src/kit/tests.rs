@@ -329,6 +329,42 @@ fn from_rest_the_noise_is_as_from_an_awake_voice() {
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+/// A kit whose noise has never run at the trimmer's place: a new one, one that fell asleep with NOISE elsewhere, and one that was reset. Each has the same noise in its stroke.
+#[test]
+fn a_cold_kit_has_the_same_noise() {
+    let (sr, mut wrong) = (96e3, vec![]);
+    for noise in [0.0f32, 0.1, 0.25, 0.75, 1.0] {
+        let (mut here, mut elsewhere) = (ALL_UP, ALL_UP);
+        (here[11], elsewhere[11]) = (noise, 1.0 - noise);
+        for d in GATED.into_iter().filter(|d| *d != Drum::Quijada) {
+            let before = 30000;
+            // its power and its peak
+            let strike = |mut kit: Kit| {
+                kit.hiss.skip(before);
+                kit.hit(d, 0.005, 1.0);
+                (0..9600).map(|_| out(kit.next(&here))).fold((0.0, 0.0f64), |(s, p), y| (s + y * y, p.max(y.abs())))
+            };
+            let mut awake = Kit::new(sr);
+            for _ in 0..before { awake.wake(d); awake.next(&here); }
+            let mut slept = Kit::new(sr);
+            slept.hit(d, 0.005, 1.0);
+            for _ in 0..400_000 { if slept.awake() { slept.next(&elsewhere); } }
+            assert!(!slept.awake(), "{d:?} still sounds");
+            let mut reset = Kit::new(sr);
+            reset.hit(d, 0.005, 1.0);
+            for _ in 0..5000 { reset.next(&elsewhere); }
+            reset.settle();
+            let warm = strike(awake);
+            for (name, kit) in [("new", Kit::new(sr)), ("slept", slept), ("reset", reset)] {
+                let cold = strike(kit);
+                let (loud, peak) = (10.0 * (cold.0 / warm.0).log10(), 20.0 * (cold.1 / warm.1).log10());
+                println!("COLD {noise} {d:?} {name}: louder by {loud:.2} dB, its peak by {peak:.2}");
+                if loud.abs() > 0.5 || peak.abs() > 2.0 { wrong.push((noise, d, name)) }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
 /// Nothing but noise comes out of its amplifier, wherever its trimmer is and while that moves.
 #[test]
 fn the_hiss_stands_at_nothing() {
