@@ -5,9 +5,13 @@ export * from '../engine/solver.js';
 import { run as solve, net } from '../engine/solver.js';
 
 export const UNLIKE = Error('not the circuit that was recorded');
-let kept = null, all = false;
-/** `nets`: records every net of the circuits that come now, not only those that are asked for. */
-export const keep = (on, nets = false) => { kept = on ? kept ?? new Map() : null; all = nets; };
+let kept = null, asked = new Set();
+/** `nets`: those that will be asked for next. They are recorded with the circuits that come now, and let go when none will be. */
+export const keep = (on, nets = []) => {
+  kept = on ? kept ?? new Map() : null;
+  if (kept && asked.size && !nets.length) for (const { traces, own } of kept.values()) for (const n of traces.keys()) if (!own.has(n)) traces.delete(n);
+  asked = new Set(nets);
+};
 const plain = (k, v) => typeof v === 'function' ? `f ${!!v.edges}` : typeof v === 'number' && !Number.isFinite(v) || v === undefined ? `${v}` : v;
 
 const number = new Float64Array(1), halves = new Uint32Array(number.buffer);
@@ -35,9 +39,9 @@ export function run(parts, { probes, ...o }) {
   if (was && nets.every(n => was.traces.has(n))) {
     if (!sources.every((f, i) => !f || says(f, was.heard[i], was.times))) throw UNLIKE;
   } else {
-    const times = [], heard = sources.map(f => f && listen(f, times)), named = [...new Set([...nets, ...(all ? parts.flatMap(p => p.n) : [])])];
+    const times = [], heard = sources.map(f => f && listen(f, times)), named = [...new Set([...nets, ...parts.flatMap(p => p.n.filter(n => asked.has(n)))])];
     const { traces, missed } = solve(parts.map((p, i) => heard[i] ? { ...p, v: heard[i].f } : p), { ...o, probes: named });
-    was = { times, heard, missed, traces: new Map(named.map((n, i) => [n, traces[i]])) };
+    was = { times, heard, missed, own: new Set(nets), traces: new Map(named.map((n, i) => [n, traces[i]])) };
     if (named.every(n => net(parts, n) === n)) kept.set(key, was);
   }
   return { traces: nets.map(n => was.traces.get(n).slice()), missed: was.missed };

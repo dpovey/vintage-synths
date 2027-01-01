@@ -21,7 +21,7 @@ function wrong([k, s, net]) {
   return r.trouble || (!ys.length && r.sound !== null) || ys.some(y => !y.length || y.some(v => !Number.isFinite(v))) ? `${r.trouble}` : '';
 }
 const ONCE = !process.env.ANEW;
-function tried(f) { keep(ONCE, f[1] === START && !!c[f[0]]); try { return wrong(f); } catch (e) { if (e !== UNLIKE) return e.message; } keep(false); try { return wrong(f); } catch (e) { return e.message; } }
+function tried(f) { keep(ONCE, f[1] === START ? c[f[0]]?.lineNets : []); try { return wrong(f); } catch (e) { if (e !== UNLIKE) return e.message; } keep(false); try { return wrong(f); } catch (e) { return e.message; } }
 if (process.send) process.on('message', i => {
   const bad = work[i].flatMap(f => { const w = tried(f), [k, s, net] = f; return w ? [`FAIL ${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`} ${w}`] : []; });
   keep(false); process.send(bad);
