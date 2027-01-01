@@ -47,7 +47,7 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Plate-Et57](https://github.com/dpovey/vintage-synths/blob/main/plugins/plateet57/README.md) | EMT 140 | a plate reverb that plays all 26,500 resonances of the steel sheet | 3 to 4 % |
 | [Wah-Du82](https://github.com/dpovey/vintage-synths/blob/main/plugins/wahdu82/README.md) | Dunlop Cry Baby | a wah: drag its treadle, automate it, or use a foot pedal over MIDI | 2 % |
 | [Filter-Ma74](https://github.com/dpovey/vintage-synths/blob/main/plugins/filterma74/README.md) | Maestro FSH-1 | a filter that opens with each note, or jumps at each beat of a clock | 2 % |
-| [Filter-Mu72](https://github.com/dpovey/vintage-synths/blob/main/plugins/filtermu72/README.md) | Musitronics Mu-Tron III | a filter that each note sweeps up or down, the harder you play the further; its lamp follows your playing while it is off, too | 3 % |
+| [Filter-Mu72](https://github.com/dpovey/vintage-synths/blob/main/plugins/filtermu72/README.md) | Musitronics Mu-Tron III | a filter that each note sweeps up or down, the harder you play the further; its lamp follows your playing while it is off, so it starts in the right place when you switch it on | 3 % |
 | [Drive-Ib79](https://github.com/dpovey/vintage-synths/blob/main/plugins/driveib79/README.md) | Ibanez Tube Screamer | an overdrive; its successor and the Boss SD-1 on a switch | 6 % |
 | [Drive-Pc79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drivepc79/README.md) | ProCo Rat | a distortion whose circuit you can change | 8 % |
 | [Fuzz-Eh70](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz in four versions, from about 1972 to the 1990s | 5 % |
