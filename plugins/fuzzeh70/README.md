@@ -14,7 +14,7 @@ Not tried in Logic yet.
 - **TONE:** dark to the left, bright to the right. In the middle, the range around 1 kHz is held back, which is part of the Big Muff's sound.
 - **SUSTAIN:** how much the sound is amplified before it is clipped. Even at 0 an ordinary sound is distorted; turning it up makes notes last longer more than it makes them dirtier.
 - **VERSION:**
-  - **Triangle:** as made in 1972, named after how its knobs stood. The loudest, by about 6 dB.
+  - **Triangle:** as made in 1972, named after how its knobs stood. The loudest, about 6 dB above the Ram's Head.
   - **Ram's Head:** as made in 1976, named after the face printed on it.
   - **Late 1970s:** the black and red one. Close to the Ram's Head, and amplifies a little more.
   - **Green Russian:** as made in Russia in the 1990s. Amplifies least, but comes out about 4 dB louder than the two before it.
