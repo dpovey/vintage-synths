@@ -10,6 +10,7 @@ pub enum Kind {
     Duophonic,
     Polyphonic,
     Strings,
+    Organ,
     Digital,
     Patching,
     Drums,
@@ -22,6 +23,7 @@ impl Kind {
             Kind::Duophonic => "Duophonic",
             Kind::Polyphonic => "Polyphonic",
             Kind::Strings => "Strings",
+            Kind::Organ => "Organ",
             Kind::Digital => "Digital",
             Kind::Patching => "Cables and pins",
             Kind::Drums => "Drums",
@@ -51,9 +53,11 @@ macro_rules! synths {
 }
 
 synths! {
+    organvo66 Organ,
     monom70 Monophonic,
     deske71 Patching,
     gride71 Patching,
+    monoob74 Monophonic,
     stringa74 Strings,
     wireom75 Monophonic,
     twiny77 Polyphonic,
@@ -101,8 +105,8 @@ pub fn find(id: &str) -> Option<&'static Entry> {
 #[cfg(test)]
 #[test]
 fn they_are_in_the_order_of_their_years() {
-    // the name ends in the year: 70 is 1970, 26 is 2026
-    let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 30) % 100, name) };
+    // the name ends in the year: 66 is 1966, 26 is 2026
+    let key = |e: &Entry| { let (name, year) = e.id.split_at(e.id.len() - 2); ((year.parse::<u32>().unwrap() + 40) % 100, name) };
     assert!(ALL.is_sorted_by_key(key));
 }
 

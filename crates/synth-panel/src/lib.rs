@@ -169,6 +169,8 @@ enum Look {
     Moulded,
     /// A black panel standing up behind the keys, parted by white lines, with large titles at its foot.
     Upright,
+    /// The same case, with an ivory panel printed with dashed boxes.
+    Boxed,
     /// A strip of sections under coloured title bars on black steel, between wooden ends, and a bender lever.
     Banded,
     /// A black steel panel printed with the signal's path: orange boxes joined by lines to the sliders that feed them.
@@ -243,6 +245,9 @@ enum Look {
     Sparse(&'static Menu),
     /// A wooden table with a ring on a wire over six octaves of keys, an ivory drawer for the left hand, and loudspeakers standing behind it.
     Table,
+    /// A combo organ: a lid of orange-red leathercloth, a dark strip with drawbars that come out towards the player, and four octaves of keys
+    /// with black and white the wrong way round.
+    Drawbars,
     /// A flat black plastic case with outlined blocks, small grey rubber buttons, a display, and four octaves of short keys.
     Compact,
 }
@@ -307,6 +312,11 @@ pub const MOULDED: Style = Style {
 /// `~fall`, `~square`, `~wide` or `~narrow`.
 pub const UPRIGHT: Style = Style {
     top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
+};
+/// The same case with a taller ivory panel in dark print: each section in a dashed box with its title at the top. A `Slide` is a black switch with its positions printed above.
+/// The panel's foot is 228 above the window's.
+pub const IVORY: Style = Style {
+    top: Color32::from_rgb(0xe6, 0xe1, 0xd2), bottom: Color32::from_rgb(0xdc, 0xd6, 0xc5), ink: Color32::from_rgb(0x1e, 0x20, 0x26), look: Look::Boxed,
 };
 /// Black steel with cream print, laid out for a panel of 1360 by 560. Sections at a height of `BANDED_TOP` make the strip, and
 /// their accents colour its bars; the others are the playing controls left of the keys. Labels as for `MOULDED`, with `~dip` for
@@ -510,6 +520,11 @@ pub const SUITCASE: Style = Style {
 /// them. The engine's readings are where the ring is, how loud it plays, and how much the second and third and the fourth speaker move, all 0..1.
 pub const TABLE: Style = Style {
     top: Color32::from_rgb(0xec, 0xe4, 0xcc), bottom: Color32::from_rgb(0xd6, 0xca, 0xaa), ink: Color32::from_rgb(0x2a, 0x1c, 0x12), look: Look::Table,
+};
+/// A dark strip with white print between a leathercloth lid and the keys, for a panel of 1360 by 520. Every control has a place of its own around y 216, where
+/// `Paddle`s are drawbars with a tip of that colour, a `Cap` is a rocker switch, and a `Tuning` a small knob.
+pub const DRAWBARS: Style = Style {
+    top: Color32::from_rgb(0x2e, 0x2f, 0x33), bottom: Color32::from_rgb(0x1e, 0x1f, 0x22), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Drawbars,
 };
 /// Black plastic with white print, for a panel of 1360 by 600: `Field`s, `Button`s, `Choice`s, a `Fader` and figures, each at a place of its own in outlined
 /// blocks below 48 and above 424. A display and two buttons for files lie in the block from 202 to 518 across. A `rule` is an arrow.
@@ -821,7 +836,7 @@ impl Look {
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
-            Look::Upright => draw::upright::frame(w, h),
+            Look::Upright | Look::Boxed => draw::upright::frame(w, h),
             Look::Moulded => draw::moulded::frame(w, h),
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
@@ -847,6 +862,7 @@ impl Look {
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
             Look::Table => draw::table::frame(w, h),
+            Look::Drawbars => draw::drawbars::frame(w, h),
             Look::Compact => draw::compact::frame(w, h),
         }
     }
@@ -1744,6 +1760,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     k => {
                         let travel = match k {
                             Kind::Fader | Kind::Centred | Kind::Slider(..) => draw::fader_travel(ed.panel.style.look, c.rect),
+                            Kind::Paddle(..) if ed.panel.style.look == Look::Drawbars => draw::drawbars::THROW,
                             Kind::Paddle(..) => draw::touring::THROW,
                             // a long scale moves at least 1.5 points a step
                             Kind::Stepper => (1.5 * p.steps().unwrap_or(0) as f32).max(180.0),

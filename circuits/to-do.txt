@@ -76,17 +76,21 @@ drawing stringa74/trigger
 typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
-typed crates/synth-dsp/src/fx/face_circuit.rs 30
+typed crates/synth-dsp/src/fx/face_circuit.rs 23
 typed crates/synth-dsp/src/fx/flange_circuit.rs 32
 typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 39
+typed crates/synth-dsp/src/fx/guitar.rs 10
 typed crates/synth-dsp/src/fx/hold_circuit.rs 22
 typed crates/synth-dsp/src/fx/leveler_circuit.rs 49
 typed crates/synth-dsp/src/fx/muff_circuit.rs 32
 typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
 typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
+typed crates/synth-dsp/src/fx/octave_circuit.rs 33
 typed crates/synth-dsp/src/fx/overdrive_circuit.rs 44
 # its parts are data already, in a form of its own: circuits/drivepc79 is to have them
 typed crates/synth-dsp/src/fx/rat_circuit.rs 0
+typed crates/synth-dsp/src/fx/stone_circuit.rs 29
+typed crates/synth-dsp/src/fx/scoop_circuit.rs 23
 typed crates/synth-dsp/src/fx/throb_circuit.rs 35
 typed crates/synth-dsp/src/fx/throb_oscillator.rs 25
 typed crates/synth-dsp/src/fx/touch_circuit.rs 20
@@ -94,7 +98,9 @@ typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
+typed crates/synth-dsp/src/state_filter.rs 23
 typed crates/synth-dsp/src/tape_echo/circuits.rs 95
+typed crates/synth-dsp/src/transconductance.rs 1
 typed plugins/deske71/src/circuits/high_pass.rs 22
 typed plugins/digic84/src/output.rs 12
 typed plugins/drumk79/src/kit.rs 99
@@ -108,6 +114,9 @@ typed plugins/drumr83/src/kit/metal.rs 7
 typed plugins/drumr83/src/kit/rim.rs 33
 typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
+typed plugins/organvo66/src/circuits/card.rs 39
+typed plugins/organvo66/src/circuits/preamp.rs 23
+typed plugins/organvo66/src/circuits/vibrato.rs 14
 typed plugins/stringa74/src/voicing.rs 66
 
 kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value

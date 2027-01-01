@@ -1258,6 +1258,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuzzse73"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzty75"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1893,6 +1915,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monoob74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "review-host",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "monor82"
 version = "0.4.0"
 dependencies = [
@@ -2478,6 +2512,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "organvo66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "owned_ttf_parser"
 version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2517,6 +2562,17 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "phasecm74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "phaseeh74"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -3131,12 +3187,14 @@ dependencies = [
  "midir",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organvo66",
  "png",
  "polyr82",
  "polys78",
@@ -3737,9 +3795,11 @@ dependencies = [
  "hybridr87",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "octaob80",
  "octar81",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",
@@ -3773,10 +3833,12 @@ dependencies = [
  "js-sys",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",

@@ -3,7 +3,7 @@
 Build the **Roland CR-78** first, then the **Vox Continental**, then the **Oberheim SEM**. All three have readable drawings made of transistors, op-amps and chips whose
 insides are published. The CR-78 has the best licensed recordings, the Vox would be our first organ, and the SEM has the least to go wrong.
 
-From a search for drawings and recordings on 1 January 2027. The Vox Continental and the SEM are being built. "Seen" means the document was opened and is what it says; "listed" means a
+From a search for drawings and recordings on 1 January 2027. The Vox Continental is being built, and the SEM is: [Mono-Ob74](mono-ob74.md). "Seen" means the document was opened and is what it says; "listed" means a
 catalogue or search names it. "Values read" means samples of the drawing were readable at the resolution offered, not that every value was checked. "Size" compares the rows with each other.
 No recording has been listened to or compared.
 

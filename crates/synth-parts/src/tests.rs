@@ -29,7 +29,7 @@ fn numbers_never_change() {
     }
     assert_eq!(ids(OSCILLATORS), ["monor82", "polys78", "monom70", "polyr82", "duoa78", "quadr78", "digiy83", "stringa74", "tablep82", "gride71"]);
     assert_eq!(ids(HIGH_PASSES), ["off", "polyr82", "duoa78", "quadr78", "monok78", "monok78late"]);
-    assert_eq!(ids(FILTERS), ["monom70", "monor82", "polys78", "duoa78", "octaob80", "bassr81", "monok78", "monok78late", "twiny77", "gride71"]);
+    assert_eq!(ids(FILTERS), ["monom70", "monor82", "polys78", "duoa78", "octaob80", "bassr81", "monok78", "monok78late", "twiny77", "gride71", "monoob74"]);
     assert_eq!(ids(ENVELOPES), ["monor82", "monom70", "polyr82", "duoa78"]);
     assert_eq!(ids(LFOS), ["monor82", "polys78", "polyr82", "duoa78", "quadr78"]);
     assert_eq!(ids(SAMPLERS), ["duoa78", "quadr78"]);
@@ -152,7 +152,7 @@ fn every_filter_passes_the_same_level_and_opens_at_its_cutoff() {
         assert!((0.55..1.2).contains(&loud), "{}: loud {loud}", i.id);
         let above = through(4000.0, 500.0, 0.02, 0.0);
         // 12 dB per octave leaves 1/64, 24 dB next to nothing
-        assert!(above < if ["octaob80", "monok78", "monok78late", "twiny77"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
+        assert!(above < if ["octaob80", "monok78", "monok78late", "twiny77", "monoob74"].contains(&i.id) { 0.02 } else { 0.01 }, "{}: three octaves above {above}", i.id);
     }
 }
 
@@ -174,7 +174,7 @@ fn only_a_pair_has_a_high_pass_of_its_own() {
 fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
     for i in FILTERS {
         // these only answer a knock
-        let dies = ["octaob80", "bassr81", "twiny77"].contains(&i.id);
+        let dies = ["octaob80", "bassr81", "twiny77", "monoob74"].contains(&i.id);
         for cutoff in [200.0, 1000.0, 4000.0] {
             // the capacitors in this one's loop leave it hardly any resonance so low
             if i.id == "bassr81" && cutoff < 1000.0 { continue }
@@ -186,7 +186,9 @@ fn every_filter_rings_at_its_cutoff_when_resonance_is_full() {
             let level = rms(y);
             assert!((hz / cutoff).log2().abs() < 0.12, "{} at {cutoff}: {hz} Hz", i.id);
             assert!((if dies { 0.01 } else { 0.1 }..3.0).contains(&level), "{} at {cutoff}: level {level}", i.id);
-            assert!(!dies || rms(last) < 0.01 * level, "{} at {cutoff} goes on: {}", i.id, rms(last));
+            // with a Q of about 90 so low, it dies away more slowly
+            let left = if i.id == "monoob74" && cutoff < 1000.0 { 0.03 } else { 0.01 };
+            assert!(!dies || rms(last) < left * level, "{} at {cutoff} goes on: {}", i.id, rms(last));
         }
     }
 }
