@@ -9,7 +9,13 @@ Needs `ngspice` on the path (brew install ngspice).
 import sys
 import numpy as np
 import spice
-from spice import db, run, together
+from spice import db, together
+
+def run(net, control, columns):
+    """`spice.run`, and sure that it got to the end: ngspice can stop partway and call it a success."""
+    d = spice.run(net, control, columns)
+    if control.startswith("tran") and d[-1, 0] < .9999 * float(control.split()[2]): sys.exit(f"ngspice stopped at {d[-1, 0]} s of {control}")
+    return d
 
 LIMIT = ".options temp=26.826 tnom=26.826 cputime=60\n"
 # A CA3080 from its transistors: a pair, its tail's mirror, and the three mirrors that take both sides' currents to the output. Its data sheet's drawing.

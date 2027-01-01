@@ -2,7 +2,7 @@
   "name": "Submarine Disco",
   "demo": "24:8.52:.05",
   "values": {
-    "volume": 0.84, "bd_decay": 0.6, "bd_tone": 0.3, "cb_level": 0.55, "oh_decay": 0.35, "oh_level": 0.55,
+    "volume": 0.84, "bd_level": 0.85, "bd_decay": 0.6, "bd_tone": 0.3, "cb_level": 0.58, "oh_decay": 0.35, "oh_level": 0.5,
     "sd_snappy": 0.75, "sd_level": 0.7, "tempo": 112, "every": 4, "vary": 1, "ac_1": 4369, "bd_1": 4369, "sd_1": 4112,
     "oh_1": 17476, "cb_1": 21669, "ac_2": 4369, "bd_2": 4369, "sd_2": 4112, "oh_2": 17476, "cb_2": 5285,
     "lt_2": 16384, "mt_2": 8192, "ht_2": 4096, "ac_3": 4369, "bd_3": 4369, "ht_3": 5, "mt_3": 296, "lt_3": 22080,

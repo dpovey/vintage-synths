@@ -28,6 +28,6 @@ The [website](../notes/website.md) has them at `play/`: its workflow builds them
 ## Limits
 
 - Bindings, patches and settings aren't kept when the page is closed.
-- Loading a file into a synth (Digi-Y83's voices, Sample-F83's sounds) doesn't work yet: a browser has no paths and no threads for it.
+- Loading a file into a synth (Digi-Y83's and Digi-C84's voices, Sample-F83's sounds) doesn't work yet: a browser has no paths and no threads for it.
 - No sound comes in yet, for the synths that take some.
 - Safari has no Web MIDI.
