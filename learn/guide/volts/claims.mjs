@@ -1,5 +1,5 @@
 // The numbers in the lessons on volts. `node learn/guide/volts/claims.mjs` writes claims.json.
-import { writeFileSync } from 'node:fs'; import { stamp } from '../../engine/stamp.mjs';
+import { keep } from '../../engine/stamp.mjs';
 import { rest, NINE, TOP, GULP, bits, TUNE, thrown, dip, rhythm, beating, oscillators, wired, traces, PURE, LIMIT, LAST, stages, passes, dB, cutoff, second } from './bench.js'; import * as c from './circuits.js'; import * as tr from '../../drumr80/circuits.js'; import * as tb from '../../bassr81/circuits.js';
 const code = n => Array.from({ length: 6 }, (_, i) => n >> i & 1), ladder = n => rest(c.ladder, bits(code(n)))('out');
 const slide = tb.pitch.parts.find(p => p.id === 'C35').v * 100e3, up = thrown(c.fill, 'up', 1.2, 1e-4), RC = 0.22, at = t => 100 * up[Math.round(t / 1e-4) - 1] / 5;
@@ -15,4 +15,4 @@ const all = {
   gain: { four: Math.max(...copied), limit: LIMIT, mark: LIMIT * 10 / 110 }, chain: { with: at4(true), without: at4(false) }, cut: { sixteen: cutoff(16e3) }, pulse: { ms: 1000 * LAST },
   osc: { factor: Math.log(2.9 / 2.3) + Math.log(2.7 / 2.1), ideal: 1 / ((Math.log(2.9 / 2.3) + Math.log(2.7 / 2.1)) * 100e3 * 47e-9), hz: osc.hz, ms: 1000 * (Math.log(2.9 / 2.3) + Math.log(2.7 / 2.1)) * 100e3 * 47e-9 },
 };
-writeFileSync(new URL('claims.json', import.meta.url), JSON.stringify({ made_from: stamp('guide/volts'), ...all }, null, 1) + '\n');
+keep('guide/volts', all);
