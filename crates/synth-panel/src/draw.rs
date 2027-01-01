@@ -91,7 +91,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Sparse(_) => sparse::TRAVEL,
         Look::Studio(_) => studio::TRAVEL,
         Look::Table => table::TRAVEL,
-        Look::Drawbars => drawbars::THROW,
+        Look::Drawbars(_) => drawbars::THROW,
         Look::Compact => compact::TRAVEL,
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
@@ -132,7 +132,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Keyed(_) => keyed::reach(k),
         Look::Sparse(_) => sparse::reach(k),
         Look::Table => table::reach(k),
-        Look::Drawbars => drawbars::reach(k),
+        Look::Drawbars(_) => drawbars::reach(k),
         Look::Compact => compact::reach(k),
         _ => upright::reach(k),
     }
@@ -182,6 +182,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Table, _) => table::pointed(c, at),
         (Look::Compact, _) => if dragging { None } else { compact::pointed(c, q.steps(), at) },
+        (Look::Drawbars(_), _) => if dragging { None } else { drawbars::pointed(c, at) },
         (Look::Wood, Kind::Switch(names)) => Some(switch_pos(c.rect, names.len(), at.y)),
         _ => None,
     }
@@ -521,7 +522,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Monitor(m) => monitor::panel(&p, m, def, l, ps, sh, v, preset),
         Look::Keyed(k) => keyed::panel(&p, k, def, l, ps, sh, v, preset, library),
         Look::Table => table::panel(&p, def, l, ps, sh, v, preset),
-        Look::Drawbars => drawbars::panel(&p, def, l, ps, sh, v, preset),
+        Look::Drawbars(organ) => drawbars::panel(&p, organ, def, l, ps, sh, v, preset),
         Look::Compact => compact::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
