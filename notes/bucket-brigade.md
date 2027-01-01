@@ -1,7 +1,7 @@
 # The delay chip
 
 For whoever builds a flanger, a chorus or an echo with a bucket-brigade chip: [`bucket.rs`](../crates/synth-dsp/src/bucket.rs) in `synth-dsp`, what it does and doesn't do, and which units it is enough for.
-[Flange-Eh78](flange-eh78.md), [Chorus-Bo85](chorus-bo85.md) and [Chorus-R79](chorus-r79.md) use it.
+[Flange-Eh78](flange-eh78.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Echo-Eh78](echo-eh78.md) use it.
 
 A bucket-brigade chip is a row of capacitors. At each tick of a clock every second one hands its charge to the next, so a sound comes out after half as many clock periods as there are stages. The clock sets the delay, and it also decides how high the chip can hear.
 
@@ -50,7 +50,7 @@ Another chip needs seven numbers from its sheet.
 
 ## What other units need
 
-Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2 and the Dimension D are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
+Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2, the Dimension D and the Deluxe Memory Man are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
 
 | Unit | Chip | What else | Only values and wiring? |
 |---|---|---|---|
@@ -64,16 +64,15 @@ Everything here is a chip that the block has, a circuit that is linear or that [
 | MXR 117 | SAD1024; the clone has an MN3007 | feedback, a wider sweep | yes |
 | A/DA Flanger | SAD1024 | feedback, a very wide sweep, a threshold | probably; its shortest delay isn't checked against the block's |
 | Boss CE-1 | MN3002 | a preamplifier | needs the MN3002's numbers |
-| Boss DM-2 | MN3005, from serial number 182000 an MN3205 | feedback, an NE570 | [nearly](#the-echoes-with-a-compander) |
-| Electro-Harmonix Deluxe Memory Man | two MN3005 in a row | feedback, an NE570 | [nearly](#the-echoes-with-a-compander) |
+| Boss DM-2 | MN3005, from serial number 182000 an MN3205 | feedback, an NE570 | [nearly](#the-echo-that-is-left) |
+| Electro-Harmonix Deluxe Memory Man | seen: two MN3005 in a row | feedback, an NE570, a chorus | built: [Echo-Eh78](echo-eh78.md) |
 
-### The echoes with a compander
+### The echo that is left
 
-[The compander](compander.md) and what the two choruses have are enough for these, but for:
+The Boss DM-2 ([service notes](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964), both editions) can take the order of things, the feedback and its tests from [Echo-Eh78](echo-eh78.md). It still needs:
 
-| Unit | From | Still needed |
-|---|---|---|
-| Boss DM-2 | [service notes](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964), both editions | the chip's window at 8 V, where our MN3005 is one at 15 V, or the MN3205's numbers from its sheet; feedback round chip and compander, whose clipping keeps it from running away; the clock, which the notes set to 6.8 kHz at its slowest. That is 300 ms, and the chip then hears nothing above 3.4 kHz |
-| Deluxe Memory Man | a clone's [document](https://madbeanpedals.com/projects/_folders/Delay/pdf/TotalRecall24.pdf) | an input stage that is overdriven on purpose; the second chip fed by the first at the same clock, which `Buckets` can do in two; its clock, a CD4047, and the slow oscillator that moves it; feedback. The clone runs at 15 V, as the MN3005's sheet does |
+- the chip's window at 8 V, where our MN3005 is one at 15 V, or the MN3205's numbers from its sheet;
+- its clock, which the notes set to 6.8 kHz at its slowest. That is 300 ms, and the chip then hears nothing above 3.4 kHz;
+- a look at whether its feedback can run away: the notes have clipping in that loop.
 
-Both echoes go round and round through the compander, so its errors add up from repeat to repeat. That hasn't been tried.
+An echo goes round and round through the compander, so its errors add up. In Echo-Eh78 eight repeats stay within 2 dB of ngspice's. Two chips in a row on one clock, with nothing between them, are one chip with twice the stages and the spill of both.

@@ -58,6 +58,7 @@ Write down:
 | Mono-K78 | | | | |
 | Mono-R82 | | | | |
 | Poly-S78 | | | | |
+| Organ-H55 | | | | |
 | Mono-M70 | | | | |
 | Organ-Vo66 | | | | |
 | Poly-R82 | | | | |

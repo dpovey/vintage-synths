@@ -459,3 +459,38 @@ fn a_rest_changes_nothing() {
         assert!(!it.asleep);
     }
 }
+/// At a host's oddest rates each head plays when it does at 48 kHz, as loud, and with everything up nothing runs off.
+#[test]
+fn the_lowest_rates_have_the_same_echoes() {
+    // when the sound is there in the middle, and how loud, after a tone of 200 Hz
+    let heard = |s: &Settings, rate: f32| {
+        let n = 0.05 * rate as f64;
+        let sound: Vec<f32> = (0..(0.9 * rate) as usize).map(|i| {
+            let t = i as f64;
+            if t < n { (0.2 * (TAU * 200.0 * t / rate as f64).sin() * (TAU * 0.5 * t / n).sin()) as f32 } else { 0.0 }
+        }).collect();
+        let y = &play(s, rate, &sound, 100)[0];
+        let (sum, turn) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| { let e = (*y as f64).powi(2); (a + e, b + e * i as f64) });
+        (turn / sum / rate as f64, 10.0 * (sum / rate as f64).log10())
+    };
+    let places = [Mode::One, Mode::Two, Mode::Three].into_iter().flat_map(|m| TIMES.map(|t| (m, t)));
+    let echoes = |rate: f32| {
+        let direct = heard(&Settings { direct: true, echo: false, ..ONE }, rate);
+        places.clone().map(|(mode, time)| { let a = heard(&Settings { mode, time, ..ONE }, rate); (a.0 - direct.0, a.1 - direct.1) }).collect::<Vec<_>>()
+    };
+    let at_48 = echoes(48_000.0);
+    for rate in [1234.5678, 2000.0, 8000.0, 12_345.678, 22_050.0] {
+        for (((mode, time), low), usual) in places.clone().zip(echoes(rate)).zip(&at_48) {
+            println!("{rate} Hz, {mode:?}: after {:.2} ms, {:.2} at 48 kHz, {:.1} by the knob; {:+.2} dB", low.0 * 1e3, usual.0 * 1e3, mode.longest(time) * 1e3, low.1 - usual.1);
+            assert!((low.0 - usual.0).abs() < 2e-4 && (low.0 - mode.longest(time)).abs() < 8e-3 && (low.1 - usual.1).abs() < 0.3);
+        }
+        for time in TIMES {
+            let mut noise = Noise::new(9);
+            let sound: Vec<f32> = (0..(4.0 * rate) as usize).map(|i| if (i as f32) < rate { noise.next() } else { 0.0 }).collect();
+            let y = play(&Settings { time, mode: Mode::All, intensity: 1.0, single: false, reverb: 1.0, volume: 1.0, ..MUCH }, rate, &sound, 77);
+            assert!(y.iter().flatten().all(|y| y.abs() < 12.0) && rms(&y[0][(3.0 * rate) as usize..]) > 0.01);
+        }
+    }
+    // what no host should say
+    for rate in [0.0, f32::NAN, 1.0, 50.0] { assert!(play(&MUCH, rate, &[0.5; 3], 2).iter().flatten().all(|y| y.is_finite())) }
+}

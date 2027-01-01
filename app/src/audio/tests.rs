@@ -70,9 +70,11 @@ fn every_synth_plays_without_allocating() {
         let mut b = Bench::new();
         b.put(e);
         assert!(b.play(0.2) < 1e-3, "{} is not silent at first", e.id);
-        b.link.send([0x90, 48, 100]);
+        // a tom on most drum machines, but the CR-78 has none
+        let key = if e.id == "drumr78" { 36 } else { 48 };
+        b.link.send([0x90, key, 100]);
         assert!(b.play(0.5) > 0.02, "{} is silent", e.id);
-        for m in [[0xE0, 0, 100], [0xB0, 1, 90], [0xB0, 74, 30], [0xB0, 64, 127], [0xD0, 80, 0], [0xA0, 48, 80], [0x80, 48, 0]] { b.link.send(m) }
+        for m in [[0xE0, 0, 100], [0xB0, 1, 90], [0xB0, 74, 30], [0xB0, 64, 127], [0xD0, 80, 0], [0xA0, key, 80], [0x80, key, 0]] { b.link.send(m) }
         // a drum rings as long as it does, whatever the pedal
         assert!(b.play(0.2) > 1e-3 || e.id.starts_with("drum"), "{} ignores the pedal", e.id);
         b.link.release();

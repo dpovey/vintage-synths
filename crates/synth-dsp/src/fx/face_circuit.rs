@@ -1,8 +1,11 @@
 //! The whole sound path of a fuzz pedal with two transistors, one of which feeds the other's emitter back to its own base, and of a treble booster with one; part by
-//! part, as `face` plays them. Before either is the guitar that its low input loads: the coil, the cable and the volume pot. `notes/fuzz-da66.md` says where each value is from.
+//! part, as `face` plays them. Before either is the guitar that its low input loads: the coil, the cable and the volume pot. Their parts are in
+//! `circuits/fuzzda66`, and `notes/fuzz-da66.md` says where each value is from.
 //!
 //! The germanium circuits are drawn with PNP transistors and -9 V. They are turned over here, which changes nothing but the sound's sign, and `Path` turns that back.
-use crate::circuit::{Circuit, GROUND, Node};
+use crate::{board::{Board, VT}, parts::{Part, Parts}};
+#[cfg(test)]
+use crate::circuit::{GROUND, Node};
 use crate::solver::{In, Out, Which};
 use crate::steps::Steps;
 use super::super::guitar::{GUITAR_POT, Unload, guitar, halves, past};
@@ -12,52 +15,29 @@ mod face_written;
 #[path = "booster_written.rs"]
 mod booster_written;
 
-pub(super) const SUPPLY_V: f64 = 9.0;
-const VT: f64 = 0.02585;
-const FUZZ_POT: f64 = 1e3;
-
-/// By Ebers and Moll's equations, with the leakage that is in them: from the collector to the base flow about `amperes / reverse`.
-#[derive(Clone, Copy)]
-struct Transistor {
-    amperes: f64,
-    gain: f64,
-    reverse: f64,
-    /// How much less steep the junctions are than an ideal one: base to emitter, base to collector.
-    slope: [f64; 2],
-    /// Farads from collector to base and from base to emitter.
-    farads: [f64; 2],
-}
-impl Transistor {
-    /// An AC128 with the junctions of a measured one, and gain and leakage of one that was picked. `leak`: amperes from collector to emitter with an open base.
-    const fn picked(gain: f64, leak: f64) -> Self {
-        let amperes = 23.75e-6;
-        Self { amperes, gain, reverse: (gain + 1.0) / (leak / amperes - 1.0), slope: [1.168, 1.171], farads: [100e-12, 0.9e-9] }
-    }
-    const fn silicon(gain: f64) -> Self {
-        Self { amperes: 7.6e-14, gain, reverse: 4.0, slope: [1.0; 2], farads: [2.5e-12, 9e-12] }
-    }
-    fn put(&self, c: &mut Circuit, base: Node, collector: Node, emitter: Node) {
-        c.known.push(("npn", vec![collector, base, emitter], format!("is={:.7e} bf={}", self.amperes, self.gain)));
-        c.junction(base, emitter, &[(collector, emitter, 1.0), (base, emitter, 1.0 / self.gain)], self.amperes, VT * self.slope[0]);
-        c.junction(base, collector, &[(emitter, collector, 1.0), (base, collector, 1.0 / self.reverse)], self.amperes, VT * self.slope[1]);
-        c.capacitor(collector, base, self.farads[0]);
-        c.capacitor(base, emitter, self.farads[1]);
-    }
-}
-/// The measured AC128 just as it is, which gains little and leaks much.
-const MEASURED: Transistor = Transistor { amperes: 23.75e-6, gain: 44.9, reverse: 4.568, slope: [1.168, 1.171], farads: [100e-12, 0.9e-9] };
-/// A measured OC44.
-const OC44: Transistor = Transistor { amperes: 2.029e-6, gain: 108.1, reverse: 8.602, slope: [1.062, 1.105], farads: [10e-12, 410e-12] };
-
-/// The fuzz pedal's transistors, and the resistor that its output is taken from. The booster comes after them.
-const FUZZES: [([Transistor; 2], f64); 3] = [
-    ([Transistor::picked(75.0, 100e-6), Transistor::picked(120.0, 100e-6)], 470.0),
-    ([MEASURED; 2], 470.0),
-    ([Transistor::silicon(420.0), Transistor::silicon(480.0)], 330.0),
+/// The lists, and the version of one that has several. The booster comes after the fuzzes.
+const LISTS: [(&str, Option<&str>); 4] = [
+    (include_str!("../../../../circuits/fuzzda66/germanium.txt"), Some("germanium")), (include_str!("../../../../circuits/fuzzda66/germanium.txt"), Some("unsorted")),
+    (include_str!("../../../../circuits/fuzzda66/silicon.txt"), None), (include_str!("../../../../circuits/fuzzda66/booster.txt"), None),
 ];
-pub(super) const CIRCUITS: usize = FUZZES.len() + 1;
+pub(super) const CIRCUITS: usize = LISTS.len();
 pub(super) const SILICON: usize = 2;
-pub(super) const BOOSTER: usize = FUZZES.len();
+pub(super) const BOOSTER: usize = 3;
+pub(super) fn parts(which: usize) -> Parts {
+    let (text, version) = LISTS[which];
+    version.map_or_else(|| Parts::read(text), |v| Parts::version(text, v))
+}
+
+/// A transistor by Ebers and Moll's equations, with the leakage that is in them: from the collector to the base flow about its amperes over its reverse gain. Always as an NPN.
+fn transistor(b: &mut Board, q: &Part) {
+    let [base, collector, emitter] = [0, 1, 2].map(|i| b.at(q.ends[i]));
+    let c = &mut b.c;
+    c.known.push(("npn", vec![collector, base, emitter], format!("is={:.7e} bf={}", q.of_type("is"), q.of_type("gain"))));
+    c.junction(base, emitter, &[(collector, emitter, 1.0), (base, emitter, 1.0 / q.of_type("gain"))], q.of_type("is"), VT * q.of_type("forward"));
+    c.junction(base, collector, &[(emitter, collector, 1.0), (base, collector, 1.0 / q.of_type("reverse"))], q.of_type("is"), VT * q.of_type("backward"));
+    c.capacitor(collector, base, q.of_type("cb"));
+    c.capacitor(base, emitter, q.of_type("be"));
+}
 
 /// What of it moves.
 #[derive(Clone, Copy)]
@@ -69,53 +49,65 @@ struct Moves {
     /// The same of FUZZ.
     fuzz: Option<[Which; 2]>,
 }
-/// If `still`, FUZZ's capacitor stands on the volts that its wiper has at rest, and so never has to be charged when it turns, which thumps. What sounds is the same. The
-/// inputs are the sound, the current for the guitar's pot, the supply, and those volts. Also gives the second emitter.
-fn fuzz(which: usize, still: bool) -> (Circuit, Vec<In>, [Out; 1], Moves, Node) {
-    let ([one, two], load) = FUZZES[which];
-    let mut c = Circuit::default();
-    let (mut inputs, jack, past, guitar) = guitar(&mut c);
-    let supply = c.source();
-    inputs.push(In::Volts(supply));
-    let [base, middle, emitter, wiper, collector, tap, out] = std::array::from_fn(|_| c.node());
-    c.capacitor(jack, base, 2.2e-6);
-    one.put(&mut c, base, middle, GROUND);
-    c.resistor(supply, middle, 33e3);
-    two.put(&mut c, middle, collector, emitter);
-    c.resistor(collector, tap, 8.2e3);
-    c.resistor(tap, supply, load);
-    c.resistor(emitter, base, 100e3);
-    let pot = [c.swept(emitter, wiper, 0.5 * FUZZ_POT), c.swept(wiper, GROUND, 0.5 * FUZZ_POT)];
-    // the solver needs a way for a steady current that isn't a pot
-    c.resistor(emitter, GROUND, 1e9);
-    let ground = if still { c.source() } else { GROUND };
-    if still { inputs.push(In::Volts(ground)) }
-    c.capacitor(wiper, ground, 20e-6);
-    c.capacitor(tap, out, 10e-9);
-    c.resistor(out, GROUND, 500e3);
-    (c, inputs, [Out::Volts(out, GROUND)], Moves { past, guitar, fuzz: Some(pot) }, emitter)
+/// One of them, with the guitar.
+struct Drawn {
+    board: Board,
+    /// The sound, the current for the guitar's pot, the supply, and if FUZZ's capacitor stands on them, the volts that are its foot; and what the first three are at rest.
+    inputs: Vec<In>,
+    given: [f64; 3],
+    out: Out,
+    moves: Moves,
+    /// FUZZ's, and the second emitter.
+    ohms: f64,
+    emitter: Option<Out>,
 }
-fn booster() -> (Circuit, Vec<In>, [Out; 1], Moves) {
-    let mut c = Circuit::default();
-    let (mut inputs, jack, past, guitar) = guitar(&mut c);
-    let supply = c.source();
-    inputs.push(In::Volts(supply));
-    let [base, collector, emitter, out] = std::array::from_fn(|_| c.node());
-    c.capacitor(jack, base, 5e-9);
-    c.resistor(supply, base, 470e3);
-    c.resistor(base, GROUND, 68e3);
-    OC44.put(&mut c, base, collector, emitter);
-    c.resistor(emitter, GROUND, 3.9e3);
-    c.capacitor(emitter, GROUND, 47e-6);
-    c.resistor(supply, collector, 10e3);
-    c.capacitor(collector, out, 10e-9);
-    c.resistor(out, GROUND, 1e6);
-    (c, inputs, [Out::Volts(out, GROUND)], Moves { past, guitar, fuzz: None })
+/// If `still`, FUZZ's capacitor stands on the volts that its wiper has at rest, and so never has to be charged when it turns, which thumps. What sounds is the same.
+fn pedal(which: usize, still: bool) -> Drawn {
+    let list = parts(which);
+    // below ground for the germanium ones: turned over, all three supplies are above it
+    let (mut b, (battery, volts)) = (list.board(), list.supplies()[0]);
+    let (mut inputs, jack, past, guitar) = guitar(&mut b.c);
+    b.call(list.edge("IN"), jack);
+    inputs.push(In::Volts(b.at(battery)));
+    let (mut fuzz, mut ohms, mut emitter) = (None, 0.0, None);
+    if which == BOOSTER {
+        transistor(&mut b, list.take("Q1"));
+        // its whole track, as a factor after all this is where its wiper stands
+        let (boost, c2) = (list.take("BOOST"), list.take("C2"));
+        assert_eq!(boost.taper(), "A", "what `face` turns it by");
+        b.r(boost.ends[0], boost.ends[2], boost.number());
+        b.c(boost.ends[0], c2.other(boost.ends[1]), c2.number());
+    } else {
+        for q in ["Q1", "Q2"] { transistor(&mut b, list.take(q)) }
+        let (pot, all) = list.divider(&mut b, "FUZZ", "B");
+        for (w, x) in pot.into_iter().zip(halves(0.5, all)) { b.stands(w, x) }
+        // the solver needs a way for a steady current that isn't a pot
+        b.leak("emitter2", "gnd", 1e9);
+        (fuzz, ohms, emitter) = (Some(pot), all, Some(b.volts("emitter2")));
+        if still {
+            inputs.push(In::Volts(b.source("fuzz-foot")));
+            let c2 = list.take("C2");
+            b.c(c2.other("gnd"), "fuzz-foot", c2.number());
+        }
+    }
+    let out = if which == BOOSTER { list.edge("OUT") } else {
+        // as with BOOST
+        let volume = list.take("VOLUME");
+        assert!(volume.ends[1] == list.edge("OUT"), "the sound leaves at its wiper");
+        assert_eq!(volume.taper(), "A", "what `face` turns it by");
+        b.r(volume.ends[0], volume.ends[2], volume.number());
+        volume.ends[0]
+    };
+    let out = b.volts(out);
+    list.place(&mut b, &[]);
+    Drawn { board: b, inputs, given: [0.0, 0.0, volts.abs()], out, moves: Moves { past, guitar, fuzz }, ohms, emitter }
 }
 /// Left and right through one such circuit each, with the same knobs.
 pub(super) struct Path {
     pub(super) steps: Steps<2>,
     moves: Moves,
+    /// FUZZ's.
+    ohms: f64,
     /// The second emitter's volts at rest, if FUZZ's capacitor stands on a share of them.
     rests: Option<f64>,
     unload: Unload,
@@ -125,28 +117,26 @@ impl Path {
     pub(super) fn new(which: usize, sample_rate: f64) -> Self {
         let whole = "every node has a way through fixed parts";
         let sign = if which == SILICON { 1.0 } else { -1.0 };
-        let (mut steps, moves, rests) = if which == BOOSTER {
-            let (c, inputs, outputs, moves) = booster();
-            (Steps::at_rest(Some(booster_written::WRITTEN), &c, &inputs, &outputs, sample_rate, &[0.0, 0.0, SUPPLY_V]).expect(whole), moves, None)
-        } else {
-            let (c, inputs, _, _, emitter) = fuzz(which, false);
-            let mut drawn = Steps::<1>::at_rest(None, &c, &inputs, &[Out::Volts(emitter, GROUND)], sample_rate, &[0.0, 0.0, SUPPLY_V]).expect(whole);
+        let Drawn { board, inputs, given, emitter, .. } = pedal(which, false);
+        let level = emitter.map(|emitter| {
+            let mut drawn = Steps::<1>::at_rest(None, &board.c, &inputs, &[emitter], sample_rate, &given).expect(whole);
             drawn.process();
-            let level = drawn.output(0)[0];
-            let (c, inputs, outputs, moves, _) = fuzz(which, true);
-            // no steady current runs through that capacitor, so where FUZZ stands moves none of the volts at rest
-            let given = [0.0, 0.0, SUPPLY_V, 0.5 * level];
-            (Steps::at_rest(Some(face_written::WRITTEN), &c, &inputs, &outputs, sample_rate, &given).expect(whole), moves, Some(level))
-        };
+            drawn.output(0)[0]
+        });
+        let d = pedal(which, true);
+        // no steady current runs through that capacitor, so where FUZZ stands moves none of the volts at rest
+        let given: Vec<f64> = given.into_iter().chain(level.map(|x| 0.5 * x)).collect();
+        let written = if which == BOOSTER { booster_written::WRITTEN } else { face_written::WRITTEN };
+        let mut steps = Steps::at_rest(Some(written), &d.board.c, &d.inputs, &[d.out], sample_rate, &given).expect(whole);
         steps.opens_at(if which == SILICON { 1e-6 } else { 1e-4 });
-        Self { steps, moves, rests, unload: Unload::new(sample_rate), sign }
+        Self { steps, moves: d.moves, ohms: d.ohms, rests: level, unload: Unload::new(sample_rate), sign }
     }
     /// `fuzz`: how far FUZZ is turned; its pot is linear. `guitar`: the share of its sound that the guitar's pot lets through. `pickup`: 1 with the coil and the cable, 0 without.
     #[inline]
     pub(super) fn turn(&mut self, fuzz: f64, guitar: f64, pickup: f64) {
         let mut set = |which: [Which; 2], sizes: [f64; 2]| for (w, x) in which.into_iter().zip(sizes) { for l in 0..2 { self.steps.size(w, l, x) } };
         set(self.moves.guitar, halves(guitar, GUITAR_POT));
-        if let Some(pot) = self.moves.fuzz { set(pot, halves(fuzz, FUZZ_POT)) }
+        if let Some(pot) = self.moves.fuzz { set(pot, halves(fuzz, self.ohms)) }
         let past = past(pickup);
         for l in 0..2 {
             self.steps.size(self.moves.past, l, past);
@@ -172,26 +162,23 @@ impl Path {
     /// As it is drawn.
     #[cfg(test)]
     pub(super) fn drawn(which: usize, sample_rate: f64) -> Self {
-        let (c, inputs, outputs, moves, _) = fuzz(which, false);
-        let steps = Steps::at_rest(None, &c, &inputs, &outputs, sample_rate, &[0.0, 0.0, SUPPLY_V]).unwrap();
-        Self { steps, moves, rests: None, unload: Unload::new(sample_rate), sign: if which == SILICON { 1.0 } else { -1.0 } }
+        let d = pedal(which, false);
+        let steps = Steps::at_rest(None, &d.board.c, &d.inputs, &[d.out], sample_rate, &d.given).unwrap();
+        Self { steps, moves: d.moves, ohms: d.ohms, rests: None, unload: Unload::new(sample_rate), sign: if which == SILICON { 1.0 } else { -1.0 } }
     }
     #[cfg(test)]
     pub(super) fn netlist(which: usize) -> String {
-        if which == BOOSTER {
-            let (c, inputs, outputs, _) = booster();
-            return c.netlist(&inputs, &outputs, &[0.0, 0.0, SUPPLY_V]);
-        }
-        let (c, inputs, outputs, _, _) = fuzz(which, false);
-        c.netlist(&inputs, &outputs, &[0.0, 0.0, SUPPLY_V])
+        let d = pedal(which, false);
+        d.board.c.netlist(&d.inputs, &[d.out], &d.given)
     }
     /// Volts at rest: of each transistor its collector, base and emitter.
     #[cfg(test)]
     pub(super) fn at_rest(which: usize) -> Vec<f64> {
-        let (c, inputs) = if which == BOOSTER { let x = booster(); (x.0, x.1) } else { let x = fuzz(which, false); (x.0, x.1) };
+        let d = pedal(which, false);
+        let c = &d.board.c;
         let nodes: Vec<Node> = c.known.iter().flat_map(|k| k.1.clone()).collect();
         let outputs: Vec<Out> = nodes.iter().map(|n| Out::Volts(*n, GROUND)).collect();
-        let mut s = Steps::<1>::at_rest(None, &c, &inputs, &outputs, 48e3, &[0.0, 0.0, SUPPLY_V]).unwrap();
+        let mut s = Steps::<1>::at_rest(None, c, &d.inputs, &outputs, 48e3, &d.given).unwrap();
         s.process();
         (0..nodes.len()).map(|i| s.output(i)[0]).collect()
     }

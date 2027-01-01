@@ -11,7 +11,7 @@ No recording has been listened to or compared.
 
 | | Based on | Why | Manuals | To compare with | Size | Main risk |
 |---|---|---|---|---|---|---|
-| 1 | Roland CR-78 (1978) | coil and transistor percussion unlike our other drum machines | [service notes](https://archive.org/details/Roland_CR-78_service_notes_alt), seen, values read | [10 single hits](https://freesound.org/people/wikter/packs/40417/), CC0 | S-M | the coils' losses aren't given |
+| built | Roland CR-78 (1978): [Drum-R78](drum-r78.md) | coil and transistor percussion unlike our other drum machines | [service notes](https://archive.org/details/Roland_CR-78_service_notes_alt), seen, values read | [10 single hits](https://freesound.org/people/wikter/packs/40417/), CC0 | S-M | the coils' losses aren't given |
 | 2 | Vox Continental V301H (1960s) | no organ of any kind is built | [three schematic sheets](https://combo-organ.com/Schematics/VoxContinentalV301H.zip), seen, values read | none found | S-M | nothing to compare with |
 | 3 | Oberheim SEM 1A (1974) | a short, complete voice with a filter we only have as a formula | [schematics](https://archive.org/details/Oberheim_SEM_1A_Schematics), seen, values read | practically none | S | sounds close to what that formula already gives |
 | 4 | Korg Mini Pops 7 | a complete all-transistor rhythm box on one sheet | [MP-7 circuit diagram](https://electro-music.com/forum/topic-35600.html), seen, values read | none of this model | S-M | nothing to check the coils against |

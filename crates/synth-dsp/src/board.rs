@@ -28,6 +28,10 @@ impl Board {
         for (name, _) in supplies { b.source(name); }
         b
     }
+    /// How many supplies it has, which come before the other inputs.
+    pub fn supplied(&self) -> usize {
+        self.supplies.len()
+    }
     pub fn at(&mut self, name: &'static str) -> Node {
         let c = &mut self.c;
         *self.nodes.entry(name).or_insert_with(|| c.node())
@@ -36,6 +40,14 @@ impl Board {
         let n = self.c.source();
         assert!(self.nodes.insert(name, n).is_none(), "{name} is there already");
         n
+    }
+    /// Calls a node that a block has made already by a net's name, so that a list's parts can hang on it.
+    pub(crate) fn call(&mut self, name: &'static str, n: Node) {
+        assert!(self.nodes.insert(name, n).is_none(), "{name} is there already");
+    }
+    /// What a knob's part conducts while the circuit comes to rest, in siemens.
+    pub(crate) fn stands(&mut self, which: Which, siemens: f64) {
+        self.c.bends[which].size = siemens;
     }
     /// Whether this net is a source here: a supply, or an input.
     pub(crate) fn drives(&self, name: &str) -> bool {

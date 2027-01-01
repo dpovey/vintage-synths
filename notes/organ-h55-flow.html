@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organ-H55: from 91 wheels to two microphones</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 356" role="group" aria-label="Ninety-one wheels go through the keys' contacts and drawbars to the preamplifier, straight, through the vibrato or through percussion. Then the expression pedal, the output stage, and the cabinet with its amplifier, horn and drum, in front of two microphones. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Organ-Vo66, inputs, outputs, decision, check
+const N=[
+["wheels",0,0,"91 wheels","one shaft, always turning","ok","A motor turns 91 toothed wheels through twelve pairs of gears. Each one gives a sine in a coil beside it.","91 sines at the speeds that the gears give, the twelve lowest with odd harmonics. Loudness: medians of ten B-3s. A little of every wheel leaks into the wires.","TUNING and the bender, which the original lacks","The keys' contacts","The gear of E is 69 to 67 teeth, by the pitch of a recorded M-100","the gears' pitches against equal temperament"],
+["keys",1,0,"Keys and wires","nine contacts each","split","Each key closes nine contacts, through resistance wires of 10 to 100 Ω. Where the wheels end, the octave repeats.","The same wires and wheels, from Hammond's chart of 1965. The contacts close within 1.5 to 21.5 ms, by how fast the key is struck.","MIDI notes, the sustain pedal","Nine busbars","Assumed: the contacts' times, as no measurement was to be had","the chart's 61 keys; the sums against the network solved node by node"],
+["bars",2,0,"Drawbars","nine, and two for the pedals","ok","Each leads its busbar to one of eight taps of a transformer.","The taps' turns, and what the closed contacts load each other with: many keys make each one softer.","Nine busbars, the pedals","Mixing stages, vibrato, percussion","The pedals have twelve of the original's 25 notes; the choke in their wiring is assumed. So are 2 nF across the resistor that makes the drawbars softer with PERCUSSION at NORMAL: they make it 3 dB, as Hammond says","each place of a drawbar against its turns"],
+["vib",2,1,"Vibrato and chorus","a line and a scanner","ok","Two valves drive a line of 18 coils. A scanner runs to and fro over its taps 6.9 times a second. Chorus opens the line's ground.","The valves and the line, solved part by part. The scanner fades from plate to plate.","Drawbars of the manual or the pedals that have it switched on","Mixing stages","The coils are 500 mH, as builders measure them; the scanner's 30 pF is set so that vibrato is as loud as none","ngspice at six places of the line, vibrato and chorus"],
+["perc",3,0,"Percussion","a harmonic that dies away","ok","The 4' or 2⅔' drawbar's wire goes through a pair of valves that shuts as a capacitor loses its charge. It comes back only when all keys are up.","The circuit, solved part by part, with the capacitor's volts.","The first key's 2nd or 3rd harmonic","Mixing stages","The output transformer's ratio, 1.5, is chosen to fit the gain that the drawing prints","ngspice at five charges; loud tones"],
+["mix",3,1,"Mixing stages","V1 and V4","ok","Two valves that amplify by what leads back from their plates.","The circuit, two steps a sample.","Drawbars, vibrato, percussion","Expression pedal","Their shared cathode is held still","ngspice, with all valves in one circuit"],
+["pedal",3,2,"Expression pedal","a capacitor that turns","ok","A plate turns from one point of a ladder to another: less treble and bass is lost than middle.","The same ladder. The plate's travel is fitted to four measured curves.","EXPRESSION, MIDI controllers 4 and 11","Output stage","How many picofarads it has in all is assumed: 200","ngspice at three places"],
+["out",2,2,"Output stage","V4, tone, V3 and T3","ok","Two valves and a transformer to a line of 200 Ω.","The circuit with the transformer's coils.","Expression pedal, TONE, VOLUME","Cabinet, or the host","The transformer's henries are fitted to the same four curves","ngspice: harmonics of loud tones"],
+["amp",1,2,"Cabinet's amplifier","40 W, two 6550s","ok","A 12AU7 pair and two 6550s with their transformer.","The circuit, solved part by part.","The line, CAB. VOLUME","Horn and drum","The transformer's load is chosen to give the watts that it was sold for","ngspice, up to hard clipping"],
+["turn",0,2,"Horn and drum","800 Hz between them","split","A horn for the treble and a drum for the bass turn the sound round, slowly or fast, and take time to change.","The horn as measured all round every 15°, with the delay of its way to each microphone and off four walls. Speeding up and slowing down follow a recording.","Amplifier, ROTOR, the mod wheel","Two microphones","Assumed: the walls, the drum's depth, the box's bass","speeds against the recording's envelopes"],
+["mics",0,3,"Two microphones","DISTANCE and WIDTH","split","Wherever an engineer puts them.","From 0.3 to 3 m away, and up to half a turn apart.","Horn and drum","The host, the effects","Ours: the original cabinet has none","shown in the test host"],
+];
+const E=[["wheels","keys"],["keys","bars"],["bars","perc"],["bars","vib"],["vib","mix"],["bars","mix"],["perc","mix"],["mix","pedal"],["pedal","out"],["out","amp"],["amp","turn"],["turn","mics"]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Organ-H55",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("keys");
+</script>
+</body>
+</html>

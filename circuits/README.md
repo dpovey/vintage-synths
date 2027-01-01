@@ -19,6 +19,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 |---|---|---|
 | `resistor`, `capacitor`, `coil` | ohms, farads, henries | two |
 | `pot` | ohms and taper, as `500kB`: `A` logarithmic, `B` linear (also without a letter), `C` the reverse of `A` | top, wiper, bottom; or two, if it is wired as a resistor, and then `falls` after them if it gets less as the knob goes up. A trimmer: also `at` and where it stands, 0 to 1 |
+| `transformer` | type | the first coil's two ends, the second's first end, tap and last end |
 | `diode` | type | anode, cathode |
 | `npn`, `pnp` | type | base, collector, emitter |
 | `n-channel`, `p-channel` | type | gate, drain, source |
@@ -32,7 +33,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `contact` | the switch and its position, as `RIM=claves` | two sides |
 | `delay-line` | type | input, two clocks, output |
 
-`ground` and the supplies (`+15`, `-15`) are nets by these names; the others have any name. A supply whose name isn't its voltage has a line of its own, `supply +5.3 5.333`; the check allows a thousandth. Where the original has two parts of one name, on two boards, the article's names keep them apart.
+`ground` and the supplies (`+15`, `-15`) are nets by these names; the others have any name. A supply whose name isn't its voltage has a line of its own, `supply +5.3 5.333`; the check allows a thousandth. Call the battery of a circuit that players can change `supply`, as in `supply supply 9`: they can change its volts, and then a name such as `+9` would be wrong. Where the original has two parts of one name, on two boards, the article's names keep them apart.
 
 Name every net so that a reader knows the place, and don't rename parts or nets later without need: a circuit that players can change has these names in their saved projects. No part's name begins with `X`, which is for the parts that a player adds. The order of the lines counts too where a circuit's solver is written out as code: after a change of it, write that code anew.
 
@@ -49,7 +50,7 @@ The drawing's name is its tag, with `-` for a space. The check asks for a line i
 
 **Types** are in [`types.txt`](types.txt), with their numbers and where these are from. The plug-in takes them from there, and the check fails if the drawing's are others. `small` is any small silicon transistor or diode. Where two of one type have other numbers, as transistors picked by hand, each has a line with its name after a colon: `2N5163:Q10`.
 
-**Versions** of one circuit share a list. Its first line names them, and a value that differs is given for each, `none` for a part that one hasn't got. The drawing is the first, or the one that it names after it is made: `filter.version = 'block'`.
+**Versions** of one circuit share a list. Its first line names them, and a value that differs is given for each, `none` for a part that one hasn't got. `printed` may have one for each too. The drawing is the first, or the one that it names after it is made: `filter.version = 'block'`.
 
 ```text
 versions script block

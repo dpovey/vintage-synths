@@ -1,0 +1,43 @@
+# The TR-808's trigger, one pulse for every voice, with the bass drum's gate and the amplifier for the four metal voices: pages 8 and 9 of Roland's service notes, and R18 to R23, D1 and
+# IC2a on page 13, the voicing board. How to read this: circuits/README.md
+article-only the plug-in has pulses of a given height, 4.4 V for a plain step to 14.4 with a full accent, and those to the metal voices on a straight line between what this gives there
+input accented AC
+input clock CLOCK
+input data BD-DATA
+output line TRIG
+output drum T
+output metal TRIG-2
+
+# its height: 5 V, or what ACCENT says
+VR3 pot 10kB +15 vr3 +5
+R114 resistor 4.7k vr3 height
+Q34 npn small b34 height +5
+R122 resistor 33k +15 b34
+R123 resistor 15k b34 c33
+Q33 npn small b33 c33 ground
+R119 resistor 22k accented b33
+R118 resistor 10k b33 ground
+# its length, and the strength for every voice at once
+R120 resistor 4.7k height b32
+Q31 npn small b31 b32 ground
+R117 resistor 47k clock b31
+Q32 npn small b32 c32 line
+R121 resistor 100 +15 c32
+C25 capacitor 47u c32 ground
+R113 resistor 4.7k line ground
+# the bass drum's gate
+Q40 pnp small b40 drum line
+R155 resistor 4.7k line b40
+R154 resistor 10k b40 c39
+Q39 npn small b39 c39 ground
+R152 resistor 22k data b39
+R153 resistor 10k b39 ground
+# the metal voices' pulse
+R19 resistor 100k line plus
+R18 resistor 3.3k line floor
+D1 diode small floor ground
+R20 resistor 15k plus floor
+R21 resistor 3.3k ground plus
+IC2a op-amp 3M plus minus metal
+R22 resistor 3.3k minus ground
+R23 resistor 100k minus metal

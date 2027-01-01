@@ -41,7 +41,7 @@ input ─ mixer ─┬─ direct ───────────────�
 | Tone controls | IC16, two alike | the circuit |
 | Motor | PHM-502E-B02, held to its speed by a generator | a lag of 0.15 s and a limit to how fast it speeds up and slows down, fitted to the measured times |
 
-The circuits are in [`tape_echo/circuits.rs`](../crates/synth-dsp/src/tape_echo/circuits.rs), by [the circuit solver](circuit-solver.md); at 44.1 and 48 kHz they run at double rate.
+The circuits are in [`tape_echo/circuits.rs`](../crates/synth-dsp/src/tape_echo/circuits.rs), by [the circuit solver](circuit-solver.md); at 44.1 and 48 kHz they run at double rate. Every host rate below 80 kHz is doubled until it gets there, as the nearest head reads ahead of itself and needs some 4 kHz at least.
 
 **What makes it sound as it does:**
 
