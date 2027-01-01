@@ -1,0 +1,41 @@
+# The pedal that came to Tycobrahe for repair and that its own, in sound.txt, was made after: from the tracing on WC6W's page, by hand, with volts but without names, types of its
+# transistors and diodes, tapers and numbers at the transformer. The names are ours, the nets those of sound.txt. Where the tracing has none, the type is the one that Tycobrahe
+# chose. Ground is at the battery's plus. notes/fuzz-ty75.md has both readings and what decided where they differ.
+input input IN
+output output OUT
+supply supply -9
+
+C1 capacitor 0.1u input base1
+C2 capacitor 150p base1 ground
+R1 resistor 680k base1 ground
+R2 resistor 820k base1 bias
+R3 resistor 180k bias supply
+C3 capacitor 16u bias ground
+# Its emitter at R6, the other way round than in sound.txt. Its gain is fitted to the volts written beside it
+Q1 npn MPSA18:low base1 follower-base emitter1 printed nothing
+R4 resistor 220k follower-base ground
+C4 capacitor 1n follower-base tamed
+R5 resistor 220 tamed ground
+R6 resistor 1k emitter1 feedback
+# a second way from the feedback to ground, which Tycobrahe's own hasn't
+C5 capacitor 5u feedback beside
+R7 resistor 4.7k beside ground
+C6 capacitor 125u feedback boost-top
+# The tracing says only that it varies: the taper is Tycobrahe's
+BOOST pot 5kC boost-top ground falls
+R8 resistor 47k feedback collector3
+Q2 pnp MPS6519 follower-base supply base3 printed nothing
+R9 resistor 22k base3 ground
+Q3 pnp MPS6519 base3 collector3 emitter3 printed nothing
+R10 resistor 470 emitter3 ground
+C7 capacitor 200u emitter3 ground
+R11 resistor 1.2k collector3 supply
+C8 capacitor 25u collector3 primary
+
+T1 transformer octavia primary ground high ground low printed nothing
+D1 diode 1N270 high folded printed nothing
+# as in sound.txt, a change that builders make
+OCTAVE contact OCTAVE=on low switched printed nothing
+D2 diode 1N270 switched folded printed nothing
+# the taper is Tycobrahe's
+VOLUME pot 400kA folded output ground
