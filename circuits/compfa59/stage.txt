@@ -1,0 +1,47 @@
+# Comp-Fa59's sound path, one channel: Fairchild's drawing A-96039 of the 670, in its book of December 1959. What isn't on it is said at the part.
+input from-pad IN
+output line OUT
+output to-side-a SIDE-A
+output to-side-b SIDE-B
+# the control line, which pulls all the grids down
+input control CONTROL
+supply cathodes -7
+
+# 150 on a later redrawing
+R101 resistor 180 from-pad pad-middle
+R102 resistor 180 pad-middle ground
+# first coil: both ends and its middle; second: both ends and its middle
+T101 transformer Fairchild-T101 from-pad pad-middle ground grid-a control grid-b
+C114 capacitor 20p grid-a grid-b
+
+# four bottles side by side, one half of each on each side
+V101a triode 6386 grid-a plate-a cathode-a
+V101b triode 6386 grid-b plate-b cathode-b
+V102a triode 6386 grid-a plate-a cathode-a
+V102b triode 6386 grid-b plate-b cathode-b
+V103a triode 6386 grid-a plate-a cathode-a
+V103b triode 6386 grid-b plate-b cathode-b
+V104a triode 6386 grid-a plate-a cathode-a
+V104b triode 6386 grid-b plate-b cathode-b
+C101 capacitor 8u cathode-a cathode-b
+R103 resistor 680 cathode-a balance-a
+R104 resistor 680 cathode-b balance-b
+# BALANCE, 200 ohms in two halves, each with its wiper in the middle
+R105a resistor 50 balance-a ground
+R105b resistor 50 balance-a cathodes
+R105c resistor 50 balance-b ground
+R105d resistor 50 balance-b cathodes
+R111 resistor 33 +240 feed
+R107 resistor 30 feed feed-a
+R108 resistor 30 feed feed-b
+
+# the plates' coil, whose two halves don't meet; the line's, with its middle
+T102 transformer Fairchild-T102 plate-a feed-a feed-b plate-b line line-middle ground
+R145 resistor 150 line side-1
+R146 resistor 150 line-middle side-2
+R149 resistor 680 side-1 side-2
+R147 resistor 150 line-middle side-3
+R148 resistor 150 ground side-4
+R150 resistor 680 side-3 side-4
+# two coils from the line; the third with its middle
+T103 transformer Fairchild-T103 side-1 side-2 side-3 side-4 to-side-a ground to-side-b

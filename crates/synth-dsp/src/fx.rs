@@ -42,6 +42,7 @@ pub mod throb;
 pub mod touch;
 pub mod turning;
 pub mod twofold;
+pub mod variable;
 pub mod wah;
 
 use crate::door;

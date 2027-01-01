@@ -9,7 +9,7 @@ notes/comp-fa59.md says what passes, written before the first run.
 import sys
 import numpy as np
 import spice
-from valve_stages import AX7, BH7, soft, triode
+from valve_stages import AX7, BH7, pentode, soft, triode
 from variable_mu_valves import POWER, REMOTE, SHARE
 
 # What neither the drawing nor the book says, and why it is so here. All of it was set before any curve was seen.
@@ -36,15 +36,8 @@ def remote(name, p, g, k, times):
     amps = "+".join(f"{times * a}*{soft(f'v({g},{k})+v({p},{k})/{mu}+({more})', volts)}^{power}" for a, mu, volts, more, power in REMOTE)
     return f"B{name} {p} {k} I={amps}\nBg{name} {g} {k} I={times / 1000}*{soft(f'v({g},{k})', .1)}\nCa{name} {g} {p} {1.2 * times}p\nCb{name} {g} {k} {2 * times}p\n"
 def power(name, p, g, s, k):
-    a, mu, volts, _, bend = POWER
-    whole = f"{a}*{soft(f'v({g},{k})+v({s},{k})/{mu}', volts)}^{bend}"
-    # the plate takes less within 35 V of the cathode, and nothing below it
-    return f"""B{name} {p} {k} I={1 - SHARE}*({whole})*tanh(max(v({p},{k}),0)/20)
-Bs{name} {s} {k} I=({whole})*(1-{1 - SHARE}*tanh(max(v({p},{k}),0)/20))
-Bg{name} {g} {k} I={1 / 1000}*{soft(f'v({g},{k})', .3)}
-Ca{name} {g} {p} .5p
-Cb{name} {g} {k} 8p
-"""
+    # the plate takes less within 30 V of the cathode: how is assumed
+    return pentode(name, p, g, s, k, (POWER[0] * (1 - SHARE), *POWER[1:]), share=SHARE / (1 - SHARE), knee=(5e-3, 30, 4)) + f"Ca{name} {g} {p} .5p\nCb{name} {g} {k} 8p\n"
 def half(d): return max(d, 1e-5)
 def track(name, hot, wiper, at, g):
     """AC THRESHOLD: `at` from 0, all the way down, to 1. R113 hangs on the fixed tap."""

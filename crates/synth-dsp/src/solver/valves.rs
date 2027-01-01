@@ -67,6 +67,18 @@ impl Circuit {
             self.bend(Curve::Valve(0.1, 0.0, 1.0), (grid, cathode), vec![(grid, cathode, 1.0)], halves / of.grid),
         ]
     }
+    /// A valve that no single curve fits: several side by side, with one grid, which is the first's.
+    pub fn triodes(&mut self, grid: Node, plate: Node, cathode: Node, of: &[Triode], halves: f64) -> Vec<Which> {
+        let mut all = vec![];
+        for t in of {
+            let at = self.control(grid, plate, cathode, t.gain);
+            all.push(self.bend(Curve::Valve(t.soft, t.early, t.power), (at, GROUND), vec![(plate, cathode, 1.0)], halves * t.amperes));
+        }
+        all.push(self.grid(grid, cathode, of[0].grid / halves));
+        all
+    }
+    /// A grid's current by itself, for where its valve is in another circuit.
+    pub fn grid(&mut self, grid: Node, cathode: Node, ohms: f64) -> Which { self.bend(Curve::Valve(0.1, 0.0, 1.0), (grid, cathode), vec![(grid, cathode, 1.0)], 1.0 / ohms) }
     /// What the cathode gives, what the screen takes from a plate that is too low, and the grid's current.
     pub fn pentode(&mut self, grid: Node, screen: Node, plate: Node, cathode: Node, of: Pentode) -> [Which; 3] {
         let k = of.cathode;

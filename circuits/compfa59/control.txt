@@ -1,0 +1,85 @@
+# Comp-Fa59's control amplifier, one channel: from the same drawing as stage.txt. Its supplies stand still here.
+input side-a SIDE-A
+input side-b SIDE-B
+output control CONTROL
+supply bias-source -13.75
+# ahead of the regulator: 420 to 450 V on the drawing
+supply raw 435
+
+# AC THRESHOLD, two tracks on one shaft, each with a fixed tap. 180 K three times in the book and 100 K once, and 100 K on the redrawing; where the tap is isn't given: the middle
+R115a pot 180k side-a wiper-a ground
+R113a resistor 24k tap-a ground
+R115b pot 180k side-b wiper-b ground
+R113b resistor 24k tap-b ground
+# DC THRESHOLD, inside the original
+R116 resistor 270k +240 threshold
+R117 pot 100k common threshold ground
+R118 resistor 1M +240 common
+R119 resistor 18k common ground
+V105a triode 12AX7 wiper-a first-a common
+V105b triode 12AX7 wiper-b first-b common
+R120 resistor 100k +240 first-a
+R121 resistor 100k +240 first-b
+C103 capacitor 0.05u first-a second-grid-a
+C104 capacitor 0.05u first-b second-grid-b
+R122 resistor 1M second-grid-a ground
+R123 resistor 1M second-grid-b ground
+
+V106a triode 12BH7 second-grid-a second-a second-cathode-a
+V106b triode 12BH7 second-grid-b second-b second-cathode-b
+R126 resistor 100k raw second-a
+R127 resistor 100k raw second-b
+R124 resistor 1k second-cathode-a ground
+R125 resistor 1k second-cathode-b ground
+C107 capacitor 0.1u second-a last-grid-a
+C108 capacitor 0.1u second-b last-grid-b
+R130 resistor 150k last-grid-a bias
+R131 resistor 150k last-grid-b bias
+# the supply of these grids has 7.3 k by itself
+RB resistor 7.3k bias-source bias printed nothing
+C308 capacitor 25u bias ground
+
+V107 pentode 6973 last-grid-a screen-a last-a ground
+V108 pentode 6973 last-grid-b screen-b last-b ground
+C105 capacitor 20p last-a damp-a
+R143 resistor 47k damp-a last-grid-a
+C106 capacitor 20p last-b damp-b
+R144 resistor 47k damp-b last-grid-b
+R315 resistor 27k +240 screens
+R316 resistor 100k screens ground
+C307 capacitor 60u screens ground
+R132 resistor 560 screens screen-a
+R133 resistor 560 screens screen-b
+
+# the plates' coil with its middle, the rectifier's, and the one that feeds back
+T104 transformer Fairchild-T104 last-a raw last-b rectified-a rectified-b back-a back-b
+R128 resistor 2.7k back-a second-cathode-a
+R129 resistor 2.7k back-b second-cathode-b
+R134 resistor 560 back-a ground
+R135 resistor 560 back-b ground
+R136 resistor 3.9k rectified-a rectified-b
+CR101 diode 670-rectifier rectified-a zero
+CR102 diode 670-rectifier rectified-b zero
+CR103 diode 670-rectifier control rectified-a
+CR104 diode 670-rectifier control rectified-b
+
+# what holds the control line, and the six TIME CONSTANTs
+R137 resistor 220k control zero
+C109 capacitor 2u control zero
+S102-1 contact TIME=1 control hold-1
+R141 resistor 68k hold-1 zero
+S102-2 contact TIME=2 control hold-2
+R138 resistor 470k hold-2 zero
+S102-3 contact TIME=3-5 control hold-3
+C113 capacitor 2u hold-3 zero
+S102-4 contact TIME=4 control hold-4
+C111 capacitor 4u hold-4 zero
+S102-5 contact TIME=5-6 control hold-5
+R139 resistor 100k hold-5 slow-5
+C110 capacitor 8u slow-5 zero
+S102-6 contact TIME=6 control hold-6
+R140 resistor 100k hold-6 slow-6
+C112 capacitor 20u slow-6 zero
+# ZERO at the end of its track, which is ground
+R142 resistor 600 zero ground
+C115 capacitor 0.1u zero ground
