@@ -1,0 +1,212 @@
+//! Sound devices that don't exist. The tests plug guitars into them that are only numbers, and hear what comes out; the program uses one when it is told to
+//! stay away from the real ones. Nothing here opens an input or makes a sound.
+
+use crate::io::*;
+use std::sync::atomic::{AtomicBool, Ordering::*};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+#[derive(Clone, Debug)]
+pub struct Nature {
+    pub device: Device,
+    pub rate: f64,
+    /// Samples that it says it adds.
+    pub delay: (u32, u32),
+    /// What it plays comes back at one of its inputs, as from a loudspeaker or through a mixer: which, how loud, and how many samples later.
+    pub loops: Option<(usize, f32, usize)>,
+}
+
+impl Nature {
+    pub fn new(name: &str, inputs: usize, outputs: usize, rate: f64) -> Self {
+        let device = Device { id: name.to_lowercase(), name: name.into(), inputs: vec![String::new(); inputs], outputs: vec![String::new(); outputs], built_in: false };
+        Self { device, rate, delay: (118, 73), loops: None }
+    }
+}
+
+struct Open {
+    call: Call,
+    frames: usize,
+    inputs: usize,
+    outputs: usize,
+    input: String,
+    output: String,
+    running: bool,
+    lost: Arc<AtomicBool>,
+    /// What it played last, all outputs added, for `loops`.
+    past: Vec<f32>,
+}
+
+pub struct World {
+    pub devices: Vec<Nature>,
+    pub allowed: Allowed,
+    /// Calls back in time with the clock, with a guitar strummed now and then.
+    pub by_itself: bool,
+    /// Around every call: a test counts there what it allocates.
+    pub around: fn(&mut dyn FnMut()),
+    open: Option<Open>,
+}
+
+#[derive(Clone)]
+pub struct MadeUp(Arc<Mutex<World>>);
+
+impl MadeUp {
+    pub fn new(devices: Vec<Nature>) -> Self {
+        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, by_itself: false, around: |f| f(), open: None })))
+    }
+
+    pub fn world(&self) -> MutexGuard<'_, World> {
+        self.0.lock().unwrap()
+    }
+
+    /// Unplugs it. A stream with it ends.
+    pub fn unplug(&self, name: &str) -> Nature {
+        let mut w = self.world();
+        let i = w.devices.iter().position(|d| d.device.name == name).expect("it is there");
+        let gone = w.devices.remove(i);
+        if let Some(o) = &mut w.open && (o.input == gone.device.id || o.output == gone.device.id) {
+            o.running = false;
+            o.lost.store(true, Release);
+        }
+        gone
+    }
+
+    /// Another rate, as when somebody sets it elsewhere.
+    pub fn set_rate(&self, name: &str, rate: f64) {
+        let gone = self.unplug(name);
+        self.world().devices.push(Nature { rate, ..gone });
+    }
+
+    /// Whether a stream runs.
+    pub fn runs(&self) -> bool {
+        self.world().open.as_ref().is_some_and(|o| o.running)
+    }
+
+    /// Plays this many samples or a little more, with `guitar(channel, sample)` at the inputs. Gives every output.
+    pub fn play(&self, samples: usize, guitar: &mut dyn FnMut(usize, usize) -> f32) -> Vec<Vec<f32>> {
+        let mut w = self.world();
+        let loops = w.open.as_ref().and_then(|o| w.devices.iter().find(|d| d.device.id == o.input)).and_then(|d| d.loops);
+        let around = w.around;
+        let Some(o) = w.open.as_mut().filter(|o| o.running) else { return Vec::new() };
+        let mut heard = vec![Vec::new(); o.outputs];
+        let mut at = 0;
+        while at < samples {
+            let n = o.frames;
+            let mut ins = vec![0.0; n * o.inputs];
+            for (k, f) in ins.chunks_mut(o.inputs.max(1)).enumerate() {
+                for (c, x) in f.iter_mut().enumerate() {
+                    *x = guitar(c, at + k);
+                    if let Some((to, gain, late)) = loops && c == to && let Some(i) = (o.past.len() + k).checked_sub(late.max(n)) { *x += gain * o.past[i] }
+                    *x = x.clamp(-1.0, 1.0);
+                }
+            }
+            let mut outs = vec![f32::NAN; n * o.outputs];
+            let (call, inputs, outputs) = (&mut o.call, o.inputs, o.outputs);
+            around(&mut || call(&[Strip { samples: &ins, channels: inputs }], &mut [StripMut { samples: &mut outs, channels: outputs }], n));
+            for f in outs.chunks(o.outputs.max(1)) {
+                o.past.push(f.iter().sum());
+                for (h, x) in heard.iter_mut().zip(f) { h.push(*x) }
+            }
+            at += n;
+        }
+        let long = o.past.len().saturating_sub(48000);
+        o.past.drain(..long);
+        heard
+    }
+}
+
+/// What the program has with `--made-up`: a quick interface, a mixer, and a computer's own microphone and loudspeakers.
+pub fn studio() -> MadeUp {
+    let mut mixer = Nature::new("Mixer", 14, 4, 48000.0);
+    mixer.device.inputs = (1..=12).map(|n| format!("Channel {n}")).chain(["Master L".into(), "Master R".into()]).collect();
+    let mut mac = Nature::new("Computer", 1, 2, 48000.0);
+    mac.device.built_in = true;
+    mac.delay = (1512, 797);
+    let m = MadeUp::new(vec![Nature::new("Interface", 2, 2, 48000.0), mixer, mac]);
+    m.world().by_itself = true;
+    m
+}
+
+struct Made {
+    world: MadeUp,
+    rate: f64,
+    frames: u32,
+    delay: Delay,
+    lost: Arc<AtomicBool>,
+    stop: Arc<AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl System for MadeUp {
+    fn devices(&self) -> Vec<Device> {
+        self.world().devices.iter().map(|d| d.device.clone()).collect()
+    }
+    fn changed(&self) -> bool {
+        true
+    }
+    fn allowed(&self) -> Allowed {
+        self.world().allowed
+    }
+    fn ask(&self) {}
+    fn open(&self, input: &str, output: &str, frames: u32, call: Call) -> Result<Box<dyn Stream>, String> {
+        let mut w = self.world();
+        if w.allowed != Allowed::Yes { return Err("not allowed".into()) }
+        let find = |id: &str| w.devices.iter().find(|d| d.device.id == id).cloned().ok_or(format!("{id} isn't there"));
+        let (i, o) = (find(input)?, find(output)?);
+        assert!(w.open.is_none(), "two streams at once");
+        let lost = Arc::new(AtomicBool::new(false));
+        w.open = Some(Open {
+            call, frames: frames as usize, inputs: i.device.inputs.len(), outputs: o.device.outputs.len(), input: input.into(), output: output.into(),
+            running: false, lost: lost.clone(), past: Vec::new(),
+        });
+        Ok(Box::new(Made {
+            world: self.clone(), rate: o.rate, frames, delay: Delay { input: i.delay.0, output: o.delay.1, blocks: 2 * frames }, lost, stop: Arc::default(), thread: None,
+        }))
+    }
+}
+
+impl Stream for Made {
+    fn rate(&self) -> f64 { self.rate }
+    fn frames(&self) -> u32 { self.frames }
+    fn delay(&self) -> Delay { self.delay }
+    fn late(&self) -> u32 { 0 }
+    fn lost(&self) -> bool { self.lost.load(Acquire) }
+    fn start(&mut self) -> Result<(), String> {
+        let by_itself = {
+            let mut w = self.world.world();
+            if let Some(o) = &mut w.open { o.running = true }
+            w.by_itself
+        };
+        if by_itself {
+            let (world, stop, frames, rate) = (self.world.clone(), self.stop.clone(), self.frames as usize, self.rate);
+            self.thread = std::thread::Builder::new().name("made-up-sound".into()).spawn(move || {
+                let (mut n, step, mut next) = (0, Duration::from_secs_f64(frames as f64 / rate), Instant::now());
+                while !stop.load(Relaxed) {
+                    world.play(frames, &mut |c, k| if c == 0 { strum((n + k) as f64 / rate) } else { 0.0 });
+                    n += frames;
+                    next = (next + step).max(Instant::now() - 4 * step);
+                    std::thread::sleep(next.saturating_duration_since(Instant::now()));
+                }
+            }).ok();
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Made {
+    fn drop(&mut self) {
+        self.stop.store(true, Relaxed);
+        if let Some(t) = self.thread.take() { let _ = t.join(); }
+        self.world.world().open = None;
+    }
+}
+
+/// A chord every two seconds, in an interface's share of full scale: six strings that die away, the high ones sooner.
+pub fn strum(t: f64) -> f32 {
+    let t = t % 2.0;
+    let string = |i: usize, f: f64| {
+        let t = t - 0.012 * i as f64;
+        if t < 0.0 { return 0.0 }
+        (1..8).map(|h| (std::f64::consts::TAU * f * h as f64 * t).sin() * (-(t * (1.0 + 0.4 * h as f64 * (1.0 + i as f64 * 0.3)))).exp() / h as f64).sum::<f64>() * (t * 2000.0).min(1.0)
+    };
+    ([82.41, 123.47, 164.81, 207.65, 246.94, 329.63].iter().enumerate().map(|(i, f)| string(i, *f)).sum::<f64>() * 0.03) as f32
+}

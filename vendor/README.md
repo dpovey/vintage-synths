@@ -50,6 +50,7 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
   without starting the plug-in anew.
 - A latency that changes while the plug-in runs is announced to the host, always from its main loop and never from inside `process`. Upstream asks for a restart, which clap-wrapper does inside an Audio Unit without telling the host of the new latency: Bass-R81's REPORT LATENCY needs this.
 - `Transport::new` and `ParamPtr::set_normalized_value` are public. The browser version hosts a synth without a wrapper: `crates/synth-plugin/src/apart.rs`.
+- `Wrapper::gui_context` and `Wrapper::with_plugin` are new: a program that hosts a plug-in and draws its panel itself, as the pedalboard does, moves the knobs through them.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.
 

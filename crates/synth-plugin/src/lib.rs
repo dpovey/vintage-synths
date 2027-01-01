@@ -235,12 +235,16 @@ pub struct Linked {
 
 impl Linked {
     pub const fn new<I: Instrument>() -> Self {
-        unsafe fn create<I: Instrument>(host: *const clap_host) -> *const clap_plugin {
-            ALONE.store(true, Relaxed);
-            unsafe { (*Arc::into_raw(Wrapper::<Synth<I>>::new(host))).clap_plugin.as_ptr() }
-        }
-        Self { id: I::CLAP_ID, name: I::NAME, about: I::DESCRIPTION, create: create::<I> }
+        Self { id: I::CLAP_ID, name: I::NAME, about: I::DESCRIPTION, create: create::<Synth<I>> }
     }
+    pub const fn effect<U: outboard::Unit>() -> Self {
+        Self { id: U::CLAP_ID, name: U::NAME, about: U::DESCRIPTION, create: create::<outboard::Outboard<U>> }
+    }
+}
+
+unsafe fn create<P: ClapPlugin>(host: *const clap_host) -> *const clap_plugin {
+    ALONE.store(true, Relaxed);
+    unsafe { (*Arc::into_raw(Wrapper::<P>::new(host))).clap_plugin.as_ptr() }
 }
 
 /// Exports an instrument, and others that go in the same bundle: `SYNTH`, the first of them, for a program that links the crate and, with the crate's `plugin` feature, the entry

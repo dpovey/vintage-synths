@@ -1,0 +1,76 @@
+//! The effects that can go on the board, in the order of the drawer.
+//! To add one: a line here with how large it is beside the foot pedals, and its crate in `pedalboard/Cargo.toml`. One that can't be a pedal goes in `LEFT_OUT`, with the reason.
+
+use synth_plugin::outboard::Fitted;
+
+pub struct Kind {
+    /// The crate's name.
+    pub id: &'static str,
+    pub effect: Fitted,
+    /// The scale of its panel on the board where a foot pedal's is 1: a wide unit is shown smaller, or it would push the others into other rows.
+    pub size: f32,
+    /// `and rings`: an echo or a reverb without a footswitch of its own. Switched off on the board, it gets no more sound, and what it has in it dies away.
+    pub rings: bool,
+}
+
+impl Kind {
+    pub fn name(&self) -> &'static str {
+        self.effect.linked.name
+    }
+    pub fn about(&self) -> &'static str {
+        self.effect.linked.about
+    }
+    /// The pedal itself, and the whole panel around it, in the panel's own units.
+    pub fn shape(&self) -> (eframe::egui::Rect, eframe::egui::Vec2) {
+        (self.effect.shape)()
+    }
+    /// What boards know it by: the end of its CLAP ID, which stays when the effect is renamed.
+    pub fn kept(&self) -> &'static str {
+        self.effect.linked.id.rsplit('.').next().unwrap()
+    }
+}
+
+macro_rules! pedals {
+    ($($id:ident = $size:literal $(and $rings:ident)?),* $(,)?) => { pub static ALL: &[Kind] = &[$(Kind { id: stringify!($id), effect: $id::EFFECT, size: $size, rings: pedals!(@$($rings)?) }),*]; };
+    (@rings) => { true };
+    (@) => { false };
+}
+
+pedals! {
+    wahdu82 = 0.94,
+    fuzzeh70 = 1.0,
+    drivepc79 = 1.0,
+    phasemx74 = 1.0,
+    flangeeh78 = 1.0,
+    phasese68 = 0.78,
+    chorusr82 = 0.9,
+    ensemblea74 = 0.9,
+    phasecm74 = 0.76,
+    pitchev75 = 0.68,
+    tape70 = 0.66,
+}
+
+/// Effects in `plugins/` that are not on the board.
+pub const LEFT_OUT: &[(&str, &str)] = &[
+    ("talke76", "a vocoder needs a voice and a synth"),
+    ("talke77", "a vocoder needs a voice and a synth"),
+];
+
+pub fn find(kept: &str) -> Option<&'static Kind> {
+    ALL.iter().find(|k| k.kept() == kept)
+}
+
+#[cfg(test)]
+#[test]
+fn every_effect_is_on_the_list_or_left_out() {
+    let plugins = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins");
+    for p in std::fs::read_dir(plugins).unwrap() {
+        let p = p.unwrap();
+        let id = p.file_name().into_string().unwrap();
+        let about = std::fs::read_to_string(p.path().join("bundle.env")).unwrap_or_default();
+        if !(about.contains("KIND=effect") || about.contains("KIND=vocoder")) { continue }
+        let (on, out) = (ALL.iter().any(|k| k.id == id), LEFT_OUT.iter().any(|l| l.0 == id));
+        assert!(on != out, "{id} needs a line in ALL or in LEFT_OUT, in pedalboard/src/pedals.rs");
+    }
+    for k in ALL { assert!(std::ptr::eq(find(k.kept()).unwrap(), k), "{} has another's name", k.id) }
+}

@@ -1,0 +1,44 @@
+[package]
+name = "synth-pedalboard"
+description = "A board of the effects, to play a guitar through."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+synth-host.workspace = true
+synth-plugin.workspace = true
+wahdu82 = { path = "../plugins/wahdu82" }
+fuzzeh70 = { path = "../plugins/fuzzeh70" }
+drivepc79 = { path = "../plugins/drivepc79" }
+phasemx74 = { path = "../plugins/phasemx74" }
+flangeeh78 = { path = "../plugins/flangeeh78" }
+phasese68 = { path = "../plugins/phasese68" }
+chorusr82 = { path = "../plugins/chorusr82" }
+ensemblea74 = { path = "../plugins/ensemblea74" }
+phasecm74 = { path = "../plugins/phasecm74" }
+pitchev75 = { path = "../plugins/pitchev75" }
+tape70 = { path = "../plugins/tape70" }
+crossbeam-queue = "0.3"
+atomic_refcell = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# the egui version the panels use
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+png = "0.18"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# the versions `cpal` uses in the app
+objc2 = "0.6"
+block2 = "0.6"
+objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2", "objc2-core-audio-types"] }
+objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes", "bitflags"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFBase", "CFDictionary", "CFNumber", "CFString"] }
+
+[dev-dependencies]
+synth-host = { workspace = true, features = ["trials"] }
+nih_plug.workspace = true
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-surface.workspace = true
