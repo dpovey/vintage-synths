@@ -7,11 +7,11 @@ for SUB in aufx:Di79 aufx1:Di79 aufx11:Di79; do
   through '*peak 0.17[23]* *' tone 440 .01 set Drive=1 set Version=1 run .5 run .5
   through '*peak 0.208* *' tone 440 .01 set Drive=1 set Version=2 run .5 run .5
   through '*changed 0.0000000' tone 440 .3 run .5 set On=0 run .5 run .5
-  through '*peak 0.0000 *' set Drive=1 set Version=1 tone 440 .3 run .5 tone 0 0 run 3.5 run .5
+  through '*peak 0.0000 *' set Drive=1 set Version=1 tone 440 .3 run .5 tone 0 0 run 5.5 run .5
 done
 SUB=aufx11:Di79; through '*L-R 0.0000 *' tone 440 .3 run .5 run 1
 SUB=aufx:Di79
-host tone 440 .3 run .1 info | grep -qx 'tail 4.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
+host tone 440 .3 run .1 info | grep -qx 'tail 6.000 s' && echo "ok   tail" || { echo "FAIL tail"; exit 1; }
 host set Drive=.7 set Tone=.3 set Level=.4 set Version=2 set On=0 tone 440 .3 run .1 state
 expect 'Drive = 0.[6-9]*' open drag 168 100 -30 get Drive
 expect 'Tone = 0.5000' open drag 280 100 -30 twice 280 100 get Tone

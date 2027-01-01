@@ -25,7 +25,7 @@ PARTS = dict(
     R7=("1k", "1k", "10k"), C5=(".22u", ".22u", "18n"), R9=("10k", "10k", None), C6=(".22u", ".22u", "27n"), R8=("220", "220", "470"),
     R10=("1k", "1k", "10k"), CB=(None, None, "10n"), C7=("1u",) * 3, R11=("1k", "1k", "4.7k"),
     R17=("510k", "510k", None), RS=(None, None, "22k"), C8=("100n", "100n", "47n"), R12=("510k", "510k", "1meg"), R13=("10k",) * 3,
-    R14=("100", "470", "1k"), C9=("10u", "10u", "1u"), R15=("10k", "100k", "100k"), UP=("1", "1", "2"),
+    R14=("100", "470", "1k"), C9=("10u", "10u", "1u"), R15=("10k", "100k", "100k"), UP=("1", "1", "2"), DIV=("10k", "10k", "33k"),
 )
 POTS = [(500e3, 20e3, 100e3)] * 2 + [(1e6, 20e3, 10e3)]
 HALF = 4.5
@@ -94,15 +94,15 @@ def ohms(version, drive, tone, level):
     return [drive if version == 2 else taper(drive), middle, level]
 
 def net(source="AC 1", version=0, drive=0.5, tone=0.5, level=1.0, chip="straight", chip2="perfect", gain=300, early="VAF=100", caps="CJE=5p CJC=3p TF=0.5n", diode="CJO=4p TT=5n RS=0.568",
-        IS="2.52n", N=1.752, supply=9, bias=None, load=None, fast={}, shares=None, **parts):
-    """`shares`: of the pots' ohms, in place of the knobs. `bias`: farads at the half supply, if that is to be two resistors and a capacitor. `load`: what is plugged in. `fast`: arguments of `amplifier`."""
+        IS="2.52n", N=1.752, supply=9, bias="47u", load=None, fast={}, shares=None, **parts):
+    """`shares`: of the pots' ohms, in place of the knobs. `bias`: farads at the half supply, or None for a steady one. `load`: what is plugged in. `fast`: arguments of `amplifier`."""
     version = int(version)
     p = {name: values[version] for name, values in PARTS.items()} | parts
     d, t, l = (min(max(float(x), 1e-4), 1 - 1e-4) for x in (shares or ohms(version, drive, tone, level)))
     pots = POTS[version]
     lines = [f"* the tube screamer, {VERSIONS[version]}", ".options temp=26.826 tnom=26.826", f".model q npn(IS=1e-14 BF={gain} BR=4 {early} {caps})",
-             f".model du d(IS={IS} N={float(p['UP']) * N} {diode if p['UP'] == '1' else ''})", f".model dd d(IS={IS} N={N} {diode})", f"Vs vcc 0 {supply}", f"Vi in 0 DC 0 {source}"]
-    if bias: lines += ["Rh1 vcc h 10k", "Rh2 h 0 10k", f"Ch h 0 {bias} ic={HALF}"]
+             f".model du d(IS={IS} N={float(p['UP']) * N} {diode if p['UP'] == '1' or not diode else 'CJO=2p TT=5n RS=1.136'})", f".model dd d(IS={IS} N={N} {diode})", f"Vs vcc 0 {supply}", f"Vi in 0 DC 0 {source}"]
+    if bias: lines += [f"Rh1 vcc h {p['DIV']}", f"Rh2 h 0 {p['DIV']}", f"Ch h 0 {bias} ic={HALF}"]
     else: lines += [f"Vh h 0 {HALF}"]
     def two(name, a, b, value, start=None):
         if p.get(name): lines.append(f"{name} {a} {b} {p[name]}" + (f" ic={start}" if start is not None else ""))
@@ -113,7 +113,7 @@ def net(source="AC 1", version=0, drive=0.5, tone=0.5, level=1.0, chip="straight
     lines.append(f"RVd r o1 {pots[0] * d}")
     lines += ["D1 o1 m1 du", "D2 m1 o1 dd"]
     lines.append(amplifier(chip, "x", "p1", "m1", "o1", **fast))
-    two("R7", "o1", "p2", 0); two("C5", "p2", "0", 0); two("R9", "p2", "h", 0)
+    two("R7", "o1", "p2", 0); two("C5", "p2", "h" if version == 2 else "0", 0); two("R9", "p2", "h", 0)
     lines += [f"RVt1 p2 w {pots[1] * t}", f"RVt2 w m2 {pots[1] * (1 - t)}"]
     two("C6", "w", "w2", 0); two("R8", "w2", "0", 0); two("R10", "m2", "o2", 0); two("CB", "m2", "o2", 0)
     lines.append(amplifier(chip2 or chip, "y", "p2", "m2", "o2", **fast))
@@ -128,17 +128,20 @@ def net(source="AC 1", version=0, drive=0.5, tone=0.5, level=1.0, chip="straight
     if load: lines.append(f"RL o 0 {load}")
     return "\n".join(l for l in lines if l) + "\n"
 
-# what gives ngspice the models that ours has
-ALIKE = dict(early="", caps="", diode="")
 HERTZ = (30, 100, 300, 1000, 3000, 8000)
 def gains(hertz=HERTZ, **k):
     got = run(net(**k), "ac dec 100 10 20k", "vdb(o)")
     return np.interp(np.log(hertz), np.log(got[:, 0]), got[:, 1])
+def till(net, step, end, start, at):
+    """The wave up to `end`. ngspice can give up on the way and say that all went well."""
+    d = run(net, f"tran {step} {end} {start} {step}", at)
+    if d[-1, 0] < end - 2 * step: sys.exit(f"ngspice stopped at {d[-1, 0]} s of {end}")
+    return d
 def tone(volts, hz, turns=8, wait=None, steps=300, count=7, at="v(o)", **changed):
     """Volts of the first harmonics that a sine of so many volts peak comes out with. The waiting is for the volts that the clipping moves."""
     if wait is None: wait = .25 if hz < 300 else .1
     step, wait = 1 / hz / steps, np.ceil(wait * hz) / hz
-    d = run(net(source=f"SIN(0 {volts} {hz})", **changed), f"tran {step} {wait + turns / hz} {wait} {step}", at)
+    d = till(net(source=f"SIN(0 {volts} {hz})", **changed), step, wait + turns / hz, wait, at)
     x = d[0, 0] + np.arange(8000) / 8000 * turns / hz
     return np.abs(np.fft.rfft(np.interp(x, d[:, 0], d[:, 1])))[[turns * k for k in range(1, count + 1)]] / 4000
 
@@ -151,7 +154,7 @@ def chip():
         at = lambda hz: np.interp(np.log(hz), np.log(got[:, 0]), got[:, 1])
         print(f"+-{v} V, dB at 1 Hz, 100, 10 k, 100 k: {at(1):.0f} {at(100):.0f} {at(1e4):.0f} {at(1e5):.0f}; once at {np.exp(np.interp(0, -got[:, 1], np.log(got[:, 0]))) / 1e6:.2f} MHz")
         step = supply + f"Vi ip 0 PULSE({-v / 3} {v / 3} 5u 1n 1n 20u 60u)\nRl out 0 2k\n" + amplifier("whole", "x", "ip", "out", "out", "p", "n")
-        w = run("* steps\n" + step, "tran 10n 50u 0 10n", "v(out)")
+        w = till("* steps\n" + step, 1e-8, 5e-5, 0, "v(out)")
         def slope(a, b):
             part = w[(w[:, 0] > a) & (w[:, 0] < b)]; inner = np.abs(part[:, 1]) < v / 6
             return np.abs(np.polyfit(part[inner, 0], part[inner, 1], 1)[0]) / 1e6
@@ -199,29 +202,29 @@ def doubts(which=(0, 1, 2)):
     print(f"dB more than usual, as in `chips`, tones of {of}")
     for i in which:
         print(VERSIONS[i], flush=True)
-        beside({}, {"transistors' gain 150": dict(gain=150), "600": dict(gain=600), "as ours": ALIKE, "half the supply from its resistors": dict(bias="47u"), "9.6 V": dict(supply=9.6), "C1 20 n": dict(C1="20n"),
+        beside({}, {"transistors' gain 150": dict(gain=150), "600": dict(gain=600), "without the transistors' capacitances and Early effect": dict(early="", caps=""), "without the diodes' capacitances": dict(diode=""), "half the supply steady": dict(bias=None), "9.6 V": dict(supply=9.6), "C1 20 n": dict(C1="20n"),
                     "the inputs draw 80 nA": dict(fast=dict(draws=80e-9)), "none": dict(fast=dict(draws=0)), "without R17": dict(R17=None), "C9 1 u": dict(C9="1u"), "into 10 k": dict(load="10k"),
                     "diodes IS 4.35 n N 1.906": dict(IS="4.35n", N=1.906)} | ({"C4 47 p": dict(C4="47p"), "R1 1.22 k": dict(R1="1.22k"), "ts9": dict(version=1)} if i == 0 else {}), of, **(dict(drive=.7) | dict(version=i) if i else dict(drive=.7)))
 def doubts_ts(): doubts((0,))
 def doubts_sd(): doubts((2,))
 
 def tested():
-    """The rows that `overdrive_tests.rs` holds the solver to, with the models that it has."""
+    """The rows that `overdrive_tests.rs` holds the solver to."""
     knobs = [(i, d, t, l) for i in range(3) for d, t, l in ((0, 1, 1), (.5, .5, .5), (1, 0, 1))]
-    for (i, d, t, l), g in zip(knobs, together(lambda i, d, t, l: gains(version=i, drive=d, tone=t, level=l, **ALIKE), knobs)): print(f"        ({i}, {d:.1f}, {t:.1f}, {l:.1f}, {[round(float(x), 2) for x in g]}),")
+    for (i, d, t, l), g in zip(knobs, together(lambda i, d, t, l: gains(version=i, drive=d, tone=t, level=l), knobs)): print(f"        ({i}, {d:.1f}, {t:.1f}, {l:.1f}, {[round(float(x), 2) for x in g]}),")
     rows = [(i, d, t, hz, v) for i in range(3) for d, t, hz, v in ((0, 1, 440, .3), (.5, .5, 110, .3), (.5, 1, 1000, .1), (1, 1, 440, .03), (1, 1, 1000, 1), (1, .5, 3000, .3), (1, 1, 5000, 1))]
-    for (i, d, t, hz, v), y in zip(rows, together(lambda i, d, t, hz, v: tone(v, hz, wait=.4, version=i, drive=d, tone=t, **ALIKE), rows)):
+    for (i, d, t, hz, v), y in zip(rows, together(lambda i, d, t, hz, v: tone(v, hz, wait=.4, version=i, drive=d, tone=t), rows)):
         print(f"        ({i}, {d:.1f}, {t:.1f}, {hz:.1f}, {v:.2f}, [{y[0]:.4f}, {', '.join(f'{db(x / y[0]):.1f}' for x in y[1:5])}]),")
 
 def wiring():
     for i, name in enumerate(VERSIONS):
         print(name)
         mine = spice.ours("synth-dsp", f"fx::overdrive::tests::netlist_{i}")
-        spice.compare(net(version=i, **ALIKE), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc", "h"))
+        spice.compare(net(version=i), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vcc"))
 
 # for `scripts/fxmatch.py`
 UNIT = spice.Unit(net=net, out="v(o)", settings={f"{name}{end}": dict(version=i, drive=d, tone=.5) for i, name in enumerate(VERSIONS) for end, d in (("", .5), ("-full", 1))},
-                  plays=("synth-dsp", "fx::overdrive::tests::plays"), alike=ALIKE, rate=192e3, volts=(.01, .03, .1, .3, 1))
+                  plays=("synth-dsp", "fx::overdrive::tests::plays"), alike={}, rate=192e3, volts=(.01, .03, .1, .3, 1))
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["chip", "rest", "chips", "loud", "doubts", "tested"]: globals()[name]()

@@ -66,6 +66,7 @@ fn end(r: &mut [[f64; 2]]) {
     let x83 = sub(x82, r[1]);
     let x85 = mul(r[61], r[84]);
     let x86 = sub(x85, r[2]);
+    r[69] = x69;
     r[79] = x79;
     r[83] = x83;
     r[86] = x86;

@@ -19,7 +19,7 @@ pub const INFO: Info = Info {
     make: |sr| Box::new(Overdrive::new(sr)),
 };
 /// How long the circuit takes to come to rest after a loud sound.
-pub const TAIL_S: f32 = 4.0;
+pub const TAIL_S: f32 = 6.0;
 
 /// What digital full scale is at the jack, as for the other pedals here: what a loud pickup gives at its peaks. An assumption.
 const FULL_V: f32 = 1.0;

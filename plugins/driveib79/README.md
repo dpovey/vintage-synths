@@ -28,8 +28,8 @@ You can change VERSION while it plays: the new one fades in within a tenth of a 
 
 ## What differs from the original
 
-The sound goes through the original's circuit, calculated part by part, with values on which a trace of a real one and three redraws agree.
-Five guitar notes [recorded through a real Tube Screamer Mini](https://egfxset.github.io/) differ from our 1979 version by 0.5 to 0.8 dB on average, over all pitches and moments; the dry sound differs by 10 to 12. The Mini is a later, smaller model, and it was recorded at one setting: DRIVE full, TONE and LEVEL at half. No such recording of the Uneven version was found, so that one was only checked against its circuit.
+The sound goes through the original's circuit, calculated part by part, with the values of its makers' own diagrams or of a trace of a real one. Where those and other drawings differ, [the design note says what decided](../../notes/drive-ib79.md#where-the-sources-differ-and-what-decided).
+Five guitar notes [recorded through a real Tube Screamer Mini](https://egfxset.github.io/) differ from our 1979 version, with its level matched, by 0.5 to 0.9 dB on average, over all pitches and moments; the dry sound differs by 10 to 12. The Mini is a later, smaller model, and it was recorded at one setting: DRIVE full, TONE and LEVEL at half. No such recording of the Uneven version was found, so that one was only checked against its circuit.
 
 - Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
 - It doesn't hiss or hum by itself.
