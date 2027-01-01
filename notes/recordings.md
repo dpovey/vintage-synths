@@ -24,6 +24,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Phase-Se68](phase-se68.md#against-a-recording-of-a-real-one) (Uni-Vibe) | how a chord's partials move at 1.4 Hz, one unit: F-611 | the shape of the sweep, with INTENSITY higher than the player's | nothing | other speeds, clipping, why the knobs differ |
 | [Wah-Du82](wah-du82.md#against-recordings-of-a-real-one) (Cry Baby) | how far the peak travels in two clean recordings of one unit, with no dry sound: F-724. Its curve against a measured pedal: F-720 | within our range | nothing | the curve, the low end of the travel, the pot's curve |
 | [Drive-Pc79](drive-pc79.md#against-recordings-of-a-real-one) (Rat) | five guitar notes, dry and through a RAT2 with a later chip, at one setting: F-814 | all: 1.4 to 2.4 dB rms off, 1.2 to 2.1 with the later chip's speed | nothing | other settings, how loud it is, one with an LM308 |
+| [Fuzz-Eh70](fuzz-eh70.md#against-recordings-of-a-real-one) (Big Muff) | guitar and bass, dry and through one of a version not said, at one setting: F-1064 | Ram's Head and late 1970s: 2.0 to 2.4 dB rms off, with a high-pass fitted behind the pedal | nothing | other settings, how loud it is, the Triangle, the Green Russian |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |
@@ -57,6 +58,7 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 | All 26 of Mono-K78 | both cutoffs, PEAK, VCO 2 LEVEL, VOLUME | the cutoffs are at the same frequencies, the filters ring about as before ([F-785](findings.md#mono-k78-based-on-the-korg-ms-20)) and most patches are as loud; the tone moves by 0.9 to 6.4 dB rms over octave bands ([F-781](findings.md#mono-k78-based-on-the-korg-ms-20)) |
 | Hopscotch, Laundromat, Long Shadow, Night Bakery, Borrowed Machine, Budokan Clap and Seaside Studio, Drum-R80 | hand clap's level down by 0.08 | the clap is as loud as before; it was 1.6 to 3.9 dB louder at the same level |
 | Ghost Train, Long Shadow, Night Bakery, Paper Lanterns, Slow Tide, Budokan Clap and Seaside Studio, Drum-R80 | rim shot's level up by 0.13 or 0.14 | the rim shot is about as loud as before |
+| All 17 of String-A74 | SUSTAIN LENGTH | notes end as fast as before; the slider now follows the original's ([F-843](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)) |
 | Hollow Lead, Mono-R82 | SUB 0.25 → 0.48 | sounds as before |
 | Rubber Bass, Mono-R82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-R82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
@@ -376,7 +378,7 @@ Nothing in the service notes explains a width that follows the keys, or a pulse 
 ## String-A74 and the Solina
 
 Two units: every key of one, with the ensemble on, and clips of one made in 1976, by MFbay. F-117 to F-120 have tuning, release, ensemble and harmonics. With the crescendo at its longest a chord reaches a quarter, half and
-0.71 of its top after 0.18, 0.42 and 0.74 s there, and after 0.16, 0.38 and 0.68 here.
+0.71 of its top after 0.18, 0.42 and 0.74 s there, and after 0.16, 0.38 and 0.68 in 0.3.0. Since 1 January 2027 String-A74 follows the original's drawings, and F-840 to F-843 have the comparisons with both units.
 
 ## Sample-F83 and the Fairlight CMI
 
