@@ -117,6 +117,15 @@ impl Chorus {
         }
     }
 
+    /// Takes this sweep at once, where nothing has sounded for a while: otherwise it gets there over 10 ms, and the pitch bends on the way.
+    pub fn settle(&mut self, s: &Sweep) {
+        (self.middle, self.width, self.apart, self.right, self.sine) = Self::goal(s, self.sr).into();
+    }
+    /// What `delayed` is on its way to: the middle, the width, what is apart, the right side's direction and the sine.
+    #[inline]
+    fn goal(s: &Sweep, sr: f32) -> [f32; 5] {
+        [0.5 * (s.far_s + s.near_s) * sr, 0.5 * (s.far_s - s.near_s) * sr, s.apart_s * sr, if s.opposed { -1.0 } else { 1.0 }, s.sine as u8 as f32]
+    }
     /// Moves the sweep on over silence, as it never stops in the originals.
     pub fn rest(&mut self, samples: usize, hz: f32) {
         self.hz = hz;
@@ -154,15 +163,8 @@ impl Chorus {
     pub fn delayed(&mut self, left: f32, right: f32, sweep: Option<&Sweep>) -> (f32, f32) {
         if let Some(s) = sweep {
             self.hz = s.hz;
-            for (now, goal) in [
-                (&mut self.middle, 0.5 * (s.far_s + s.near_s) * self.sr),
-                (&mut self.width, 0.5 * (s.far_s - s.near_s) * self.sr),
-                (&mut self.apart, s.apart_s * self.sr),
-                (&mut self.right, if s.opposed { -1.0 } else { 1.0 }),
-                (&mut self.sine, s.sine as u8 as f32),
-            ] {
-                *now += (goal - *now) * self.k;
-            }
+            let now = [&mut self.middle, &mut self.width, &mut self.apart, &mut self.right, &mut self.sine];
+            for (now, goal) in now.into_iter().zip(Self::goal(s, self.sr)) { *now += (goal - *now) * self.k }
         }
         self.phase += self.hz / self.sr;
         self.phase -= self.phase.floor();

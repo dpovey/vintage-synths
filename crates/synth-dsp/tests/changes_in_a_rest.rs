@@ -1,5 +1,5 @@
 //! A knob or a switch that is moved in a silence holds from the next note on, though the effect went to rest: for those with an engine of their own. `fx/rest_tests.rs` has all others.
-//! Each is held to one that a hiss at -105 dB keeps awake.
+//! Each is held to one that a hiss at -105 dB keeps awake, in its level and sample by sample over the first 100 ms, which also shows a pitch that bends.
 use synth_dsp::{chip_echo, pedal_chorus, pedal_echo, tape_echo};
 const SR: f32 = 48e3;
 fn rand(seed: u64) -> impl FnMut() -> f32 { let mut s = seed; move || { s ^= s << 13; s ^= s >> 7; s ^= s << 17; (s >> 40) as f32 / 8_388_608.0 - 1.0 } }
@@ -18,9 +18,12 @@ fn holds<E>(name: &str, make: impl Fn() -> E, play: impl Fn(&mut E, bool, &mut [
     let offs: Vec<f32> = rest.chunks(2400).zip(awake.chunks(2400)).map(|(a, b)| level(a) - level(b)).collect();
     let worst = offs.iter().copied().fold(0.0f32, |m, x| if x.abs() > m.abs() { x } else { m });
     let half = level(&rest[..24_000]) - level(&awake[..24_000]);
-    println!("{name}: {worst:+.2} dB, the first half second {half:+.2}");
+    let mut low = [[0.0f32; 2]; 2];
+    let most = |x: &mut dyn Iterator<Item = f32>| x.fold(0.0f32, |m, x| m.max(x.abs()));
+    let apart = 20.0 * (most(&mut rest[..4800].iter().zip(&awake).flat_map(|(a, b)| std::array::from_fn::<f32, 2, _>(|i| { let mut x = a[i] - b[i]; for low in &mut low[i] { *low += (x - *low) * 0.01; x -= *low } x }))) / most(&mut awake[..4800].iter().flatten().copied()).max(0.01)).max(1e-9).log10();
+    println!("{name}: {apart:.0} dB apart, {worst:+.2} dB, the first half second {half:+.2}");
     // the hiss itself moves a compressor a little
-    assert!(worst.abs() < 2.0 && half.abs() < 0.5, "{name}");
+    assert!(worst.abs() < 2.0 && half.abs() < 0.5 && apart < -20.0, "{name}");
 }
 #[test]
 fn echo_eh78() {

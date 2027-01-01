@@ -739,8 +739,8 @@ fn what_resting_costs() {
     for info in every() {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
         let (mut l, mut r) = ([0.0; 256], [0.0; 256]);
-        // to rest
-        for _ in 0..3000 { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) }
+        // to rest, for which a compressor wants half a minute
+        for i in 0..(60.0 * SR) as usize / 256 { if i == 0 || s.sounding() { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) } }
         assert!(!s.sounding(), "{}", info.name);
         let best = (0..20).map(|_| {
             let from = std::time::Instant::now();

@@ -120,8 +120,8 @@ impl Effect for Overdrive {
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
     }
-    fn gap_s(&self, _: &[f32]) -> f32 {
-        0.0
+    fn gap_s(&self, v: &[f32]) -> f32 {
+        unheard_s(v[2], TAIL_S)
     }
     fn clear(&mut self) {
         self.rate.clear();

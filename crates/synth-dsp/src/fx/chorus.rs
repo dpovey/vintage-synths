@@ -24,10 +24,12 @@ impl Effect for Pedal {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         let near_s = Sweep::SLOW.near_s;
         let goal = near_s + (FAR_S - near_s) * v[1];
+        let woke = self.far_s.is_none();
         let far_s = self.far_s.get_or_insert(goal);
         // slow, or turning Depth would bend the pitch far
         *far_s += (goal - *far_s) * (1.0 - (-(left.len() as f32) / (0.2 * self.sr)).exp());
         let sweep = Sweep { hz: v[0], far_s: *far_s, ..Sweep::SLOW };
+        if woke { self.chorus.settle(&sweep) }
         for (l, r) in left.iter_mut().zip(right) {
             (*l, *r) = self.chorus.delayed(*l, *r, Some(&sweep));
         }
