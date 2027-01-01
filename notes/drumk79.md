@@ -120,7 +120,7 @@ oscillator pitches, and for the congas and the cymbal with the values set to the
 | Open hi-hat | −0.1 | as recorded | 186, 235, 260, 290 (185, 234, 260, 275) | nothing |
 | Cymbal | −0.1 | as recorded | **87**, 198, 278, **569** (60, 180, 283, 499) | the first and the last time. The recorded unit takes 96, 198 and 280 ms to the first three |
 
-Octave by octave, every other band is within 3 dB until it is 30 dB down; both hi-hats are within 1.1 dB. In the plug-in they play 0.8 (closed) and 1.2 LU (open) softer than that, so that rhythms made with 0.4.0 or before keep their balance.
+Octave by octave, every other band is within 3 dB until it is 30 dB down; both hi-hats are within 1.1 dB. In the plug-in they play 0.8 (closed) and 1.2 LU (open) softer than that, so that rhythms made with 0.3.0 or before keep their balance.
 
 The hi-hats' reference has to be fine: our own solver at 1 µs has them 3 dB too quiet above 6 kHz in the first 10 ms, and comes within 0.3 dB of ngspice only at 1/16 µs. For the cymbal's first 10 ms 1 µs is enough, within 0.3 dB of ngspice above 2.9 kHz.
 

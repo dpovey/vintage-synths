@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds the two Mac installers, for Apple silicon and for Intel: every synth and effect as an Audio Unit and a VST3, and the app. Installs nothing.
+# Builds the two Mac installers, for Apple silicon and for Intel: every synth and effect as an Audio Unit and a VST3, the app and the pedalboard. Installs nothing.
 # Nearly all of a plug-in is code that all of them share, so an installer holds one archive of everything, compressed together. mac/postinstall
 # unpacks what was ticked.
 #   scripts/release/mac.sh [FOLDER]           default target/release-mac; needs about 6 GB there. FOLDER/out/arm64 and FOLDER/out/x86_64 get an
@@ -11,6 +11,7 @@
 #   SIGN=no         leaves signing out; SIGN=must stops if anything for it is missing
 #   NOTARY_PROFILE  another name for the profile
 #   ARCHES          arm64 or x86_64, for one of the two only
+#   BOARD=no        leaves the pedalboard out
 # Then check what it made: scripts/release/check-mac.sh FOLDER/out/arm64, and the same for x86_64
 set -euo pipefail
 cd "${0:A:h}/../.."
@@ -19,6 +20,7 @@ D=${1:-target/release-mac}; mkdir -p "$D"; D=${D:A} OUT="${D:A}/out" J=${JOBS:-6
 ID=dev.dpvy.vintage-synths NOTARY_PROFILE=${NOTARY_PROFILE:-vintage-synths}
 SECONDS=0; step() { printf '%-70s %4d s\n' "$1" $SECONDS; }
 v=$(version); plugins=(plugins/*/bundle.env(:h:t))
+board=1 apps="the app and the pedalboard"; [[ "${BOARD:-}" != no ]] || board=0 apps="the app"
 command -v xz >/dev/null || { echo "FAIL this needs xz: brew install xz" >&2; exit 1; }
 [[ $v == <->.<->.<-> ]] || { echo "FAIL Cargo.toml's version $v is not three numbers" >&2; exit 1; }
 
@@ -35,9 +37,11 @@ if [[ "${SIGN:-}" != no ]]; then
 fi
 # half a signature helps nobody
 [[ -n $app_id && -n $pkg_id ]] || app_id="" pkg_id="" notary=0
+# BUNDLE [ENTITLEMENTS]
 sign() {
-  if [[ -n $app_id ]]; then codesign --force --options runtime --timestamp --sign "$app_id" "$1"
-  else codesign --force --options runtime --timestamp=none --sign - "$1" 2>/dev/null; fi
+  local may=(); [[ -z "${2:-}" ]] || may=(--entitlements "$2")
+  if [[ -n $app_id ]]; then codesign --force --options runtime $may --timestamp --sign "$app_id" "$1"
+  else codesign --force --options runtime $may --timestamp=none --sign - "$1" 2>/dev/null; fi
   codesign --verify --strict "$1"
 }
 
@@ -57,6 +61,7 @@ for a in $arches; do
   # the app is built by itself: it can't hold synths that have a plug-in's entry points
   CARGO_TARGET_DIR="$D/plugins" cargo build --release --locked -j $J -p${^plugins} --features ${(j:,:)${plugins/%//plugin}} --target $rust[$a]
   CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j $J -p synth-app --target $rust[$a]
+  (( ! board )) || CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j $J -p synth-pedalboard --target $rust[$a]
   step "ok   built for $a"
 done
 
@@ -64,9 +69,9 @@ rm -rf "${OUT:?}"; mkdir -p "$OUT"
 WORK=$(mktemp -d "$D/work.XXXX"); trap 'rm -rf "${WORK:?}"' EXIT
 typeset -A dir=(component Components vst3 VST3) note=(vst3 "VST is a registered trademark of Steinberg Media Technologies GmbH.")
 typeset -A said=(component "Audio Unit, for Logic, MainStage and GarageBand" vst3 "VST® 3, for most other music software")
-finish() { plutil -replace LSMinimumSystemVersion -string 11.0 "$1/Contents/Info.plist"; sign "$1"; }
+finish() { plutil -replace LSMinimumSystemVersion -string 11.0 "$1/Contents/Info.plist"; sign "$1" "${2:-}"; }
 
-# the plug-ins and the app for one kind of processor
+# the plug-ins and the apps for one kind of processor
 bundles() {
   local a=$1 O="$OUT/$1" p f from="$D/plugins/$rust[$1]/release"
   mkdir -p "$O"/{Components,VST3,CLAP,App,lib,resources}
@@ -79,11 +84,15 @@ bundles() {
     bundle clap "$O/lib/$CRATE" "$O/CLAP" $v; codesign --force --sign - --timestamp=none "$O/CLAP/$NAME.clap" 2>/dev/null || { echo "FAIL signing $NAME.clap" >&2; exit 1; }
   done
   app_bundle "$D/app/$rust[$a]/release/synth-app" "$O/App/Vintage Synths.app" $v; finish "$O/App/Vintage Synths.app"
+  (( board )) || return 0
+  # a guitar's input is a microphone to macOS: the bundle says why it asks, and the signature lets it
+  app_bundle "$D/app/$rust[$a]/release/synth-pedalboard" "$O/App/Vintage Pedalboard.app" $v pedalboard "To hear the guitar that is plugged into your audio interface."
+  finish "$O/App/Vintage Pedalboard.app" pedalboard/entitlements.plist
 }
 # runs one of these for each kind of processor at once, and stops if either fails
 each() { local ids=() i bad=0; for i in $arches; do ( $1 $i ) & ids+=$!; done; for i in $ids; do wait $i || bad=1; done; (( ! bad )) || exit 1; }
 each bundles
-step "ok   $#plugins plug-ins in two formats, and the app"
+step "ok   $#plugins plug-ins in two formats, and $apps"
 
 # FILE: sends it to Apple and waits. ANSWER, beside it, keeps what Apple said
 notarise() {
@@ -124,6 +133,11 @@ installer_for() {
   }
   choices+="<choice id=\"app\" title=\"Vintage Synths, the app\" description=\"Plays the synths without other music software.\"><pkg-ref id=\"$ID.pick.app\"/></choice>"
   part app "App/Vintage Synths.app"
+  local first="<line choice=\"app\"/>"
+  if (( board )); then
+    choices+="<choice id=\"board\" title=\"Vintage Pedalboard, the app for a guitar\" description=\"Plays a guitar through the effects without other music software. It needs an audio interface.\"><pkg-ref id=\"$ID.pick.board\"/></choice>"
+    part board "App/Vintage Pedalboard.app"; first+="<line choice=\"board\"/>"
+  fi
   typeset -A group=(synth "" effect "")
   for p in $plugins; do
     named $p
@@ -150,7 +164,8 @@ installer_for() {
   # the picture goes into the page itself: productbuild leaves out any file that its script doesn't name
   local logo=""; [[ ! -f scripts/release/mac/logo.png ]] || logo="<img src=\"data:image/png;base64,$(base64 -i scripts/release/mac/logo.png | tr -d '\n')\" width=\"96\" alt=\"\">"
   local for="Macs with Apple silicon"; [[ $a == arm64 ]] || for="Macs with an Intel processor"
-  sed "s/NUMBER/$v/; s/PROCESSOR/$for/; s|<p>LOGO</p>|${logo:+<p>$logo</p>}|" scripts/release/mac/welcome.html > "$O/resources/welcome.html"
+  local without=""; (( board )) || without="s/ A second app[^.]*\\.//;"
+  sed "$without s/NUMBER/$v/; s/PROCESSOR/$for/; s|<p>LOGO</p>|${logo:+<p>$logo</p>}|" scripts/release/mac/welcome.html > "$O/resources/welcome.html"
   cat > "$W/dist.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
@@ -162,7 +177,7 @@ installer_for() {
 <installation-check script="fits()"/>
 <script><![CDATA[$(sed "s/MADE_FOR/$a/" scripts/release/mac/fits.js)]]></script>
 <volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
-<choices-outline><line choice="app"/><line choice="synths">$group[synth]</line><line choice="effects">$group[effect]</line><line choice="common"/></choices-outline>
+<choices-outline>$first<line choice="synths">$group[synth]</line><line choice="effects">$group[effect]</line><line choice="common"/></choices-outline>
 $choices
 </installer-gui-script>
 X

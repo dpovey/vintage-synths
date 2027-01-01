@@ -91,13 +91,13 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 ## Download
 
-**[Version 0.4.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.4.0)** is a beta. The two Mac installers, one for Apple silicon and one for Intel, are signed, and checked by Apple. The Windows one is unsigned, and nobody has played it on a real PC.
+**[Version 0.5.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.5.0)** is a beta. The two Mac installers, one for Apple silicon and one for Intel, are signed, and checked by Apple. The Windows one is unsigned, and nobody has played it on a real PC.
 
-- **If you have an older version,** read [what to do before you install this over it](notes/release-0.4.0.md#before-you-install-it-over-an-older-version): seven synths sound different in your saved projects, and there is no CLAP version any more.
+- **If you have an older version,** read [what to do before you install this over it](notes/release-0.5.0.md#before-you-install-it-over-an-older-version): seven synths sound different in your saved projects, and there is no CLAP version any more.
 - **On a Mac it needs** macOS 15 or later. We have run it on macOS 27.2 with Apple silicon only, and the Intel version under Rosetta.
 - **Only tried briefly in Logic so far,** with 0.2.1's Bass-R81 and Wire-Om75, whose panels opened. Saving and reopening a project there is untried, and so are the others. All plug-ins pass Apple's validator.
 - **On Windows,** Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files yet.
-- **It installs** every synth and effect as VST 3, on a Mac also as an Audio Unit, and the app. The installer lists them all, so you can untick what you don't want.
+- **It installs** every synth and effect as VST 3, on a Mac also as an Audio Unit, and the app; on a Mac also [Vintage Pedalboard](#play-a-guitar-through-the-effects). The installer lists them all, so you can untick what you don't want.
 - **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 
 <img src="docs/vst-compatible.png" width="100" alt="VST Compatible">

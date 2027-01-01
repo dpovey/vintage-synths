@@ -8,6 +8,7 @@ cd "${0:A:h}/../.."
 source scripts/bundles.sh
 OUT=${1:A}; export CLAPS="$OUT/CLAP"; pkg=("$OUT"/*.pkg); pkg=$pkg[1]; X="$OUT/expanded"; rm -rf "${X:?}"
 v=$(version); plugins=(plugins/*/bundle.env(:h:t)); bad=0
+board=0 apps="Vintage Synths.app"; [[ ! -d "$OUT/App/Vintage Pedalboard.app" ]] || board=1 apps="Vintage Pedalboard.app Vintage Synths.app"   # mac.sh can leave it out
 a=$(lipo -archs "$OUT/App/Vintage Synths.app/Contents/MacOS/Vintage Synths")
 ok() { echo "ok   $1"; }; fail() { echo "FAIL $1"; bad=1; }
 pkgutil --expand-full "$pkg" "$X"
@@ -29,11 +30,11 @@ R="$X/disk"
 put_in "$R" && ok "its script unpacked everything" || fail "its script failed"
 P="$R/Library/Audio/Plug-Ins" A="$R/Applications/Vintage Synths"
 want=(); for p in $plugins; do named $p; want+=("$P/Components/$NAME.component" "$P/VST3/$NAME.vst3"); done
-want+=("$A/Vintage Synths.app"); got=("$P"/*/*(N) "$A"/*.app(N))
+want+=("$A/Vintage Synths.app"); (( ! board )) || want+=("$A/Vintage Pedalboard.app"); got=("$P"/*/*(N) "$A"/*.app(N))
 want=(${(o)want}); got=(${(o)got})
 [[ "${(F)want}" == "${(F)got}" ]] && ok "$#got bundles, and nothing else" || fail "the bundles differ: ${${got:|want}[*]:t} ${${want:|got}[*]:t}"
 [[ -x "$A/Uninstall.command" && -s "$A/Licences.txt" ]] && ok "uninstaller and licences" || fail "no uninstaller or licences"
-left=("$A"/*(ND:t)); [[ "$left" == "Installed.txt Licences.txt Uninstall.command Vintage Synths.app" ]] && ok "nothing left over" || fail "left in the folder: $left"
+left=("$A"/*(ND:t)); [[ "$left" == "Installed.txt Licences.txt Uninstall.command $apps" ]] && ok "nothing left over" || fail "left in the folder: $left"
 
 # some of it only, over an older copy, a damaged archive, and the uninstaller; on two plug-ins, in a folder of its own
 S="$X/some" L="$X/some/Library/Audio/Plug-Ins"; named monor82; one="$NAME" c1=$CRATE; named tape70; two="$NAME" c2=$CRATE
@@ -102,6 +103,14 @@ fi
 # what a project knows them by must be as in the last release, whose list is kept in the repository
 app="$A/Vintage Synths.app/Contents/MacOS/Vintage Synths"
 arch -$a "$app" --silent --data "$X/app-data" --tour --for 12 2>/dev/null | grep '^peak' >/dev/null && ok "the app, hardened, opens every panel" || fail "the app"
+# with devices that don't exist, so no input is opened and nothing is heard
+if (( board )); then
+  B="$A/Vintage Pedalboard.app"
+  [[ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$B/Contents/Info.plist" 2>/dev/null)" && "$(codesign -d --entitlements - --xml "$B" 2>/dev/null)" == *com.apple.security.device.audio-input* ]] \
+    && ok "the pedalboard may ask for the guitar" || fail "macOS wouldn't let the pedalboard hear a guitar"
+  said=$(arch -$a "$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data "$X/board-data" --every --for 6 2>/dev/null) || true
+  [[ $said =~ '([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[2] > 0 && match[1] == match[2] )) && ok "the pedalboard, hardened: $said" || fail "the pedalboard: $said"
+fi
 rm -rf "$OUT/checks"; mkdir -p "$OUT/checks"
 # Apple's validator is for the Mac's own processor
 [[ $a == "$(uname -m)" ]] || export NO_AUVAL=1
