@@ -10,7 +10,7 @@ Needs `ngspice` on the path (brew install ngspice).
     top       where the trimmer of the triangle stands
     law       how quickly the clock goes by the volts of its control, for other transistors too, and where the trimmers then stand
     clock     the same as the table in widest_sweep.rs
-    tested, loud, gated, swept    the rows in widest_tests.rs
+    tested, loud, gated, swept, mixed, moved    the rows in widest_tests.rs
     wiring    whether the lists of parts make the same circuits
 """
 import sys
@@ -223,6 +223,53 @@ def top():
 T3 = .118
 def swept():
     for (ohms,), (hz, low, high) in zip(jobs := [(o,) for o in (1e3, 3e3, 10e3, 30e3, 100e3)], together(swing, jobs)): print(f"({ohms}, {hz:.4f}, [{low:.3f}, {high:.3f}]),")
+
+def mixer(up, share, triangle):
+    """MANUAL's op-amp, RANGE's pot and the op-amp that drives the clock's transistor. `up`: how far up MANUAL is, as an expression that may have the time in it. `share`: of RANGE."""
+    return f"""* the control volts
+{LIMIT}{chips()}
+Vp vp 0 15
+Vt tri 0 {triangle}
+R48 vp p2a 100k
+R49 p2a 0 51k
+X2a p2a five five vp rc3403
+R50 five tip 100
+* the pot, whose clockwise end is at ground
+Bup up 0 V={up}
+Bp3a five wiper I=v(five,wiper)/(1+10k*v(up))
+Bp3b wiper 0 I=v(wiper)/(1+10k*(1-v(up)))
+R51 five p3d 22k
+R52 p3d 0 100k
+R53 wiper m3d 510k
+R54 m3d man 1Meg
+X3d p3d m3d man vp lm324
+RP4a man range {50e3 * share + .01}
+RP4b range tri {50e3 * (1 - share) + .01}
+R62 vp vc 47
+C26 vc 0 33u
+R63 vc t4a 20k
+RT4a t4a p3c {20e3 * (1 - T4)}
+RT4b p3c t4b {20e3 * T4}
+R64 t4b 0 20k
+C27 p3c 0 4.7u
+R65 range t5 82k
+RT5 t5 m3c {100e3 * T5}
+X3c p3c m3c control vc lm324
+R66 m3c control 51k
+C28 m3c control .1u
+R67 control 0 10k"""
+T4, T5 = .378, .203
+def mixed():
+    """Volts at the clock's transistor, for places of MANUAL and RANGE and volts of the triangle."""
+    jobs = [(up, share, tri) for up, tri in ((0, 7.4), (.5, 3.), (.5, 12.), (1, 3.)) for share in (0, .25, .5, .75, 1)]
+    for job, y in zip(jobs, together(lambda *j: run(mixer(*j), "op", "v(control)").flat[-1], jobs)): print(f"({job[0]:.1f}, {job[1]}, {job[2]}, {y:.3f}),", end=" ")
+    print()
+AFTER = (1e-3, 2e-3, 5e-3, 10e-3, 20e-3, 40e-3)
+def moved():
+    """The same after MANUAL jumps from a quarter to three quarters, with RANGE down and at half."""
+    for share in (0, .5):
+        t, y = run(mixer("time<0.05 ? .25 : .75", share, 7.4), "tran 2e-5 .1 0 2e-5", "v(control)").T
+        print(f"({share:.1f}, {[round(float(x), 3) for x in np.interp([.05 + a for a in AFTER], t, y)]}),")
 
 def gate_net(source, up):
     return f"""* the threshold

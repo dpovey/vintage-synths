@@ -18,7 +18,7 @@ Not tried in Logic yet.
 - **THRESHOLD:** below it the delayed sound is shut off, and only the clean one is left. All the way up it only shuts in near silence; further down the effect ends with the note.
 - **ON** is the foot switch. Off, the sound goes through unchanged.
 
-**Settings to start from,** read off the knobs' pictures in the original's manual, the speeds roughly:
+**Settings to start from,** read off the knobs' pictures in the original's manual, the speeds roughly. EVEN and ODD are as we read a small drawn switch, so try both:
 
 | | HARMONICS | MANUAL | RANGE | SPEED | ENHANCE |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Not tried in Logic yet.
 
 - **It needs something to work on.** Chords, distortion, noise and cymbals show the sweep; a single soft note hardly does. On a guitar, put it after a distortion pedal for the strongest effect.
 - **A foot pedal moves MANUAL,** as in the original's CONTROL socket: over MIDI, by controller 4 or 11 on any channel. Turn RANGE down for it. Where your music software sends an effect no MIDI, give the pedal the parameter Manual instead.
-- **Turn ENHANCE up with care:** noise comes out 3.5 dB quieter than it went in with it down, 2 dB quieter at half, and 7 to 8 dB louder all the way up. A loud bass note can then come out at twice full scale.
+- **Turn ENHANCE up with care:** noise comes out 3.5 dB quieter than it went in with it down, 2 dB quieter at half, and 7 to 8.5 dB louder all the way up. A bass note at full scale can come out at twice full scale (+6 dB) with it at half, and at three times (+9.5 dB) all the way up.
 - **For vibrato** the clean sound stays in, as in the original.
 
 ## What differs from the original
@@ -40,13 +40,13 @@ Not tried in Logic yet.
 The sound goes through the original's circuit, calculated part by part, from its maker's drawing of revision 3. Its delay chip is a model, set by the chip's data sheet.
 
 - **The top of the sweep is partly a guess.** The chip runs there more than six times as fast as its data sheet allows, and three times as fast as the sheet's curves go. We assume that the delayed sound gets 7 dB quieter on the way up there, and that it keeps its treble. A real one may lose less loudness, which would make the notches deeper, or more treble.
-- The maker's drawing has no values. Most are a builder's, chosen because with them the clean sound is as even as the maker says.
+- The maker's drawing has no values. Most are a builder's, chosen because with them the clean sound comes closest to what the maker says.
 - It hasn't been compared with a recording of a real one.
 - Ours is stereo, with both sides swept together. The original is mono.
 - It doesn't hiss. The original does, and its THRESHOLD is there to hide that.
 - The original was adjusted inside by hand, one by one. Ours is set as its maker's calibration sheet says.
 - The lamp is ours.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes about 8 % of one core of an M5 Pro for a chord with the whole sweep, 15 % with the delay held at its shortest, and up to 28 % for loud noise there, at 48 kHz.
+- It takes up to 9 % of one core of an M5 Pro for a chord with the whole sweep, 15 % with the delay held at its shortest, and 30 % for loud noise there, at 48 kHz.
 
 [Where each value is from, and how well it fits](../../notes/flange-an79.md).

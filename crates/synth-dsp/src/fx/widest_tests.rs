@@ -157,6 +157,50 @@ fn the_speed_is_what_the_knob_says() {
         assert!((got / hz - 1.0).abs() < 0.01);
     }
 }
+/// MANUAL, RANGE and the triangle's volts; volts at the transistor that the clock charges through. `scripts/ada_circuit.py mixed` prints these.
+const MIXED: [(f64, f64, f64, f64); 20] = [
+    (0.0, 0.0, 7.4, 9.139), (0.0, 0.25, 7.4, 8.375), (0.0, 0.5, 7.4, 7.775), (0.0, 0.75, 7.4, 7.224), (0.0, 1.0, 7.4, 6.628),
+    (0.5, 0.0, 3.0, 6.671), (0.5, 0.25, 3.0, 7.181), (0.5, 0.5, 3.0, 7.652), (0.5, 0.75, 3.0, 8.166), (0.5, 1.0, 3.0, 8.821),
+    (0.5, 0.0, 12.0, 6.671), (0.5, 0.25, 12.0, 6.154), (0.5, 0.5, 12.0, 5.653), (0.5, 0.75, 12.0, 5.084), (0.5, 1.0, 12.0, 4.334),
+    (1.0, 0.0, 3.0, 4.188), (1.0, 0.25, 3.0, 5.475), (1.0, 0.5, 3.0, 6.546), (1.0, 0.75, 3.0, 7.598), (1.0, 1.0, 3.0, 8.821),
+];
+/// RANGE, with the triangle at 7.4 V; the same volts 1, 2, 5, 10, 20 and 40 ms after MANUAL jumps from a quarter to three quarters. `scripts/ada_circuit.py moved` prints these.
+const MOVED: [(f64, [f64; 6]); 2] = [
+    (0.0, [7.465, 7.104, 6.362, 5.783, 5.485, 5.437]),
+    (0.5, [7.029, 6.868, 6.537, 6.279, 6.146, 6.125]),
+];
+#[test]
+fn the_control_volts_are_those_of_ngspice() {
+    let mut worst = 0.0f64;
+    for (manual, range, triangle, theirs) in MIXED {
+        let ours = Sweep::new(48e3).volts(triangle, manual, range);
+        worst = worst.max((ours - theirs).abs());
+    }
+    println!("still: {worst:.3} V apart");
+    assert!(worst < 0.03);
+    for rate in [8e3, 48e3, 384e3] { for (range, theirs) in MOVED {
+        let mut s = Sweep::new(rate);
+        s.volts(7.4, 0.25, range);
+        let y: Vec<f64> = (0..(0.041 * rate) as usize).map(|_| s.volts(7.4, 0.75, range)).collect();
+        let ours = [1e-3, 2e-3, 5e-3, 10e-3, 20e-3, 40e-3].map(|t: f64| y[(t * rate) as usize - 1]);
+        println!("after a jump, RANGE {range}, at {rate}: {ours:.3?}, ngspice {theirs:?}");
+        for (ours, theirs) in ours.iter().zip(theirs) { assert!((ours - theirs).abs() < 0.03) }
+    } }
+}
+/// ENHANCE's knob through the whole effect is the one in `CURVES`: 1 kHz with a delay of 2 ms, where the sounds add up, in dB.
+#[test]
+fn enhance_gives_what_it_gives_in_ngspice() {
+    let [mut low, mut high] = [0.0, 1.0];
+    for _ in 0..40 { let mid = 0.5 * (low + high); if Sweep::new(48e3).step(1.0, mid, 0.0) < 256e3 { low = mid } else { high = mid } }
+    for (enhance, odd, theirs) in CURVES {
+        let x = sine(48e3, 1000.0, 1e-2, 2.0);
+        let y = through(&mut Widest::new(48e3), knobs(low as f32, enhance as f32, odd as f32), &x);
+        // the chip loses 0.6 dB more at this clock than the line in ngspice, which the way round multiplies
+        let ours = rms(&y[72_000..]) - rms(&x[72_000..]);
+        println!("enhance {enhance}, odd {odd}: {ours:.2} dB, ngspice {}", theirs[3]);
+        if odd == 0.0 { assert!((-1.0 - enhance..0.2).contains(&(ours - theirs[3]))) }
+    }
+}
 /// The maker's calibration: MANUAL goes from 34.8 kHz to 1.3 MHz at the test point, and so does the triangle with RANGE all the way up. The manual has that as 14 to 0.4 ms.
 #[test]
 fn it_goes_as_far_as_its_maker_says() {
@@ -409,6 +453,16 @@ fn how_loud_it_is() {
         let y = through(&mut Widest::new(48e3), [1.0, 0.5, 1.0, 0.15, enhance, odd], &x);
         println!("pink noise at {:.1} dB, enhance {enhance}, odd {odd}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
         assert!((rms(&y) - rms(&x)).abs() < if enhance < 1.0 { 4.0 } else { 9.0 });
+    }
+    // and the loudest of low notes, which the manual gives as so many times full scale
+    for (enhance, times) in [(0.0, 1.0), (0.5, 2.0), (1.0, 3.0)] {
+        let mut top = (0.0f32, 0.0, 0.0, 0.0);
+        for hz in [55.0, 82.4, 110.0, 164.8, 220.0] { for odd in [0.0, 1.0] { for manual in [0.0, 0.25, 0.5, 1.0] {
+            let y = most(&through(&mut Widest::new(48e3), knobs(manual, enhance, odd), &sine(48e3, hz, 1.0, 1.5))[48_000..]);
+            if y > top.0 { top = (y, hz, odd, manual) }
+        } } }
+        println!("full scale, enhance {enhance}: {:.2} times at {} Hz, odd {}, MANUAL {}", top.0, top.1, top.2, top.3);
+        assert!((top.0 - times).abs() < 0.1);
     }
 }
 #[test]

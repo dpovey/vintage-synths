@@ -139,12 +139,18 @@ impl Sweep {
             self.held += follows * (output - self.held - v.turns);
             self.triangle -= (output - v.half) * rises;
         }
+        clock(self.volts(self.triangle, manual, range))
+    }
+    /// One sample on at the transistor that the clock charges through: volts at its gate.
+    #[inline]
+    pub(super) fn volts(&mut self, triangle: f64, manual: f64, range: f64) -> f64 {
+        let v = self.values;
         let [into, back, level] = v.control;
-        let open = range * self.triangle + (1.0 - range) * v.manual(manual);
+        let open = range * triangle + (1.0 - range) * v.manual(manual);
         let to = level - (open - level) * back / (into + v.range * range * (1.0 - range));
         let control = self.control.get_or_insert(to);
         *control += (to - *control) * (1.0 - (-v.eases * self.seconds).exp());
-        clock(control.clamp(v.stops[0], v.stops[1]))
+        control.clamp(v.stops[0], v.stops[1])
     }
     /// As a new one.
     pub(super) fn clear(&mut self) {

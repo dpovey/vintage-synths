@@ -11,7 +11,7 @@ The name: An for Analog/Digital Associates, 79 for the date on the drawing that 
 |---|---|
 | The maker's drawings of revisions 3 and 4, in the archive at [moosapotamus.net](https://moosapotamus.net/2012/01/a-da-flanger-sad1024/) | every part's name and what it is joined to, and the kinds of chips. No values |
 | The maker's calibration sheet, in the same archive | the clock's two ends, where the triangle's top belongs, and that ENHANCE all the way up stays just short of singing |
-| The owner's manual, in the same archive | 14 to 0.4 ms, 0.04 to 10 turns a second, 20 Hz to 16 kHz, ±1.6 dB, 0.5 MΩ in, 2 kΩ out; the front with its settings |
+| The owner's manual, in the same archive | 14 to 0.4 ms, 0.04 to 10 turns a second, 20 Hz to 16 kHz, a gain of ±1.6 dB, 0.5 MΩ in, 2 kΩ out; a curve of its notches at 1 ms; the front with its settings |
 | A list of parts in the same archive, read off one real board of revision 3 that had been changed | values |
 | [Charlie Barth's list](https://moosapotamus.net/wp-content/uploads/2023/11/ADAflangerBOM.pdf) for his copy | values |
 | Panasonic's data sheet of the [MN3010](https://www.experimentalistsanonymous.com/diy/Datasheets/MN3010.pdf) | the delay chip |
@@ -24,20 +24,25 @@ The first units, of 1977 and 1978, had an SAD1024A, by [Premier Guitar](https://
 
 ### Where the two lists differ
 
-The drawing has no values, and the two lists contradict each other. The maker's own figures decide: the clean sound has to be even from 20 Hz to 16 kHz.
+The drawing has no values, and the two lists contradict each other. The maker's own figures decide: the manual has a frequency response of 20 Hz to 16 kHz, and a gain of ±1.6 dB.
 
 | Hz | 30 | 100 | 300 | 1 k | 3 k | 8 k | 16 k |
 |---|---|---|---|---|---|---|---|
 | Barth's values, dB | -3.4 | -2.3 | -2.9 | -5.3 | -5.0 | -2.8 | -2.6 |
 | the board's values, dB | -44.9 | -34.5 | -25.7 | -18.6 | -14.8 | -13.9 | -14.4 |
 
-With Barth's values it stays within ±1.5 dB of its middle; the manual says ±1.6 dB.
+The manual has the two on separate lines, and doesn't say what ±1.6 dB is measured from. It can be read in two ways:
+
+- **How even the sound is.** With Barth's values the clean sound stays within ±1.5 dB of its middle, which fits.
+- **How loud it comes out.** Then neither list fits: with Barth's the clean sound is 2.3 to 5.3 dB quieter than what goes in, and with the board's 14 to 45 dB.
+
+Barth's are far closer either way.
 
 | Part | Ours, as Barth's | The board's |
 |---|---|---|
 | C1, R3 | 10 nF, 2.7 k | 100 nF, 4.7 k |
 | R10, C7 | 27 k, 470 nF | 47 k, 4.7 nF |
-| R32, R33 | 22 k | 2.2 k |
+| R32, R33 | 22 k; no figure of the maker's decides. They only set how quickly THRESHOLD opens and lets go | 2.2 k |
 | R39, R40, C18 | 22 k, 68 k, 1.5 nF | 30 k, 47 k, 1.2 nF |
 | R43 | 27 k | 4.7 k |
 | C28, C4 | 100 nF, 22 µF | 4.7 nF, 68 µF |
@@ -58,11 +63,11 @@ Round the delay chip the board's values are used, as Barth's copy has another ch
 
 ## The circuit
 
-The [solver](circuit-solver.md) plays two circuits from their parts, both in [`circuits/flangean79`](../circuits/flangean79): the whole sound path, at four times the host's rate, and the threshold. The sweep is formulas, and the clock a table from ngspice.
+The [solver](circuit-solver.md) plays two circuits from their parts, both in [`circuits/flangean79`](../circuits/flangean79): the whole sound path and the threshold. The sound path runs at four times the host's rate up to 48 kHz and at twice from 88.2 kHz up. The sweep is formulas, and the clock a table from ngspice.
 
 | Part | Values | Ours |
 |---|---|---|
-| Input (IC1A) | twice as loud below and 13 times above 6 kHz | the circuit |
+| Input (IC1A) | twice as loud below and 13 times above 6 kHz | the circuit. This op-amp and the next come to their ends and go no faster than their data sheet says, 0.6 V a microsecond |
 | Four diodes | hold loud sounds behind 20 k | the circuit. Two in a row are one diode of twice the volts |
 | Sum (IC1B) | the sound, and what comes round through ENHANCE | the circuit |
 | Delay chip (IC8) | two rows of 512 stages in turns | [a model of it](#the-delay-chip) |
@@ -70,7 +75,7 @@ The [solver](circuit-solver.md) plays two circuits from their parts, both in [`c
 | Quieting (Q1) | a transistor that shorts the delayed sound | the ohms that the volts at its gate give it |
 | Way round (IC1D) | 22 k, 68 k, 1.5 nF and 510 pF take the treble out, then T2 and ENHANCE | the circuit |
 | Mixer (IC2B) | dry and delayed by 68 k each, with the treble taken back down | the circuit |
-| THRESHOLD (IC3A, IC3B) | makes the sound up to 13,000 times as loud, turns it over, and holds the lower of both for 48 ms | the circuit |
+| THRESHOLD (IC3A, IC3B) | makes the sound up to 13,000 times as loud, turns it over, and lets the lower of both through two diodes onto a capacitor: 48 ms to open, 97 ms to let go | the circuit |
 | Supply | 15 V and half of it | steady |
 
 Two of the chip's four outputs have sound at any moment and the other two rest. So half the resistors behind them see it.
@@ -79,7 +84,7 @@ Two of the chip's four outputs have sound at any moment and the other two rest. 
 
 **ENHANCE.** All the way up a sound takes 2.1 s to fall by 60 dB at the longest delay, and 0.4 s at the shortest. It never sings by itself.
 
-**THRESHOLD.** What falls below it loses the delayed sound, by about 41 dB; the clean sound stays. All the way down, a tone of 200 Hz at -20 dB of full scale opens it and one at -50 dB doesn't. All the way up, one at -50 dB does and one at -94 dB doesn't.
+**THRESHOLD.** What falls below it loses the delayed sound, by 33 dB at EVEN and 42.5 at ODD; the clean sound stays. All the way down, a tone of 200 Hz at -20 dB of full scale opens it and one at -50 dB doesn't. All the way up, one at -50 dB does and one at -94 dB doesn't.
 
 ### The sweep
 
@@ -107,6 +112,7 @@ Transistors of a CD4007 differ widely. With others in ngspice, and T4 and T5 set
 | 645 kHz | 0.40 ms | nobody says | 7 dB |
 
 - **The loss** goes on as one pole at 324 kHz does, fitted to the two values. If a real chip loses less there, its notches are deeper at the top of the sweep than ours.
+  The manual draws the notch at 1 ms, 500 Hz, down to the bottom of its graph and says that such a tone "will not be heard at the output". Ours is there 11.5 dB below what goes in, with ENHANCE down. Without the assumed loss it would be 16 dB below. The graph has no scale and looks calculated, so it doesn't settle the loss.
 - **The treble** lost within the chip stays the same share of the clock as the sheet has it at 10 to 100 kHz. At 645 kHz none of it can be heard then. A real chip may lose some.
 - **A soft sound** is bent about half as much as the sheet says: 0.46 % at 0.5 V. From 0.7 V up it is [within 29 %](bucket-brigade.md#what-it-does).
 
@@ -117,7 +123,8 @@ Transistors of a CD4007 differ widely. With others in ngspice, and T4 and T5 set
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions) |
 | The CONTROL jack | controllers 4 and 11 over MIDI move MANUAL | a pedal there takes MANUAL's place in the original |
 | Hiss | none | THRESHOLD is there to hide it. Here it only quiets the effect, and starts all the way up |
-| How quickly the op-amps' outputs go at most, in the sound path | left out | a tone at full scale asks for more from 7 kHz up |
+| How quickly the op-amps' outputs go at most, in the sound path | counted in the two that get loud sounds, IC1A and IC1B | a tone of 12 kHz at full scale asks for more than they can. It costs 0.5 to 0.8 % of a core for a chord and about 2 % for loud noise |
+| A pause | the sweep and the chip's clock go on while the effect rests, the circuits stay as they are, and the chip begins empty | the sound after it is then the same whatever the host's block size |
 | Mono or stereo? | two sound paths with a threshold each, one sweep | a wide sound stays wide |
 | A lamp | ours | it has to show its state |
 
@@ -125,21 +132,30 @@ Transistors of a CD4007 differ widely. With others in ngspice, and T4 and T5 set
 
 By the tests in `crates/synth-dsp/src/fx/widest_tests.rs` and `bucket_tests.rs`, `scripts/ada_circuit.py` and `plugins/flangean79/checks.sh`:
 
-- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed from the drawing a second time: small sounds with a steady delay of 2 ms and what goes round are within 1.3 % of what went in. Loud tones are as loud within 0.5 %, and their harmonics within about 0.3 dB.
+- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist typed from the drawing a second time: small sounds with a steady delay of 2 ms and what goes round are within 1.3 % of what went in. Loud tones up to 12 kHz are as loud within 0.5 %. Of their harmonics, those less than 40 dB below the tone are within 0.5 dB up to 5 kHz and within 0.7 at 8. At 12 kHz the second is 2.1 dB off in the effect's own steps, and 0.2 in steps four times as fine. Weaker harmonics are further off.
 - **The lists of parts against that netlist,** both in ngspice: 0.00 dB apart from 30 Hz to 8 kHz.
-- **The threshold against ngspice:** the volts at the transistor within 0.02 V. **The triangle:** its speed within 0.4 %, its ends within 0.02 V. The whole effect turns as often as SPEED says, within 0.5 %.
+- **The threshold against ngspice:** the volts at the transistor within 0.02 V. **The triangle:** its speed within 0.4 %, its ends within 0.02 V. The whole effect turns as often as SPEED says, within 0.5 %. **The volts that MANUAL and RANGE make of it** at the clock's transistor: within 0.01 V, standing still and after a jump of MANUAL.
 - **A microvolt** more or less in the circuit's input changes at most 0.02 mV.
 - **What could throw it off:** noise far over full scale with the knobs jumping, at 8, 48 and 384 kHz. Every sample was solved.
-- **Folding:** a tone of 5 kHz at full scale brings back -57 dB, with ENHANCE at half -53; at 0.3 of full scale -112, and 1 kHz -171.
-- **Loudness** with pink noise: 3.4 dB quieter than what comes in at EVEN and 3.7 at ODD; with ENHANCE at half 1.7 and 2.1 quieter, and all the way up 8 and 7 dB louder.
-- **Cost,** in percent of one core of an M5 Pro, on a busy Mac:
+- **A pause:** tones with silence between them come out the same in blocks of 1 to 4096 samples, at 48 and 96 kHz: at most -129 dB of full scale apart. That includes a pause in which the effect goes to rest in small blocks and plays on in big ones.
+- **Folding:** high notes at full scale bring back tones that the original hasn't got. The amplifier before the chip makes them up to 12 times as loud, and they clip there. This is the loudest such tone, against the note, at 44.1 and 48 kHz with ENHANCE at half and MANUAL at seven places; what the chip itself folds is left out:
+
+  | The note | at full scale | at 0.3 of it | at 0.1 |
+  |---|---|---|---|
+  | 5 kHz | -42 dB | -89 dB | -105 dB |
+  | 8 kHz | -22 dB | -62 dB | -82 dB |
+  | 12 kHz | -16 dB | -40 dB | -87 dB |
+
+  The loudest of them is at -36 dB of full scale. A note of 1 kHz at full scale brings back -170 dB.
+- **Loudness** with pink noise: 3.3 dB quieter than what comes in at EVEN and 3.7 at ODD; with ENHANCE at half 1.7 and 2.1 quieter, and all the way up 8.5 and 7.3 dB louder. The loudest low note at full scale comes out at 1.0 times full scale with ENHANCE down, 2.0 at half and 3.0 all the way up.
+- **Cost,** in percent of one core of an M5 Pro. The lower figures at 48 kHz are from a quiet moment; the others were measured while the Mac was busy:
 
   | Host's rate | Whole sweep, a chord | Delay held at its shortest | Full-scale white noise, whole sweep and shortest |
   |---|---|---|---|
-  | 48 kHz | 7 to 8 | 14 to 15 | 20 to 28 |
-  | 96 kHz | 8 | 15 to 16 | 27 to 38 |
-  | 192 kHz | 12 to 14 | 19 to 20 | 45 to 57 |
-  | 384 kHz | 19 to 22 | 25 to 28 | 71 to 85 |
+  | 48 kHz | 6 to 9 | 10 to 15 | 17 to 30 |
+  | 96 kHz | 8 to 9 | 15 | 28 to 34 |
+  | 192 kHz | 12 to 13 | 18 to 19 | 36 to 44 |
+  | 384 kHz | 18 to 21 | 27 to 28 | 51 to 62 |
 
   The clock's own pace is what the short delays cost: 1.3 million samples a second for each side.
 
