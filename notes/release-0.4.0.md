@@ -82,7 +82,7 @@ The patches that come with these synths are set again where they needed it. Your
 
 - **For the balance you had:** your own kits come out up to 4 dB quieter as a whole. Turn the bass drum up by about 0.09 and the rim shot by 0.13; turn the clap down by 0.08, and cymbal and hi-hats by 0.06. The claves are 5 to 6 dB quieter; the rim shot's LEVEL is theirs too.
 
-**[Bass-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/bassr81/README.md)** plays from the whole of the TB-303's circuit: envelopes, accent, oscillator, filter and amplifier. It takes about 6 % of one core of an M5 Pro, where it took 1.
+**[Bass-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/bassr81/README.md)** plays from the whole of the TB-303's circuit: envelopes, accent, oscillator, filter and amplifier. It takes about 8 % of one core of an M5 Pro while it plays, where it took 1.
 
 - **VOLUME** turns as the original's does. How much that matters depends on the patch: at its top most are 1 to 6 dB louder than in 0.3.0, at 0.9 about as loud, and from 0.5 to 0.8 mostly 1 to 3 dB quieter.
 - **Notes start later and more softly,** as the circuit's do: about 15 ms after the key or step, and accents after about 9. Your music software is told of the 15 ms and plays the synth that much earlier, so in a song plain notes stay on the beat and accents come about 6 ms before it. We haven't tried that in Logic or with the VST 3 yet. Played live, you hear the delay. The new switch REPORT LATENCY, turned off, leaves the line behind the beat.
