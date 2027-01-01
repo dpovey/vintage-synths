@@ -33,6 +33,6 @@ The sound goes through the original's circuit, calculated part by part, with the
 - Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
 - It doesn't hiss or hum by itself.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- COSTLINE
+- It needs more of the computer than our other fuzzes: some 6 to 8 % of one core of an M5 Pro with a guitar. Loud noise takes four times as much, and a note that has died away goes on costing for 3 seconds.
 
 [Where each value is from, and how well it fits](../../notes/fuzz-ty75.md).

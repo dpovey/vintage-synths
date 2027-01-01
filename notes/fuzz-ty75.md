@@ -100,7 +100,16 @@ This pedal's input is some 370 k, so it loads the guitar little. Compared with a
 
 ### Cost and folding
 
-COSTTABLE
+Millions of instructions for a second of stereo sound at 48 kHz, the whole plug-in:
+
+| | BOOST 20 % | BOOST full |
+|---|---|---|
+| A guitar, lead and chords | 760 to 765 | 806 to 810 |
+| White noise at full scale | 3,004 | 3,720 |
+| The first 3 s of silence | 475 | |
+| Silence after that | 20 | |
+
+By the plug-ins with as many instructions in [the table of costs](circuit-solver.md#what-it-costs), a guitar takes some 6 to 8 % of one core of an M5 Pro. Noise at full scale takes some 30 %, over the 10 % that we aim for. The Mac was too busy to time it better.
 
 Folding is the loudest tone that isn't in the sound, against the louder of the tone and its octave. With BOOST all the way up, which is the worst:
 
