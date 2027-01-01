@@ -19,17 +19,24 @@ pub mod eq;
 pub mod face;
 pub mod flange;
 pub mod fortyfive;
+mod guitar;
 pub mod hold;
 pub mod leveler;
 pub mod muff;
 pub mod ninety;
+pub mod octave;
 pub mod overdrive;
 pub mod phase;
 pub mod pitch;
+pub mod plate;
+pub mod plate_steel;
 pub mod rat;
 pub mod reverb;
+pub mod scoop;
+pub mod stone;
 pub mod sweeps;
 pub mod throb;
+pub mod touch;
 pub mod wah;
 
 use crate::door;
@@ -44,7 +51,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &face::INFO, &overdrive::INFO, &leveler::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &scoop::INFO, &plate::INFO])
 }
 
 pub struct Info {
@@ -89,6 +96,10 @@ pub trait Effect: Send {
     fn levels(&self, values: &[f32]) -> [f32; 2];
     /// The longest it can be silent and still have something to say, in seconds.
     fn gap_s(&self, values: &[f32]) -> f32;
+    /// How long it goes on after its input ends, if that depends on its knobs. Then `rest` has to follow them too.
+    fn tail_s(&self) -> Option<f32> {
+        None
+    }
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
     /// As a new one, for a host's reset: also what goes on when there is no sound, such as a sweep. As cheap.
@@ -161,6 +172,10 @@ impl Slot {
     /// As the effect's; 0 while it is off or rests.
     pub fn reduction(&self) -> f32 {
         if self.running { self.effect.reduction() } else { 0.0 }
+    }
+    /// As the effect's.
+    pub fn tail_s(&self) -> Option<f32> {
+        self.effect.tail_s()
     }
     /// As the effect's, which stays where it is while it rests.
     pub fn needle(&self) -> f32 {

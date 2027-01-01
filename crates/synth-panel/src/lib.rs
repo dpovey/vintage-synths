@@ -7,6 +7,7 @@
 //! a board of pedals over the panel. Drag from jack to jack to plug a cable in; drag a plug out of its input to move it, or drop it anywhere
 //! else to take it out. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
+mod boxed;
 mod buttons;
 mod cables;
 pub mod check;
@@ -33,6 +34,7 @@ use std::sync::{Arc, Mutex, RwLock, atomic::Ordering::Relaxed};
 use clock::Instant;
 use synth_surface::{Shared, cables::Board};
 
+pub use boxed::Boxed;
 pub use buttons::Buttons;
 pub use deck::Membrane;
 pub use grid::Grid;
@@ -169,6 +171,8 @@ enum Look {
     Moulded,
     /// A black panel standing up behind the keys, parted by white lines, with large titles at its foot.
     Upright,
+    /// The same case, with an ivory panel printed with dashed boxes.
+    Ivory,
     /// A strip of sections under coloured title bars on black steel, between wooden ends, and a bender lever.
     Banded,
     /// A black steel panel printed with the signal's path: orange boxes joined by lines to the sliders that feed them.
@@ -177,15 +181,19 @@ enum Look {
     Outboard,
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
+    Sheet,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
     Stomp,
     Framed,
+    Sloped,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
     Units,
+    /// An effect on its own: a tape echo in black leathercloth, with a meter and a window on the tape.
+    Looped,
     /// An effect on its own: a satin metal plate three rack spaces high, with a VU meter between two large black knobs.
     Faceplate,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
@@ -211,6 +219,9 @@ enum Look {
     /// A pale plastic case with a sloping blue-black face in it: small knobs over two rows of black square buttons that choose a rhythm by their
     /// printed names, and three coloured ones beside them. A drawer has steps of one's own.
     Buttoned(&'static Buttons),
+    /// A black face with white print in a dark wooden box: knobs with printed positions, ivory sliders, and two rows of coloured buttons that choose a rhythm. A drawer has the
+    /// programs.
+    Boxed(&'static Boxed),
     /// A sampled drum machine in one of two cases: a black one with faders, buttons in columns and a keypad, or a brown one with a mixer.
     /// A drawer below has the whole pattern.
     Machines(&'static Machine),
@@ -239,6 +250,9 @@ enum Look {
     Sparse(&'static Menu),
     /// A wooden table with a ring on a wire over six octaves of keys, an ivory drawer for the left hand, and loudspeakers standing behind it.
     Table,
+    /// A combo organ: a lid of orange-red leathercloth, a dark strip with drawbars that come out towards the player, and four octaves of keys
+    /// with black and white the wrong way round.
+    Drawbars,
     /// A flat black plastic case with outlined blocks, small grey rubber buttons, a display, and four octaves of short keys.
     Compact,
 }
@@ -304,6 +318,11 @@ pub const MOULDED: Style = Style {
 pub const UPRIGHT: Style = Style {
     top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
 };
+/// The same case with a taller ivory panel in dark print: each section in a dashed box with its title at the top. A `Slide` is a black switch with its positions printed above.
+/// The panel's foot is 228 above the window's.
+pub const IVORY: Style = Style {
+    top: Color32::from_rgb(0xe6, 0xe1, 0xd2), bottom: Color32::from_rgb(0xdc, 0xd6, 0xc5), ink: Color32::from_rgb(0x1e, 0x20, 0x26), look: Look::Ivory,
+};
 /// Black steel with cream print, laid out for a panel of 1360 by 560. Sections at a height of `BANDED_TOP` make the strip, and
 /// their accents colour its bars; the others are the playing controls left of the keys. Labels as for `MOULDED`, with `~dip` for
 /// an envelope upside down. A group is joined by a line above, whatever its name.
@@ -362,6 +381,11 @@ pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 pub const BENCH: Style = Style {
     top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
 };
+/// Grey enamel with black print, for the plate reverb's own plug-in, of 640 by 340. Its window at the left shows the plate from the edge, and the damper as near as its
+/// one `Dial` says; the section's accent is that one's colour. Also `Knob`, and a `Switch` that is a row of keys.
+pub const SHEET: Style = Style {
+    top: Color32::from_rgb(0xa9, 0xb1, 0xac), bottom: Color32::from_rgb(0x8c, 0x95, 0x90), ink: Color32::from_rgb(0x14, 0x18, 0x17), look: Look::Sheet,
+};
 /// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
 pub const TREADLE: Style = Style {
@@ -380,6 +404,10 @@ pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
 /// beside its `Button`, the foot switch. In the white column at its right, 113 from the box's right edge, are `Knob`s and a `Slide` with two positions. The second section is a row below the box,
 /// with its title, for small knobs of kind `Tuning` or `Rotary`.
 pub const FRAMED: Style = Style { look: Look::Framed, ..WEDGE };
+/// An upright pedal of brushed aluminium on the same floor, for a panel of any size: the first section is the box, whose accent is the left half of its plate. There, 118
+/// from the box's left edge, are a `Rotary` and `Knob`s one below the other with their labels beside them; in the black half are `Slide`s with two positions, drawn as rockers; and
+/// the `Button` is the foot switch on the lower step. The second section is a row below the box, with its title, for small knobs of kind `Tuning`.
+pub const SLOPED: Style = Style { look: Look::Sloped, ..WEDGE };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
 pub const REELS: Style = Style {
@@ -389,6 +417,12 @@ pub const REELS: Style = Style {
 /// pitch as a ratio. It knows its LINK by its label. Controls of the second unit are 180 below those of the first; `Set` is for delays, `Choice` for pitches.
 pub const UNITS: Style = Style {
     top: Color32::from_rgb(0x24, 0x24, 0x26), bottom: Color32::from_rgb(0x19, 0x19, 0x1a), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Units,
+};
+/// A box in black leathercloth with a brushed plate, a meter and a window on a tape and its six heads, for the tape echo's own plug-in, of 1000 by 442. The readings are the
+/// volume as a share of 0 VU, whether the peak lamp is lit, the seconds to the third head, and which heads are at work, in bits, in the tape's order. `Knob`, `Rotary`, `Button`
+/// and `Choice`; it knows SYNC and REPEAT TIME by their labels. A section with a title is an outline on the plate.
+pub const LOOPED: Style = Style {
+    top: Color32::from_rgb(0x44, 0x4a, 0x4c), bottom: Color32::from_rgb(0x33, 0x38, 0x3a), ink: Color32::from_rgb(0xee, 0xee, 0xe6), look: Look::Looped,
 };
 /// A satin metal plate with a VU meter, for the leveling amplifier's own plug-in, of 940 by 250. The first reading is where the needle is: 1 at 0 VU. The meter lights
 /// up with the one `Button`. `Silver` is a large knob, `Tuning` a trimmer, `Rotary` has three positions, and `Switch` is a toggle of two.
@@ -466,6 +500,11 @@ pub const fn buttoned(b: &'static Buttons) -> Style {
     draw::buttoned::style(b)
 }
 
+/// See `draw/boxed.rs`.
+pub const fn boxed(b: &'static Boxed) -> Style {
+    draw::boxed::style(b)
+}
+
 /// See `draw/machines.rs`.
 pub const fn machine(m: &'static Machine) -> Style {
     draw::machines::style(m)
@@ -492,6 +531,11 @@ pub const SUITCASE: Style = Style {
 /// them. The engine's readings are where the ring is, how loud it plays, and how much the second and third and the fourth speaker move, all 0..1.
 pub const TABLE: Style = Style {
     top: Color32::from_rgb(0xec, 0xe4, 0xcc), bottom: Color32::from_rgb(0xd6, 0xca, 0xaa), ink: Color32::from_rgb(0x2a, 0x1c, 0x12), look: Look::Table,
+};
+/// A dark strip with white print between a leathercloth lid and the keys, for a panel of 1360 by 520. Every control has a place of its own around y 216, where
+/// `Paddle`s are drawbars with a tip of that colour, a `Cap` is a rocker switch, and a `Tuning` a small knob.
+pub const DRAWBARS: Style = Style {
+    top: Color32::from_rgb(0x2e, 0x2f, 0x33), bottom: Color32::from_rgb(0x1e, 0x1f, 0x22), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Drawbars,
 };
 /// Black plastic with white print, for a panel of 1360 by 600: `Field`s, `Button`s, `Choice`s, a `Fader` and figures, each at a place of its own in outlined
 /// blocks below 48 and above 424. A display and two buttons for files lie in the block from 202 to 518 across. A `rule` is an arrow.
@@ -798,17 +842,17 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
-            Look::Upright => draw::upright::frame(w, h),
+            Look::Upright | Look::Ivory => draw::upright::frame(w, h),
             Look::Moulded => draw::moulded::frame(w, h),
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -821,6 +865,7 @@ impl Look {
             Look::Plated(_) => draw::plated::frame(w),
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Buttoned(_) => draw::buttoned::frame(w),
+            Look::Boxed(_) => draw::boxed::frame(w),
             Look::Machines(m) => draw::machines::frame(m),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
@@ -829,6 +874,7 @@ impl Look {
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
             Look::Table => draw::table::frame(w, h),
+            Look::Drawbars => draw::drawbars::frame(w, h),
             Look::Compact => draw::compact::frame(w, h),
         }
     }
@@ -884,7 +930,7 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
-    /// A button of the `gridded` or the `buttoned` look.
+    /// A button of the `gridded`, the `buttoned` or the `boxed` look.
     Grid(grid::Part),
     /// A button of the `machines` look.
     Machines(machines::Part),
@@ -955,7 +1001,7 @@ struct Layout {
 impl Panel {
     /// Its shapes: the design size, and the one with its drawer open if it has one.
     pub fn shapes(&self) -> Vec<(u32, u32)> {
-        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Gridded(g) => Some((self.size.0, g.open)), Look::Buttoned(b) => Some((self.size.0, b.open)), Look::Machines(m) => Some((self.size.0, m.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Gridded(g) => Some((self.size.0, g.open)), Look::Buttoned(b) => Some((self.size.0, b.open)), Look::Boxed(b) => Some((self.size.0, b.open)), Look::Machines(m) => Some((self.size.0, m.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
         std::iter::once(self.size).chain(open).collect()
     }
 }
@@ -1084,6 +1130,7 @@ impl Layout {
         if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
+        if let Look::Boxed(b) = look && let Some(part) = boxed::at(p, b, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
@@ -1678,6 +1725,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Grid(part) => match ed.panel.style.look {
                 Look::Gridded(g) => grid::press(s, ed, g, ps, l, &mut v.chosen, part),
                 Look::Buttoned(b) => buttons::press(s, ed, b, ps, l, &mut v.chosen, part),
+                Look::Boxed(b) => boxed::press(s, ed, b, ps, l, &mut v.chosen, part),
                 _ => {}
             },
             Hit::Machines(part) => if let Look::Machines(m) = ed.panel.style.look { machines::press(s, ed, m, ps, l, &mut v.drums, part) }
@@ -1726,6 +1774,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     k => {
                         let travel = match k {
                             Kind::Fader | Kind::Centred | Kind::Slider(..) => draw::fader_travel(ed.panel.style.look, c.rect),
+                            Kind::Paddle(..) if ed.panel.style.look == Look::Drawbars => draw::drawbars::THROW,
                             Kind::Paddle(..) => draw::touring::THROW,
                             // a long scale moves at least 1.5 points a step
                             Kind::Stepper => (1.5 * p.steps().unwrap_or(0) as f32).max(180.0),

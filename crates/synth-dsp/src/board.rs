@@ -37,6 +37,10 @@ impl Board {
         assert!(self.nodes.insert(name, n).is_none(), "{name} is there already");
         n
     }
+    /// Whether this net is a source here: a supply, or an input.
+    pub(crate) fn drives(&self, name: &str) -> bool {
+        self.nodes.get(name).is_some_and(|n| self.c.sources.contains(n))
+    }
     pub fn r(&mut self, a: &'static str, b: &'static str, ohms: f64) {
         let (a, b) = (self.at(a), self.at(b));
         self.c.resistor(a, b, ohms);
@@ -72,6 +76,17 @@ impl Board {
     /// A potentiometer: above and below its wiper.
     pub fn pot(&mut self, top: &'static str, wiper: &'static str, bottom: &'static str) -> [Which; 2] {
         [self.moving(top, wiper), self.moving(wiper, bottom)]
+    }
+    /// A capacitor that no drawing has, of 100 pF at most: what a part has within itself, or what the solver needs at a node that hangs on nothing else. A larger one is a part, and belongs in
+    /// the circuit's list.
+    pub fn stray(&mut self, a: &'static str, b: &'static str, farads: f64) -> usize {
+        assert!(farads <= 100e-12, "{farads} farads between {a} and {b} are a part");
+        self.c(a, b, farads)
+    }
+    /// The same of a resistor, of 100 megohms at least.
+    pub fn leak(&mut self, a: &'static str, b: &'static str, ohms: f64) {
+        assert!(ohms >= 100e6, "{ohms} ohms between {a} and {b} are a part");
+        self.r(a, b, ohms);
     }
     pub fn volts(&mut self, name: &'static str) -> Out {
         Out::Volts(self.at(name), GROUND)

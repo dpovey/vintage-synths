@@ -129,7 +129,7 @@ export const control = sheet({
     c('C54', 13, 17, 0.047e-6, 'h', 'Passes only the gate’s edge: a short trigger at the start of each note.'), r('R148', 18, 17, 10e3, 'h', 'With C54, the length of the trigger.'), r('R149', 21, 14, 10e3, 'v', 'Turns Q38 off again.'),
     q('Q38', 23, 17, 'The trigger.', pnp), r('R150', 24, 11, 22, 'v', 'With C55, a small store for the trigger’s current.'), c('C55', 28, 15, 47e-6, 'v', 'Fills C62 at each trigger without pulling the supply down.'), r('R151', 24, 23, 22e3, 'v', 'Load of the trigger.'),
     d('D37', 30, 20, 'h', 'Lets the trigger fill C62 and stops it running back.'), r('R152', 34, 20, 100, 'h', 'How fast C62 fills.'),
-    c('C62', 37, 22, 1e-6, 'v', 'The filter’s envelope: filled by the trigger, emptied through R138 and DECAY. Larger: longer.'),
+    c('C62', 37, 22, 1.2e-6, 'v', 'The filter’s envelope: filled by the trigger, emptied through R138 and DECAY. Larger: longer.', { note: 'Printed as 1 µF. With that the shortest decay takes 168 ms to a tenth, where the same service notes ask for 200, and on a recorded unit it is longer still. 1.2 µF gives 200.' }),
     r('R138', 37, 17, 68e3, 'v', 'The shortest decay, and the only one an accented note gets.'),
     r('VR6', 37, 12, 1e6, 'v', 'DECAY.', { at: 0.4, taper: 'A', knob: 'DECAY' }),
     { id: 'IC12c', name: 'IC12 (pins 3, 4)', t: 'S', x: 33, y: 12, turn: 'v', says: 'Accent, first effect: shorts DECAY out, so the envelope gets its shortest decay whatever the knob says.' },

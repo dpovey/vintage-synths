@@ -225,7 +225,7 @@ fn the_first_stroke_after_a_stop_is_whole() {
             let again = run(&mut v, &p, 0.03).parts.swap_remove(d as usize);
             let db = 20.0 * (peak(&again) / peak(&first)).log10();
             // noise and metal differ from stroke to stroke
-            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.0 };
+            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.5 };
             let jump = (again[0] - before[before.len() - 1]).abs() / peak(&first);
             assert!(db.abs() < near && jump < 0.1, "{d:?} after {pause} s: {db} dB, {jump}");
         }

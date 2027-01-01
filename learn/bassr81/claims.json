@@ -1,5 +1,5 @@
 {
- "made_from": "7a14858ae531fdff",
+ "made_from": "c1085760eea36bd9",
  "pitch": {
   "low": 32.679,
   "a": 110.01,
@@ -43,32 +43,32 @@
   "printedRings": 1
  },
  "decay": {
-  "min": 0.16822,
-  "max": 2.3661,
-  "peak": 10.111,
+  "min": 0.20184,
+  "max": 2.8386,
+  "peak": 10.066,
   "rest": 0.022227,
   "open": 5.78,
   "shut": 8.88,
-  "trigger": 0.1
+  "trigger": 0.12
  },
  "accents": {
-  "dryThird": 4.9903,
-  "drySecond": 3.7755,
-  "dryLast": 5.5988,
+  "dryThird": 5.8629,
+  "drySecond": 4.5014,
+  "dryLast": 6.4978,
   "dryWhen": 1.22,
-  "wetThird": 5.8957,
-  "wetSecond": 4.901,
-  "wetLast": 6.1315,
-  "wetWhen": 29.1,
-  "up": 35.707
+  "wetThird": 6.3495,
+  "wetSecond": 5.3336,
+  "wetLast": 6.5672,
+  "wetWhen": 33.88,
+  "up": 35.505
  },
  "volume": {
   "plain": 45.677,
-  "after": 79.426,
-  "accent": 116.03,
-  "plainTail": 7.8787e-11,
-  "accentTail": 28.734,
-  "louder": 8.0976
+  "after": 79.427,
+  "accent": 119.77,
+  "plainTail": 7.9505e-11,
+  "accentTail": 35.174,
+  "louder": 8.3728
  },
  "cutoff": {
   "low": 3.8053,
@@ -76,15 +76,15 @@
   "high": 34.657,
   "reference": 3.264,
   "modRest": -17.674,
-  "envLeast": 9.9412,
-  "envMost": 62.931
+  "envLeast": 9.8965,
+  "envMost": 62.662
  },
  "coupling": {
   "bass": -4.2861
  },
  "bass": {
-  "with": -10.166,
-  "without": -17
+  "with": -10.279,
+  "without": -17.113
  },
  "slope": {
   "near": 12.899,

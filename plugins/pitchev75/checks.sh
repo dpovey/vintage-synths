@@ -6,11 +6,12 @@ for SUB in aufx:Pi75 aufx1:Pi75 aufx11:Pi75; do
   through '*changed 0.[1-9]*' tone 440 .3 run .5 run 1
   through '*peak 0.0000 *' set 'Left Feedback=0.7' tone 440 .3 run .5 tone 0 0 run 5 run .5
 done
-for SUB in aufx:Pi75 aufx1:Pi75; do through '*L-R 0.*[1-9]*' tone 440 .3 run .5 run 1; done
+for SUB in aufx:Pi75 aufx1:Pi75; do through '*L-R 0.*[1-9]* cpu*' tone 440 .3 run .5 run 1; done
 SUB=aufx:Pi75
 tail_is() { local want="$1"; shift; local got=$(host "$@" run .1 info | grep '^tail'); [[ $got == "tail "${~want}" s" ]] && echo "ok   $got" || { echo "FAIL wanted a tail of $want, got $got"; exit 1; }; }
 tail_is 0.000 set Line=0
 tail_is '<1000->.*' set 'Left Feedback=1'
+tail_told '0.*' '<1000->.*' 'Left Feedback=1'
 # an octave up and down in both sounds, and linked the right does as the left
 only=(set Dry=0 set 'Right Pitch Select=0' tone 400 .3)
 for n in 0 1; do

@@ -1,0 +1,15 @@
+{
+  "name": "Everything Out",
+  "basis": "our own",
+  "notes": "Every drawbar all the way out. Chords bend a little in the preamplifier.",
+  "demo": "48+55+60+64:.5:.15 50+57+62+65:.5:.15 52+59+64+67:1:.2 48+60+67+72:1.6",
+  "values": {
+    "feet16": 8,
+    "feet8": 8,
+    "feet4": 8,
+    "mixture": 8,
+    "flutes": 8,
+    "reeds": 8,
+    "volume": 0.887
+  }
+}

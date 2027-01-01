@@ -163,6 +163,12 @@ fn the_claves_fade_as_in_a_recorded_unit() {
         println!("{volts} V: {fades:.3} dB/ms");
         assert!((fades - 0.87).abs() < 0.05, "{fades} dB/ms");
         assert!(db(at(4.0), at(40.0)) > 50.0);
+        // upward crossings from 5 to 20 ms
+        let part = &y[(5e-3 * sr) as usize..(20e-3 * sr) as usize];
+        let up: Vec<f32> = (1..part.len()).filter(|&i| part[i - 1] < 0.0 && part[i] >= 0.0).map(|i| i as f32 - part[i] / (part[i] - part[i - 1])).collect();
+        let hertz = (up.len() - 1) as f32 * sr / (up[up.len() - 1] - up[0]);
+        println!("{volts} V: {hertz:.0} Hz");
+        assert!((hertz / 2422.0 - 1.0).abs() < 0.005, "{hertz} Hz");
     }
 }
 
