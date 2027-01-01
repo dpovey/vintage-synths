@@ -20,7 +20,7 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-The pedals Wah-Du82, Filter-Ma74, Fuzz-Eh70, Drive-Pc79, Phase-Mx74, Flange-Eh78 and Phase-Se68, and the studio units Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75 and Tape-70.
+The pedals Fuzz-Da66, Wah-Du82, Filter-Ma74, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Flange-Eh78 and Phase-Se68, and the studio units Comp-Te62, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75 and Tape-70.
 
 | Left out | Why |
 |---|---|
@@ -28,6 +28,7 @@ The pedals Wah-Du82, Filter-Ma74, Fuzz-Eh70, Drive-Pc79, Phase-Mx74, Flange-Eh78
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
 Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC does nothing either.
+Fuzz-Da66 is first in the drawer, as its place is right after the guitar: its circuit is calculated with the pickup and the guitar's volume knob, which is GUITAR on its panel. An interface's input keeps the guitar's own volume from loading the pedal as it does in the original.
 The compressor and equaliser inside our synths are not plug-ins and have no panels.
 
 A new effect joins by one line in `pedalboard/src/pedals.rs`, with its size on the board, and its crate in `pedalboard/Cargo.toml`. A test compares the list with `plugins/` and fails if an effect is neither on it nor on the list of those left out.
@@ -74,6 +75,7 @@ Pedals travel through queues of a fixed size, so the audio thread neither alloca
 **Tails.** What a footswitch does to an echo or a reverb: switched off, it gets no more sound and what is in it dies away; hidden, it fades in 10 ms. A plug-in with a footswitch of its own decides for itself, in its own circuit.
 For one without, the board's switch does it if its line in `pedals.rs` ends in `and rings`. It is stopped, and costs nothing, once it has been silent for two seconds.
 
+**What isn't a sound** is made silence where the guitar comes in (`synth_dsp::door`), and every effect does the same at its own input and starts as new if its sound stops being one. The board still checks:
 **A pedal that fails,** by giving something that isn't a number or is over 1000 V, is left out from that sample on. What it was away from its input dies away in 2 ms. Another with the same settings takes its place at once, and a line names it.
 If that fails too within ten seconds, it stays out until somebody steps on it.
 

@@ -7,6 +7,7 @@
 use crate::guard::Guard;
 use crossbeam_queue::ArrayQueue;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
+use synth_dsp::door;
 use synth_host::clap::{MAX_EVENTS, MAX_FRAMES, Synth};
 
 /// On one board.
@@ -23,8 +24,6 @@ const DIE: f32 = 0.002;
 /// A tail has ended when it has been below this, in volts, for so many seconds: an echo is silent between two repeats.
 const HUSH: f32 = 1e-5;
 const GAP: f32 = 2.0;
-/// Volts. No pedal gives as much as that while it is right.
-const MAD: f32 = 1000.0;
 
 /// A pedal on its way to the audio thread, on it, or on its way back.
 pub struct Pedal {
@@ -302,7 +301,7 @@ impl Chain {
             }
         }
         p.synth.process(&self.midi[..events], l, r);
-        let right = |x: f32| x.abs() < MAD; // also not if it isn't a number
+        let right = |x: f32| x.abs() <= door::MOST; // also not if it isn't a number
         let good = l.iter().zip(r.iter()).position(|(a, b)| !(right(*a) && right(*b))).unwrap_or(n);
         if !p.on { p.hushed = if l.iter().chain(r.iter()).all(|x| x.abs() < HUSH) { p.hushed + n as u32 } else { 0 } } else { p.hushed = 0 }
         if !whole {
@@ -342,9 +341,10 @@ impl Chain {
         let trim = link.trim.get();
         for (k, x) in guitar.iter().enumerate() {
             self.trim += slow * (trim - self.trim);
-            let x = if x.is_finite() { x * self.trim } else { 0.0 };
-            (self.left[k], self.right[k]) = (x, x);
+            self.left[k] = x * self.trim;
         }
+        door::let_in(&mut self.left[..n]);
+        self.right[..n].copy_from_slice(&self.left[..n]);
         for i in 0..self.pedals.len() { self.play(i, n, events, link) }
 
         let opening = matches!(self.doing, Doing::Opening(_));

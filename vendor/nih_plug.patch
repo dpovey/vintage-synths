@@ -430,3 +430,24 @@
      fn make_gui_context(self: Arc<Self>) -> Arc<WrapperGuiContext<P>> {
          Arc::new(WrapperGuiContext {
              wrapper: self,
+--- upstream/src/wrapper/util/buffer_management.rs
++++ vendor/nih_plug/src/wrapper/util/buffer_management.rs
+@@ -316,6 +316,18 @@ impl BufferManager {
+             });
+         }
+ 
++        // Without a main input, the main output holds whatever the host left there, and the plug-in
++        // would take that for its input. This comes after the auxiliary inputs were copied, in case
++        // one of them is in the same memory.
++        if self.main_input_channel_pointers.is_none() && self.main_output_channel_pointers.is_some()
++        {
++            self.main_buffer.set_slices(num_samples, |output_slices| {
++                for slice in output_slices.iter_mut() {
++                    slice.fill(0.0);
++                }
++            });
++        }
++
+         // The auxiliary output buffers can point directly to the host's buffers. This logic is the
+         // same as the main outputs, minus the copying of input cdata
+         for (output_channel_pointers, output_buffer) in self

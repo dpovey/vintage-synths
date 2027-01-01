@@ -27,7 +27,9 @@ READS = [
     (r"demo/small/(\w+)\.png", "synth-app", "crate"),   # only a synth's: see readers()
     (r"docs/vst-compatible\.png|THIRD-PARTY\.txt", "synth-app", "crate"),
     (r"README\.md", "synth-app", "tests"),
+    (r"docs/using\.md", "synth-plugin", "tests"),
     (r"scripts/measured/.*", "synth-dsp", "tests"),
+    (r"scripts/release/parameters(-changed)?\.txt", "synth-plugin", "crate"),   # for the tests of every plug-in
     (r"demo/talke77-voice\.wav", "talke76", "crate"), (r"demo/talke77-voice\.wav", "talke77", "crate"),   # their jobs play it too
     (r"notes/(drumr80|octar81)-.*\.html", r"\1", "tests"),
     (r"plugins/(drumob80|druml82)/(sounds/.*|src/sounds\.rs)", "synth-kit", "tests"),
@@ -279,7 +281,7 @@ def audit():
     for d in Path("target/debug/deps").glob("*.d"):
         if crate := by_file.get(d.stem.rpartition("-")[0]):
             text = d.read_text()
-            how = "crate" if re.search(r"^\S+\.(rlib|rmeta|dylib):", text, re.M) else "tests"
+            how = "crate" if re.search(r"^\S+\.(rlib|dylib):", text, re.M) else "tests"
             for file in re.findall(r"^(\S.*):$", text, re.M):
                 saw(crate, HERE / file, how)
     for o in Path("target/debug/build").glob("*/output"):

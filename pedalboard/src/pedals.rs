@@ -37,11 +37,15 @@ macro_rules! pedals {
 }
 
 pedals! {
+    fuzzda66 = 1.0,
     wahdu82 = 0.94,
     filterma74 = 0.82,
-    fuzzeh70 = 1.0,
+    compte62 = 0.66,
+    driveib79 = 1.0,
     drivepc79 = 1.0,
+    fuzzeh70 = 1.0,
     phasemx74 = 1.0,
+    phasemx75 = 1.0,
     flangeeh78 = 1.0,
     phasese68 = 0.78,
     chorusr82 = 0.9,

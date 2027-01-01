@@ -68,6 +68,7 @@ The guitar comes in at the right and the sound runs to the left, as on a real bo
 - **Undo** covers the order, adding and hiding, not the knobs.
 - **Boards:** the last one comes back when you start the program. The menu at the top left saves boards with names and opens them.
 - **Pedals with your feet:** right-click a pedal, choose "Learn a MIDI switch" and step on a switch of a MIDI foot controller. Wah-Du82's treadle follows an expression pedal on controllers 4 and 11.
+- **Fuzz-Da66** belongs first, right after the guitar: it is calculated together with the pickup. Leave the guitar's own volume up and turn the pedal's GUITAR knob instead, which clears the sound up as the guitar's volume does with the original. Behind another pedal, set its switch to LINE.
 - **Tape-70** works as a looper: RECORD, play, then PLAY. Its SONG key does nothing here, nor does **Filter-Ma74**'s SONG SYNC, since there is no song.
 
 A pedal fades in or out in a hundredth of a second and the others play on, so a change doesn't click.

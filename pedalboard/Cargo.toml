@@ -9,7 +9,12 @@ publish.workspace = true
 [dependencies]
 synth-host.workspace = true
 synth-plugin.workspace = true
+synth-dsp.workspace = true
 wahdu82 = { path = "../plugins/wahdu82" }
+compte62 = { path = "../plugins/compte62" }
+driveib79 = { path = "../plugins/driveib79" }
+fuzzda66 = { path = "../plugins/fuzzda66" }
+phasemx75 = { path = "../plugins/phasemx75" }
 filterma74 = { path = "../plugins/filterma74" }
 fuzzeh70 = { path = "../plugins/fuzzeh70" }
 drivepc79 = { path = "../plugins/drivepc79" }
@@ -41,6 +46,5 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 [dev-dependencies]
 synth-host = { workspace = true, features = ["trials"] }
 nih_plug.workspace = true
-synth-dsp.workspace = true
 synth-panel.workspace = true
 synth-surface.workspace = true

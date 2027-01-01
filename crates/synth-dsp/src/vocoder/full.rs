@@ -141,12 +141,16 @@ impl Listener {
         self.bank.retune(&off(0, loose), self.sr);
     }
     pub fn clear(&mut self) {
+        self.hush();
+        self.follow.clear();
+    }
+    /// Forgets the voice, but not how loud it made each band, which may be frozen.
+    pub fn hush(&mut self) {
         self.coupling.low = 0.0;
         self.lift.clear();
         self.bank.clear();
         self.settle.clear();
         self.bands = [0.0; BANDS];
-        self.follow.clear();
     }
 }
 /// How much the three highest bands count against the voiced ones. The circuit's own isn't known.

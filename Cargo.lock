@@ -429,6 +429,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "compte62"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -766,6 +778,17 @@ name = "dpi"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
+
+[[package]]
+name = "driveib79"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "drivepc79"
@@ -1164,6 +1187,17 @@ dependencies = [
  "futures-task",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "fuzzda66"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -1794,6 +1828,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2457,6 +2492,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phasemx75"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasese68"
 version = "0.3.0"
 dependencies = [
@@ -2499,6 +2545,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2700,6 +2747,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "review-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "nih_plug",
+ "serde_json",
 ]
 
 [[package]]
@@ -3096,12 +3152,15 @@ dependencies = [
  "atomic_refcell",
  "block2 0.6.2",
  "chorusr82",
+ "compte62",
  "crossbeam-queue",
+ "driveib79",
  "drivepc79",
  "eframe",
  "ensemblea74",
  "filterma74",
  "flangeeh78",
+ "fuzzda66",
  "fuzzeh70",
  "libc",
  "nih_plug",
@@ -3111,6 +3170,7 @@ dependencies = [
  "objc2-core-foundation",
  "phasecm74",
  "phasemx74",
+ "phasemx75",
  "phasese68",
  "pitchev75",
  "png",
@@ -3181,6 +3241,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3192,6 +3253,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3203,6 +3265,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",

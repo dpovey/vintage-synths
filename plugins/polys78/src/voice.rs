@@ -227,6 +227,11 @@ impl Engine for Poly {
         self.stack.clear();
         self.voices.iter_mut().for_each(Voice::release);
     }
+    fn reset(&mut self) {
+        self.alloc.clear();
+        self.stack.clear();
+        *self = Self { alloc: self.alloc.clone(), stack: self.stack.clone(), unison: self.unison, count: self.count, bend: self.bend, wheel: self.wheel, ..Self::new(self.rate.hz()) };
+    }
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << v.key)
     }

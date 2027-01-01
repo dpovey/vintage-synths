@@ -230,6 +230,13 @@ impl Ondes {
     }
 }
 
+/// Each at its own place in all that turns.
+fn players() -> [Player; PLAYERS] {
+    std::array::from_fn(|i| Player {
+        waves: Waves::at_phase(i as f64 * 0.381966 % 1.0), shake: i as f32 * 0.27 % 1.0, wander: i as f32 * 0.43 % 1.0, lean: 0.0, share: 0.0, dec: Default::default(),
+    })
+}
+
 impl Engine for Ondes {
     type Patch = Patch;
 
@@ -261,9 +268,7 @@ impl Engine for Ondes {
             settled: 0.0,
             past: vec![Played::default(); (LATE_S * sr) as usize + 2],
             at: 0,
-            players: std::array::from_fn(|i| Player {
-                waves: Waves::at_phase(i as f64 * 0.381966 % 1.0), shake: i as f32 * 0.27 % 1.0, wander: i as f32 * 0.43 % 1.0, lean: 0.0, share: 0.0, dec: Default::default(),
-            }),
+            players: players(),
             rates: Rates::new(2.0 * sr),
             noise: Noise::new(0x4f43),
             hiss: [0.0; 2],
@@ -321,13 +326,16 @@ impl Engine for Ondes {
     fn all_off(&mut self) { self.hush() }
     fn reset(&mut self) {
         self.hush();
-        (self.easy, self.left, self.gate, self.level) = Default::default();
+        (self.velocity, self.resets, self.finger_press, self.next_finger, self.alone_s, self.ring) = (0.0, 0, 0.0, None, f32::MAX, f32::NAN);
+        self.hand = Hand::new(self.sr);
+        (self.easy, self.left, self.gate, self.settled, self.level, self.at) = Default::default();
         self.past.fill(Played::default());
         self.cones.iter_mut().for_each(Cone::clear);
         self.springs.clear();
         self.gong.clear();
         self.palme.clear();
-        self.players.iter_mut().for_each(|q| q.dec.reset());
+        self.players = players();
+        (self.noise, self.smooth) = (Noise::new(0x4f43), Smooth::new(self.sr));
         (self.hiss, self.muted, self.quiet) = ([0.0; 2], [0.0; 2], f32::MAX);
     }
 

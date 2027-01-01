@@ -42,6 +42,10 @@ pub struct Make {
 pub trait Part: Send {
     /// Forgets all sound, before it takes over.
     fn clear(&mut self) {}
+    /// As a new one that was made for the same place, without taking memory.
+    fn renew(&mut self, _: &Make) {
+        self.clear();
+    }
 }
 
 /// `wanted` if the part has it, or the nearest it has. `others`: from the nearest on.
