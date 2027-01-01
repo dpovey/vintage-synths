@@ -20,8 +20,12 @@ def run(net, control, columns):
         done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
         # which signal stops it depends on the system
         if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"ngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{net[:200]}")
-        try: return np.loadtxt(d / "out.data", ndmin=2)
+        try: found = np.loadtxt(d / "out.data", ndmin=2)
         except (OSError, ValueError): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
+    # it can give up partway, write what it has and call that a success
+    for step, stop in re.findall(r"^\s*tran\s+(\S+)\s+(\S+)", control, re.M):
+        if found[-1, 0] < number(stop) * (1 - 1e-6) - number(step): sys.exit(f"ngspice stopped at {found[-1, 0]:g} s of {stop}\n{done.stdout[-1500:]}{done.stderr[-2000:]}\n{net[:200]}")
+    return found
 
 def together(do, jobs):
     """`do` for each of the jobs, which are lists of arguments: some at a time, and the answers in order."""

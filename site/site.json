@@ -14,6 +14,7 @@
   "first": { "gride71": "Spring Garden" },
   "learn": { "guide": ["sound", "volts", "silicon"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74"] },
   "effects": {
+    "chorusbo85": [["chorusbo85-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["chorusbo85-settings", ["String, off", "Button 1", "Button 2", "Button 3", "Button 4", "Chords, off", "Chords, button 4"]]],
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
     "compte62": [["compte62-levels", ["Bass, off", "Compress", "Limit, hard", "Voice, off", "Voice, on"]]],
     "driveib79": [["driveib79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["driveib79-settings", ["String, off", "Drive 30 %", "100 %", "60 %, 1982", "60 %, Uneven", "Chords, off", "Chords, Drive 20 %"]]],

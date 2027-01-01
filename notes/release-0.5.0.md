@@ -1,0 +1,5 @@
+# Release notes for the release after 0.4.0, begun
+
+Not released. What belongs in them so far; the rest follows [0.4.0's](release-0.4.0.md).
+
+- **A new effect: [Chorus-Bo85](../plugins/chorusbo85/README.md),** a stereo chorus with four buttons, based on the Boss DC-2 Dimension C. Its circuit is calculated from its parts, with models of its two delay chips and of the chip that keeps their noise down. How fast the original's delays run is calculated and not measured. It uses 3 to 4 % of one core of an M5 Pro while something plays.

@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Eleven are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md) and [Comp-Te62](comp-te62.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Twelve are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md) and [Chorus-Bo85](chorus-bo85.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -17,7 +17,8 @@ Eleven are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-P
 | 4, next | FY-2 | reuses the same again | S | no recordings of a real one found |
 | 4, built | Teletronix LA-2A | recordings of two real units, dry and compressed, free to use | S-M | the slow end of the release depends on what came before |
 | 5, built | Electro-Harmonix Deluxe Electric Mistress | the first with a bucket-brigade delay chip | M | its range is from its maker's alignment sheet and one measured unit |
-| 5, next | the other flangers, the choruses and the chip echoes | [the same chip block](bucket-brigade.md#what-other-units-need) serves about ten more pedals | S each | the CE-1's and the Memory Man's supplies and bias aren't looked up yet |
+| 5, built | Boss DC-2 | the first with a compander | S-M | how fast its delay chips run is only calculated |
+| 5, next | the other flangers, the choruses and the chip echoes | [the same chip block](bucket-brigade.md#what-other-units-need) serves about nine more pedals | S each | the CE-1's and the Memory Man's supplies and bias aren't looked up yet |
 | 6, built | Maestro FSH-1 | a filter that moves by itself; suits synths as much as guitars | S | all its drawings are of one family; a photograph of its board settles two values |
 | 6, next | Musitronics Mu-Tron III | the same | S | its light sensor has no measurements |
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
@@ -64,7 +65,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Boss CE-1, Roland Dimension D | the first chorus pedal; studio chorus | [what each can be matched to](vintage-choruses.md) | S each |
 | Boss CE-2 | the small chorus pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossCE-2.gif); [stage by stage](https://electrosmash.com/posts/boss-ce2-analysis/) | S |
 | Boss CE-3 | its stereo successor | seen: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--CE-3--service--ID10972), with the schematic and the sweep's rates; [recordings](vintage-choruses.md#ce-3) | S |
-| Boss DC-2 | the Dimension D as a pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossDC-2.gif) | S-M |
+| Boss DC-2 | the Dimension D as a pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossDC-2.gif) | built |
 | Electro-Harmonix Small Clone | [Kurt Cobain, "Come As You Are"](https://catalinbread.com/blogs/kulas-cabinet/electro-harmonix-small-clone) | seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/FilterMod/pdf/Touchstone24.pdf), with the MN3007. Units had either of two delay chips, by the page on the left | S |
 | Ibanez CS-9 | stereo chorus | seen: [schematic](https://generalguitargadgets.com/wp-content/uploads/IbanezCS9.gif) | S |
 | **Fuzz** | | | |
@@ -154,7 +155,8 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
 | An envelope follower of an op-amp and two diodes | Maestro FSH-1: built, `follower.rs` | Mu-Tron III and other pedals that follow the playing |
 | A clock of one op-amp, and a capacitor that keeps a voltage | Maestro FSH-1: built, `clocked.rs` | other sample-and-holds |
-| A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, DM-2, Memory Man; the filters, a compander and the feedback are each pedal's own |
+| A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, DM-2, Memory Man; the filters and the feedback are each pedal's own |
+| A compander, the NE570's: a compressor before a noisy chip and an expander after it | Boss DC-2: built, [`compander.rs`](compander.md) in `synth-dsp` | the Dimension D, the Memory Man, other chip echoes |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
 | A transformer whose iron saturates | Pultec | Neve, Fairchild. The LA-2A's are ideal but for the bass of one |
 

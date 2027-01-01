@@ -11,6 +11,7 @@ pub mod chop;
 pub mod circuit;
 pub mod clocked;
 pub mod companded;
+pub mod compander;
 pub mod diode;
 pub mod divider;
 pub mod door;

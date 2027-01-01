@@ -11,6 +11,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Code | Maker | Names |
 |---|---|---|
 | A | ARP | String-A74, Ensemble-A74, Duo-A78 |
+| Bo | Boss | Chorus-Bo85 |
 | C | Casio | Digi-C84 |
 | Cm | Countryman | Phase-Cm74 |
 | Da | Dallas Arbiter | Fuzz-Da66 |
