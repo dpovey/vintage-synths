@@ -379,6 +379,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn new(c: &Circuit, outside: [In; E], linked: [In; L], outputs: [Out; O], sample_rate: f64) -> Self {
         assert!(c.capacitors.len() == S && c.bends.len() == B, "{} capacitors and {} bending parts", c.capacitors.len(), c.bends.len());
         assert!(c.bends.iter().all(|b| b.charges.is_none()), "only `Steps` has `switched` pairs");
+        assert!((0..c.capacitors.len()).all(|i| !c.is_damped(i)), "only `Steps` has `damped` capacitors");
         let inputs: Vec<In> = outside.iter().chain(&linked).copied().collect();
         let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
         let between = |d, a, b| z.between(d, a, b);

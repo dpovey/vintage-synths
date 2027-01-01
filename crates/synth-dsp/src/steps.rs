@@ -440,6 +440,8 @@ pub struct Steps<const N: usize> {
     told: Vec<[f64; N]>,
     /// Which part's current a capacitor forgets after each sample: `Circuit::switched`.
     forgets: Vec<(usize, usize)>,
+    /// The capacitors that are `Circuit::damped`: each with its state as it was left, and the volts that it then had.
+    damped: Vec<(usize, [f64; N], [f64; N])>,
     /// How a voice starts: its capacitors, `v` and `before`, one after the other.
     first: Vec<f64>,
     /// For `shared`: how the sample began, and the sums.
@@ -759,12 +761,13 @@ impl<const N: usize> Steps<N> {
         let (bends, outs) = (parts.len(), outputs.len());
         let forgets: Vec<_> = parts.iter().enumerate().filter_map(|(at, p)| c.bends[p.index?].charges.map(|s| (s, at))).collect();
         assert!(forgets.iter().all(|f| c.steps(f.0) == 2.0), "a `switched` pair needs the trapezoidal rule");
+        let damped = (0..c.capacitors.len()).filter(|i| c.is_damped(*i)).map(|i| (i, [f64::NAN; N], [0.0; N])).collect();
         let first = vec![0.0; states.len() + 2 * bends];
         let spare = vec![[0.0; N]; 2 * states.len() + 4 * bends + outs];
         let it = Self {
             #[cfg(debug_assertions)]
             from,
-            most, side, moved, sample, round, end, r, parts, bunches, kinds, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
+            most, side, moved, sample, round, end, r, parts, bunches, kinds, sizes, inputs: xs, states, rate, outputs, forgets, damped, first, spare, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], gone: vec![[0.0; N]; bends], more: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
             dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, slow_rounds: 0, missed: 0,
         };
@@ -979,6 +982,19 @@ impl<const N: usize> Steps<N> {
         for &(state, part) in &self.forgets {
             let (p, next) = (self.parts[part], self.states[state].1 as usize);
             for l in 0..N { self.r[next][l] -= self.r[p.rest as usize][l] + self.r[p.slope as usize][l] * self.r[p.solved as usize][l] }
+        }
+        for (i, left, volts) in &mut self.damped {
+            // it conducts `rate`, 1.5 times its farads by the sample rate. The sums have made 1.5 `rate` v less half of what it was; the two-step rule wants the farads by the sample rate
+            // times twice v less half of the volts before
+            let ((now, next), rate) = (self.states[*i], self.rate[*i]);
+            for l in 0..N {
+                let was = self.r[now as usize][l];
+                // a state from elsewhere, as after a reset, stands for a voltage that stood still
+                let before = if was == left[l] { volts[l] } else { was / rate };
+                volts[l] = (self.r[next as usize][l] + 0.5 * was) / (1.5 * rate);
+                left[l] = rate / 1.5 * (2.0 * volts[l] - 0.5 * before);
+                self.r[next as usize][l] = left[l];
+            }
         }
         for (told, o) in self.told.iter_mut().zip(&self.outputs) { *told = self.r[*o as usize] }
         // the next sample starts from where this one was heading, unless that is far
