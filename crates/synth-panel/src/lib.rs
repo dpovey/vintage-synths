@@ -190,6 +190,7 @@ enum Look {
     Stomp,
     Framed,
     Sloped,
+    Outlined,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
@@ -419,6 +420,10 @@ pub const FRAMED: Style = Style { look: Look::Framed, ..WEDGE };
 /// from the box's left edge, are a `Rotary` and `Knob`s one below the other with their labels beside them; in the black half are `Slide`s with two positions, drawn as rockers; and
 /// the `Button` is the foot switch on the lower step. The second section is a row below the box, with its title, for small knobs of kind `Tuning`.
 pub const SLOPED: Style = Style { look: Look::Sloped, ..WEDGE };
+/// A flat box of bare metal with a coloured field, for a desk, on the same floor, for a panel of any size: the first section is the box, whose accent is the field; the last is its foot controller, with its title
+/// at the left; those between are frames in the field, each with its title. A `Section::block` is black, or a black outline if it has a name. `Knob`s, `Switch`es with two positions, drawn as rockers, `Rotary`s with
+/// their places at the top, and `Button`s that are foot switches.
+pub const OUTLINED: Style = Style { look: Look::Outlined, ..WEDGE };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
 pub const REELS: Style = Style {
@@ -866,7 +871,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -876,7 +881,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

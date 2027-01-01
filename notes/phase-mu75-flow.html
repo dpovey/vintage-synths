@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase-Mu75: two phasers, and the light that moves them</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span><i style="color:var(--unk)"></i>No change of sound</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 268" role="group" aria-label="The sound goes through two phasors and out. Two sweep generators or a pedal light an LED in each, and the light sensors round it move the notches. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Phase-Mu75, inputs, outputs, decision, check
+const N=[
+["in",0,0,"Sound in","two jacks","unk","INPUT A, and INPUT B for the second phasor if its switch says so.","Both sides of a stereo track. In a row each goes through both phasors; side by side their sum goes to both, or left to A and right to B.","The track","Phasor A; Phasor B","Full scale is 1 V at the jack, a loud pickup's peak: our assumption","mono and stereo tracks in the test host"],
+["a",1,0,"Phasor A","six stages, FEEDBACK","ok","Ten halves of 4558s: one takes the sound in, one turns it over and adds what FEEDBACK lets back, six turn its phase, and two turn it back over and mix it with the sound as it came.","The circuit, worked out straight on at four times the host's rate. Only when a chip runs out of supply is a number searched for.","Sound in, the light","Sound out; Phasor B","The chips have no speed limit: at 3 MHz that changes the curve by 0.7 dB at most","ngspice: curves and loud tones; the circuit solver with the same parts"],
+["b",2,0,"Phasor B","six stages, FEEDBACK","ok","The same circuit again, fed by A's jack, by what comes out of A, or by its own jack.","The same code with its own knobs and light.","A's jack, A's output or its own jack","Sound out","In a row is where it starts, as twelve stages are what it is known for","as A"],
+["out",3,0,"Sound out","two jacks","split","OUTPUT A and OUTPUT B. Each foot switch puts out the light that lets the turned sound through; the sound as it came goes on through the circuit.","In a row both sides come from B; else the left is A and the right is B. The foot switches do as the original's.","Phasor A; Phasor B","The track","With both off the sound still goes through the circuit, as there","the test host"],
+["gens",0,1,"Sweep generators","RATE, SHAPE, twice","ok","The first is a triangle made by a current that a pot or the pedal sets, the second a plain integrator and comparator. Each can give a rounded square instead.","Their shapes and speeds by sums from the same parts. What is called a sine is a triangle, as in the original.","RATE, SHAPE, the pedal","SWEEP","The trimmers stand where the manual's slowest speed is, and where both swing equally far","ngspice: speeds and swings at seven settings"],
+["foot",1,2,"Pedal","0 to 10 V","split","A box with a light and a sensor gives a voltage that sweeps either phasor by hand, or sets the first generator's speed.","A knob that your music software can automate, and that follows a foot pedal over MIDI.","Your foot, or automation","RATE of generator 1; SWEEP","Its volts rise evenly with its way","ngspice"],
+["sweep",1,1,"SWEEP, DEPTH, SYNC","which sweeps which","ok","A switch for each phasor, a pot that makes the sweep smaller, and for the second a chip that turns it the other way round.","The same switches, and the pots with what hangs on them.","Both generators, the pedal","LED drivers","None","ngspice, with the drivers as load"],
+["lamp",2,1,"LED drivers","one each","ok","A chip and a transistor turn the volts into 0 to 12 mA for the LED.","A table made once by the circuit solver from the same parts.","The sweep","Light sensors","The drawing of the second is cut off at its bottom; it is built as the first","ngspice at twelve voltages"],
+["cells",3,1,"Light sensors","six round each LED","split","More light, less resistance, which moves the notches up. The maker's drawing names no type.","The law that Filter-Mu72 has, by the data sheet of a part from the same maker and years.","LED drivers","Both phasors","Their resistance and speed are assumptions","nothing measured on a real one"],
+];
+const E=[["in","a"],["a","b"],["b","out"],["gens","sweep"],["foot","sweep"],["sweep","lamp"],["lamp","cells"],["cells","a",1],["cells","b",1],["foot","gens",2]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+// 1: up, along between the rows, and up into the box; 2: along and up
+const lines=E.map(([a,b,way])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(way==1){const c=x+W/2;d=`M${c} ${y}V${y-19}H${u+W/2}V${v+H}`}
+ else if(way==2)d=`M${x} ${y+H/2}H${u+W/2}V${v+H}`;
+ else if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Phase-Mu75",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("cells");
+</script>
+</body>
+</html>

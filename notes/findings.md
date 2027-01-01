@@ -2388,6 +2388,17 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-1634** (2027-01-01, sourced) The two redraws of the FY-2 that agree on every value, Castledine's of 2002 and General Guitar Gadgets' of 2008, have the same layout down to the wires. They are one source, and F-1630's "two redraws that agree" is no check of the values.
   Evidence: `notes/fuzz-se73.md` (Sources). Affects: Fuzz-Se73; whoever finds a maker's drawing or opens an original should compare it.
 
+- **F-1821** (2027-01-02, measured) Phase-Mu75 plays from the Mu-Tron Bi-Phase's circuit, by ARP's drawings of its boards. ngspice is within 0.19 dB for small sounds from 30 Hz to 8 kHz in six settings, within 0.04 dB for seven loud tones, and within 0.02 V for the sweep at both LED drivers in seven settings.
+  Not heard, not compared with a real one, and not tried in Logic. Evidence: `notes/phase-mu75.md` (What was checked), `crates/synth-dsp/src/fx/twofold_tests.rs`, `scripts/biphase_circuit.py`. Affects: Phase-Mu75.
+- **F-1822** (2027-01-02, sourced) The scan of the Bi-Phase's second board ends above its last parts, R116 and R132, which set the current of the second phasor's LED. Phase-Mu75 has the first phasor's there, 220 Ω and a 1 k trimmer: the list on the drawing ends with R132, and PedalPCB's clone has both halves alike.
+  Evidence: `notes/phase-mu75.md` (Where the sources differ, and what decided). Affects: Phase-Mu75's phasor B; whoever finds a whole scan should compare it.
+- **F-1823** (2027-01-02, unverified) No source gives the type of the twelve light sensors in the Bi-Phase's phasors. Phase-Mu75 gives them the law of Filter-Mu72's P873-13. With a tenth less resistance the notches lie a tenth higher, and a phasor's curve changes by up to 11 dB beside a notch.
+  Evidence: `scripts/biphase_circuit.py doubts`, `notes/phase-mu75.md` (What isn't known). Affects: how far and how fast Phase-Mu75's notches move; a meter on an original would settle it.
+- **F-1824** (2027-01-02, measured) The chips of a phasor with feedback cut it into pieces of one sum each, so it can be worked out by hand with one division a step. It agrees with the solver, from the same parts, within 1e-12 V. Twelve stages in stereo, two mixers and two sweeps take 3.4 % of a core of an M5 Pro, at four times 48 kHz.
+  Evidence: `crates/synth-dsp/src/fx/twofold_circuit.rs`, `twofold_tests.rs` (`by_hand_is_what_the_solver_finds`, `what_it_costs`). Affects: other phasers with one op-amp to a stage and ideal chips.
+- **F-1825** (2027-01-02, measured) The Bi-Phase's "sine" is a triangle: no part rounds it. By the circuit and our law for the sensors, its notches go over 5.0 octaves at 1.5 turns a second and DEPTH 10, and over 2.9 at 22, because the sensors can't follow.
+  Evidence: `crates/synth-dsp/src/fx/twofold_tests.rs` (`the_sweep_is_worked_out_often_enough`). Affects: Phase-Mu75's SHAPE and fast RATE.
+
 ## Vocoder
 
 Evidence is `notes/vocoder.md` unless given. "The manual" is the

@@ -67,7 +67,7 @@ fn of_type(kind: &str, name: &str, what: &str) -> Option<f64> {
 /// How many ends a part of this kind may have.
 fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
     match kind {
-        "resistor" | "capacitor" | "coil" | "diode" | "contact" | "buffer" | "inverter" => 2..=2,
+        "resistor" | "capacitor" | "coil" | "diode" | "sensor" | "contact" | "buffer" | "inverter" => 2..=2,
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
         "transformer" => 5..=5,

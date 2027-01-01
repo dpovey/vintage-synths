@@ -1,0 +1,99 @@
+# What sweeps Phase-Mu75, after Musitronics' Mu-Tron Bi-Phase: the two generators, the pedal's input, the depths and the sync switch, from ARP's drawing 77204
+# notes/phase-mu75.md says what decided where sources differ. The op-amps are 4558s, their outputs taken to stop at 13.3 V either way
+input pedal PEDAL-IN
+output to-a SWEEP-A
+output to-b SWEEP-B
+
+# generator 1: a current, by the RATE pot or the pedal
+R135 pot 25k +15 rate-wiper ground
+R65 resistor 47k rate-wiper by-hand
+S2m contact RATE-CONTROL=man by-hand sum1
+S2p contact RATE-CONTROL=ped by-foot sum1
+R67 resistor 390k sum1 slowest
+# a trimmer, for the slowest speed: where that is the manual's 0.1 Hz
+R126 pot 10k up1 slowest ground at 0.49
+R68 resistor 120k up1 +15
+R66 resistor 39k sum1 knee1
+CR1 diode small knee1 mirrored
+Z12A op-amp 3M ground sum1 mirrored
+R70 resistor 39k mirrored sum2
+R71 resistor 39k sum2 again
+Z12B op-amp 3M ground sum2 again
+# four diodes that let one of the two currents through, by the comparator
+R69 resistor 33k mirrored left
+R72 resistor 33k again right
+CR2 diode small charged left
+CR3 diode small square left
+CR4 diode small right square
+CR5 diode small right charged
+C33 capacitor 470n charged triangle
+Z13B op-amp 3M ground charged triangle
+R73 resistor 68k turns square
+R74 resistor 47k turns triangle
+Z13A op-amp 3M turns ground square
+
+# its shape. The drawing has the two contacts' names the other way round: see the note
+R75 resistor 47k triangle soft
+S3s contact SHAPE-1=sine soft shape1
+R76 resistor 120k square smooth
+C36 capacitor 470n smooth ground
+S3q contact SHAPE-1=square smooth shape1
+R77 resistor 47k shape1 level1
+# a trimmer, in the middle
+R128 pot 22k level1 ground at 0.5
+Z15A op-amp 3M shape1 gen1 gen1
+
+# the pedal's voltage, 0 to 10 V: for the rate, and for the sweep
+R78 resistor 1M pedal ground
+R79 resistor 3.9k pedal follows
+Z16A op-amp 3M follows follows-back foot
+R80 resistor 24k follows-back foot
+R82 resistor 4.7k foot less
+R87 resistor 430 less ground
+R89 resistor 10k less by-foot
+R88 resistor 560 less knee2
+CR8 diode small knee2 by-foot
+R81 resistor 39k foot half
+R83 resistor 39k half ground
+R84 resistor 39k half-back foot-sweep
+R85 resistor 36k half-back offset
+# a trimmer, at the end where it adds nothing
+R125 pot 10k ground offset up2 at 1
+R86 resistor 47k up2 -15
+Z16B op-amp 3M half half-back foot-sweep
+
+# generator 2, an integrator and a comparator
+R90 resistor 47k turns2 triangle2
+R91 resistor 68k turns2 square2
+Z14A op-amp 3M turns2 ground square2
+R136 pot 25k square2 rate2-wiper rate2-low
+R93 resistor 120 rate2-low ground
+R94 resistor 39k rate2-wiper charged2
+C34 capacitor 470n charged2 triangle2
+Z14B op-amp 3M ground charged2 triangle2
+R92 resistor 10k square2 smooth2
+C35 capacitor 2.2u +15 smooth2
+S4s contact SHAPE-2=sine triangle2 shape2
+S4q contact SHAPE-2=square smooth2 shape2
+# a trimmer, where the two generators sweep phasor B equally far with DEPTH at 10
+R127 pot 10k shape2 gen2 at 0.593
+
+# the two depths, and the sync switch
+S6g contact SWEEP-A=gen-1 gen1 depth-a
+S6p contact SWEEP-A=ped foot-sweep depth-a
+R137 pot 10k depth-a to-a low-a
+R96 resistor 560 low-a ground
+S5g contact SWEEP-B=gen-1 gen1 depth-b
+S5h contact SWEEP-B=gen-2 gen2 depth-b
+S5p contact SWEEP-B=ped foot-sweep depth-b
+R138 pot 10k depth-b wiper-b low-b
+R105 resistor 560 low-b ground
+R106 resistor 39k wiper-b reverses
+R107 resistor 39k reverses reversed
+R108 resistor 18k still ground
+Z15B op-amp 3M still reverses reversed
+S7n contact SWEEP-SYNC=norm wiper-b to-b
+S7r contact SWEEP-SYNC=rev reversed to-b
+# the same load on the pot as the other way round
+R104 resistor 47k wiper-b load
+S7l contact SWEEP-SYNC=rev load ground
