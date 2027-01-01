@@ -6,3 +6,5 @@ dev.dpvy.grid71	filter_level	default	the filter is the VCS3's circuit now, and l
 dev.dpvy.grid71	response	default	the VCS3's filter does little below the middle of its knob
 dev.dpvy.grid71	level1	default	the output channels are the VCS3's circuit now, and louder
 dev.dpvy.grid71	level2	default	the output channels are the VCS3's circuit now, and louder
+dev.dpvy.string74	sustain	default	the keys' memories are the Solina's circuit now, with another law; this is close to the time it had
+dev.dpvy.string74	sustain	text	the same: the time that a place of the slider gives has changed

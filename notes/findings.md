@@ -198,8 +198,8 @@ and three effects.
   by the build before, of every synth with random settings and with up to three of its patches, load in the renamed one with the same values and sound. That was in our own host, not in Logic. What finds
   them, the Audio Unit code and the CLAP ID, did not change. Evidence: `notes/names.md`.
 - **F-1013** (2027-01-01, measured, fixed) Nothing checked that a released parameter goes on meaning the same: `scripts/release/ids.py` compares only IDs and their order. Now each plug-in's tests compare its parameters with 0.3.0's: unit, steps,
-  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step, unit or text has changed, and six defaults have:** `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
-  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
+  default, and value and text at 41 places. Of the 3,660 that 0.3.0 had in 33 plug-ins (30, and the 3 Inserts), **no value, step or unit has changed. One means something else: String-A74's `sustain`,** whose places give other times since it follows the Solina's circuit (0.5 says 222 ms and said 0.68 s, 0.9 says 1.84 s and said 2.15 s); a project of 0.3.0 keeps the place, so its notes end sooner, as the release notes say. Seven defaults differ: that one (0.5 to 0.67), `lp_cutoff` of Mono-K78 and of its Insert (0.7 to 0.65), and Grid-E71's
+  `response` (0.2 to 0.5), `filter_level` (0.8 to 0.5), `level1` and `level2` (0.8 to 0.6). Projects save every value, so they don't notice a default. Limits: it can't see that a circuit makes something else of the same value, as Mono-K78's cutoffs do now.
   Evidence: `crates/synth-plugin/src/released.rs`, `scripts/release/parameters.txt`, `parameters-changed.txt`. Affects: saved projects, automation.
 
 ## Sound
@@ -1690,7 +1690,7 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   Its brightness goes up in even steps: 0.012 to 0.016 in OKLab for every 22 of velocity on a white key. Photographed and filmed in our own host with simulated messages; not tried with a keyboard connected, nor in Logic.
   Evidence: `crates/synth-panel/src/check.rs`, `crates/synth-panel/src/glow.rs`, the glow job of `scripts/check.sh`.
 - **F-1330** (2027-01-01, measured) Listing the pins of a matrix (`Board::cables`) looked at every pair of jacks. It now looks at the holes there are, and Desk-E71's panel asks once a picture instead of up to four times. For two matrices of 60 by 60 with 60 pins, one list takes 6 to 7 µs
-  instead of 61 to 67 in a release build, and 0.13 to 0.18 ms instead of 3.0 to 5.6 in a test build. Evidence: `a_matrix_takes_a_pin_in_every_hole` and `a_pin_stays_within_its_matrix` show the same lists in the same order.
+  instead of 61 to 67 in a release build, and 0.13 to 0.18 ms instead of 3.0 to 5.6 in a test build. Evidence: `a_matrix_takes_a_pin_in_every_hole` and `a_pin_stays_within_its_matrix` show the same lists in the same order; pictures of Desk-E71 and Grid-E71 with the 16 patches of most pins are the same to the byte.
 
 ## Effects
 
@@ -1789,8 +1789,8 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   It is off by default. Its curve and its slight lean, which adds even harmonics, are ours and follow no particular pedal. Evidence: `crates/synth-dsp/src/fx/tests.rs`.
 - **F-184** (2026-12-29, measured) The other synths and Talk-77 are unchanged by Bass-81's shared parts and the Drive pedal: their 197 patches with a demo phrase render the same
   files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
-- **F-1011** (2027-01-01, measured, fixed) One sample that isn't a number silenced eight of the 13 effects until a reset and stopped the compressor compressing (0.200 at the peak instead of 0.119); one of 1e30 left an echo 60 dB too loud after 20 s. Now whatever isn't a number, or is
-  louder than 1,000 times full scale, is silence to every effect and to every synth that hears a track, and an effect that breaks all the same is cleared. All 13 then play as if the sample had been silence, to the last bit, also while bad samples last.
+- **F-1011** (2027-01-01, measured, fixed) One sample that isn't a number silenced eight of the 13 effects there were until a reset and stopped the compressor compressing (0.200 at the peak instead of 0.119); one of 1e30 left an echo 60 dB too loud after 20 s. Now whatever isn't a number, or is
+  louder than 1,000 times full scale, is silence to every effect and to every synth that hears a track, and an effect that breaks all the same is cleared. All of them, and Fuzz-Eh70 since, then play as if the sample had been silence, to the last bit, also while bad samples last.
   Nine guards of single effects went, Fuzz-Eh70's among them; the pedals' limits of 10 times full scale and Mono-K78 Insert's of 14 stay, as their circuits are solved within those. 130 renders of ordinary sounds, ten settings of each effect, are the same to the last bit.
   Evidence: `crates/synth-dsp/src/door.rs`, `a_bad_sample_is_silence_to_every_effect`, `check_door` for each effect's plug-in. Affects: every new effect, which needs no guard of its own.
 
