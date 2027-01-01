@@ -42,6 +42,6 @@ The sound goes through the original's circuit, calculated part by part, and so d
 - The original's foot switch leaves GAIN in the sound, and the lamp goes on following while it is off. Ours takes everything out, and starts from rest when you switch it on.
 - LEVEL is ours, and ours doesn't hiss.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes about 6 % of one core of an M5 Pro while something plays, and up to 18 % for very loud noise with GAIN full up. It takes nothing at rest, which begins about ten seconds after the last note.
+- It takes about 3 % of one core of an M5 Pro for a guitar, and up to 10 % for white noise at full scale with GAIN full up. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/filter-mu72.md).

@@ -93,7 +93,7 @@ The times after the note count from when the filter has come down by a semitone.
 |---|---|---|
 | Mono or stereo? | two sound paths, moved by one lamp | with a lamp each, the picture would lean to and fro. The original is mono |
 | What does the envelope hear? | the mean of both sides | as if they had been mixed into the original. What is opposite on the two sides cancels |
-| One circuit or two? | one | the amplifier could be solved by itself, as nothing after its chip changes what it gives. It was tried: the same numbers, but a fifth slower |
+| One circuit or two? | one | the amplifier could be solved by itself, as nothing after its chip changes what it gives. That gave the same numbers, and was a fifth slower |
 | How often is what moves the filter worked out? | once a sample; the filter glides from one to the next | against four times as often, it is at most 9 cents apart for tones of 110 and 440 Hz, 28 for 3 kHz and 53 for a 3 kHz tone that clips the first chip |
 | LEVEL | ours, −36 to +12 dB | the filter's output goes up to 8 V |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions): what a loud pickup gives at its peaks |
@@ -109,7 +109,7 @@ By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit
   - **The sound path:** small sounds are within 0.2 dB from 30 Hz to 3 kHz and 0.45 dB at 8 kHz, in five settings of the pots and sensors. With the peak at 19 kHz, which only SWEEP turned far up reaches, HP is 2.4 dB low: putting the peak right at so coarse a step multiplies each sensor's current by tan(x)/x, x being π times the peak over the circuit's rate, and HP falls with its square. Of seven tones from 0.1 to 1 V, five are within 0.02 dB, and two that HP leaves at a tenth of a volt or less within 0.33 dB, for the same reason. Harmonics 2 to 5 that are above −50 dB are within 0.1 dB.
   - **The light,** from the first chip's output to a sensor's resistance: eight tones of 0.3 s, and the silence after them. At nine moments the sensor puts the filter within 27 cents of ngspice's place, in UP and in DOWN. Both have our law for the sensors, so this says nothing about that law.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places. Ours has 10 Ω for the closed RANGE switch.
-- **Silence:** after a loud note and 0.2 to 4 s of digital silence, a soft note starts as loud as after a trace of hiss. While nothing sounds, only the envelope and the sensors go on, until the filter is within a semitone of its rest, 3 s in UP; then nothing does.
+- **Silence:** after a loud note and 0.2 to 4 s of digital silence, a soft note starts within 0.4 dB of where it starts after a trace of hiss. While nothing sounds, only the envelope and the sensors go on, until the filter is within a semitone of its rest, 3 s in UP; then nothing does.
 - **Howling:** with the lamp as bright as it gets and PEAK full, a click dies away at 44.1 to 192 kHz with SWEEP at 33, 80, 90 and 100 %.
 - **Both sides** move together: a loud right side moves the left side's filter.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
@@ -118,7 +118,7 @@ By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit
 - **What could throw it off:** noise ten times over full scale with all knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **A microvolt** more or less at the input changes a loud tone by less than a tenth of a millivolt at full GAIN.
 - **Loudness** with pink noise and the knobs where they start: within 1 dB of what goes in, in BP and HP, and 2 dB louder in LP.
-- **Cost:** for a chord in stereo, 5.5 to 6 % of one core of an M5 Pro with the knobs where they start, and 10 % at full scale with GAIN full up. For white noise, 6.5 to 7.5 %, and 18 % at the loudest. In the ten seconds before it rests 3 %, and then nothing.
-- **Tail:** 2 s, by when it has long been silent.
+- **Cost:** about 3 % of one core of an M5 Pro for a guitar or a chord in stereo, 5.4 % for a chord at full scale with GAIN full up. For white noise 4 to 5 %, and 10 % at the loudest. While the filter falls back in silence 0.1 %.
+- **Tail:** 2 s, by when it has long been silent. What a constant voltage at the input leaves in GAIN's capacitor takes up to half a minute to go, so it is faded out then.
 
 **Not done:** no recording of a real one with its dry sound was found, so nothing here says how near it is to one. Nobody has heard it, or tried it in Logic.

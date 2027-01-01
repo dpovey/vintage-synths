@@ -53,6 +53,11 @@ struct Touch {
     hands: Option<[f32; 7]>,
     /// Nothing has played since it was made or cleared: the light is yet to be what it is at rest, which DRIVE decides.
     fresh: bool,
+    /// Samples since the last that wasn't silent, and how much of what the circuit then still says is let out. With GAIN down its first capacitor takes half a minute to empty, which nobody
+    /// hears, and which would keep it from ever resting.
+    silent: usize,
+    open: f32,
+    tail: usize,
     low: f32,
     glide: f32,
     switch: f32,
@@ -64,7 +69,7 @@ impl Touch {
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
         Self {
-            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, hands: None, fresh: true, low: 0.0,
+            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, hands: None, fresh: true, silent: 0, open: 1.0, tail: (TAIL_S * sr) as usize, low: 0.0,
             glide: pole(HAND_HZ, sr), switch: pole(SWITCH_HZ, sr),
         }
     }
@@ -110,11 +115,16 @@ impl Effect for Touch {
                 std::array::from_fn(|l| hands[2] * below[l] as f32 + hands[3] * band[l] as f32 + hands[4] * high[l] as f32)
             });
             self.sound = sound;
-            [*l, *r] = y.map(|y| y * hands[6]);
+            if l.abs().max(r.abs()) < HUSH { self.silent += 1 } else { (self.silent, self.open) = (0, 1.0) }
+            if self.silent > self.tail { self.open = (self.open - 1e-3).max(0.0) }
+            [*l, *r] = y.map(|y| y * hands[6] * self.open);
         }
     }
     fn wake(&mut self) {
         self.hands = None;
+        // what was left in the circuit could no longer be heard
+        if self.open < 1.0 { self.path.clear(); self.rate.clear() }
+        (self.silent, self.open) = (0, 1.0);
     }
     /// The filter goes on moving after the sound has ended: stopped, it would still be where the last note left it when the next one comes.
     fn rest(&mut self, v: &[f32], samples: usize) {
@@ -132,7 +142,7 @@ impl Effect for Touch {
     fn clear(&mut self) {
         self.rate.clear();
         self.path.clear();
-        (self.siemens, self.sound, self.hands, self.fresh) = (0.0, 0.0, None, true);
+        (self.siemens, self.sound, self.hands, self.fresh, self.silent, self.open) = (0.0, 0.0, None, true, 0, 1.0);
     }
 }
 
