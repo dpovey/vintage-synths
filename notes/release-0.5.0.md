@@ -74,8 +74,9 @@ As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal t
 [Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app to play an electric guitar through 30 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
 
 - **macOS asks whether it may use the microphone,** because to macOS every sound input is one. The app records nothing but what you put on Tape-70, and sends nothing anywhere.
-- **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds and doesn't catch every case, so use headphones. It doesn't protect your hearing. [What it misses](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#if-it-howls).
+- **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds, sometimes more than a minute, and it misses some cases, above all with Rotor-Le63 at FAST. So use headphones, or keep the loudspeakers well away from the guitar and any microphone. It doesn't protect your hearing. [What it misses](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#if-it-howls).
 - **Loud playing without rests can look like such a loop, and the app then tests it:** it turns the sound down for an eighth of a second. Every third time it goes silent instead, for as long, or for up to a second if you mute the strings just then. You may hear such a silence up to four times in the first minute, and about once a minute after.
+- **A usual board of four pedals takes about 15 % of one core of an M5 Pro.** All 30 switched on at once are too much for it.
 - **Nobody has played a real guitar through it yet.**
 
 ### Settings to change in your own projects

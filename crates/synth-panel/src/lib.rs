@@ -795,6 +795,17 @@ impl Panel {
         let there = |s: &&Section| s.when.as_ref().is_none_or(|(i, steps)| steps.contains(&step(*i))) && seen(s);
         self.rows.iter().map(|r| r.iter().filter(there).collect()).collect()
     }
+    /// The thing itself, without what is drawn around it, in design points: a foot pedal's box with its knobs, or the whole panel.
+    pub fn body(&self) -> egui::Rect {
+        let all = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(self.size.0 as f32, self.size.1 as f32));
+        let mut places = self.rows.iter().flatten().filter_map(|s| s.place);
+        match self.style.look {
+            Look::Stomp => places.next().unwrap_or(all),
+            // with the row of small knobs below its box, whose title starts at the very edge
+            Look::Framed => places.reduce(|a, b| a.union(b)).map_or(all, |r| r.expand(8.0)),
+            _ => all,
+        }
+    }
     pub fn jacks(&self) -> impl Iterator<Item = &Socket> {
         self.rows.iter().flatten().flat_map(|s| &s.jacks)
     }
@@ -1380,6 +1391,10 @@ impl<P: Params> Canvas<P> {
     pub fn dress(ctx: &egui::Context) {
         ctx.set_visuals(egui::Visuals::dark());
         ctx.set_fonts(draw::fonts());
+    }
+    /// The mouse has hold of something.
+    pub fn held(&self, ctx: &egui::Context) -> bool {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<View>>>(egui::Id::new("panel")).clone()).lock().is_ok_and(|v| v.drag.is_some())
     }
     /// Takes the input and draws. A pass that would show what the last one did gives no shapes: the picture is then to stay.
     pub fn show(&self, ctx: &egui::Context, setter: &ParamSetter) {
