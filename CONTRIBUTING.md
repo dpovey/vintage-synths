@@ -10,7 +10,8 @@ wrong, a recording of the original and its settings help most. Before a large ch
   typed in from a manual's printed sheet; ask before you add more;
 - no recordings or notation of songs; a patch's demo phrase is your own.
 
-Run `scripts/check.sh` before you send it. Its test windows stay out of sight behind the desktop picture, and it makes no sound.
+GitHub runs every check on your pull request: [what it tests and what a result means](#checked-by-github). To find faults sooner, run `scripts/check.sh --changed` first. Its test windows stay out of sight
+behind the desktop picture, and it makes no sound.
 
 ## Build and check
 
@@ -38,7 +39,7 @@ scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of ev
 
 **Part of the checks:** while you work, name your plug-in; before you send it, `--changed`. That follows cargo's own list of which crate is built from which, so a line in
 `synth-dsp` or `synth-panel` brings every plug-in with it, and a pedal only itself. `scripts/choose.py --changed` says what it would run, without running it. A part ends with
-a list of what it left out, and never says that all checks passed: a merge to `main` needs `scripts/check.sh` without a name. An effect's circuit and its tests are usually in `synth-dsp`, which the
+a list of what it left out, and never says that all checks passed: a merge to `main` needs all of them, [on GitHub](#checked-by-github) or with `scripts/check.sh` without a name. An effect's circuit and its tests are usually in `synth-dsp`, which the
 plug-in's name doesn't bring: `cargo test -p synth-dsp fx::wah` runs them.
 
 **Tests** run with `cargo test`, not `cargo test --release`: they already optimise every crate here that makes sound, and `--release` compiles everything a second time. Only a
@@ -62,6 +63,55 @@ Optional: `brew install node ngspice`, without which `check.sh` skips the articl
 Installers for Mac and Windows: [making a release](notes/releasing.md), and [why they are made this way](notes/packaging.md).
 
 The website: `site/build.py` makes it from the documents, pictures and recordings here ([how, and what to do when its check fails](notes/website.md)).
+
+## Checked by GitHub
+
+[The workflow Tests](.github/workflows/tests.yml) runs all of `scripts/check.sh`, in parts side by side on GitHub's computers: on each pull request into `main`, on each push to `main`, and by hand. It publishes nothing and has no access to
+the signing keys.
+
+**To merge a branch:**
+
+1. Commit, then merge `main` into the branch: `git fetch && git merge origin/main`.
+2. Look for what mustn't become public: `scripts/public.py` ([below](#before-a-push)).
+3. Push the branch and open a pull request into `main`: `git push -u origin BRANCH`, then `gh pr create --draft`.
+4. Read the result on the pull request's page, or with `gh pr checks BRANCH`. **Tests passed** is the one that counts: it is green only if every part ran and passed. To repeat a part that failed by accident:
+   `gh run rerun RUN --failed`.
+5. Run `scripts/check.sh --mac` on our Mac. It checks what GitHub's computers can't. At present that is nothing, and it says so.
+6. Ask whether the green run still holds: `scripts/tested.py BRANCH`. It ends with `ok` only if GitHub tested the present branch together with the present `main`.
+   If only documents changed, it also wants a green run of `main` itself.
+7. Merge with a merge commit, not a squash, so that the branch's commits and the findings that name them stay: `gh pr ready BRANCH && gh pr merge BRANCH --merge --match-head-commit $(git rev-parse BRANCH)`. GitHub
+   then refuses if somebody has pushed to the branch since.
+
+**When `main` moves on after a green run,** the run stays green, but it tested the older `main`. GitHub starts no new run by itself, and repeating the old one tests the old commit again. Merge `main` into the branch and push: that starts a new
+run and ends any older one of the same pull request.
+
+**If no run starts,** the branch has a conflict with `main`: GitHub has nothing to test until you have merged `main` into it.
+
+**On `main`** one run goes at a time and is never stopped. Only the newest push waits, and those between are skipped.
+
+**If only documents changed** since the last green run, only the documents and the website's sources are checked.
+
+**A branch without a pull request:** `gh workflow run tests.yml --ref BRANCH`. That tests the branch as it is, not merged with `main`. With `-f intel=true` the Mac parts run on Macs with Intel.
+
+**The parts** are listed by `scripts/parts.py`, with the computer that each needs. New plug-ins, crates and articles find their part by themselves. Run one here with `scripts/check.sh --part NAME`. A job that GitHub can't do goes into `OURS`
+in that file, with the reason: then it runs with `--mac`, and leaves GitHub. `scripts/choose_tests.py` fails if a check is in neither.
+
+**The articles** in `learn` take the most processor time. A check of an article that has passed is left out while every file it reads and the programs that run it are the same, byte for byte; the output names what was skipped. A pull request
+goes only by what `main` has passed, and `main` always works out everything. `SYNTH_AGAIN=1 scripts/check.sh learn` does that here.
+
+### Before a push
+
+The repository is public, and a pushed commit stays readable even if a later one takes something out. `scripts/public.py` goes through every commit that `origin/main` lacks, message and author included. It looks for keys and passwords, email and
+network addresses, folders on somebody's computer, and your own list of private words. The list stays outside the repository; name it once:
+
+```sh
+git config synth.privateWords /WHERE/YOUR/LIST/IS   # one word or phrase on each line
+scripts/public.py
+```
+
+It can miss things: text in compressed files or pictures, secrets in base64, a password in a sentence or after the plain word `pass`, one without quotes that has no digit and stands after a colon, the keys of services it doesn't know, a new picture beside similar ones, `10.x` addresses, `.local` names, and an address that begins with `git@`. Look at the diff yourself as well.
+
+To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` into the folder that `git rev-parse --git-path hooks` names.
 
 ## Layers
 

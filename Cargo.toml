@@ -4,7 +4,7 @@ members = ["app", "pedalboard", "web/engine", "web/panel", "crates/*", "plugins/
 exclude = ["vendor"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 license = "MIT"
 publish = false

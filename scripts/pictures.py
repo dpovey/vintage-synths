@@ -4,7 +4,9 @@
   scripts/pictures.py [monor82 effects ...]     default: all of them
 
 Each goes in demo/NAME.png at two pixels to a point. One named after a plug-in is made small too, in demo/small/, for the README's table and the
-app's first page. One whose name ends in -insert is of the bundle's plug-in for a track. demo/app.png is the app's window, taken by hand with no MIDI keyboard connected, whose name would show.
+app's first page. One whose name ends in -insert is of the bundle's plug-in for a track. demo/app.png is the app's window, taken by hand with no MIDI keyboard connected, whose name would show. To take it with keyboards
+connected, start the app under `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup (global-name-regex #"^com.apple.midiserver"))'` with --muted --data FOLDER --size 1470 1017,
+which has room for 28 synths, and photograph its window with `screencapture -o -l NUMBER`.
 demo/pedalboard.png is the pedalboard's, which takes it itself: --made-up --background --picture FILE --for 4.
 """
 import json, os, shlex, subprocess, sys
