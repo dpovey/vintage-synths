@@ -117,6 +117,8 @@ By the tests of [`plugins/organh55`](../plugins/organh55/src), [`rotary_tests.rs
 | 44.1, 96 and 192 kHz | three tones of a key within 0.01 dB |
 | A reset | as a new one |
 
+**Faults put in on purpose:** 31, one at a time, such as a wrong wheel, a reversed switch or a part ten times too large. Each made at least one test fail.
+
 **Switching while keys are held:** no tablet makes the sound louder than the louder of its two settings. PERCUSSION gives the loudest click: 0.15 from one sample to the next, in a chord that peaks at 0.54 and moves by 0.007 a sample. It comes from the circuit, where the switch moves a valve's rest, so we left it in. Whether a real B-3 clicks as loudly isn't known. V-3 clicks by 0.06, the others by 0.024 or less.
 
 **Left out:** with PERCUSSION on, the original takes the chosen harmonic for its strike and gives it back to its drawbar by way of V5, a third winding of T5 and R50. Ours leads the contacts to that drawbar directly. V5's stage is flat within 0.1 dB over all pitches that percussion uses, and its harmonics lie 70 dB or more below the tone. How loud the winding gives it back isn't printed; R50 is about as large as a key's wire, so we took it to be as loud as before.
@@ -129,12 +131,14 @@ What it costs in the plug-in at 48 kHz, in % of one core of an M5 Pro. Counted i
 
 | What plays | Cost |
 |---|---|
-| nothing | 0.6 |
-| one key, with the cabinet | 6 |
+| nothing | 0.2 |
+| one key, with the cabinet | 5 to 6 |
 | ten keys, without it | 4 |
-| ten keys, with it | 7 |
-| ten keys, the cabinet and the chorus; percussion adds nothing more | 9 |
+| ten keys, with it | 6; 8 with all drawbars out |
+| ten keys, the cabinet and the chorus | 9; 12 with all drawbars out |
 | all 73 keys, all drawbars, chorus, percussion, the cabinet at full | 15 |
+
+Without "all drawbars out" it is as the plug-in opens. Percussion adds 0.3.
 
 One key costs nearly as much as ten: all wheels turn in any case, and the valves and the cabinet take the rest.
 

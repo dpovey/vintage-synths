@@ -77,7 +77,7 @@ Switching PERCUSSION while keys are down makes a small thump, as in the original
 
 Faders: the nine drawbars. Knobs: EXPRESSION, CAB. VOLUME, MIC DISTANCE, MIC WIDTH, TONE, TUNING and LEVEL. In a host, the MK2's ninth fader [has to be learned](../../docs/using.md#controllers).
 
-**Cost:** 7 to 9 % of one core of an M5 Pro while something plays, and up to 15 % with every key down and everything on. Next to nothing when silent.
+**Cost:** 5 to 12 % of one core of an M5 Pro while something plays, and up to 15 % with every key down and everything on. Next to nothing when silent.
 
 ## What differs from the original
 
