@@ -127,3 +127,26 @@ fn ratios_read_as_on_the_unit_and_can_be_typed() {
     }
     assert_eq!((share("4"), share("inf"), share("0.5"), share("x")), (Some(0.75), Some(1.0), None, None));
 }
+
+/// After the host's reset a song that is rendered again sounds the same, with any pedal on and with all of them.
+#[test]
+fn a_cleared_board_is_as_new() {
+    let switches: Vec<&str> = ALL.iter().map(|e| e.id).collect();
+    let all: Vec<Vec<&str>> = switches.iter().map(|s| vec![*s]).chain([switches.clone()]).collect();
+    let mut other = vec![];
+    for on in all {
+        let names: Vec<String> = on.iter().map(|s| format!("fx_{s}")).collect();
+        let v = values(&names.iter().map(|n| (n.as_str(), 1.0)).collect::<Vec<_>>());
+        let play = |c: &mut Chain, hz: f32| {
+            let mut l: Vec<f32> = (0..24000).map(|i| 0.3 * (i as f32 * hz * std::f32::consts::TAU / SR).sin()).collect();
+            let mut r = l.clone();
+            for (l, r) in l.chunks_mut(32).zip(r.chunks_mut(32)) { c.process(&v, 120.0, l, r) }
+            [l, r]
+        };
+        let mut c = Chain::new(SR);
+        play(&mut c, 330.0);
+        c.clear();
+        if play(&mut c, 220.0) != play(&mut Chain::new(SR), 220.0) { other.push(on) }
+    }
+    assert!(other.is_empty(), "{other:?}");
+}

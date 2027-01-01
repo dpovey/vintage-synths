@@ -9,6 +9,9 @@ export const nice = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p;
 /** 4700 as 4.7 k… */
 export const eng = (x, unit) => { if (!x) return `0 ${unit}`; const a = Math.abs(x); for (const [k, n] of [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]) if (a >= k * 0.9995 || k === 1e-12) return `${+(x / k).toPrecision(3)} ${n}${unit}`.replace('-', '−'); };
 export const tune = hz => { const n = note(hz); return n.cents ? `${n.name}, ${Math.abs(n.cents)} cents ${n.cents < 0 ? 'flat' : 'sharp'}` : n.name; };
+export const volts = v => `${(Math.abs(v) < .005 ? 0 : v).toFixed(2).replace('-', '−')} V`;
+/** Colours each wire by its volts, from grey at 0 to amber at `top`. */
+export const heat = (d, top, at) => { for (const w of d.svg.querySelectorAll('.wire')) { const p = w.querySelector('path:not(.grip)'); p.style.stroke = `color-mix(in srgb, var(--hot) ${Math.round(100 * Math.max(0, Math.min(1, at(w.dataset.net) / top)))}%, var(--ghost))`; p.style.strokeWidth = 2.2; } };
 export const say = hz => `${hz < 1000 ? hz.toFixed(1) : Math.round(hz).toLocaleString('en')} Hz`;
 
 /** Makes a canvas as sharp as the screen and gives its pen and size. */

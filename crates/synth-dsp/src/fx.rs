@@ -18,6 +18,7 @@ pub mod face;
 pub mod flange;
 pub mod fortyfive;
 pub mod hold;
+pub mod leveler;
 pub mod muff;
 pub mod ninety;
 pub mod overdrive;
@@ -42,7 +43,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &ninety::INFO, &fortyfive::INFO, &face::INFO, &overdrive::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &ninety::INFO, &fortyfive::INFO, &face::INFO, &overdrive::INFO, &leveler::INFO])
 }
 
 pub struct Info {
@@ -101,6 +102,10 @@ pub trait Effect: Send {
     fn reduction(&self) -> f32 {
         0.0
     }
+    /// Where its own meter's needle is: 1 is 0 VU.
+    fn needle(&self) -> f32 {
+        0.0
+    }
 }
 
 /// The levels for a mix of `share`, for an effect `power` times as strong as the dry sound (as a mean square).
@@ -155,6 +160,10 @@ impl Slot {
     /// As the effect's; 0 while it is off or rests.
     pub fn reduction(&self) -> f32 {
         if self.running { self.effect.reduction() } else { 0.0 }
+    }
+    /// As the effect's, which stays where it is while it rests.
+    pub fn needle(&self) -> f32 {
+        self.effect.needle()
     }
     /// For a new start, as a new one: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {

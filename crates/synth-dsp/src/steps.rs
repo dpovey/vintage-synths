@@ -13,7 +13,7 @@
 
 use crate::{
     circuit::{Circuit, GROUND, Node},
-    solver::{Breath, Curve, In, Linear, Out, PATIENT, STUCK, Hold, exp, plus, solve_slices},
+    solver::{Breath, Curve, In, Linear, Out, PATIENT, STUCK, Hold, exp, ln, ln_1p, plus, solve_slices},
 };
 use std::collections::HashMap;
 
@@ -216,12 +216,14 @@ type Lanes = [f64; LANES];
 
 /// Parts whose sums are the same.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-enum Kind { Diode, Pair, Bent, Mean }
+enum Kind { Diode, Pair, Bent, Valve, Soft, Mean }
 impl Kind {
     fn of(curve: Curve) -> Self {
         // each by name: one that is taken for another carries the wrong current, and nothing says so
         match curve {
             Curve::Diode(_) => Self::Diode, Curve::Pair(_) => Self::Pair, Curve::Mean(..) => Self::Mean, Curve::Square(_) | Curve::Limit(_) => Self::Bent,
+            // a power of 1 saves a logarithm and an exponential: a grid, and what a pentode's screen takes over
+            Curve::Valve(_, _, power) => if power == 1.0 { Self::Soft } else { Self::Valve },
             // its size is a sum's, and no round works it out: only a place that fills up a bunch says so
             Curve::Swept => Self::Bent,
         }
@@ -230,7 +232,8 @@ impl Kind {
 /// `LANES` voices of parts of one kind. Lanes that are left over have a size of 0, see 0 V and stay there.
 #[derive(Clone)]
 struct Bunch {
-    /// `Curve::power`: what the volts are multiplied by, and between what that is kept. Of a `Kind::Bent`, what is added to it.
+    /// `Curve::power`: what the volts are multiplied by, and between what that is kept. Of a `Kind::Bent`, what is added to it. Of a valve, what is added
+    /// before that, and its power.
     power: [Lanes; 3],
     /// 1 over the volts that two answers may differ by, and `Curve::plain`, and the parts' `knee`.
     near: Lanes,
@@ -262,6 +265,24 @@ impl Bunch {
         let [per, add, _] = &self.power;
         let w = each(|l| (v[l] * per[l] + add[l]).max(0.0));
         (each(|l| w[l] * w[l]), each(|l| 2.0 * w[l] * per[l]))
+    }
+    #[inline(always)]
+    fn valves(&self, v: &Lanes) -> (Lanes, Lanes) {
+        let (w, open) = self.opened(v);
+        let power = &self.power[2];
+        let up = ln(w);
+        let y = exp(each(|l| power[l] * up[l]));
+        (y, each(|l| power[l] * y[l] / w[l] * open[l]))
+    }
+    /// How far a valve is open, in volts, and how much further for each volt more.
+    #[inline(always)]
+    fn opened(&self, v: &Lanes) -> (Lanes, Lanes) {
+        let [per, early, _] = &self.power;
+        // what is no number stays none
+        let u = each(|l| ((v[l] + early[l]) * per[l]).clamp(-200.0, f64::INFINITY));
+        let e = exp(each(|l| -u[l].abs().min(700.0)));
+        let more = ln_1p(e);
+        (each(|l| (u[l].max(0.0) + more[l]) / per[l] + 0.0 * u[l]), each(|l| if u[l] > 0.0 { 1.0 } else { e[l] } / (1.0 + e[l])))
     }
     #[inline(always)]
     fn powers(&self, v: &Lanes) -> Lanes {
@@ -308,8 +329,8 @@ pub struct Steps<const N: usize> {
     r: Vec<[f64; N]>,
     parts: Vec<Part>,
     bunches: Vec<Bunch>,
-    /// Where the diodes end among them, the pairs, and what bends as a square does. The rest are `Kind::Mean`.
-    kinds: [usize; 3],
+    /// Where each `Kind` ends among them, in that order. The rest are `Kind::Mean`.
+    kinds: [usize; 5],
     /// The size's register, for every bending part in the order of the circuit, and if it is a moving resistor.
     sizes: Vec<(Reg, bool)>,
     inputs: Vec<Reg>,
@@ -421,7 +442,7 @@ impl<const N: usize> Steps<N> {
                 let steep = bend.curve.steep(bend.size);
                 let g = leaf(&mut k, When::Round, [0.0, steep, if i % 2 == 0 { steep } else { 0.0 }, if i % 3 == 0 { 0.0 } else { steep }, 0.3 * steep]);
                 let rest = leaf(&mut k, When::Round, [0.0; TRIALS]);
-                parts.push((i, Part { curve: bend.curve, size, slope: g, rest, solved: 0, knee: if let Curve::Limit(volts) = bend.curve { volts } else { f64::INFINITY }, index: Some(i) }));
+                parts.push((i, Part { curve: bend.curve, size, slope: g, rest, solved: 0, knee: match bend.curve { Curve::Limit(volts) => volts, Curve::Valve(_, early, _) => -early, _ => f64::INFINITY }, index: Some(i) }));
                 (Held(g, false), Held(rest, false))
             };
             for &(from, to, x) in &bend.flows {
@@ -508,13 +529,13 @@ impl<const N: usize> Steps<N> {
         for list in [&mut moved, &mut sample, &mut round, &mut end] { list.reverse() }
         // what the rounds need lies side by side, parts of one kind together
         let mut slots: Vec<Option<Part>> = vec![];
-        let ends = [Kind::Diode, Kind::Pair, Kind::Bent, Kind::Mean].map(|kind| {
+        let ends = [Kind::Diode, Kind::Pair, Kind::Bent, Kind::Valve, Kind::Soft, Kind::Mean].map(|kind| {
             slots.extend(parts.iter().filter(|p| Kind::of(p.curve) == kind).map(|p| Some(*p)));
             while slots.len() * N % LANES != 0 { slots.push(None) }
             slots.len() * N / LANES
         });
         assert_eq!(slots.iter().flatten().count(), parts.len(), "a kind of part has no place among them");
-        let kinds = [ends[0], ends[1], ends[2]];
+        let kinds = std::array::from_fn(|i| ends[i]);
         let mut to = vec![Reg::MAX; k.when.len()];
         let mut len = 0;
         let mut place = |all: &[Option<Reg>]| -> usize { let at = len; for r in all { if let Some(r) = r { to[*r as usize] = len as Reg } len += 1 } at };
@@ -647,7 +668,8 @@ impl<const N: usize> Steps<N> {
         *old = size;
         if swept { self.dirty = true; return }
         let at = r as usize * N + voice;
-        if at / LANES < self.kinds[0] { self.bunches[at / LANES].still[at % LANES] = self.parts[r as usize].curve.still(size, NOTHING_V / self.most[which]) }
+        let ([diodes, _, bent, _, valves], bunch) = (self.kinds, at / LANES);
+        if bunch < diodes || (bent..valves).contains(&bunch) { self.bunches[at / LANES].still[at % LANES] = self.parts[r as usize].curve.still(size, NOTHING_V / self.most[which]) }
     }
     #[inline]
     pub fn input(&mut self, i: usize, voice: usize, x: f64) {
@@ -809,15 +831,20 @@ impl<const N: usize> Steps<N> {
         let (slope, r) = r.split_at_mut(n);
         let (size, slope, rest) = (size.as_chunks().0, slope.as_chunks_mut().0, r[..n].as_chunks_mut().0);
         let v = self.v.as_flattened().as_chunks().0;
-        let [a, b, c] = self.kinds;
+        let [a, b, c, d, e] = self.kinds;
         // a loop for each kind: what they have in common stays in the processor's registers
         macro_rules! kind { ($range:expr, $at:expr) => { lines(&self.bunches[$range], [&v[$range], &size[$range]], [&mut slope[$range], &mut rest[$range]], $at) } }
         kind!(..a, |_, b, v, _| b.diodes(v));
         kind!(a..b, |_, b, v, _| b.pairs(v));
         kind!(b..c, |_, b, v, _| b.bent(v));
-        kind!(c.., |i, _, v, size| {
+        // most circuits have no valves
+        if c < e {
+            kind!(c..d, |_, b, v, _| b.valves(v));
+            kind!(d..e, |_, b, v, _| b.opened(v));
+        }
+        kind!(e.., |i, _, v, size| {
             let at: [(f64, f64); LANES] = std::array::from_fn(|l| {
-                let at = (c + i) * LANES + l;
+                let at = (e + i) * LANES + l;
                 let p = &self.parts[at / N];
                 if p.index.is_none() { (0.0, 0.0) } else { p.curve.since(self.before[at / N][at % N], v[l], size[l]) }
             });
@@ -845,13 +872,16 @@ impl<const N: usize> Steps<N> {
         }
         for l in 0..N { going[l] &= !there[l] }
         if *going == [false; N] { return true }
-        let [a, b, _] = self.kinds;
+        let [a, b, c, _, e] = self.kinds;
         for (i, ((bunch, v), to)) in self.bunches.iter().zip(v).zip(solved).enumerate() {
             let goes: [bool; LANES] = std::array::from_fn(|l| going[(i * LANES + l) % N]);
             let from = *v;
             let to = if (a..b).contains(&i) {
                 // from one flat end of a pair to the other: see `Curve::step`
                 each(|l| if (from[l] * to[l] < 0.0) & ((to[l] - from[l]).abs() * bunch.power[0][l] > 2.0) { 0.0 } else { to[l] })
+            } else if (c..e).contains(&i) {
+                // and from well below where a valve opens to there
+                each(|l| if ((bunch.knee[l] - from[l]) * bunch.power[0][l] > 2.0) & (to[l] > bunch.knee[l]) { bunch.knee[l] } else { to[l] })
             } else {
                 each(|l| if (from[l] < bunch.knee[l]) & (to[l] > bunch.knee[l]) { bunch.knee[l] } else { to[l] })
             };

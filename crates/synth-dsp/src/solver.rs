@@ -17,8 +17,10 @@
 use crate::circuit::{Circuit, GROUND, Node, invert};
 
 mod curve;
+mod valves;
 pub use curve::Curve;
-pub(crate) use curve::{exp, plus};
+pub(crate) use curve::{exp, ln, ln_1p, plus};
+pub use valves::{Pentode, Triode};
 
 /// A part that is not linear, or moves.
 #[derive(Clone, Debug)]

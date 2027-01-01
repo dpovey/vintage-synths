@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Eleven are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md) and [Drive-Ib79](drive-ib79.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Twelve are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md) and [Comp-Te62](comp-te62.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -15,7 +15,7 @@ Eleven are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-P
 | 4, built | Big Muff in four versions | reuses the Rat's steps, its panel and its tests | S | which version and which TONE the recorded one had isn't said |
 | 4, built | Tube Screamer in two versions, and the SD-1 | reuses the Rat's steps, and has a recording to check against | S | the recorded one is a Mini, at one setting |
 | 4, next | FY-2 | reuses the same again | S | no recordings of a real one found |
-| 4 | Teletronix LA-2A | about 20 hours of a real unit, dry and compressed, free to use; its light sensor builds on the first | S-M | the slow end of the release depends on what came before |
+| 4, built | Teletronix LA-2A | recordings of two real units, dry and compressed, free to use | S-M | the slow end of the release depends on what came before |
 | 5, built | Electro-Harmonix Deluxe Electric Mistress | the first with a bucket-brigade delay chip | M | its range is from its maker's alignment sheet and one measured unit |
 | 5, next | the other flangers, the choruses and the chip echoes | [the same chip block](bucket-brigade.md#what-other-units-need) serves about ten more pedals | S each | the CE-1's and the Memory Man's supplies and bias aren't looked up yet |
 | 6, built | Maestro FSH-1 | a filter that moves by itself; suits synths as much as guitars | S | all its drawings are of one family; a photograph of its board settles two values |
@@ -129,6 +129,8 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 | What | Terms | Use |
 |---|---|---|
 | [SignalTrain](https://huggingface.co/datasets/drscotthawley/SignalTrain-LA2A): an LA-2A at many settings of its main knob, with the dry sound | CC BY 4.0 | the LA-2A. It is one [archive of 20.7 GB](https://zenodo.org/records/3824876), packed so that no single file can be fetched from it |
+| [An LA-2A and a CL 1B](https://www.kaggle.com/datasets/riccardosimionato/optical-dynamic-range-compressors-la-2a-cl-1b), dry and compressed, at 11 places of the knob, 1.2 GB | CC BY-SA 4.0 | the LA-2A's light cell is fitted to it |
+| [Five excerpts of SignalTrain](https://csteinmetz1.github.io/tcn-audio-effects/), 10 s each | CC BY 4.0 | the check of Comp-Te62 |
 | [EGFxSet](https://egfxset.github.io/): 690 single guitar notes, dry and through 12 effects ([paper](https://ccrma.stanford.edu/~iran/papers/Pedroza_et_al_ISMIR_2022.pdf)) | [CC BY 4.0](vintage-choruses.md#ce-3) | ProCo RAT2 (made in 2010, so after the LM308: it can't check that chip's part in the sound), Ibanez Tube Screamer Mini, Boss BD-2, Boss CE-3, MXR Phase 45, and a Mooer E-Lady, a copy of the Electric Mistress. Its echoes are a digital pedal's, its reverbs an amplifier's. `scripts/fxmatch.py fetch` gets single notes. The Phase 45 in it goes round 1.92 times a second and the CE-3 2.16. Each effect has one setting, and the files' levels were evened out, so it can't show how loud each came out |
 | ToneTwist: a [Big Muff Pi](https://zenodo.org/records/10891515) of a version not said, and a [home-made one](https://zenodo.org/records/10797916), guitar and bass, dry and through it | CC BY-NC 4.0: to measure with, not to pass on | the [Big Muff](fuzz-eh70.md#against-recordings-of-a-real-one), at one setting of SUSTAIN |
 | ToneTwist: copies and an emulation of a Fuzz Face, a Harley Benton [Fuzzy Logic](https://zenodo.org/records/10796322) and [Silly Fuzz](https://zenodo.org/records/10796394) and a [Multidrive Pedal Pro](https://zenodo.org/records/10901450); and [four recordings through a copy of a Rangemaster](https://commons.wikimedia.org/wiki/File:Treble_booster_(Rangemaster_clone)_into_clean_amp_with_lots_of_headroom.ogg), without the dry sound, and more [through a silicon Fuzz Face's copy](https://commons.wikimedia.org/wiki/File:Fuzz_Face_into_clean_Fender_sim.ogg) (CC BY-SA 4.0) | ToneTwist's: not looked at | nothing: none is [the original](fuzz-da66.md#recordings) |
@@ -141,8 +143,11 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 
 | Part | First needed by | Then |
 |---|---|---|
-| A lamp and its light sensors, with their lag | Uni-Vibe, Mu-Tron III: built, `lamp.rs` in `synth-dsp` | LA-2A; the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
+| A lamp and its light sensors, with their lag | Uni-Vibe, Mu-Tron III: built, `lamp.rs` in `synth-dsp` | the Bi-Phase and Phase 100 (LEDs) and the tremolo (neon), whose lights have no lag of their own |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
+| A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |
+| Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
+| A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
 | A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
 | A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `guitar` in `fx/face_circuit.rs` | pedals with a low input: the Tone Bender, the Octavia |
 | A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender, the Harmonic Percolator |
@@ -151,7 +156,7 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A clock of one op-amp, and a capacitor that keeps a voltage | Maestro FSH-1: built, `clocked.rs` | other sample-and-holds |
 | A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, DM-2, Memory Man; the filters, a compander and the feedback are each pedal's own |
 | A tape loop with several heads | RE-201 | Echoplex, Echorec, studio tape |
-| A transformer | Pultec | Neve, Fairchild, LA-2A |
+| A transformer whose iron saturates | Pultec | Neve, Fairchild. The LA-2A's are ideal but for the bass of one |
 
 ## Rules for these sources
 

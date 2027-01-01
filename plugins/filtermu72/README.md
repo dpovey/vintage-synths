@@ -39,7 +39,9 @@ The sound goes through the original's circuit, calculated part by part, and so d
 - **How fast the two light sensors react is an assumption.** No measurement of a pedal's was found. Ours have the resistance that their data sheet gives, and speeds in the middle of what their maker's papers leave open.
 - **How far the filter goes isn't certain either:** the maker's drawing leaves the lamp's resistor open. SWEEP starts at the value found in one unit.
 - Ours is stereo. Both sides go through filters of their own that move together.
-- The original's foot switch leaves GAIN in the sound, and the lamp goes on following while it is off. Ours takes everything out, and starts from rest when you switch it on.
+- **The foot switch** differs in two ways:
+  - Off, the original still sends the sound through GAIN, so GAIN changes how loud it is, and far up distorts it. Ours lets the sound through unchanged. You hear this the whole time it is off.
+  - The original's lamp goes on following your playing while it is off. Ours starts from rest when you switch it on. You hear this only if you switch it on under a sounding note: with DRIVE at UP the filter opens within a few hundredths of a second, as at the start of a note, and with DOWN it starts open and takes some tenths of a second to close.
 - LEVEL is ours, and ours doesn't hiss.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - It takes about 3 % of one core of an M5 Pro for a guitar, and up to 10 % for white noise at full scale with GAIN full up. At rest it takes nothing.

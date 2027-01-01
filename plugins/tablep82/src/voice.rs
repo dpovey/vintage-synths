@@ -524,6 +524,8 @@ impl Engine for Poly {
     fn reset(&mut self) {
         for (i, v) in self.voices.iter_mut().enumerate() { v.renew(i) }
         self.keys.renew();
+        // the arpeggio lifts it there as long as it runs
+        self.keys.pedal(self.pedal);
         (self.heard, self.motion, self.fresh, self.due) = (0, motion(), 0, 0.0);
         (self.pressed, self.velocity, self.fresh_keys) = ([0.0; 128], 1.0, 0);
         (self.arp, self.clock, self.pattern, self.step, self.again) = (OctaveArp::new(1, 127, 5), Clock::default(), None, None, false);
