@@ -107,8 +107,6 @@ typed plugins/drumk79/src/kit.rs 99
 typed plugins/drumr80/src/kit.rs 91
 typed plugins/drumr80/src/kit/drawn.rs 118
 typed plugins/drumr80/src/kit/snare.rs 2
-typed plugins/drumr83/src/kit/drawn.rs 7
-typed plugins/drumr83/src/kit/metal.rs 7
 typed plugins/organvo66/src/circuits/card.rs 39
 typed plugins/organvo66/src/circuits/preamp.rs 23
 typed plugins/organvo66/src/circuits/vibrato.rs 14

@@ -1,0 +1,60 @@
+# The TR-909's hi-hats from the converters behind their memory on: page 11 of Roland's service notes of 15 June 1984, with C134 as it is from serial number 415300 on. Before that come chips: the memory with
+# its address counters, and the converters, each a chain of resistors (RM0621) that lists have no kind for. At DAC and ACCENT its volts come through 5k. How to read this: circuits/README.md
+input dac DAC
+input accent ACCENT
+input run RUN
+input trig TRIG
+input closed CLOSED
+output out OUT
+
+# the staircase, and Q85 turns it down
+C157 capacitor 10u dac stairs
+R482 resistor 22 stairs ground
+R485 resistor 10k c84b b85
+Q85 npn 2SD1469 b85 stairs m67b
+IC67b op-amp 7M ground m67b turned
+R483 resistor 47k m67b turned
+# the envelope: a capacitor that the trigger empties, one way to fill it for both, and a second for the closed one
+R454 resistor 22k trig b74
+R455 resistor 10k b74 ground
+Q74 npn small b74 decay ground
+C135 capacitor 1u decay ground
+R452 resistor 100k +5 r452
+VR23 pot 1MA r452 decay
+R447 resistor 22k closed b72
+R448 resistor 10k b72 ground
+Q72 npn small b72 c72 ground
+R449 resistor 22k c72 b73
+R450 resistor 10k b73 +5
+Q73 pnp small b73 c73 +5
+R451 resistor 10k c73 r451
+VR21 pot 100kB r451 decay
+# its current, times what the accent makes of it
+R453 resistor 220k decay m67a
+IC67a op-amp 7M +5 m67a o67a
+C156 capacitor 1n m67a o67a
+R484 resistor 2.2k o67a pair
+Q84a pnp 2SA798 b84a m67a pair
+Q84b pnp 2SA798 b84b c84b pair
+R490 resistor 100 +5 b84b
+R489 resistor 150 +5 b84a
+R481 resistor 4.7k accent b84a
+R488 resistor 2.2k run b84a
+# two low-passes
+R480 resistor 5.6k turned r480
+R475 resistor 5.6k r480 b80
+C149 capacitor 1n b80 ground
+Q80 npn small b80 +15 e80
+C148 capacitor 1.2n r480 e80
+R476 resistor 10k e80 -15
+R477 resistor 5.6k e80 r477
+R479 resistor 5.6k r477 b81
+C151 capacitor 390p b81 ground
+Q81 npn small b81 +15 e81
+C150 capacitor 2.7n r477 e81
+R478 resistor 10k e81 -15
+# the amplifier with LEVEL
+C134 capacitor 10n e81 c134
+R444 resistor 22k c134 sum
+IC65b op-amp 7M ground sum out
+VR22 pot 50kB sum out

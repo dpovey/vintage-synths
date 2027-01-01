@@ -48,33 +48,6 @@ pub fn held(ohms: f64, farads: f64, sr: f64) -> f64 {
     1.0 - (-1.0 / (ohms * farads * sr)).exp()
 }
 
-// OLD
-/// One of the transistors that turn a drum down, marked (S) on the drawing: collector, base, and an emitter at the amplifier's input, which stays at ground. They work backwards for half of
-/// every wave, so their gain that way round counts: 3.3 gives the recorded unit's balance of noise and body in the snare drum (F-1122).
-pub fn turns_down(b: &mut Board, collector: &'static str, base: &'static str, sum: &'static str, reverse: f64) {
-    let [k, b_, e] = [collector, base, sum].map(|n| b.at(n));
-    b.c.npn(b_, k, e, 1e-14, 300.0, reverse);
-    b.c(base, "gnd", WITHIN);
-}
-pub const S: f64 = 3.3;
-/// What a transistor's base takes when its collector is about as low as its emitter, as a junction to ground: for a circuit that only sees the base. `reverse`: its gain backwards.
-pub fn old_takes(b: &mut Board, base: &'static str, reverse: f64) {
-    let base = b.at(base);
-    b.c.diode(base, GROUND, 1e-14 * (1.0 / 300.0 + 1.0 / reverse), VT);
-}
-/// Two diodes against each other, which make a triangle nearly a sine.
-pub fn round(b: &mut Board, x: &'static str) {
-    b.d("gnd", x);
-    b.d(x, "gnd");
-}
-/// The amplifier with LEVEL: out come volts for `ohms`, all of the knob, so the knob itself is only a number.
-pub fn old_into_level(b: &mut Board, sum: &'static str, ohms: f64) {
-    let (sum, out) = (b.at(sum), b.at("out"));
-    b.c.amplifier(GROUND, sum, out);
-    b.c.resistor(sum, out, ohms);
-}
-
-// END
 /// A circuit with its supply on, and `K` knobs as they were last set.
 #[derive(Clone)]
 pub struct Drawn<const K: usize> {
