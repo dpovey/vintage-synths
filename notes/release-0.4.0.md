@@ -13,7 +13,7 @@ New in 0.4.0 are three synths, eleven effects and a hands-on guide to circuits. 
 
 ### Before you install it over an older version
 
-- **Your own patches and projects with these synths will sound different:** Grid-E71, Mono-K78, String-A74, Desk-E71, Drum-R80 and Bass-R81. [What to set again](#settings-to-change-in-your-own-projects) is below. To finish a project as it is, stay on 0.3.0 until then. **Turn Grid-E71's output channels down before you play an old project:** they are much louder at low settings.
+- **Your own patches and projects with these synths will sound different:** Grid-E71, Mono-K78, String-A74, Desk-E71, Drum-R80 and Bass-R81. What to set again is below, under [Settings to change in your own projects](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.4.0.md#settings-to-change-in-your-own-projects). To finish a project as it is, stay on [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) until then. We haven't tried going back to it from this version. If you come from 0.2.x, [0.3.0's changes](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.3.0.md) to Desk-E71 and Phase-Cm74 come on top. **Turn Grid-E71's output channels down before you play an old project:** they are much louder at low settings.
 - **There is no CLAP version any more.** Bitwig, REAPER, FL Studio and the others that took it take the VST® 3. Installing this version removes the old CLAPs, if you install the same way as before, for everyone or only for you: on a Mac those of the synths you install as VST 3, on Windows all. **If a project uses a CLAP, stay on 0.3.0 until it is finished,** or write down its settings: the project won't find the synth, and the VST 3 can't read what the CLAP saved.
 - **Then close your music software and run the installer.** Choose the same as last time, for everyone or only for you: otherwise both versions are on the Mac, and MainStage may not list the synths.
 
@@ -37,7 +37,7 @@ Each is calculated part by part from its original's circuit, apart from a few pa
 | [Filter-Ma74](https://github.com/dpovey/vintage-synths/blob/main/plugins/filterma74/README.md) | Maestro FSH-1 | a filter that opens with each note, or jumps at each beat of a clock | 2 % |
 | [Drive-Ib79](https://github.com/dpovey/vintage-synths/blob/main/plugins/driveib79/README.md) | Ibanez Tube Screamer | an overdrive; its successor and the Boss SD-1 on a switch | 6 % |
 | [Drive-Pc79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drivepc79/README.md) | ProCo Rat | a distortion | 8 % |
-| [Fuzz-Eh70](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz in four versions, from about 1970 to the 1990s | 7 % |
+| [Fuzz-Eh70](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz in four versions, from about 1972 to the 1990s | 7 % |
 | [Fuzz-Da66](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzda66/README.md) | Dallas Arbiter Fuzz Face and Dallas Rangemaster | three fuzzes and a treble booster, with the guitar's pickup and volume knob | 3 to 6 % |
 | [Comp-Te62](https://github.com/dpovey/vintage-synths/blob/main/plugins/compte62/README.md) | Teletronix LA-2A | a leveling amplifier for voices, basses and whole tracks | 3 to 4 % |
 
@@ -45,7 +45,7 @@ As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal t
 
 ### Settings to change in your own projects
 
-The patches that come with these synths are set again. Yours aren't.
+The patches that come with these synths are set again where they needed it. Yours aren't.
 
 **[Grid-E71](https://github.com/dpovey/vintage-synths/blob/main/plugins/gride71/README.md)** plays from the VCS3's circuit: filter, oscillators, ring modulator, noise, envelope shaper and output channels. A new instance takes about 8 % of one core of an M5 Pro from the first key on, in silence too, up from 4.
 
@@ -61,7 +61,7 @@ The patches that come with these synths are set again. Yours aren't.
 - **REVERBERATION MIX:** it reaches the springs alone at 6.2 instead of 10. For a MIX above 2, take 2 and half of what it was above that. A voltage in its column does two and a half times as much.
 - **Output filters and COLOUR:** they take treble away much more steeply to the left, and are a little darker in the middle; at 6.7 they are flattest. The CHANNEL rows of the matrix carry the sound behind the output filter.
 
-**[Mono-K78](https://github.com/dpovey/vintage-synths/blob/main/plugins/monok78/README.md)** follows the MS-20's circuit, and its late filters a recorded unit too.
+**[Mono-K78](https://github.com/dpovey/vintage-synths/blob/main/plugins/monok78/README.md)** follows the MS-20's circuit, and its late filters a recorded unit too. The same goes for Mono-K78 Insert.
 
 - **VOLUME and VCO 2 LEVEL** rise more evenly, so they are louder at the same setting. For the level you had, set VOLUME to the old setting times itself: 0.7 becomes 0.49. For VCO 2 LEVEL, 0.7 becomes 0.6 and 0.5 becomes 0.3.
 - **Both cutoffs** reach further, from 13 Hz to 30 kHz with FILTER TYPE at EARLY and 27 Hz to 19.5 kHz at LATE, instead of 50 Hz to 15 kHz. The middle stays where it was. The old 0 is now about 0.19 (EARLY) or 0.15 (LATE), and the old 1 about 0.91 or 0.96.
@@ -85,7 +85,7 @@ The patches that come with these synths are set again. Yours aren't.
 **[Bass-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/bassr81/README.md)** plays from the whole of the TB-303's circuit: envelopes, accent, oscillator, filter and amplifier. It takes about 6 % of one core of an M5 Pro, where it took 1.
 
 - **VOLUME** turns as the original's does. At its top the synth is 3 to 5 dB louder than in 0.3.0, at 0.8 about as loud, and at 0.5 up to 2 dB quieter.
-- **Notes start later and more softly,** as the circuit's do: about 15 ms after the key or step, and accents after about 9. Your music software is told of the 15 ms and plays the synth that much earlier, so in a song plain notes stay on the beat and accents come about 6 ms before it. Played live, you hear the delay. The new switch REPORT LATENCY, turned off, leaves the line behind the beat.
+- **Notes start later and more softly,** as the circuit's do: about 15 ms after the key or step, and accents after about 9. Your music software is told of the 15 ms and plays the synth that much earlier, so in a song plain notes stay on the beat and accents come about 6 ms before it. We haven't tried that in Logic or with the VST 3 yet. Played live, you hear the delay. The new switch REPORT LATENCY, turned off, leaves the line behind the beat.
 
 ### Smaller changes
 
@@ -97,7 +97,7 @@ The patches that come with these synths are set again. Yours aren't.
 - **When your music software resets a synth, it is silent at once.** In 13 synths the last notes' ends could still be heard, for example at the start of a bounce. Effects that sweep, such as the chorus, now also start from the same place each time.
 - **[Tape-70](https://github.com/dpovey/vintage-synths/blob/main/plugins/tape70/README.md) at SONG keeps its phrase when the tempo changes inside the recorded bars.** With some block sizes, what was recorded before the change was lost.
 - **Novation Launchkey MK2:** PLAY and STOP run Desk-E71's sequencer, as its manual already said. STOP no longer freezes [Talk-E76](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke76/README.md), [Talk-E77](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md) or their Inserts.
-- **One bad sample from another plug-in no longer silences an effect.** Before, eight of our effects stayed silent until they were reset.
+- **One bad sample from another plug-in no longer silences an effect.** Before, some effects stayed silent until they were reset.
 - **The Mac installer is much smaller, and there are two:** one for Apple silicon and one for Intel, each about 20 MB in place of 399.
 
 ### New on the website
@@ -114,7 +114,7 @@ What the Windows version needs is [with the Windows part](#windows).
 
 ## Install
 
-Two installers are for the Mac. To see which one you need, choose Apple menu > About This Mac: "Chip" means Apple silicon, "Processor" means Intel. If your music software runs under Rosetta, take the Intel one. If you move from an Intel Mac to one with Apple silicon and bring your files along, install the Apple silicon version there.
+Two installers are for the Mac. To see which one you need, choose Apple menu > About This Mac. If it says "Chip", take `vintage-synths-0.4.0-mac-apple-silicon.pkg`; if it says "Processor", take `vintage-synths-0.4.0-mac-intel.pkg`. If your music software runs under Rosetta, take the Intel one. If you move from an Intel Mac to one with Apple silicon and bring your files along, install the Apple silicon version there.
 
 Open the `.pkg`. It is signed, and [Apple has checked it for malicious software](https://support.apple.com/en-au/102445), so macOS should let it open. If macOS blocks your copy, don't go around the block: delete the file, download it again from this page, and [tell us](https://github.com/dpovey/vintage-synths/issues) if it happens twice.
 
@@ -129,7 +129,7 @@ To see that your copy is the one we published, run `shasum -a 256` in Terminal w
 
 ## How close to the originals
 
-- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K79, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68 and Wah-Du82. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
+- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K79, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
 - **Fitted to measurements of the originals' sounds:** the drums of Drum-Ob80 and Drum-L82.
 - **Made from manuals, circuits and descriptions, and not compared with an original:** the others.
 - **No sound is copied from an original.** The waves of Table-P82, the sampled sounds of Hybrid-R87 and Sample-F83, and Drum-R83's hi-hats, crash and ride are ours; the drums of Drum-Ob80 and Drum-L82 are ours or free recordings of other drums.
