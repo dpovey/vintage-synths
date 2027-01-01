@@ -63,7 +63,7 @@ const CURVES: [(f64, f64, [f64; 7]); 6] = [
     (1.0, 1.0, [-6.11, -10.74, 8.64, -22.86, -17.73, -3.43, -2.55]),
 ];
 /// Hertz, volts in, ENHANCE, HARMONICS at odd; volts of the first harmonic, and the second to the fifth below it. `scripts/ada_circuit.py loud` prints these.
-const TONES: [(f64, f64, f64, f64, [f64; 5]); 7] = [
+const TONES: [(f64, f64, f64, f64, [f64; 5]); 11] = [
     (200.0, 0.1, 0.0, 0.0, [0.0602, -98.5, -84.8, -98.5, -98.7]),
     (200.0, 1.0, 0.0, 0.0, [0.4810, -92.1, -17.7, -97.4, -66.7]),
     (1000.0, 0.3, 0.0, 1.0, [0.0414, -80.7, -50.8, -80.7, -62.7]),
@@ -71,6 +71,10 @@ const TONES: [(f64, f64, f64, f64, [f64; 5]); 7] = [
     (1000.0, 1.0, 0.5, 1.0, [0.0547, -103.1, -16.3, -101.8, -23.1]),
     (3000.0, 1.0, 0.0, 0.0, [0.3347, -51.2, -16.1, -62.9, -25.7]),
     (200.0, 1.0, 0.8, 0.0, [0.2857, -98.2, -12.9, -110.2, -22.0]),
+    (5000.0, 1.0, 0.0, 0.0, [0.2735, -31.6, -15.1, -37.4, -24.9]),
+    (8000.0, 1.0, 0.0, 0.0, [0.2295, -31.4, -16.4, -37.5, -25.9]),
+    (8000.0, 0.3, 0.5, 0.0, [0.1657, -79.0, -18.9, -79.0, -33.5]),
+    (12000.0, 1.0, 0.0, 0.0, [0.1876, -34.4, -18.2, -41.6, -28.3]),
 ];
 #[test]
 fn a_small_sound_is_as_loud_as_in_ngspice() {
@@ -87,11 +91,13 @@ fn a_small_sound_is_as_loud_as_in_ngspice() {
 fn loud_tones_bend_as_in_ngspice() {
     let mut off = vec![];
     for (hz, volts, enhance, odd, theirs) in TONES {
-        let y: [f64; 5] = bench::harmonics(RATE, hz, volts, 1.0, with_a_line(enhance, odd, 2e-3, RATE));
+        // the highest in finer steps: in the effect's own its second harmonic is 2 dB off
+        let rate = if hz > 1e4 { 4.0 * RATE } else { RATE };
+        let y: [f64; 5] = bench::harmonics(rate, hz, volts, 1.0, with_a_line(enhance, odd, 2e-3, rate));
         let ours: Vec<f64> = y[1..].iter().map(|x| db(x / y[0])).collect();
         println!("{hz} Hz, {volts} V, enhance {enhance}, odd {odd}: {:.4} {ours:.1?}, ngspice {theirs:?}", y[0]);
         if (y[0] - theirs[0]).abs() > 0.02 * theirs[0].max(0.3 * volts) { off.push(format!("{hz} Hz, {volts} V: {:.4} for {}", y[0], theirs[0])) }
-        for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if if *theirs > -40.0 { (ours - theirs).abs() > 1.0 } else { *ours > -45.0 } { off.push(format!("{hz} Hz, {volts} V: {ours:.1} for {theirs}")) } }
+        for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if if *theirs > -42.0 { (ours - theirs).abs() > 1.0 } else { *ours > -45.0 } { off.push(format!("{hz} Hz, {volts} V: {ours:.1} for {theirs}")) } }
     }
     assert!(off.is_empty(), "{off:#?}");
 }
@@ -369,6 +375,30 @@ fn bending_folds_little_back() {
         let (own, folded) = (tone(hz), bins.iter().map(|f| tone(*f)).fold(0.0, f64::max));
         println!("{hz} Hz at {loud}, enhance {enhance}: the loudest fold {:.1} dB below it", db(folded / own));
         assert!(folded < 3e-3 * own);
+    }
+}
+/// The same over the whole of the sweep, where the chip folds too: that is the original's, and is there at eight times the host's rate as well. What isn't there then is ours. A tone of 8 kHz, which the
+/// first op-amp makes ten times as loud: at full scale it clips there, and that is heard.
+#[test]
+fn a_high_tone_folds_back_by_how_loud_it_is() {
+    const HZ: f64 = 7993.0;
+    let folds: Vec<f64> = (1..200).map(|n| { let f = (n as f64 * HZ).rem_euclid(RATE); f.min(RATE - f) }).filter(|f| *f < 20e3 && f.rem_euclid(HZ) > 20.0).collect();
+    for (loud, most) in [(1.0, -20.0), (0.3, -60.0), (0.1, -90.0)] {
+        let far = [0.0, 0.2, 0.4, 0.6, 0.8, 0.9, 1.0].map(|manual| {
+            let tones = |times: f64| {
+                let sr = 48e3 * times;
+                let y = through(&mut Widest::new(sr as f32), knobs(manual, 0.5, 0.0), &sine(sr, HZ, loud, 0.7));
+                let y = &y[(0.2 * sr) as usize..];
+                let window = |i: usize| { let t = TAU * i as f64 / y.len() as f64; (0.42 - 0.5 * t.cos() + 0.08 * (2.0 * t).cos()) / 0.21 / y.len() as f64 };
+                let seen: Vec<f64> = y.iter().enumerate().map(|(i, y)| *y as f64 * window(i)).collect();
+                folds.iter().chain(&[HZ]).map(|f| { let (s, c) = seen.iter().enumerate().fold((0.0, 0.0), |(s, c), (i, y)| { let (a, b) = (TAU * f * i as f64 / sr).sin_cos(); (s + y * a, c + y * b) }); s.hypot(c) }).collect::<Vec<f64>>()
+            };
+            let (ours, fine) = (tones(1.0), tones(8.0));
+            let own = ours[folds.len()];
+            db(ours[..folds.len()].iter().zip(&fine).map(|(a, b)| if *a > 2.0 * b { *a } else { 0.0 }).fold(0.0, f64::max) / own)
+        });
+        println!("8 kHz at {loud}, MANUAL from 0 to 1: folds at {far:.0?} dB of it");
+        assert!(far.iter().all(|x| *x < most));
     }
 }
 #[test]

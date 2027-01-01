@@ -1,6 +1,6 @@
 //! Two circuits of `widest`, part by part: the whole sound path round its delay chip, and what quiets the delayed sound while nothing plays. Their parts are in `circuits/flangean79`, and
 //! `notes/flange-an79.md` says where each value is from.
-use crate::{board::{VT, halves}, parts::{LeftOut, Parts, sharp_stops}, solver::{In, Out, Which}, steps::Steps};
+use crate::{board::{VT, halves}, parts::{LeftOut, Parts}, solver::{In, Out, Which}, steps::Steps};
 #[cfg(test)]
 use crate::circuit::Circuit;
 
@@ -11,8 +11,6 @@ mod gate_written;
 
 /// The contact of HARMONICS, closed and open, in siemens.
 const CONTACT: [f64; 2] = [1.0, 1e-9];
-/// The most that a slow op-amp's inside is driven with here, in amperes: what its two inputs come apart by when its output stands at an end.
-const DRIVES: f64 = 20e-3;
 const SUPPLIES: [LeftOut; 3] = [
     ("R6 C4 R7 R8 C5 IC2D", "they make the supply and half of it, which stand still here"),
     ("R17 C12 R16 R15 C11", "the chip's own supply and a steady voltage for it"),
@@ -44,13 +42,8 @@ fn sound() -> Drawn {
         b.call(now, wet);
         b.call(then, rests);
     }
-    // these two come to their ends. How quickly their outputs go at most is left out: a tone at full scale asks for that from 7 kHz up
-    for loud in ["IC1A", "IC1B"] {
-        let [plus, minus, out, supply] = [0, 1, 2, 3].map(|i| b.at(list.part(loud).ends[i]));
-        let (ic, volts) = (list.take(loud), list.supplies().iter().find(|s| s.0 == "ic-supply").unwrap().1);
-        let inside = b.c.slow_amplifier(plus, minus, out, ic.of_type("hertz"));
-        sharp_stops(&mut b.c, inside, (ic.of_type("bottom"), volts - ic.of_type("top")), (supply, volts), DRIVES);
-    }
+    // these two come to their ends, and a loud high tone asks their outputs to go faster than they can
+    for loud in ["IC1A", "IC1B"] { list.chip(&mut b, loud) }
     // two diodes in a row pass one current, so they are one that takes twice the volts
     for (pair, [from, to]) in [(["D1", "D2"], ["held", "clip"]), (["D3", "D4"], ["clip", "held"])] {
         let (d, [from, to]) = (list.both(pair[0], pair[1]), [from, to].map(|n| b.at(n)));
