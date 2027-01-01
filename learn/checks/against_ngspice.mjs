@@ -6,7 +6,7 @@ import { spice } from '../engine/solver.js';
 const dir = mkdtempSync(join(tmpdir(), 'spice-'));
 // Only a hang reaches 300 s of its own processor time. The dearest, the TR-808's cymbal, took 67, and three times that by the clock on a busy computer
 const ngspice = (name, parts, o) => new Promise((ok, no) => {
-  const out = join(dir, `${name}.txt`), f = join(dir, `${name}.cir`); writeFileSync(f, spice(parts, o).replace('OUTFILE', out));
+  const out = join(dir, `${name}.txt`), f = join(dir, `${name}.cir`); writeFileSync(f, spice(parts, o).replace('OUTFILE', out).replace('temp=26.8', `temp=${o.temp ?? 26.8}`));   // `temp`: how warm the parts are, in °C
   execFile('/bin/sh', ['-c', 'ulimit -t 300; exec ngspice -b "$0"', f], { maxBuffer: 1e8 }, (e, so, se) => { try { ok(readFileSync(out, 'utf8').trim().split('\n').slice(1).map(l => l.trim().split(/\s+/).map(Number))); } catch { no(Error(`${name}: ${e} ${so?.slice(-600)} ${se?.slice(-900)}`)); } });
 });
 const at = (rows, t, k) => { let a = 0, b = rows.length - 1; while (b - a > 1) { const m = (a + b) >> 1; rows[m][0] <= t ? a = m : b = m; } const [p, q] = [rows[a], rows[b]]; return p[k] + (q[k] - p[k]) * (t - p[0]) / (q[0] - p[0] || 1); };

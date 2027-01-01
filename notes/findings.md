@@ -104,6 +104,12 @@ and three effects.
   pluginval at level 10. Through clap-validator, which reaches the CLAP inside each VST 3 (F-619: none is shipped), two fail. Bass-R81 tells the host of REPORT LATENCY's change while it runs, which CLAP forbids
   and the Audio Unit needs (`vendor/README.md`); `check-windows.sh` now lets that one reason pass, for that one synth. String-A74 gives a NaN at a host rate of 12,345.68 Hz; the other rates tried were sound. Evidence:
   GitHub's run 53064150153. Affects: the release, String-A74 (not fixed here).
+- **F-1571** (2027-01-01, measured) All 519 sounds of 0.3.0, its patches and each synth as it opens, through 0.3.0's plug-ins and those of 6c5768fb. Fifteen synths give the same samples. Talk-E77 differs in one patch, 37 dB under the sound, whose chorus now goes on through a rest.
+  Meant to sound different, and changed in level by: Bass-R81 −2.5 to +5.9 dB, Desk-E71 −1.3 to +1.2, Drum-K79 −0.1 to +0.2, Drum-R80 −3.9 to 0, Frankensynth-26 up to +0.6 (8 sounds), Grid-E71 −9.6 to +17.1, Hybrid-R87 −0.5 to +1.1 (20 sounds), Mono-K78 −2.1 to +4.1, String-A74 −0.7 to +2.9.
+  The faster solver and the limit after the effects change nothing to hear: against c34c8a3f, from before both, what differs is at least 83 dB under the sound, apart from that patch and String-A74's opening sound, whose SUSTAIN LENGTH now starts at 0.69.
+  Bass-R81 against 0.3.0 by VOLUME, over six patches: −3.5 to +0.4 dB at 0.5, −2.5 to +1.5 at 0.8, −1.1 to +2.9 at 0.9, +1.3 to +5.9 at 1. Evidence: `scripts/same_sound.py`'s renders with 0.3.0's patches, level as the mean power of the whole render. Affects: the release notes.
+- **F-1572** (2027-01-01, measured) Of the effects that 0.3.0 had, four give the same samples in 6c5768fb, with a guitar, a voice, a bass or saws through them for 6 to 15 s at one to three settings: Chorus-R82, Phase-Cm74, Pitch-Ev75 and Tape-70. Ensemble-A74 is as loud as before and differs by its new delay lines' filters.
+  Evidence: `target/auhost` with both versions. Limits: Talk-E76 and Talk-E77 are in F-1571; no pauses, where the choruses differ. Affects: the release notes.
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.
@@ -845,6 +851,8 @@ Sources:
 - **F-685** (2026-12-31, calculated) The square's width and the saw's shape, from ngspice with the whole oscillator: the square is high for 61, 54, 50, 49 and 44 % of the cycle at C1, C2, A2, C3 and C4, measured at Q8, and the pitch is +2 to +3 cents with the trimmer set for the least error; the plug-in is within 1 cent of true up to C4. Above C5 the drawn oscillator stops, by an amount that depends on stray capacitance. Evidence: `scripts/tb303.py reset`.
 - **F-686** (2026-12-31, unverified) Our choices in Bass-R81, not the circuit's: velocity 105 and up is an accent; the pitch wheel bends two semitones; a key struck right after another always triggers. The original's gate comes 4 ms after its clock, and ours on the step. The slide could not be compared with a real unit. Affects: any claim that it sounds like a TB-303.
 - **F-687** (2026-12-31, measured) Bass-R81 takes 6 % of one core of an M5 Pro at 48 kHz while it plays, 12 % in a bounce and 1.5 % silent, with its circuits written out as code; 21 % as the solver's lists. The octaves of its 21 patches, up to 25 dB below each patch's level, moved by at most 6 dB against each other, and the quiet patches are up to 6 dB louder. Evidence: `cost` in `plugins/bassr81/src/voice/tests.rs`, `notes/levels.tsv`.
+  Superseded in part by F-1573 (2027-01-01): what it takes while it plays.
+- **F-1573** (2027-01-01, measured) In 6c5768fb Bass-R81 takes about 8 % of one core of an M5 Pro while it plays: 8.7 % for its phrase, 9.1 in the dearest of five patches, 1.7 silent, the least of three rounds on a Mac with other work. Grid-E71 beside it came to 8.3 to 8.6 %, for 8 quoted. Evidence: `scripts/cost.py`. Affects: the manual and the release notes.
 - **F-688** (2026-12-31, calculated) An accent does three things in the circuit. DECAY goes to its shortest, wherever the knob is. The filter's envelope is added to the amplifier, so that a note with the knob at its end starts 11 to 14 dB above a plain one. And it charges C13, 1 µF, through 47 k and the second half of the RESONANCE knob, which opens the filter further and empties
   slowly, so accents in a row climb. The gate doesn't cut what an accent adds to the amplifier, so a short accented note sounds on, as on the recording, and a step that is slid into keeps the accent of the one before. That half of the knob is 50 k on the schematic and in the parts list, 100 k according to Whittle; ours has 50. Evidence: `plugins/bassr81/src/circuits/control.rs`.
 - **F-689** (2026-12-31, measured) Bass-R81's filter, calculated from the parts on the schematic with the transistors' Early effect, agrees with a simulation of every transistor in it: over seven saws at 110 Hz (cutoff 500 Hz to 6 kHz, resonance 0 to full) the level is within 0.10 dB and what is left is 36 to 56 dB below the sound. The formula that Frankensynth-26 plays, and Bass-R81 played up to 0.3.0, is within 2.0 dB,
@@ -2125,10 +2133,51 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+- **F-1400** (2027-01-01, measured) GitHub's computers run all of `scripts/check.sh`, in parts side by side. The first green run took 23 min 27 s (53062081495); 22 of them went to one job on one core, the TR-808 article's figures, which three computers share since. The full check of the same `main` took 2,176 s on our Mac beside other builds. Evidence: `.github/workflows/tests.yml`, `scripts/parts.py`. Affects: no full check is
+  needed on our Mac before a merge.
+- **F-1401** (2027-01-01, measured) The same check can give other digits on another computer. `claims.json` of all articles comes out byte for byte the same on GitHub's M1 Macs with node 24 as on ours; on Linux with an ARM processor one value of
+  Mono-K78 differs in its last digit, on Linux x64 several do. So the claims run on Macs and the articles' other checks on Linux. `a_sound_is_made_in_a_moment` needs more than its 60 ms of processor time on GitHub's Linux x64; its crate is tested
+  on a Mac, with the limit as it was. Ubuntu 24.04's ngspice 45.2 takes `x**3` for |x|³ and fails two tests of `fxmatch`; Homebrew's 47 passes on Linux too. Evidence: `scripts/parts.py` (`MAC_KINDS`, `MAC_TESTS`), GitHub's runs 53055818044 and 53056606682.
+  Affects: which computer a new check runs on.
+- **F-1402** (2027-01-01, measured) GitHub's Macs are virtual and have no accelerated OpenGL: baseview asked for it and ended the host ("Could not create OpenGL context"), so no panel opened there. Now it asks again without acceleration, and Apple's
+  software draws. With that all plug-ins' panel checks and the app's tour of every synth pass there (run 53058030490). On a Mac with a graphics processor nothing changes: the first request succeeds. Evidence: `vendor/baseview/src/gl/macos.rs`. Affects: the
+  plug-ins as well, which now open a slow panel where they ended the host before.
+- **F-1405** (2027-01-01, measured) cargo 1.100 puts what it makes for each crate into a folder of its own, `build/CRATE/HASH`. `scripts/choose.py --audit` looked in the old places, read no file, and passed. It knows both now, and fails if it has read nothing.
+  Affects: the Mac, as soon as its Rust is newer than 1.99.
+- **F-1403** (2027-01-01, measured) A fault planted in each of the 21 parts turned that part and "Tests passed" red, by its own message: runs 53059972991 (documents, tests, Windows, `fxmatch`, app, `mac-1`, `mac-3`, `mac-tests`, four articles), 53065256859 (`numbers`, the KR-55 article, the three parts with the
+  TR-808's figures), 53068195079 (`mac-2`) and 53068226461 (`together`). A run that a new push ends isn't green either. On Macs with Intel all parts for Macs passed, with what `NOT_ON_INTEL` in `scripts/parts.py` leaves out (53068165592); that run was red in `tests-1`, on Linux, where `synth-host` doesn't
+  compile without the app. It is tested in `mac-tests` since, and hasn't run on a Mac with Intel yet. Evidence: the commits named PLANTED, each taken out
+  by the next. Affects: trust in a green run.
+- **F-1404** (2027-01-01, measured) One full run of 9,490 s of processor time on GitHub's computers (run 53062081495) went to:
+
+  | Job of `scripts/check.sh` | Processor time | Most of it |
+  |---|---|---|
+  | `learn`, the articles | 2,999 s | the TR-808 article's figures, about 1,300 s |
+  | `units`, the crates' tests | 1,978 s | `frankensynth26`, 680 s, and `synth-dsp`, 580 s, in an earlier run |
+  | `compile_plugins` | 1,537 s | four Macs compile each its own share |
+  | the plug-ins' own checks | about 1,700 s | `deske71`, `samplef83`, `monok78` and `frankensynth26`, 144 to 163 s each |
+  | `compile_tests` | 1,024 s | |
+  | `fxmatch` | 179 s | |
+
+  Done: a passed check of an article isn't repeated on the same files (F-1407); libraries from elsewhere are kept between runs, which cut the compilers on Linux from about 100 to 65 s; on our Mac the articles and the tools' tests start beside the compilers.
+  Not done: the ten longest tests, `frankensynth26`'s cables first; our own crates are compiled again in each part. Evidence: the list at the end of each part's output. Affects: where faster tests pay.
+- **F-1406** (2027-01-01, measured) The checks that Ensemble-A74 and Pitch-Ev75 sound wide also passed with a width of 0.0000: the pattern went on into the next number of the line. A fault planted in Ensemble-A74 showed it. Both now read only the width. Evidence:
+  `plugins/ensemblea74/checks.sh`, `plugins/pitchev75/checks.sh`. Affects: patterns with `*` in other checks: let them end at the next word.
+- **F-1407** (2027-01-01, measured) A passed check of an article is remembered by the content of all it reads: the article's files, `learn/engine`, `learn/checks`, `learn/build.mjs`, the job in `check.sh`, node, ngspice and the kind of computer. One other byte in any of those files
+  and it runs again. In the job itself, for Mono-K78: 1 s with nothing changed, and every check again after a change to one value in a drawing, to the engine, and to a check. Evidence: `scripts/articles.py`, `scripts/articles_tests.py`. Affects: an article that reads a file outside `learn` is
+  never left out.
+- **F-1409** (2027-01-01, measured) The circuits' solver adds differently on ARM than on Intel and Windows (`plus` in `crates/synth-dsp/src/solver/curve.rs`), and a test on one kind of processor doesn't see a fault in the other's sums. With a fault in the ARM branch
+  `several_at_once_are_the_same` failed on ARM only, with one in the other branch on x64 only. So every crate is tested on ARM, as on our Mac, and those that name the solver in `tests-x64` too. In the same way a fault for each of the guide's five checks (path, claims, guide, faults, ngspice) made the
+  job `guide` fail. All of these were planted on our Mac, x64 under Rosetta, not on GitHub. Evidence: `solves` in `scripts/parts.py`, `test_both_kinds_of_processor` in `scripts/choose_tests.py`. Affects: code that asks which processor it runs on.
+- **F-1408** (2027-01-01, sourced) GitHub tests a pull request as a trial merge with `main` at that moment. It makes no new one when `main` moves, and running it again takes the old one. A job that was skipped counts as passed for a required check. Merge queues, which
+  would test each merge in turn, are only for organisations' repositories, not for a person's like this one. Evidence:
+  [merge queues](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue),
+  [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+  [required checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks). Affects: `scripts/tested.py`, CONTRIBUTING.md.
 - **F-1500** (2027-01-01, measured) The figures of an article ask for the same circuit with the same knobs many times over, each for another net. `learn/checks/once.mjs` solves it once and answers the others from what it kept; before it does, it hears whether
   the sources say the same as then. With the solver of F-1501, the check of all figures takes 479 s of processor time for five articles where it took 1,943 s: Drum-R80 228 and 1,163, Drum-K79 103 and 393, Bass-R81 26 and 129, Mono-K78 52 and 133, String-A74 68 and 126.
   What is kept costs memory where an article has large circuits: Drum-R80's peak in one process is 940 MB where it was 734, Drum-K79's 548 MB where it was 687. 229 states with every net give the same traces with and without it.
-  Evidence: `learn/checks/figures.mjs`. Affects: a check that runs several of these processes on a machine with little memory.
+  A share such as 2of3 has whole pieces of work, so that no two computers solve the same circuit; the three shares of Drum-R80 have 148, 159 and 176 of its 483 figures. Evidence: `learn/checks/figures.mjs`. Affects: a check that runs several of these processes on a machine with little memory.
 - **F-1501** (2027-01-01, measured) The articles' solver made new lists in every round of its iteration, and clearing them away was a quarter of its time. Reusing them takes seven circuits from 7.1 to 5.4 s, with the same traces to the last digit.
   Evidence: `learn/engine/solver.js`. Affects: a reader's browser too; every `claims.json` has the solver's stamp, so a branch with an article runs its `claims.mjs` again after merging.
 - **F-1502** (2027-01-01, measured) Nearly all the time to open Desk-E71, Grid-E71, Drum-K79 and Drum-R80 goes into bringing their circuits to rest. A part at rest is now kept for each of the last six sample rates and copied (`synth_dsp::made`).

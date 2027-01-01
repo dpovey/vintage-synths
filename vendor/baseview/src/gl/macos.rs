@@ -76,7 +76,14 @@ impl GlContext {
 
         attrs.push(0);
 
-        let pixel_format = NSOpenGLPixelFormat::alloc(nil).initWithAttributes_(&attrs);
+        let mut pixel_format = NSOpenGLPixelFormat::alloc(nil).initWithAttributes_(&attrs);
+
+        // Patch (vintage-synths): a Mac without a graphics processor for OpenGL, as in a virtual machine, draws with Apple's software. The caller panics
+        // where there is no context, and that ends the host.
+        if pixel_format == nil {
+            attrs.retain(|a| *a != NSOpenGLPFAAccelerated as u32);
+            pixel_format = NSOpenGLPixelFormat::alloc(nil).initWithAttributes_(&attrs);
+        }
 
         if pixel_format == nil {
             return Err(GlError::CreationFailed(()));

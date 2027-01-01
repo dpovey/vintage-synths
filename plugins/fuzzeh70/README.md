@@ -1,6 +1,6 @@
 # Fuzz-Eh70
 
-A fuzz pedal for any track: thick, with a long, singing sustain. VERSION chooses between four of the pedals it is based on, the Electro-Harmonix Big Muff of about 1970, 1976, the later 1970s and the 1990s. The Big Muff is [known from](https://en.wikipedia.org/wiki/Big_Muff) Carlos Santana and David Gilmour, and from [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html).
+A fuzz pedal for any track: thick, with a long, singing sustain. VERSION chooses between four of the pedals it is based on, the Electro-Harmonix Big Muff of 1972, 1976, the later 1970s and the 1990s. The Big Muff is [known from](https://en.wikipedia.org/wiki/Big_Muff) Carlos Santana and David Gilmour, and from [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html).
 
 ![Fuzz-Eh70's panel: a dark red steel box with three knobs in a row, a switch with four positions, a lamp and a foot switch](../../demo/fuzzeh70.png)
 
