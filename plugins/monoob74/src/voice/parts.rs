@@ -4,9 +4,9 @@ use synth_dsp::unit::{Host, Hz, Octaves, Rate, Secs};
 
 /// The LFO's peak, in volts.
 pub const LFO: f32 = 4.10;
-/// Octaves for a volt at a modulation switch with the knob right to the left: 105 k over the 1 M of A2's input, behind the knob.
-pub const PITCH: f32 = 0.105;
-/// Volts at A5 for one there with the knob right to the right: 100 k over 47 k.
+/// Octaves for a volt at the 1 M into A2, of which the keyboard's 100 k make one.
+pub const PITCH: f32 = 0.1;
+/// Volts that A5 goes down by for one at its 47 k: 100 k over that.
 pub const WIDTH: f32 = 100.0 / 47.0;
 
 /// What comes through a knob with an earthed middle and a 50 k track, turned `r` of the way from there to one end, when the wiper brings the source and the end
@@ -32,11 +32,11 @@ fn beside(a: f32, b: f32) -> f32 {
     a * b / (a + b)
 }
 
-/// The share of a cycle that the pulse is high, and how much of the pulse is left where it closes. `knob`: 0..1; `volts`: at A5 from the modulation. The comparator is
-/// late by a share of the cycle that grows with the frequency.
+/// The share of a cycle that the pulse is high, and how much of the pulse is left where it closes. `knob`: 0..1; `volts`: what the modulation takes off at A5. The
+/// comparator is late by a share of the cycle that grows with the frequency.
 pub fn width(knob: f32, volts: f32, hz: Hz) -> (f32, f32) {
-    // the saw goes from 0.95 to 10.67 V, and is higher than this for the rest of its cycle
-    let high = 1.0 - (1.62 + 8.33 * knob + volts - 0.95) / 9.72 - 9.2e-6 * hz.0;
+    // the saw goes from 0.95 to 10.67 V, and the pulse is high while it is lower than A5
+    let high = (1.62 + 8.33 * knob - volts - 0.95) / 9.72 - 9.2e-6 * hz.0;
     (high.clamp(0.02, 0.98), (high.min(1.0 - high) / 0.02).clamp(0.0, 1.0))
 }
 
@@ -159,7 +159,7 @@ pub struct Lfo {
 }
 impl Lfo {
     /// The peak at the CA3080, over twice the volts of a junction.
-    const DRIVE: f32 = 1.628;
+    const DRIVE: f32 = 1.59;
 
     /// A trigger takes it to the top.
     pub fn restart(&mut self) {

@@ -185,6 +185,14 @@ impl Engine for Poly {
         self.alloc.clear();
         self.voices.iter_mut().for_each(Voice::release);
     }
+    fn reset(&mut self) {
+        self.alloc.clear();
+        self.voices = std::array::from_fn(Voice::new);
+        (self.lfo, self.phrase_s, self.idle_s) = (Lfo::new(1), 0.0, f32::MAX);
+        (self.noise, self.noise_z, self.low) = (Noise::new(0x2545_f491), 0.0, 0.0);
+        (self.knobs, self.dec) = (Smoothed::new(self.rate.hz()), Default::default());
+        self.chorus.renew();
+    }
     fn sounding(&self) -> u128 {
         self.voices.iter().filter(|v| v.gate).fold(0, |k, v| k | 1 << v.key)
     }

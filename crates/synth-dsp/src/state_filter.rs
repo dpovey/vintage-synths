@@ -21,6 +21,7 @@ const EARLY: f64 = 7500.0;
 const CHIP: f64 = 14.2;
 const AMP: f64 = 13.5;
 /// A 2N4302: amperes with gate and source together, and the volts that shut it. Both lie in the middle of its data sheet.
+/// It lets no more through for more volts across it, which a real one does a little: that is worth up to 4 dB at the second harmonic.
 const FET: (f64, f64) = (2e-3, 2.0);
 /// A 1N4148: its saturation current, and how many times as wide as a transistor's its exponential is.
 const DIODE: (f64, f64) = (2.52e-9, 1.752);
@@ -28,9 +29,9 @@ const DIODE: (f64, f64) = (2.52e-9, 1.752);
 const DOWN: f64 = 220.0 / 100_220.0;
 const FARADS: f64 = 302e-12;
 /// The followers' loss at rest, for each of the two, which lowers the frequency.
-const FOLLOWS: f64 = 0.955;
+const FOLLOWS: f64 = 0.9482;
 /// In farads at C18: how late everything in the loop is, by its ohms.
-const LATE: f64 = 3.4e-12;
+const LATE: f64 = 2.15e-12;
 /// A CA3080 gets no more than this: where the transistor that feeds both has run out of volts, 14.3 V over 15 k.
 pub const MOST: f64 = 0.95e-3;
 
@@ -64,14 +65,15 @@ fn drawn() -> Drawn {
     // two more of them, with their knobs at rest
     for _ in 0..2 { c.resistor(n2, GROUND, 220e3) }
     c.resistor(n2, hp, 100e3);
-    c.resistor(n2, lp, 100e3);
-    c.capacitor(n2, lp, 10e-12 - LATE);
+    // the low-pass comes back from its transistor, before A16
+    c.resistor(n2, s2, 100e3);
+    c.capacitor(n2, s2, 10e-12 - LATE);
     // A12: so much gain that nothing is left to amplify, and an output that stops
     c.transistors.push((n2, inside, GROUND, 1.0));
     c.resistor(inside, GROUND, 1e4);
     c.limited(inside, AMP, 1.0);
     c.amplifier(inside, hp, hp);
-    for (from, p, m, g, source, out) in [(hp, a, am, g1, s1, bp), (bp, b, bm, g2, s2, lp)] {
+    for (from, p, m, g, source, out) in [(hp, a, am, g1, s1, bp), (s1, b, bm, g2, s2, lp)] {
         c.resistor(from, p, 100e3);
         c.resistor(p, GROUND, 220.0);
         c.resistor(m, GROUND, 220.0);
@@ -97,7 +99,7 @@ fn drawn() -> Drawn {
 /// The parts whose sizes are the CA3080s' currents, and the knob's two sides.
 const CHIPS: [usize; 2] = [0, 1];
 const KNOB: [usize; 2] = [2, 3];
-/// The least that is left of the RES knob at its end, in ohms, by an estimate.
+/// What is left of the RES knob at its end, in ohms: a guess, which decides the height of the peak at RES 10. The drawing has none.
 const END: f64 = 30.0;
 
 #[derive(Clone)]
@@ -125,6 +127,7 @@ impl StateFilter {
         new.net.begins_here();
         new
     }
+    /// As it was new; the knobs stay where they are.
     pub fn reset(&mut self) {
         self.net.reset();
     }

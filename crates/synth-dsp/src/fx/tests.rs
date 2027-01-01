@@ -50,6 +50,67 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     }
 }
 
+/// Whatever was played, and however the knobs were: reset in the middle of a sound, and while it rests, when a sweep may still go on.
+#[test]
+fn after_a_reset_it_is_as_a_new_one() {
+    let x = &sounds(0.25)[0];
+    for info in every() {
+        let v = set(info, &[]);
+        let moved: Vec<f32> = info.knobs.iter().zip(&v).map(|(k, v)| if v - k.min < 0.5 * (k.max - k.min) { k.max } else { k.min }).collect();
+        let first = run(&mut Slot::new(info, SR), true, &v, x);
+        for rests in [false, true] {
+            let mut s = Slot::new(info, SR);
+            run(&mut s, true, &moved, &x[..7001]);
+            run(&mut s, true, &v, &x[..3001]);
+            if rests {
+                // as long as it may be silent within a sound, after up to 20 s in which the sound dies away
+                let gap = (info.make)(SR).gap_s(&v);
+                let mut waited = 0.0;
+                while s.sounding() && waited < gap + 20.0 { run(&mut s, true, &v, &[0.0; 4_800]); waited += 4_800.0 / SR; }
+                assert!(!s.sounding(), "{} doesn't rest", info.name);
+                println!("{} rests after {waited:.1} s, its gap is {gap:.1} s", info.name);
+                run(&mut s, true, &v, &[0.0; 11_111]);
+            }
+            s.clear();
+            let again = run(&mut s, true, &v, x);
+            let off = (0..2).flat_map(|i| first[i].iter().zip(&again[i])).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+            println!("{}, {}: {off:e}", info.name, if rests { "resting" } else { "playing" });
+            // what is solved in steps comes back to its rest only as near as it was to begin with
+            assert!(off < 1e-6, "{}: {off:e} off a new one's, resting: {rests}", info.name);
+        }
+    }
+}
+
+/// It breaks at a sample of 0.5, for good.
+struct Fragile(bool);
+impl Effect for Fragile {
+    fn run(&mut self, _: &[f32], left: &mut [f32], _: &mut [f32]) {
+        self.0 |= left.iter().any(|x| *x > 0.4);
+        if self.0 { left[0] = f32::NAN }
+    }
+    fn levels(&self, _: &[f32]) -> [f32; 2] { [0.0, 1.0] }
+    fn gap_s(&self, _: &[f32]) -> f32 { 0.0 }
+    fn clear(&mut self) { self.0 = false }
+}
+#[test]
+fn a_bad_sample_is_silence_to_every_effect() {
+    let mut x = sounds(0.2)[1].clone();
+    for info in every() {
+        let mut play = |odd: [f32; 4]| {
+            for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            for (x, odd) in x[4000..6000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
+            run(&mut Slot::new(info, SR), true, &set(info, &[]), &x)
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}", info.name);
+    }
+    // and one that breaks all the same is heard again after the 32 samples in which it did
+    let mut s = Slot::new(&Info { id: "", name: "", knobs: &[], make: |_| Box::new(Fragile(false)) }, SR);
+    let mut x = vec![0.1; 9600];
+    x[4800] = 0.5;
+    let y = &run(&mut s, true, &[], &x)[0];
+    assert!(y[..4800] == x[..4800] && y[4800..4832] == [0.0; 32] && y[4832..] == x[4832..]);
+}
+
 #[test]
 fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
     let x = &sounds(0.5)[0];
@@ -130,8 +191,8 @@ fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
-        // the drive 40 and the distortion pedal 47, the fuzz 60: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20
-        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "hold" => 0.028, "comp" => 0.1, _ => 1.0 };
+        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "comp" => 0.1, "leveler" => 0.002, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
@@ -633,4 +694,58 @@ fn echoes_do_not_flutter_while_a_song_slows_down() {
     let coarse = softest(&noise, 4.0, |t| 110.0 - 7.0 * t, 4096) - db(&noise);
     println!("softest {gentle:.2} and {coarse:.2} dB");
     assert!(gentle > -0.5 && coarse > -4.5, "{gentle} {coarse}");
+}
+
+/// Short notes with rests between them, and the same with a hiss at -109 dB that keeps the effect awake: what turns in it is as far on at every note.
+#[test]
+fn sweeps_go_on_through_rests() {
+    // the pitch shifter has no sweep: where it splices depends on when it last woke, and that is no standard to hold it to
+    // The sample-and-hold filter is tried with its usual knobs, where no clock runs; the one it has for the other mode still stops
+    for info in every().filter(|i| i.id != "pitch") {
+        for gap in [0.4, 3.1] {
+            let v = set(info, &[]);
+            let note: Vec<f32> = sine(330.0, 0.2).iter().zip(sine(1210.0, 0.2)).map(|(a, b)| 0.1 * (a + b)).collect();
+            let rest = (gap * SR) as usize;
+            let (mut slot, mut awake, mut hiss) = (Slot::new(info, SR), Slot::new(info, SR), Noise::new(5));
+            let (mut off, mut all, mut rested) = (0.0f64, 0.0f64, 0);
+            for i in 0..8 {
+                let [a, b] = [(&mut slot, 0.0), (&mut awake, 1.0)].map(|(s, loud)| {
+                    let y = run(s, true, &v, &note);
+                    if loud == 0.0 {
+                        run(s, true, &v, &vec![0.0; rest]);
+                        rested += !s.sounding() as usize;
+                    } else {
+                        let x: Vec<f32> = (0..rest).map(|_| 5e-6 * hiss.next()).collect();
+                        run(s, true, &v, &x);
+                    }
+                    y
+                });
+                // the first note comes before any rest
+                if i > 0 {
+                    for (a, b) in a.iter().flatten().zip(b.iter().flatten()) { (off, all) = (off + (a - b).powi(2) as f64, all + b.powi(2) as f64) }
+                }
+            }
+            let off = 10.0 * (off / all).max(1e-20).log10();
+            println!("{}, {gap} s between notes: {off:.0} dB, rested {rested} times of 8", info.id);
+            assert!(off < -30.0, "{}: {off}", info.name);
+        }
+    }
+}
+
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_resting_costs() {
+    for info in every() {
+        let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
+        let (mut l, mut r) = ([0.0; 256], [0.0; 256]);
+        // to rest
+        for _ in 0..3000 { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) }
+        assert!(!s.sounding(), "{}", info.name);
+        let best = (0..20).map(|_| {
+            let from = std::time::Instant::now();
+            for _ in 0..188 { s.process(true, &v, &mut l, &mut r) }
+            from.elapsed().as_secs_f64() / (188.0 * 256.0 / SR as f64)
+        }).fold(1.0, f64::min);
+        println!("{}: {:.3} % of a core at rest", info.id, 100.0 * best);
+    }
 }

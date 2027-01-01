@@ -21,7 +21,7 @@ polys78		init		-18.0	-4.2	-1.3
 polyr82		init		-15.7	-3.5	-3.2
 quadr78		init		-14.5	-4.0	-4.2
 samplef83		init		-17.4	-6.0	1.8
-stringa74		init		-22.8	-6.4	-1.9
+stringa74		init		-22.7	-6.4	-1.9
 tablep82		init		-14.7	-3.7	-0.3
 talke76		init		-23.5	-7.8	-0.5
 talke77		init		-22.6	-7.3	3.6
@@ -494,17 +494,17 @@ samplef83	songs	Stalled Hatchback	0.65	-17.8	-3.0	-0.3
 samplef83	songs	Tin Soldiers	0.6	-17.7	-6.8	3.4
 stringa74	house	Bare Dividers	0.85	-16.2	-4.2	2.4
 stringa74	house	Dark Room	0.71	-18.9	-6.6	-2.7
-stringa74	house	Disco Stabs	1	-14.6	-1.8	7.0
+stringa74	house	Disco Stabs	1	-14.5	-1.8	7.0
 stringa74	house	Full Strings	0.7	-16.9	-3.7	1.0
-stringa74	house	High Violins	1	-18.0	-7.3	2.4
-stringa74	house	Horns	1	-17.4	-4.3	4.0
+stringa74	house	High Violins	1	-18.0	-7.2	2.4
+stringa74	house	Horns	1	-17.3	-4.3	4.0
 stringa74	house	Low Strings	1	-16.8	-2.5	3.0
 stringa74	house	Phased Strings	0.68	-17.3	-2.9	-2.1
-stringa74	house	Slow Swell	0.72	-17.2	-2.2	1.0
-stringa74	house	Strings and Brass	0.6	-16.6	-2.9	-0.3
+stringa74	house	Slow Swell	0.72	-17.3	-2.2	1.0
+stringa74	house	Strings and Brass	0.6	-16.6	-2.8	-0.3
 stringa74	house	Trumpets	1	-17.8	-2.1	4.9
 stringa74	house	Viola Section	1	-19.1	-5.8	2.2
-stringa74	songs	Fool's Strings	0.77	-17.8	-2.8	2.5
+stringa74	songs	Fool's Strings	0.77	-17.9	-2.8	2.5
 stringa74	songs	One Day Strings	0.62	-17.6	-4.8	-1.8
 stringa74	songs	Broadway Strings	0.85	-13.8	-4.2	4.2
 stringa74	songs	Slow Diamond	0.69	-17.8	-4.1	0.3

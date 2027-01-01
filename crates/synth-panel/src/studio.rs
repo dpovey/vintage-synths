@@ -235,7 +235,7 @@ impl Studio {
         found
     }
     /// The lines of the list, as many as there are: what each says and what a click on it does.
-    pub(crate) fn lines(&self, b: &Board, d: &Desk) -> Vec<(String, Part)> {
+    pub(crate) fn lines(&self, b: &Board, cables: &[Cable], d: &Desk) -> Vec<(String, Part)> {
         let jacks = b.jacks();
         if !d.search.is_empty() {
             let hits = |name: &str| {
@@ -250,7 +250,7 @@ impl Studio {
             return modules.chain(lines).collect();
         }
         if d.modules { return self.modules.iter().enumerate().map(|(i, m)| (m.name.to_string(), Part::Module(i as u8))).collect() }
-        b.cables().into_iter().filter(|c| jacks[c.0].board == d.page - SIGNALS)
+        cables.iter().copied().filter(|c| jacks[c.0].board == d.page - SIGNALS)
             .map(|(o, i, k)| (format!("{}  >  {}{}", jacks[o].name, jacks[i].name, if k == 0 { String::new() } else { format!("  ({})", PINS[k as usize]) }), Part::Pinned(o as u8, i as u8))).collect()
     }
     /// How many columns the list has now, and where a line of it goes.
@@ -264,8 +264,7 @@ impl Studio {
         (r < rows && c < columns).then(|| Rect::from_min_size(LIST.min + vec2(c as f32 * w, r as f32 * LINE), vec2(w, LINE)))
     }
     /// What goes into the selected module, and what comes out of it, with the module at the other end.
-    pub(crate) fn ends(&self, b: &Board, m: u8) -> [Vec<Cable>; 2] {
-        let all = b.cables();
+    pub(crate) fn ends(&self, all: &[Cable], m: u8) -> [Vec<Cable>; 2] {
         [all.iter().copied().filter(|c| self.module(c.1) == m).collect(), all.iter().copied().filter(|c| self.module(c.0) == m).collect()]
     }
 }
@@ -293,7 +292,7 @@ pub(crate) fn at(s: &Studio, b: &Board, l: &Layout, d: &Desk, p: Pos2) -> Option
         if (p.y - STORE.y).abs() < 10.0 && (0.0..PINS.len() as f32).contains(&k) { return Some(Part::Pin(k as u8)) }
         if let Some(i) = TABS.iter().position(|r| r.contains(p)) { return Some(Part::Tab(i as u8)) }
         if LIST.contains(p) {
-            for (k, (_, part)) in s.lines(b, d).into_iter().enumerate() {
+            for (k, (_, part)) in s.lines(b, &b.cables(), d).into_iter().enumerate() {
                 if let Some(r) = Studio::slot(d, k).filter(|r| r.contains(p)) {
                     return Some(match part { Part::Pinned(o, i) if p.x > r.max.x - 16.0 => Part::Take(o, i), part => part });
                 }
@@ -301,7 +300,7 @@ pub(crate) fn at(s: &Studio, b: &Board, l: &Layout, d: &Desk, p: Pos2) -> Option
             return Some(Part::List);
         }
         if let Some(m) = d.module && FOLLOW.contains(p) {
-            for (side, ends) in s.ends(b, m).iter().enumerate() {
+            for (side, ends) in s.ends(&b.cables(), m).iter().enumerate() {
                 for (k, c) in ends.iter().take(ENDS).enumerate() { if end(side, k).contains(p) { return Some(Part::Module(s.module(if side == 0 { c.0 } else { c.1 }))) } }
             }
         }
@@ -418,7 +417,7 @@ fn scroll(s: &Studio, b: &Board, d: &mut Desk, back: bool) {
 }
 /// The list may have become shorter than where it was scrolled to.
 pub(crate) fn within(s: &Studio, b: &Board, d: &mut Desk) {
-    if d.scroll > 0 { d.scroll = d.scroll.min(s.lines(b, d).len().saturating_sub((LIST.height() / LINE) as usize)) }
+    if d.scroll > 0 { d.scroll = d.scroll.min(s.lines(b, &b.cables(), d).len().saturating_sub((LIST.height() / LINE) as usize)) }
 }
 /// Keys typed while the search has the keyboard. The window passes them on only while something of egui's has the focus.
 pub(crate) fn typed(ctx: &egui::Context, d: &mut Desk) {

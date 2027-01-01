@@ -14,7 +14,7 @@ use synth_dsp::{
     oversample::Decimate2,
     smoothed,
     smoothed::Smoothed,
-    state_filter::StateFilter,
+    state_filter::{StateFilter, Volts},
     unit::{Host, Hz, Octaves, Rate, Secs, Semis},
     vco::Vco,
 };
@@ -91,6 +91,14 @@ smoothed! {
     }
 }
 
+impl Knobs {
+    /// What the MODE knob makes of the filter's three outputs.
+    #[inline]
+    fn mixed(&self, v: Volts) -> f32 {
+        self.mode[0] * v.low + self.mode[1] * v.high + self.mode[2] * v.band
+    }
+}
+
 /// Volts at the outputs: a saw's peak, and a pulse's, about its middle.
 const SAW: f32 = 4.86;
 const PULSE: f32 = 4.315;
@@ -106,6 +114,8 @@ const VOICES: usize = 4;
 const VIBRATO: f32 = 0.12;
 /// A module that isn't played makes no sound below these volts of its envelope.
 const SHUT: f32 = 0.25;
+/// How long its filter then rings on unheard, for the next note to find it so, before it is stopped and emptied.
+const RING: Secs = Secs(1.0);
 
 /// What all modules share during one sample.
 struct Now<'a> {
@@ -130,6 +140,9 @@ struct Module {
     filter: StateFilter,
     amplifier: Amplifier,
     into: HighPass,
+    /// Where the filter was last, and for how many more samples it rings.
+    at: Hz,
+    rings: u32,
     pitch: Glide,
     gate: bool,
     velocity: f32,
@@ -139,12 +152,11 @@ struct Module {
 
 impl Module {
     fn new(sr: f32, n: usize) -> Self {
-        let at = |x: f32| Vco::at_phase((x + 0.31 * n as f32).fract());
         Self {
-            osc: [at(0.13), at(0.57)],
-            sub: at(0.13),
+            osc: Self::oscillators(n),
+            sub: Self::oscillators(n)[0].clone(),
             wander: Wander::default(),
-            noise: Noise::new(0x2f6e_2b1d ^ (n as u32).wrapping_mul(0x9e37_79b9)),
+            noise: Self::noise(n),
             env: Default::default(),
             lfo: Lfo::default(),
             two: 0.0,
@@ -152,11 +164,33 @@ impl Module {
             filter: StateFilter::new(2.0 * sr),
             amplifier: Amplifier::new(),
             into: HighPass::default(),
+            at: Hz(1000.0),
+            rings: 0,
             pitch: Glide::default(),
             gate: false,
             velocity: 0.0,
             woken: false,
         }
+    }
+    fn oscillators(n: usize) -> [Vco; 2] {
+        [0.13, 0.57].map(|x| Vco::at_phase((x + 0.31 * n as f32).fract()))
+    }
+    fn noise(n: usize) -> Noise {
+        Noise::new(0x2f6e_2b1d ^ (n as u32).wrapping_mul(0x9e37_79b9))
+    }
+    /// As it was new, without taking memory.
+    fn reset(&mut self, n: usize) {
+        self.osc = Self::oscillators(n);
+        self.sub = self.osc[0].clone();
+        (self.wander, self.noise) = (Wander::default(), Self::noise(n));
+        (self.env, self.lfo, self.two) = (Default::default(), Lfo::default(), 0.0);
+        (self.pitch, self.gate, self.velocity, self.woken) = (Glide::default(), false, 0.0, false);
+        self.empty();
+    }
+    /// The filter and the capacitors either side of it, as new.
+    fn empty(&mut self) {
+        self.filter.reset();
+        (self.mixed, self.into, self.rings) = (HighPass::default(), HighPass::default(), 0);
     }
     /// `again`: the envelopes start over although a key is held.
     fn play(&mut self, note: u8, velocity: f32, again: bool, p: &Patch) {
@@ -182,6 +216,14 @@ impl Module {
         for (e, s) in self.env.iter_mut().zip(&now.env) { e.next(s); }
         self.lfo.next(now.p.lfo, now.rate);
         self.pitch.next(now.glide);
+        if self.rings == 0 { return }
+        self.rings -= 1;
+        if self.rings == 0 { return self.empty() }
+        now.rate.twice(|fast, _| {
+            let x = self.mixed.process(0.0, 4.8, fast.hz());
+            let v = self.filter.next(x, self.at.0, now.k.resonance);
+            self.into.process(now.k.mixed(v), 10.6, fast.hz())
+        });
     }
     /// Both halves of a sample, in volts at the amplifier's output.
     #[inline]
@@ -213,6 +255,7 @@ impl Module {
         let steady = set(hand);
         let volts = if p.open && self.woken { ON } else { env[0] };
         let gain = self.amplifier.gain(volts);
+        self.rings = (RING.0 * rate.hz()) as u32;
         // the input's capacitors: 0.15 uF into 220 k and into 100 k
         rate.twice(|fast, half| {
             let (one, two, cutoff) = match p.ext {
@@ -230,8 +273,8 @@ impl Module {
                 + Noise::TRACE * hiss[half];
             let x = self.mixed.process(mix, 4.8, fast.hz());
             let v = self.filter.next(x, cutoff.0, k.resonance);
-            let y = k.mode[0] * v.low + k.mode[1] * v.high + k.mode[2] * v.band;
-            gain * Amplifier::bent(self.into.process(y, 10.6, fast.hz()))
+            self.at = cutoff;
+            gain * Amplifier::bent(self.into.process(k.mixed(v), 10.6, fast.hz()))
         })
     }
 }
@@ -243,6 +286,8 @@ pub struct Voice {
     keys: Keys,
     shared: Allocator,
     many: bool,
+    /// A change of KEY PRIORITY and a reset keep the pedal where the foot has it.
+    pedal: bool,
     dec: Decimate2,
     coupling: Coupling,
     knobs: Smoothed<Knobs>,
@@ -267,6 +312,7 @@ impl Voice {
         if p.keys != self.keys {
             self.keys = p.keys;
             self.notes = stack(p.keys);
+            self.notes.pedal(self.pedal);
             if !self.many { self.modules[0].let_go() }
         }
     }
@@ -305,6 +351,7 @@ impl Engine for Voice {
             keys: Keys::Newest,
             shared: Allocator::new(VOICES),
             many: false,
+            pedal: false,
             dec: Decimate2::default(),
             coupling: Coupling::default(),
             knobs: Smoothed::new(sr),
@@ -338,6 +385,7 @@ impl Engine for Voice {
     }
     fn pedal(&mut self, on: bool, p: &Patch) {
         self.arrange(p);
+        self.pedal = on;
         let gone = self.shared.pedal(on);
         self.notes.pedal(on);
         if self.many { self.free(gone) } else { self.follow(false, p) }
@@ -354,11 +402,17 @@ impl Engine for Voice {
     fn all_off(&mut self) {
         self.let_go();
     }
+    fn reset(&mut self) {
+        self.notes.clear();
+        self.shared.clear();
+        for (i, m) in self.modules.iter_mut().enumerate() { m.reset(i) }
+        (self.dec, self.coupling, self.knobs) = (Decimate2::default(), Coupling::default(), Smoothed::new(self.rate.hz()));
+    }
     fn sounding(&self) -> u128 {
         self.modules.iter().filter(|m| m.gate).fold(0, |all, m| all | 1 << m.pitch.key())
     }
     fn silent(&self) -> bool {
-        self.modules.iter().all(|m| !m.gate && !m.woken && m.env[0].volts() < SHUT)
+        self.modules.iter().all(|m| !m.gate && !m.woken && m.env[0].volts() < SHUT && m.rings == 0)
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {

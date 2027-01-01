@@ -45,6 +45,7 @@ A fit that is more than 0.5 dB off (`--within`) means that the drawing doesn't m
 
 **`movement`** follows the partials of a chord or a low note that rings on. It needs five partials that stand apart. With `--dry` the note's own movement is taken out.
 
+- **It can't judge a phaser by single notes of EGFxSet:** the recording's own turns are 3.3 to 4.4 dB apart there (F-1149). `phase45_recording.py` leaves out the moments where they disagree.
 - **It can't tell** where odd turns differ from even ones by more than half of the movement: then nothing repeats.
 - **Ours has to beat wrong movements** that get the same freedom, its own run backwards and with its partials exchanged. A sweep that goes up as it goes down is its own backwards, so there only the second counts.
 - **To move alike, ours also has to be as fast** (3 %) **and as deep** (0.75 to 1.33 times), and one turn less than half of the movement off.
@@ -75,7 +76,7 @@ EGFxSet (Pedroza, Meza-de la Rosa, Roman and others, 2022) is under [CC BY 4.0](
 | Question | Choice | Why |
 |---|---|---|
 | In `refmatch`, which compares a cover with its record? | no, here | that is about songs, stems and notes, and is private. Whoever builds an effect from this repository needs these |
-| How is ours played? | through a test of the circuit, `bench::play` | it needs no plug-in, takes volts, and runs at any rate. For a finished plug-in give `pair` and `movement` a file |
+| How is ours played? | through a test of the circuit, `bench::play` | it needs no plug-in, takes volts, and runs at any rate. For a finished plug-in give `pair` and `movement` a file. `auhost feed` takes a header of 44 bytes: ffmpeg writes a longer one, which then plays as a click, unless it gets `-fflags +bitexact -flags:a +bitexact -map_metadata -1` |
 | Who types the settings? | the `UNIT`, once | ngspice and ours get the same numbers, and a knob that ours doesn't ask for is an error |
 | Everything in the first proposal? | all but the slow release of a compressor | the LA-2A is the first to need it, and [its recordings](next-effects.md#recordings-to-compare-with) are one archive of 20 GB, so it couldn't be tried on a real one yet |
 | `vibe_lamp.py`, which fits the Uni-Vibe's lamp? | left as it is | it fits 21 values to a table and two figures of movement; `fit` is for curves |

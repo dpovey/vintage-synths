@@ -21,16 +21,18 @@ fn code_is_current() {
 /// Volts and hertz of a sine, the frequency, RES; then what ngspice makes of it, low-pass and band-pass: dB of a volt, and harmonics 2 to 5 below it. From
 /// `scripts/sem_circuit.py loud`; the frequencies are where its resonance peaks.
 type Row = (f64, f64, f32, f32, [f64; 5], [f64; 5]);
-const LOUD: [Row; 9] = [
-    (5.0, 200.0, 1048.5, 0.00, [6.3, -66.1, -82.3, -86.3, -88.6], [-8.1, -60.7, -89.1, -109.6, -114.0]),
-    (5.0, 200.0, 1048.5, 1.00, [7.4, -83.5, -76.1, -67.5, -53.5], [-6.9, -56.0, -60.9, -53.3, -39.1]),
-    (5.0, 1000.0, 1048.5, 0.00, [-2.1, -73.0, -79.7, -101.8, -106.3], [-2.5, -73.5, -72.3, -105.3, -99.1]),
-    (5.0, 1000.0, 1048.5, 0.80, [12.3, -55.6, -53.4, -91.6, -74.3], [11.9, -54.9, -44.7, -88.0, -60.7]),
-    (5.0, 1000.0, 1048.5, 1.00, [22.0, -37.7, -46.3, -59.6, -58.2], [22.3, -35.0, -42.9, -45.3, -47.7]),
-    (0.5, 1000.0, 1048.5, 1.00, [7.3, -59.8, -56.1, -105.1, -88.5], [6.9, -59.7, -46.6, -101.2, -74.9]),
-    (10.0, 200.0, 1048.5, 0.80, [13.5, -66.3, -68.6, -95.5, -81.7], [-0.9, -49.2, -57.7, -76.0, -72.6]),
-    (10.0, 1000.0, 1048.5, 1.00, [22.3, -35.5, -49.1, -45.8, -41.7], [22.6, -30.1, -38.1, -40.7, -32.1]),
-    (5.0, 5000.0, 5202.6, 1.00, [21.8, -39.6, -48.4, -60.0, -62.8], [22.1, -38.3, -44.6, -52.5, -56.4]),
+const LOUD: [Row; 11] = [
+    (5.0, 200.0, 1050.6, 0.00, [6.3, -62.4, -82.4, -86.3, -88.6], [-8.1, -57.2, -90.5, -108.7, -114.0]),
+    (5.0, 200.0, 1050.6, 1.00, [7.4, -74.8, -81.8, -106.3, -96.3], [-7.0, -51.8, -69.9, -90.1, -82.3]),
+    (5.0, 1000.0, 1050.6, 0.00, [-2.1, -69.6, -79.7, -101.8, -106.3], [-2.5, -70.8, -72.3, -105.0, -99.0]),
+    (5.0, 1000.0, 1050.6, 0.80, [12.3, -52.0, -53.4, -89.4, -74.3], [11.9, -51.3, -44.6, -84.9, -60.7]),
+    (5.0, 1000.0, 1050.6, 1.00, [22.0, -36.0, -47.2, -58.7, -57.9], [22.3, -34.1, -43.6, -45.9, -48.1]),
+    (0.5, 1000.0, 1050.6, 1.00, [7.0, -56.4, -56.5, -102.2, -90.6], [6.6, -56.3, -47.0, -96.2, -77.0]),
+    (10.0, 200.0, 1050.6, 0.80, [13.5, -63.3, -68.9, -96.7, -81.7], [-0.9, -45.7, -57.4, -74.5, -72.6]),
+    (10.0, 1000.0, 1050.6, 1.00, [22.3, -34.9, -49.2, -46.7, -41.7], [22.6, -30.0, -37.9, -41.9, -32.0]),
+    (5.0, 5000.0, 5212.8, 1.00, [21.8, -37.6, -49.3, -58.1, -62.3], [22.1, -36.6, -45.3, -53.3, -57.3]),
+    (3.0, 438.0, 438.3, 0.90, [11.8, -52.1, -53.9, -90.9, -74.9], [11.9, -51.6, -45.1, -87.0, -61.2]),
+    (3.0, 438.0, 438.3, 1.00, [18.8, -43.6, -51.9, -71.2, -73.9], [19.1, -43.2, -47.0, -70.0, -61.0]),
 ];
 
 #[test]
@@ -40,23 +42,26 @@ fn loud_sounds() {
         for ((h, n), them) in harmonics(hz, volts, cutoff, r).iter().zip(["L", "B"]).zip([low, band]) {
             println!("{volts} {hz} {r} {n} {:.2} dBV | {} || {them:?}", db(h[0]), h[1..].iter().map(|x| format!("{:.1} ", db(x / h[0]))).collect::<String>());
             // where a small sound rings most, a little of the frequency is a lot of the level
-            assert!((db(h[0]) - them[0]).abs() < if volts < 1.0 && r == 1.0 { 0.6 } else { 0.4 }, "{volts} V, {hz} Hz, RES {r}, {n}: {}", db(h[0]));
+            assert!((db(h[0]) - them[0]).abs() < if r == 1.0 { 0.35 } else { 0.1 }, "{volts} V, {hz} Hz, RES {r}, {n}: {}", db(h[0]));
             // the second and the third; the higher ones are fainter than what ngspice's steps leave
             for (i, want) in them[1..3].iter().enumerate().filter(|x| *x.1 > -60.0) {
                 let got = db(h[i + 1] / h[0]);
-                assert!((got - want).abs() < 6.0, "{volts} V, {hz} Hz, RES {r}, {n}, harmonic {}: {got} for {want}", i + 2);
+                // driven far past its end at the peak, the third of ours is higher
+                let most = if volts == 10.0 && r == 1.0 { 5.5 } else { 2.0 };
+                assert!((got - want).abs() < most, "{volts} V, {hz} Hz, RES {r}, {n}, harmonic {}: {got} for {want}", i + 2);
             }
         }
     }); });
 }
 
-/// The band-pass's peak for a small sound, in hertz and dB, from ngspice (`scripts/sem_circuit.py curves`): RES 0, .5, .8, .95 and 1, at four currents. The first number is
+/// The band-pass's peak for a small sound, in hertz and dB, from ngspice (`scripts/sem_circuit.py curves`): RES 0, .5, .8, .95 and 1, at five currents. The first number is
 /// the frequency asked for, which is where the last one peaks.
-const PEAKS: [(f32, [(f64, f64); 5]); 4] = [
-    (105.1, [(60.0, -16.17), (98.7, -7.65), (102.2, -0.66), (104.2, 9.78), (105.1, 34.74)]),
-    (1048.5, [(1033.6, -16.51), (1045.6, -7.77), (1047.0, -0.85), (1048.0, 9.37), (1048.5, 30.79)]),
-    (5202.6, [(5293.0, -16.58), (5234.9, -7.94), (5216.7, -1.21), (5206.9, 8.24), (5202.6, 22.40)]),
-    (14929.2, [(15753.7, -16.71), (15188.2, -8.33), (15043.4, -2.03), (14962.7, 6.02), (14929.2, 14.52)]),
+const PEAKS: [(f32, [(f64, f64); 5]); 5] = [
+    (105.3, [(60.5, -16.16), (98.9, -7.65), (102.4, -0.66), (104.4, 9.78), (105.3, 33.06)]),
+    (438.3, [(416.0, -16.48), (433.3, -7.74), (435.9, -0.79), (437.5, 9.56), (438.3, 31.70)]),
+    (1050.6, [(1035.8, -16.50), (1047.6, -7.77), (1049.0, -0.85), (1050.0, 9.37), (1050.6, 29.66)]),
+    (5212.8, [(5303.3, -16.56), (5245.2, -7.94), (5227.0, -1.22), (5216.7, 8.24), (5212.8, 21.94)]),
+    (14958.2, [(15784.8, -16.70), (15217.8, -8.33), (15073.0, -2.04), (14991.6, 6.02), (14958.2, 14.32)]),
 ];
 #[test]
 fn small_sounds() {
@@ -81,8 +86,8 @@ fn small_sounds() {
         }
         println!("{cutoff} {r}: {middle:.1} Hz {:.2} dB || {hz} {db}", at(middle));
         // without resonance the peak is so wide that its place says little
-        assert!((at(middle) - db).abs() < if r < 1.0 { 0.6 } else { 2.2 }, "{cutoff} {r}: {} dB", at(middle));
-        assert!(r < 0.8 || (middle / hz - 1.0).abs() < 0.025, "{cutoff} {r}: {middle} Hz");
+        assert!((at(middle) - db).abs() < if r < 1.0 { 0.15 } else { 0.5 }, "{cutoff} {r}: {} dB", at(middle));
+        assert!(r < 0.8 || (middle / hz - 1.0).abs() < if cutoff < 10_000.0 { 0.005 } else { 0.012 }, "{cutoff} {r}: {middle} Hz");
     }); } });
 }
 
@@ -92,7 +97,7 @@ fn small_sounds() {
 fn beside_the_formulas() {
     use crate::{multimode::{Svf, Tuned}, svf::StateVariable, vco::Vco};
     const LEVEL: f32 = 0.47;
-    const CUTOFF: f32 = 1048.5;
+    const CUTOFF: f32 = 1050.6;
     const NOTE: f64 = CUTOFF as f64 / 9.0;
     let of = |next: &mut dyn FnMut(f32) -> f32, oscillators: f32| {
         let mut v = Vco::default();
@@ -106,7 +111,7 @@ fn beside_the_formulas() {
         })
     };
     // RES, and the Q that its peak in `PEAKS` stands for
-    std::thread::scope(|s| for (resonance, q) in [(0.0, 0.33f32), (0.8, 2.0), (0.95, 6.4), (1.0, 76.0)] { for oscillators in [0.1f32, 1.0, 3.0] { s.spawn(move || {
+    std::thread::scope(|s| for (resonance, q) in [(0.0, 0.33f32), (0.8, 2.0), (0.95, 6.4), (1.0, 66.0)] { for oscillators in [0.1f32, 1.0, 3.0] { s.spawn(move || {
         let mut f = StateFilter::new(RATE as f32);
         let ours = of(&mut |x| f.next(4.86 * x, CUTOFF, resonance).low / (4.86 * StateFilter::PASS), oscillators);
         let mut diodes = StateVariable::new(2.7 * LEVEL, 0.19);

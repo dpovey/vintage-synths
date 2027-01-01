@@ -350,7 +350,7 @@ impl Metal {
                     n += 1;
                 }
             }
-            self.phase[i] = if to >= 1.0 { to - 1.0 } else { to };
+            self.phase[i] = to.fract();
         }
         for g in &mut self.gates { (g.stretches.n, g.stretches.open) = (0, 0.0) }
         let mut left = 1.0;

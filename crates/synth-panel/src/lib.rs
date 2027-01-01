@@ -167,6 +167,8 @@ enum Look {
     Moulded,
     /// A black panel standing up behind the keys, parted by white lines, with large titles at its foot.
     Upright,
+    /// The same case, with an ivory panel printed with dashed boxes.
+    Boxed,
     /// A strip of sections under coloured title bars on black steel, between wooden ends, and a bender lever.
     Banded,
     /// A black steel panel printed with the signal's path: orange boxes joined by lines to the sliders that feed them.
@@ -184,6 +186,8 @@ enum Look {
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
     Units,
+    /// An effect on its own: a satin metal plate three rack spaces high, with a VU meter between two large black knobs.
+    Faceplate,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
@@ -300,9 +304,10 @@ pub const MOULDED: Style = Style {
 pub const UPRIGHT: Style = Style {
     top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
 };
-/// The same with dark print on an ivory panel.
+/// The same case with a taller ivory panel in dark print: each section in a dashed box with its title at the top. A `Slide` is a black switch with its positions printed above.
+/// The panel's foot is 228 above the window's.
 pub const IVORY: Style = Style {
-    top: Color32::from_rgb(0xe6, 0xe1, 0xd2), bottom: Color32::from_rgb(0xdc, 0xd6, 0xc5), ink: Color32::from_rgb(0x1e, 0x20, 0x26), look: Look::Upright,
+    top: Color32::from_rgb(0xe6, 0xe1, 0xd2), bottom: Color32::from_rgb(0xdc, 0xd6, 0xc5), ink: Color32::from_rgb(0x1e, 0x20, 0x26), look: Look::Boxed,
 };
 /// Black steel with cream print, laid out for a panel of 1360 by 560. Sections at a height of `BANDED_TOP` make the strip, and
 /// their accents colour its bars; the others are the playing controls left of the keys. Labels as for `MOULDED`, with `~dip` for
@@ -388,6 +393,11 @@ pub const REELS: Style = Style {
 /// pitch as a ratio. It knows its LINK by its label. Controls of the second unit are 180 below those of the first; `Set` is for delays, `Choice` for pitches.
 pub const UNITS: Style = Style {
     top: Color32::from_rgb(0x24, 0x24, 0x26), bottom: Color32::from_rgb(0x19, 0x19, 0x1a), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Units,
+};
+/// A satin metal plate with a VU meter, for the leveling amplifier's own plug-in, of 940 by 250. The first reading is where the needle is: 1 at 0 VU. The meter lights
+/// up with the one `Button`. `Silver` is a large knob, `Tuning` a trimmer, `Rotary` has three positions, and `Switch` is a toggle of two.
+pub const FACEPLATE: Style = Style {
+    top: Color32::from_rgb(0xc6, 0xc5, 0xbf), bottom: Color32::from_rgb(0xb2, 0xb1, 0xab), ink: Color32::from_rgb(0x1a, 0x1a, 0x1c), look: Look::Faceplate,
 };
 /// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
 /// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
@@ -792,17 +802,17 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units)
+        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
-            Look::Upright => draw::upright::frame(w, h),
+            Look::Upright | Look::Boxed => draw::upright::frame(w, h),
             Look::Moulded => draw::moulded::frame(w, h),
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units => draw::bench::frame(w, h),
+            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

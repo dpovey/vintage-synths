@@ -1,4 +1,4 @@
-//! Mono-Ob74, a synth plug-in based on the Oberheim SEM 1A: parameters, a panel with the sections of its drawing, and the glue between host, hardware and voice.
+//! Mono-Ob74, a synth plug-in based on the Oberheim SEM 1A: parameters, a panel arranged as the original's face, and the glue between host, hardware and voice.
 
 mod voice;
 
@@ -38,6 +38,7 @@ synth_plugin::settings! {
     /// Every control as the panel has it.
     struct Controls {
         freq1: Semis = semitones("VCO 1 Frequency", 0, -24, 24),
+        fine1: Cents = cents("VCO 1 Fine", 100.0),
         mod1: f32 = sides("VCO 1 Modulation", 0.0),
         from1: Source = choice("VCO 1 Mod Source", Source::Lfo, FROM),
         width1: f32 = amount("VCO 1 Pulse Width", 0.5),
@@ -101,7 +102,6 @@ const fn lying(colour: Color32) -> Rocker {
     Rocker { colour, upright: false, ends: ["", "ON"], first_is_on: false }
 }
 const ON: &Rocker = &lying(BLACK);
-const SYNC: &Rocker = &lying(RED);
 const VCA: &Rocker = &Rocker { colour: BLACK, upright: false, ends: ["ENV 1", "ON"], first_is_on: false };
 const TRIGGER: &Rocker = &Rocker { colour: BLACK, upright: false, ends: ["1ST", "ALL"], first_is_on: false };
 const VOICES: &Rocker = &Rocker { colour: RED, upright: false, ends: ["1", "4"], first_is_on: false };
@@ -127,65 +127,79 @@ impl Instrument for MonoOb74 {
         use Kind::{BigDial, Dial, Rotary};
         let c = |ix: Ix, label, kind| Control { index: ix as usize, label, kind };
         let on = |ix: Ix, label, r| c(ix, label, Kind::Rocker(r));
-        let s = |title, x0: f32, x1: f32| Section::new(title, BLACK, Vec::new()).at(x0, 40.0, x1 - x0, 372.0);
-        const A: f32 = 132.0;
-        const B: f32 = 226.0;
-        const C: f32 = 322.0;
-        const WHENCE: Kind = Rotary(FROM);
+        let s = |title, x0: f32, x1: f32, y0: f32, y1: f32| Section::new(title, BLACK, Vec::new()).at(x0, y0, x1 - x0, y1 - y0);
+        // the face from top to bottom: four rows in the boxes of the oscillators and the filter, and the envelopes under them
+        const A: f32 = 131.0;
+        const B: f32 = 220.0;
+        const C: f32 = 287.0;
+        const D: f32 = 352.0;
+        const E: f32 = 484.0;
+        const MIDDLE: f32 = 398.0;
+        const FOOT: f32 = 528.0;
+        const ONE: Kind = Kind::Slide(&[("ENV1", 2), ("EXT", 1), ("LFO", 0)]);
+        const TWO: Kind = Kind::Slide(&[("ENV2", 2), ("EXT", 1), ("LFO", 0)]);
         const DETUNE: &[(f32, &str)] = &[(0.0, "-1"), (0.25, ""), (0.5, "0"), (0.75, ""), (1.0, "1")];
+        const PITCH: Kind = Dial(ends!("FREQ", "0", "PW"));
+        const WIDTH: Kind = Dial(ends!("10%", "50", "90%"));
+        const WAVE: Kind = Dial(ends!("SAW", "0", "PUL"));
         Panel {
             name: "Mono-Ob74",
             tagline: "synthesizer module",
-            size: (1304, 640),
+            size: (1304, 762),
             style: IVORY,
             rows: vec![vec![
-                s("PLAY", 26.0, 200.0)
-                    .place(70.0, A, c(Ix::tune, "TUNE", Dial(DETUNE)))
-                    .place(154.0, A, c(Ix::glide, "GLIDE", Dial(TEN)))
+                s("PLAY", 30.0, 200.0, 44.0, FOOT)
+                    .place(73.0, A, c(Ix::tune, "TUNE", Dial(DETUNE)))
+                    .place(157.0, A, c(Ix::glide, "GLIDE", Dial(TEN)))
                     .place(73.0, B, c(Ix::bend, "BEND", Dial(BENDS)))
-                    .place(154.0, B, c(Ix::vibrato, "VIBRATO", Dial(TEN)))
-                    .place(113.0, C, c(Ix::keys, "KEY PRIORITY", Rotary(&["LAST", "LOW", "HIGH"]))),
-                s("VCO 1", 200.0, 350.0)
-                    .place(275.0, A, c(Ix::freq1, "FREQUENCY", BigDial(OCTAVES)))
-                    .place(237.0, B, c(Ix::mod1, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
-                    .place(310.0, B, c(Ix::width1, "PULSE WIDTH", Dial(TEN)))
-                    .place(275.0, C, c(Ix::from1, "", WHENCE)),
-                s("VCO 2", 350.0, 500.0)
-                    .place(395.0, A, c(Ix::freq2, "FREQUENCY", BigDial(OCTAVES)))
-                    .place(467.0, A, c(Ix::fine2, "FINE", Dial(DETUNE)))
-                    .place(387.0, B, c(Ix::mod2, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
-                    .place(460.0, B, c(Ix::width2, "PULSE WIDTH", Dial(TEN)))
-                    .place(350.0, C, on(Ix::sync, "SYNC", SYNC))
-                    .place(425.0, C, c(Ix::from2, "", WHENCE)),
-                s("VCF", 500.0, 834.0)
-                    .place(546.0, A, c(Ix::cutoff, "FREQUENCY", BigDial(TEN)))
-                    .place(631.0, A, c(Ix::resonance, "RESONANCE", Dial(TEN)))
-                    .place(710.0, A, c(Ix::mode, "MODE", Dial(ends!("LP", "NOTCH", "HP"))))
-                    .place(792.0, A, on(Ix::band, "BAND-PASS", ON))
-                    .place(544.0, B, c(Ix::filter_mod, "MODULATION", Dial(EITHER)))
-                    .place(642.0, B, c(Ix::filter_from, "", WHENCE))
-                    .place(762.0, B, c(Ix::follow, "KEY FOLLOW", Dial(TEN)))
-                    .place(560.0, C, c(Ix::mix1, "VCO 1", Dial(ends!("SAW", "0", "PULSE"))))
-                    .place(666.0, C, c(Ix::mix2, "VCO 2", Dial(ends!("SAW", "0", "PULSE"))))
-                    .place(772.0, C, c(Ix::mix3, "EXT", Dial(ends!("NOISE", "0", "SUB")))),
-                s("ENVELOPES + LFO", 834.0, 1088.0)
-                    .place(877.0, A, c(Ix::a1, "ATTACK 1", Dial(TEN)))
-                    .place(961.0, A, c(Ix::d1, "DECAY 1", Dial(TEN)))
-                    .place(1045.0, A, c(Ix::s1, "SUSTAIN 1", Dial(TEN)))
-                    .place(877.0, B, c(Ix::a2, "ATTACK 2", Dial(TEN)))
-                    .place(961.0, B, c(Ix::d2, "DECAY 2", Dial(TEN)))
-                    .place(1045.0, B, c(Ix::s2, "SUSTAIN 2", Dial(TEN)))
-                    .place(919.0, C, c(Ix::lfo, "LFO RATE", Dial(TEN)))
-                    .place(1008.0, C, on(Ix::restart, "LFO RESTART", ON)),
-                s("OUTPUT", 1088.0, 1278.0)
-                    .place(1138.0, A, c(Ix::volume, "VOLUME", Dial(TEN)))
-                    .place(1228.0, A, c(Ix::velocity, "VELOCITY", Dial(TEN)))
-                    .place(1138.0, B, on(Ix::open, "VCA", VCA))
-                    .place(1228.0, B, c(Ix::drift, "DRIFT", Dial(TEN)))
-                    .place(1183.0, C, c(Ix::ext, "EXT", Rotary(&["WHEEL", "VEL", "AT", "VCO 2", "NOISE"]))),
-                s("", 26.0, 188.0)
-                    .place(71.0, 462.0, on(Ix::every, "TRIGGER", TRIGGER))
-                    .place(143.0, 462.0, on(Ix::many, "VOICES", VOICES)),
+                    .place(157.0, B, c(Ix::vibrato, "VIBRATO", Dial(TEN)))
+                    .place(115.0, 325.0, c(Ix::keys, "KEY PRIORITY", Rotary(&["LAST", "LOW", "HIGH"])))
+                    .place(75.0, 410.0, on(Ix::every, "TRIGGER", TRIGGER))
+                    .place(155.0, 410.0, on(Ix::many, "VOICES", VOICES))
+                    .place(115.0, E, c(Ix::velocity, "VELOCITY", Dial(TEN))),
+                s("VCO 1", 206.0, 372.0, 44.0, MIDDLE)
+                    .place(253.0, A, c(Ix::freq1, "FREQUENCY", BigDial(OCTAVES)))
+                    .place(331.0, A, c(Ix::fine1, "FINE", Dial(DETUNE)))
+                    .place(289.0, B, c(Ix::mod1, "MODULATION", PITCH))
+                    .place(289.0, C, c(Ix::from1, "", ONE))
+                    .place(289.0, D, c(Ix::width1, "PULSE WIDTH", WIDTH)),
+                // between the two, as on the original
+                s("", 372.0, 432.0, 44.0, MIDDLE)
+                    .place(402.0, 176.0, on(Ix::sync, "SYNC", ON)),
+                s("VCO 2", 432.0, 598.0, 44.0, MIDDLE)
+                    .place(479.0, A, c(Ix::freq2, "FREQUENCY", BigDial(OCTAVES)))
+                    .place(557.0, A, c(Ix::fine2, "FINE", Dial(DETUNE)))
+                    .place(515.0, B, c(Ix::mod2, "MODULATION", PITCH))
+                    .place(515.0, C, c(Ix::from2, "", TWO))
+                    .place(515.0, D, c(Ix::width2, "PULSE WIDTH", WIDTH)),
+                s("VCF", 604.0, 990.0, 44.0, MIDDLE)
+                    .place(672.0, A, c(Ix::cutoff, "FREQUENCY", BigDial(TEN)))
+                    .place(922.0, A, c(Ix::resonance, "RESONANCE", BigDial(TEN)))
+                    .place(672.0, B, c(Ix::filter_mod, "MODULATION", Dial(EITHER)))
+                    .place(922.0, B, c(Ix::mode, "MODE", Dial(ends!("LP", "NOTCH", "HP"))))
+                    .place(672.0, C, c(Ix::filter_from, "", TWO))
+                    .place(922.0, C, on(Ix::band, "BAND-PASS", ON))
+                    .place(672.0, D, c(Ix::mix1, "VCO 1", WAVE))
+                    .place(797.0, D, c(Ix::mix2, "VCO 2", WAVE))
+                    .place(922.0, D, c(Ix::mix3, "EXT", Dial(ends!("NOISE", "0", "SUB")))),
+                s("ENV 1", 206.0, 512.0, MIDDLE, FOOT)
+                    .place(259.0, E, c(Ix::a1, "ATTACK", Dial(TEN)))
+                    .place(359.0, E, c(Ix::d1, "DECAY", Dial(TEN)))
+                    .place(459.0, E, c(Ix::s1, "SUSTAIN", Dial(TEN))),
+                s("", 512.0, 684.0, MIDDLE, FOOT)
+                    .place(561.0, E, c(Ix::lfo, "LFO", Dial(TEN)))
+                    .place(641.0, E, on(Ix::open, "VCA", VCA)),
+                s("ENV 2", 684.0, 990.0, MIDDLE, FOOT)
+                    .place(737.0, E, c(Ix::a2, "ATTACK", Dial(TEN)))
+                    .place(837.0, E, c(Ix::d2, "DECAY", Dial(TEN)))
+                    .place(937.0, E, c(Ix::s2, "SUSTAIN", Dial(TEN))),
+                s("SOURCES", 996.0, 1274.0, 44.0, MIDDLE)
+                    .place(1135.0, 145.0, c(Ix::ext, "EXT", Rotary(&["WHEEL", "VEL", "AT", "VCO 2", "NOISE"])))
+                    .place(1065.0, 250.0, c(Ix::follow, "KEY FOLLOW", Dial(TEN)))
+                    .place(1205.0, 250.0, c(Ix::drift, "DRIFT", Dial(TEN)))
+                    .place(1135.0, 345.0, on(Ix::restart, "LFO RESTART", ON)),
+                s("OUTPUT", 996.0, 1274.0, MIDDLE, FOOT)
+                    .place(1135.0, E, c(Ix::volume, "VOLUME", BigDial(TEN))),
             ]],
         }
     }
@@ -193,7 +207,7 @@ impl Instrument for MonoOb74 {
     fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
         let c = Controls::read(read);
         Patch {
-            freq: [c.freq1, c.freq2 + c.fine2.into()],
+            freq: [c.freq1 + c.fine1.into(), c.freq2 + c.fine2.into()],
             modulation: [c.mod1, c.mod2],
             from: [c.from1, c.from2],
             width: [c.width1, c.width2],
@@ -236,3 +250,5 @@ mod tests {
         synth_plugin::Synth::<MonoOb74>::check_panel_and_presets();
     }
 }
+#[cfg(test)]
+mod review;

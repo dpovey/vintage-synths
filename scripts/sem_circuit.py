@@ -5,7 +5,7 @@
 
 Typed from the drawings apart from the Rust code; notes/mono-ob74.md says what each model's numbers are from. Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/sem_circuit.py NAME...    these tables: curves, loud, envelope, control, amplifier, lfo, oscillator; without a name, all
+  uv run scripts/sem_circuit.py NAME...    these tables: curves, loud, envelope, control, amplifier, lfo, oscillator, pulse, depth, lows, bends; without a name, all
 """
 import sys
 from math import pi
@@ -21,7 +21,7 @@ MODELS = """
 .model qn NPN(is=1e-14 bf=200 br=4 vaf=100 cje=8p cjc=4p tf=.4n)
 .model qp PNP(is=1e-14 bf=150 br=4 vaf=60 cje=8p cjc=4p tf=.6n)
 .model ds D(is=2.52n n=1.752 rs=.568 cjo=4p tt=6n)
-.model jf NJF(vto={vto} beta={beta} lambda=.01 is=1e-14 cgs=3p cgd=2p)
+.model jf NJF(vto={vto} beta={beta} lambda={bend} is=1e-14 cgs=3p cgd=2p)
 * inside a CA3080, so that it has the 9600 uS, 15 Mohm and 2 MHz of its data sheet at 500 uA
 .model cn NPN(is=1e-15 bf=150 vaf=270 cje=.6p cjc=.6p cjs=1p tf=.35n)
 .model cp PNP(is=1e-15 bf=60 vaf=140 cje=.5p cjc=.8p tf=120n)
@@ -71,12 +71,14 @@ def a741(name, p, m, out): return amp(name, p, m, out, 1e6, .5e6)
 # a 301A has 1 MHz and 0.5 V a microsecond with 30 pF
 def a301(name, p, m, out, pf): return amp(name, p, m, out, 1e6 * 30 / pf, .5e6 * 30 / pf)
 
+# ohms that a 50 k knob leaves at its end: a guess, as the drawing has none and data sheets only give a most
+END = 30
 HP, BP, LP = "hp", "bpo", "lpo"
-def vcf(source="AC 1", amperes=48e-6, resonance=0., fet=True, chip=True, slow=True, vto=-2., beta=.5e-3, start=""):
+def vcf(source="AC 1", amperes=48e-6, resonance=0., fet=True, chip=True, slow=True, vto=-2., beta=.5e-3, bend=0., start=""):
     """The filter from the mixer's knobs on. `amperes`: into each CA3080. `resonance`: 0..1, the knob. Without `fet` the followers are perfect, without `chip` the CA3080s are a
-    formula, and without `slow` the op-amps are far faster than they were."""
+    formula, and without `slow` the op-amps are far faster than they were. `bend`: how much more a FET lets through for each volt across it; the data sheet only gives a most, .025."""
     k = 1 - resonance
-    net = "* the filter\n" + HEAD + MODELS.format(vto=vto, beta=beta) + OTA + f"""
+    net = "* the filter\n" + HEAD + MODELS.format(vto=vto, beta=beta, bend=bend) + OTA + f"""
 vp vp 0 15
 vm vm 0 -15
 vin in 0 dc 0 {source}
@@ -99,8 +101,8 @@ c21 g2 0 300p
 r147 bp vm 15k
 r153 lp vm 15k
 * the resonance
-r_up bpo w {max(1e-3, 50e3 * (1 - k)) }
-r_dn w 0 {max(1e-3, 50e3 * k)}
+r_up bpo w {max(END, 50e3 * (1 - k))}
+r_dn w 0 {max(END, 50e3 * k)}
 r157 w q 33k
 r156 d q 100k
 d11 v d ds
@@ -149,7 +151,7 @@ def peak(**knobs):
     f, y = ac(outs=(BP,), points=f"ac lin 801 {at * .97} {at * 1.03}", **knobs)
     return f[y[:, 0].argmax()], y.max()
 
-AMPERES, RES = (4.8e-6, 48e-6, 240e-6, 700e-6), (0, .5, .8, .95, 1)
+AMPERES, RES = (4.8e-6, 20e-6, 48e-6, 240e-6, 700e-6), (0, .5, .8, .95, 1)
 def curves():
     print("into each CA3080, RES, the band-pass's peak in Hz and dB, and there without FETs")
     jobs = [(i, r) for i in AMPERES for r in RES]
@@ -157,19 +159,26 @@ def curves():
     for (i, r), (hz, g, hz2, g2) in zip(jobs, spice.together(both, jobs)): print(f"({i:.1e}, {r}, {hz:.1f}, {spice.db(g):.2f}), // without FETs {hz2:.1f} {spice.db(g2):.2f}", flush=True)
 
 # volts, hertz, current, RES
-LOUD = [(5, 200, 48e-6, 0), (5, 200, 48e-6, 1), (5, 1000, 48e-6, 0), (5, 1000, 48e-6, .8), (5, 1000, 48e-6, 1), (.5, 1000, 48e-6, 1), (10, 200, 48e-6, .8), (10, 1000, 48e-6, 1), (5, 5000, 240e-6, 1)]
+LOUD = [(5, 200, 48e-6, 0), (5, 200, 48e-6, 1), (5, 1000, 48e-6, 0), (5, 1000, 48e-6, .8), (5, 1000, 48e-6, 1), (.5, 1000, 48e-6, 1), (10, 200, 48e-6, .8), (10, 1000, 48e-6, 1), (5, 5000, 240e-6, 1),
+    (3, 438, 20e-6, .9), (3, 438, 20e-6, 1)]
 def loud(**knobs):
     print("volts and Hz of a sine, into each CA3080, RES; low-pass and band-pass: dBV, and harmonics 2 to 5 below it")
     def one(v, hz, i, r):
-        # what is large in the circuit settles in 33 k by .33 uF, and what rings in Q / (pi f)
-        return [tone(v, hz, out=o, amperes=i, resonance=r, settle=.05, count=5, **knobs) for o in (LP, BP)]
+        # what is large in the circuit settles in 33 k by .33 uF, and what rings in Q / (pi f), 0.07 s with RES 10 at 440 Hz
+        return [tone(v, hz, out=o, amperes=i, resonance=r, settle=.4 if r >= .9 else .05, count=5, **knobs) for o in (LP, BP)]
     row = lambda h: "[" + ", ".join(f"{x:.1f}" for x in [spice.db(h[0]), *spice.db(h[1:] / h[0])]) + "]"
     for j, hs in zip(LOUD, spice.together(one, LOUD)): print(f"({j[0]:.1f}, {j[1]:.1f}, {j[2]:.1e}, {j[3]:.2f}, {row(hs[0])}, {row(hs[1])}),", flush=True)
 
 
+def bends():
+    """What `bend` does to the second harmonic, in dB."""
+    jobs = [(v, hz, i, r, b) for v, hz, i, r in (LOUD[0], LOUD[3], LOUD[7]) for b in (0, .01, .02)]
+    def one(v, hz, i, r, b): return [spice.db(h[1] / h[0]) for h in (tone(v, hz, out=o, amperes=i, resonance=r, settle=.05, count=2, bend=b) for o in (LP, BP))]
+    for j, (low, band) in zip(jobs, spice.together(one, jobs)): print(f"{j[0]} V, {j[1]} Hz, RES {j[3]}, {j[4]}: low-pass {low:.1f}, band-pass {band:.1f}", flush=True)
+
 def envelope_net(attack, decay, sustain, gate):
     """The first envelope with the jumpers for a gate alone (W to A, B to E, C to D). Ohms of the two time knobs, and the sustain knob 0..1."""
-    return "* envelope\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3) + f"""
+    return "* envelope\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3, bend=0) + f"""
 vp vp 0 15
 vm vm 0 -15
 vg gate 0 pulse({gate})
@@ -238,7 +247,7 @@ def envelope():
 
 def control():
     """The filter's current for the volts at the control's sum, in octaves above 0 V, and what the pair can give at most."""
-    net = "* control\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3) + OTA + """
+    net = "* control\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3, bend=0) + OTA + """
 vp vp 0 15
 vm vm 0 -15
 vc cv 0 0
@@ -263,7 +272,7 @@ vs1 a1x 0 0
 
 def amplifier():
     """The amplifier: gain by the envelope's volts, and the harmonics of loud tones."""
-    def net(env, source): return "* amplifier\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3) + OTA + f"""
+    def net(env, source): return "* amplifier\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3, bend=0) + OTA + f"""
 vp vp 0 15
 vm vm 0 -15
 vin in 0 dc 0 {source}
@@ -292,7 +301,7 @@ r183 out 0 47k
 def lfo():
     """The LFO at the ends and the middle of its knob: hertz, the triangle's volts and the output's harmonics."""
     for knob, long in ((1, .5), (.5, 1), (.1, 5)):
-        net = "* lfo\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3) + OTA + f"""
+        net = "* lfo\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3, bend=0) + OTA + f"""
 vp vp 0 15
 vm vm 0 -15
 c26 n o .15u ic=1
@@ -316,9 +325,17 @@ r197 out 0 22k
         a, b = up[0], up[-1]; x = v[a:b]; h = [2 * abs(np.mean(x * np.exp(-2j * pi * n * hz * (t[a:b] - t[a])))) for n in range(1, 8)]
         print(f"knob {knob}: {hz:.3f} Hz, triangle {o.min():.2f} to {o.max():.2f} V, out {v.min():.3f} to {v.max():.3f} V, square {y[:, 3].min():.2f} to {y[:, 3].max():.2f}; harmonics", *(f"{spice.db(k / h[0]):.1f}" for k in h[1:]))
 
-def vco(amperes=10e-6, width=5.79, sync="0", load=""):
-    """An oscillator from its current on. `width`: volts at A5's output. `sync`: at SYNC IN."""
-    return "* oscillator\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3) + f"""
+def vco(amperes=10e-6, width=5.79, sync="0", knob=None, modulation=0):
+    """An oscillator from its current on. `width`: volts at A5's output. `sync`: at SYNC IN. With `knob`, 0 to the left .. 1, A5 is there too, with `modulation` volts at
+    its 47 k and its trimmer set for a square in the middle."""
+    a5 = f"va5 w 0 {width}" if knob is None else f"""vpw pw 0 {-15 * knob}
+r40 pw m5 180k
+vmod mo 0 {modulation}
+r34 mo m5 47k
+vinit init 0 -6.32
+r42 init m5 390k
+r41 m5 w 100k""" + a741("a5", "0", "m5", "w")
+    return "* oscillator\n" + HEAD + MODELS.format(vto=-2, beta=.5e-3, bend=0) + f"""
 vp vp 0 15
 vm vm 0 -15
 vs vs 0 18.5
@@ -352,7 +369,7 @@ vsi si 0 {sync}
 r30 s n 91k
 r31 vm n 82k
 r32 n saw 75k
-va5 w 0 {width}
+{a5}
 r43 w wp 33k
 c5 wp po 300p
 r44 po pd 1k
@@ -384,5 +401,40 @@ def oscillator():
     y = over(vco(10e-6, sync="pulse(0 14 2m .1u .1u 1u .9m)"), 12e-3, "tran .1u 12m 0 .1u uic", "v(saw)"); a = y[:, 1]
     fall = y[1:, 0][(a[1:] < 5) & (a[:-1] >= 5)]; print(f"{1 / np.mean(np.diff(fall[-6:])):.1f}, reset from {a[y[:, 0] > 5e-3].max():.2f} V to {a[y[:, 0] > 5e-3].min():.2f}")
 
+def pulse():
+    """The share of a turn that the pulse is high, for the PULSE WIDTH knob and for volts from the modulation: A5 turns both over, and A6 is high while the saw is below."""
+    def one(i, knob, volts):
+        about = i / 12.1e-9; end = 5 / about; step = 1 / about / 5000
+        t, a, b = over(vco(i, knob=knob, modulation=volts), end, f"tran {step} {end} 0 {max(step, 5e-9)} uic", "v(saw) v(pulse)").T
+        fall = np.nonzero((a[1:] < 5) & (a[:-1] >= 5))[0]
+        grid = np.linspace(t[fall[-3]], t[fall[-1]], 200001)[1:]; y = np.interp(grid, t, b)
+        return 1 / (t[fall[-1]] - t[fall[-2]]), np.mean(y > 4)
+    jobs = [(3.2e-6, k, v) for k, v in ((0, 0), (.25, 0), (.5, 0), (.75, 0), (1, 0), (.5, 1), (.5, -1))] + [(60e-6, .5, 0), (60e-6, .75, 0)]
+    for j, (hz, share) in zip(jobs, spice.together(one, jobs)): print(f"knob {j[1]}, {j[2]:+} V: {hz:.0f} Hz, high for {share:.4f}", flush=True)
+
+def depth():
+    """What a volt at the modulation switch does with the knob right at either end: octaves at A2, whose 100 k inputs are an octave a volt, and volts at A5."""
+    for end, left, right in (("pitch", END, 25e3), ("width", 25e3, END)):
+        net = f"""* modulation
+{HEAD}vs s 0 1
+r501 s w 22k
+* the track with its middle earthed: the wiper is at one end, or as far as its last ohms let it
+ra w {"a" if end == "pitch" else "b"} {END}
+rl a 0 25k
+rr b 0 25k
+r18 a 0 1meg
+r34 b 0 47k
+"""
+        y = spice.run(net, "op", "i(vs) v(a) v(b)")[0]
+        print(f"{end}: {y[-2] * 100 / 1000:.4f} octaves, {-y[-1] * 100 / 47:.3f} V at A5")
+
+def lows():
+    """What the capacitors between the stages leave of low notes, in dB: into the filter, and into the amplifier and out of it."""
+    for hz in (16.35, 32.7, 65.4, 261.6):
+        f = spice.run(vcf(amperes=900e-6), f"ac lin 1 {hz} {hz}", "vm(lpo)")[0][1]
+        net = f"* out\n{HEAD}vin in 0 AC 1\nc23 in i1 .15u\nr174 i1 a 100k\nr175 a 0 220\n"
+        a = spice.run(net, f"ac lin 1 {hz} {hz}", "vm(a)")[0][1] * 100220 / 220
+        print(f"{hz} Hz: {spice.db(f * 2.2):.2f} and {spice.db(a):.2f}")
+
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["curves", "loud", "envelope", "control", "amplifier", "lfo", "oscillator"]: globals()[name]()
+    for name in sys.argv[1:] or ["curves", "loud", "envelope", "control", "amplifier", "lfo", "oscillator", "pulse", "depth", "lows", "bends"]: globals()[name]()

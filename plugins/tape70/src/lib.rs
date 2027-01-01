@@ -120,3 +120,6 @@ synth_plugin::export_effect!(Tape70);
 fn the_panel_shows_every_parameter() {
     synth_plugin::outboard::Outboard::<Tape70>::check_panel();
 }
+
+#[cfg(test)]
+mod review;
