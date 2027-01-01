@@ -45,6 +45,7 @@ pub mod rhythm;
 pub mod recorder;
 pub mod resample;
 pub mod ring;
+pub mod rotary;
 pub mod rotor;
 pub mod sallen_key;
 pub mod sample_hold;
