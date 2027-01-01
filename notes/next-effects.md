@@ -27,7 +27,7 @@ Twenty-six are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Dri
 | 7, built | Mu-Tron Bi-Phase | two phasers that share two sweep generators and a pedal | M | no type is given for its light sensors, and no recording we may use found |
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
 | 8, built | Roland RE-301, the RE-201 with a chorus | its tape loop then serves the Echoplex and the Echorec | L | the notes give no number for the tape's overload, nor how much it wavers; no recording with its dry sound found |
-| 9, built | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its iron is fitted to one published distortion for each transformer; no recording that we may use found |
+| 9, built | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its output transformer's iron is fitted to one published distortion, the other two to assumed ones; no recording that we may use found |
 | 10, built | Audio & Design F760X "Compex" | compressor, limiter and expander on one transistor; named among the Radiophonic Workshop's effects | M | no recordings we may use found |
 | 10, next | UREI 1176LN, then Fairchild 670 | the fast compressor, whose gain cell is of the same kind as the F760's, and the valve one | M, L | no recordings we may use found |
 

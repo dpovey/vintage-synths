@@ -120,7 +120,7 @@ transformer 122 turns=20.31 half=10 shared=0.998 wire=70 load=6600
 # Eq-Pu61's. The 12AX7 is 1 % of full scale from General Electric's sheet. HS-56 and HS-29: turns and ohms from Triad's catalogue TR-62 of 1962. HS-29's henries are the least that give Pultec's printed
 # bass curves as well as any (scripts/eq_circuit.py henries): more than 300, by curves that were read to 0.4 dB. HS-56's are assumed: the curves say nothing of them. S-217-D: turns (whole plates' winding, loads' winding, third winding), henries of the plates' winding and its leakage from CineMag's sheet of the CM-S217D; its ohms are
 # assumed, first for the plates' half. full: volt-seconds over the first coil (the S-217-D's plates' winding) at which the iron has run out, by scripts/iron_fit.py: the
-# S-217-D's fitted to one published distortion of its copy, the other two to an assumed one, 1 % at 20 Hz and +22 dBu and 2 % at 10 Hz and +20 dBu
+# S-217-D's fitted to one published distortion of its copy, the other two to an assumed one, HS-29 1 % at 20 Hz and +22 dBu, HS-56 2 % at 10 Hz and +20 dBu
 triode 12AX7 amperes=1.1935e-3 gain=98.794 soft=0.3037 early=0.4648 power=1.4534 grid=2000
 transformer HS-56 turns=1 henries=10 first=60 second=60 full=0.515
 transformer HS-29 turns=2 henries=400 first=1750 second=3470 full=0.309

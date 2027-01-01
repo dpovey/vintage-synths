@@ -1759,19 +1759,27 @@ How it is made: `notes/rotor-le63.md`.
 
 How it is made: `notes/eq-pu61.md`.
 
-- **F-1960** (2027-01-02, measured) A builder's values of 1997 for the EQP-1A's network give the maker's printed curves of it: 0.73 dB rms off over 53 points, 2.1 dB at most, at 20 Hz on the 20 and 30 cps steps. The drawing in the maker's manual is of the EQP-1R, which has fewer frequencies. Limit: the curves were read by eye to about 0.4 dB.
-  Evidence: `crates/synth-dsp/src/fx/passive_tests.rs` (its_curves_are_those_that_the_maker_printed). Affects: Eq-Pu61.
 - **F-1961** (2027-01-02, measured) Eq-Pu61 agrees with ngspice, from a netlist typed apart from its lists and without the iron: gain within 0.21 dB at five settings, and for 1 kHz into the amplifier the level within 0.5 % and harmonics 2 and 3 within 15 %. At rest it has 138.8, 1.31, 1.11, 29.1 and 38.8 V where the drawing prints 140, 1.3, 1.1, 31 and 40.
   Evidence: `scripts/eq_circuit.py`; the same tests. Affects: Eq-Pu61.
-- **F-1962** (2027-01-02, estimate) An EQP-1A is a clean unit, and what colour it has is the iron's in the lowest notes: 0.006 % at 1 kHz and +10 dBm, 0.18 % at 20 Hz and 0 dBm, 0.96 % at 20 Hz and +18. The maker promises 0.15 % at +10 dBm. Limit: no real one was measured; each transformer's iron is fitted to one published distortion.
-  Evidence: the same tests (it_is_as_clean_as_the_maker_says_but_for_its_deepest_bass); `scripts/iron_fit.py`. Affects: Eq-Pu61, and the expectation that a Pultec colours everything.
 - **F-1963** (2027-01-02, estimate) Halves of the second valve that are 5 % apart make all of the amplifier's second harmonic, 0.013 % at +17 dBm; with equal halves it is below 0.001 %. The 5 % are an assumption. Evidence: the same tests (halves_that_differ_make_the_even_harmonics). Affects: push-pull amplifiers in general.
-- **F-1964** (2027-01-02, measured) Newton's method from the last sample fails for a valve amplifier when full-scale noise moves a grid too far at once, at 8 and 48 kHz. Reaching that sample from the last one in 64 pieces solves every one, at 8, 48 and 384 kHz. Smaller steps of Newton's method did not.
-  Evidence: `crates/synth-dsp/src/tangent.rs` (walk); `it_survives_anything_and_comes_to_rest`. Affects: every circuit that `Tangent` plays.
-- **F-1965** (2027-01-02, measured) Eq-Pu61 takes 6.1 % of one core of an M5 Pro for a mono guitar at 48 kHz, 16.5 for full-scale noise and 0.1 in silence; two different sides take 12.4 by a test in `synth-dsp`. While both sides are the same one amplifier works for both, to the same bits.
-  Evidence: `scripts/cost.py`; `what_it_costs`. Affects: Eq-Pu61; any effect with two equal channels.
 - **F-1966** (2027-01-02, measured) With the number of parts known to the compiler, `Tangent` takes a third less time. Organ-H55 takes 8.7 % of a core instead of 10.0, and its opening sound and 12 patches differ from before by 1.2e-7 of full scale at most, 149 dB below it. Rotor-Le63 uses the same code.
   Evidence: both builds' renders compared, `scripts/cost.py`. Affects: Organ-H55, Rotor-Le63.
+- **F-1967** (2027-01-02, measured) A builder's values of 1997 for the EQP-1A's network give the maker's printed curves of it, if the transformer behind it (HS-29) has 400 H: 0.49 dB rms off over 68 readings, 1.7 dB at most, at 20 kHz with the treble's cut at 5 kcs. The curves only say that it has more than about 300 H: two bass curves that weren't used to choose it are 1.61 dB rms off with 100 H and 0.62 with 400, in ngspice. The drawing in the maker's manual is of the EQP-1R, which has fewer frequencies. Limit: the curves were read by eye to about 0.4 dB.
+  Evidence: `scripts/eq_circuit.py henries`; `crates/synth-dsp/src/fx/passive_tests.rs` (its_curves_are_those_that_the_maker_printed). Affects: Eq-Pu61; a transformer's henries can be had from a unit's bass curves, as a lower limit.
+- **F-1968** (2027-01-02, estimate) An EQP-1A is a clean unit, and what colour it has is the iron's in the lowest notes: 0.006 % at 1 kHz and +10 dBm, 0.19 % at 20 Hz and 0 dBm, 1.1 % at 20 Hz and +18. The maker promises 0.15 % at +10 dBm. Limit: no real one was measured; the output transformer's iron is fitted to one published distortion of its copy, the other two to assumed ones.
+  Evidence: the same tests (it_is_as_clean_as_the_maker_says_but_for_its_deepest_bass, each_iron_has_its_own_part); `scripts/iron_fit.py`. Affects: Eq-Pu61, and the expectation that a Pultec colours everything.
+- **F-1969** (2027-01-02, measured) Newton's method from the last sample fails for a valve amplifier when noise or a drum moves a grid too far at once, at every rate from 44.1 kHz up. Starting again from up to 200 places spread over the voltages that the parts can have finds all but one of about 10,800 such samples, in drums and noise at 8 to 384 kHz; the one is in full-scale noise at 192 kHz. Going there from the last sample in 64 pieces, or with smaller steps, missed more. Of about thirty looked at, each had one answer; a review found one with three.
+  Evidence: `crates/synth-dsp/src/tangent.rs` (insist); every_sample_is_solved. Affects: every circuit that `Tangent` plays.
+- **F-1970** (2027-01-02, measured) Eq-Pu61 takes 6.2 % of one core of an M5 Pro for a mono guitar at 48 kHz, 17.7 for full-scale noise and 0.1 in silence. By a test in `synth-dsp`, a chord with two different sides takes 11 % at 48 kHz and 10 at 192, where it runs at the host's own rate; full-scale noise on two sides with DRIVE full up 45 and 60 %, with single blocks of 133 % at 192. While both sides are the same one amplifier works for both, and again half a second after they have come together.
+  Evidence: `scripts/cost.py`; what_it_costs, a_mono_track_costs_one_amplifier_again. Affects: Eq-Pu61; any effect with two equal channels.
+- **F-1971** (2027-01-02, measured) Iron that remembers must not get a flux that leaks. With a slow leak in the sum of the coil's volts, a steady voltage came up by itself in the silence after a low note. As a plain sum nothing comes up, and the sound is 100 dB down after 1.0 s and at rest after 3.0.
+  Evidence: it_rests_after_the_lowest_notes, 36 cases. Affects: every circuit that uses `iron.rs`.
+- **F-1972** (2027-01-02, unverified) The EQP-1A's second transformer may have 10 to 30 mH of leakage, seen from its first coil. Without any, ours is 1.4 dB down at 20 kHz, with 10 mH 0.9, with 20 mH 0.5 and with 30 mH 0.1; the maker promises 1 dB at most. No source gives the leakage, and ours has none.
+  Evidence: `scripts/eq_circuit.py leakage`. Affects: Eq-Pu61 above 10 kHz.
+- **F-1973** (2027-01-02, measured) A gain that is taken off again behind a circuit has to follow as slowly as the circuit forgets. With DRIVE turned from +18 to −18 dB at once, 30 Hz jumped up by 5.9 dB when both gains glided at 18 Hz, and by 0.8 at 4 Hz.
+  Evidence: the_drive_turned_down_makes_no_bump; the first figure is the review's. Affects: every effect with a DRIVE that keeps the loudness.
+- **F-1974** (2027-01-02, measured) The EQP-1A's manual contradicts itself: its specification has +13.5 dB of bass boost, −17.5 of bass cut and −16 of treble cut, its printed curves about +16.5, −19.7 and −19. The builder's parts give the curves.
+  Evidence: the manual, in `notes/eq-pu61.md` (sources); its_curves_are_those_that_the_maker_printed. Affects: Eq-Pu61; a specification alone wouldn't have been enough to check it by.
 
 ### Organ-Vo66 (based on the Vox Continental)
 
@@ -2744,6 +2752,18 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## History
 
+- **F-1960** (2027-01-02, measured) A builder's values of 1997 for the EQP-1A's network give the maker's printed curves of it: 0.73 dB rms off over 53 points, 2.1 dB at most, at 20 Hz on the 20 and 30 cps steps. The drawing in the maker's manual is of the EQP-1R, which has fewer frequencies. Limit: the curves were read by eye to about 0.4 dB.
+  Evidence: `crates/synth-dsp/src/fx/passive_tests.rs` (its_curves_are_those_that_the_maker_printed). Affects: Eq-Pu61.
+  Superseded by F-1967 (2027-01-02): the transformer between network and valves has 400 H, not 100, and 15 readings were missing.
+- **F-1962** (2027-01-02, estimate) An EQP-1A is a clean unit, and what colour it has is the iron's in the lowest notes: 0.006 % at 1 kHz and +10 dBm, 0.18 % at 20 Hz and 0 dBm, 0.96 % at 20 Hz and +18. The maker promises 0.15 % at +10 dBm. Limit: no real one was measured; each transformer's iron is fitted to one published distortion.
+  Evidence: the same tests (it_is_as_clean_as_the_maker_says_but_for_its_deepest_bass); `scripts/iron_fit.py`. Affects: Eq-Pu61, and the expectation that a Pultec colours everything.
+  Superseded by F-1968 (2027-01-02): the henries and the silence of the iron changed the numbers, and two of the three distortions are assumed, not published.
+- **F-1964** (2027-01-02, measured) Newton's method from the last sample fails for a valve amplifier when full-scale noise moves a grid too far at once, at 8 and 48 kHz. Reaching that sample from the last one in 64 pieces solves every one, at 8, 48 and 384 kHz. Smaller steps of Newton's method did not.
+  Evidence: `crates/synth-dsp/src/tangent.rs` (walk); `it_survives_anything_and_comes_to_rest`. Affects: every circuit that `Tangent` plays.
+  Superseded by F-1969 (2027-01-02): the 64 pieces missed samples in drums and noise at other rates.
+- **F-1965** (2027-01-02, measured) Eq-Pu61 takes 6.1 % of one core of an M5 Pro for a mono guitar at 48 kHz, 16.5 for full-scale noise and 0.1 in silence; two different sides take 12.4 by a test in `synth-dsp`. While both sides are the same one amplifier works for both, to the same bits.
+  Evidence: `scripts/cost.py`; `what_it_costs`. Affects: Eq-Pu61; any effect with two equal channels.
+  Superseded by F-1970 (2027-01-02): measured with its conditions, at 192 kHz too; equal sides come together again.
 - **F-473** (2026-12-29, estimate) Fitted by us, not read from the drawing. To a recorded unit, where the drawing says otherwise: the pitches of the six oscillators of cymbal and hi-hats, three parts of the cymbal, the congas' slap capacitor. To the same unit, where it says nothing: the noise's 0.6 and 0.12 V,
   the slap transistor's gain backwards, the toms' trimmers, the op-amps' 1 MHz, the claves' second filter 5 % off the first. To the calculation: what the lower transistors' bases hold and how fast the metal pairs follow, 0.23 µF for the open hi-hat's drawn 0.22. Evidence: [drumk79.md](drumk79.md#what-we-set-to-the-recording). Affects: any claim that it sounds like a KR-55.
   Superseded by F-1242 (2027-01-01): the congas have the drawn capacitor and the drawing's own trimmer.
