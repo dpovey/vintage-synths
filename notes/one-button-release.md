@@ -1,6 +1,6 @@
 # One-button releases: the plan
 
-For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP, and the two small ones for the Mac. Until the rest is, [making a release](releasing.md) holds.
+For whoever builds or approves this. Written 31 Dec 2026. Built so far: the installers without CLAP, the two small ones for the Mac, and the tests on each push. Until the rest is, [making a release](releasing.md) holds.
 
 **The result:** GitHub makes a signed build of all three installers (Mac with Apple silicon, Mac with Intel, Windows) each night that `main` has changed, or when asked. You download it, try it, and press **Publish release**. Those very files go out, and the website follows by itself.
 
@@ -11,7 +11,7 @@ Three pieces, each useful without the next:
 | Piece | What you get | Size | Main unknown |
 |---|---|---|---|
 | 1. Two small Mac installers, one for each processor, without CLAP | 17 or 20 MB in place of 399 MB | M | none left: Apple's notary accepts them |
-| 2. Every push is tested and built for both systems | faults on either system show the same day | M | how much of the Mac check runs on GitHub's Macs |
+| 2. Every push is tested and built for both systems | faults on either system show the same day | M | none left for the tests: GitHub's Macs run all of the Mac check. The installers are still to be added |
 | 3. The signed build and the button | releases without the 11 manual steps | L | signing on GitHub |
 
 ## Why the Mac installer is so big
@@ -83,7 +83,7 @@ No program in [our table](packaging.md#formats) needs it: Bitwig, REAPER and FL 
 
 ## What happens on each push
 
-Tests, then all three installers unsigned, on GitHub's computers. This costs nothing: the repository is public, so [its minutes are free](https://docs.github.com/en/actions/concepts/billing-and-usage).
+Tests, which run now, then all three installers unsigned, which are still to be built. All on GitHub's computers. This costs nothing: the repository is public, so [its minutes are free](https://docs.github.com/en/actions/concepts/billing-and-usage).
 
 - One run at a time. While it goes, only the newest push waits; those between are skipped. `main` got about 147 changes in three days, so a run for each would never catch up, and stopping a run at each push would mean that none finishes.
 - A change to documents only checks the documents.

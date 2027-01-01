@@ -67,7 +67,7 @@ Everything is built from one commit on `main`, with nothing uncommitted.
 
 As long as nobody has a PC for step 6, it needs only the Mac, and the page says so.
 
-1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and run `scripts/check.sh`.
+1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and [merge it as a branch that GitHub has checked](../CONTRIBUTING.md#checked-by-github). Then the run on `main` must be green too.
 2. Compare the sound with the last release: `scripts/same_sound.py` ([how](../CONTRIBUTING.md#build-and-check)). Every difference must be one you meant.
 3. Get the tools, once: `scripts/release/tools.sh FOLDER`, about 6 GB, then `export SYNTH_TOOLS=FOLDER` in each new Terminal window. `scripts/release/licences.sh` renews `THIRD-PARTY.txt` if a library has changed.
    Commit, push.
