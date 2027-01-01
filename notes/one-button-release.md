@@ -102,7 +102,7 @@ Tests, which run now, then all three installers unsigned, which are still to be 
 | `mac-1` to `mac-3` | the plug-ins: built, their panels, their sound, CLAP against VST3 | Mac |
 | `mac-tests` | the crates whose tests need a Mac | Mac |
 | `app` | the app and every synth's panel in it | Mac |
-| `numbers` | every number in the articles | Mac |
+| `numbers` | every number in the articles, and the guide | Mac |
 | `together` | all plug-ins in one process, and the order of their parameters | Mac |
 
 ### What GitHub can't check

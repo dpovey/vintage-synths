@@ -288,9 +288,27 @@ about() {
   out=$(turn $n env SYNTH_CORES=$n node $script $on 2>&1) && echo "ok   $1: $2" || { echo "$out"; echo "FAIL $1: $2"; return 1; }
   scripts/articles.py keep $1 $2
 }
+# the guide: a page for each part, and the path through all of them
+guide() {
+  command -v node > /dev/null || { skip "the guide: brew install node"; return; }
+  local a c out; export CHECK=1 NODE_NO_WARNINGS=1
+  out=$(turn node learn/checks/path.mjs 2>&1) && echo "ok   the guide's path" || { echo "$out"; echo "FAIL the guide's path"; exit 1; }
+  for a in learn/guide/*/article.html(:h:t); do
+    turn node learn/build.mjs guide/$a || { echo "FAIL guide/$a"; exit 1; }
+    for c in claims guide faults ngspice; do
+      case $c in
+        claims) out=$(turn node learn/guide/$a/claims.mjs 2>&1) ;;
+        guide) out=$(turn node learn/checks/guide.mjs $a 2>&1) ;;
+        faults) [[ -e learn/guide/$a/circuits.js ]] || continue; out=$(turn node learn/checks/faults.mjs guide/$a 2>&1) ;;
+        ngspice) [[ -e learn/guide/$a/ngspice.mjs ]] || continue; command -v ngspice > /dev/null || { skip "guide/$a against ngspice: brew install ngspice"; continue; }
+          out=$(turn $a_few env SYNTH_CORES=$a_few node learn/checks/against_ngspice.mjs guide/$a 2>&1) ;;
+      esac && echo "ok   guide/$a: $c" || { echo "$out"; echo "FAIL guide/$a: $c"; exit 1; }
+    done
+  done
+}
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here
-nothing_built=(tools site fxmatch learn)
-jobs=(glow effects formats order panels closing app units reads tools site fxmatch learn)
+nothing_built=(tools site fxmatch learn guide)
+jobs=(glow effects formats order panels closing app units reads tools site fxmatch learn guide)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
 rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exec 6<>target/check/turns-jobs 5<>target/check/door-jobs; print -nu 5 +; export CHECK_TURNS=$PWD/target/check/turns-jobs   # scripts/tests.py takes its turns there too

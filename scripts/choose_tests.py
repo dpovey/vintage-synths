@@ -51,7 +51,7 @@ class Chosen(unittest.TestCase):
 
     def test_a_script_brings_the_job_that_runs_it(self):
         self.assertEqual(after("scripts/fxmatch.py").run, {"fxmatch"})
-        self.assertEqual(after("learn/engine/solver.js").run, {"learn"})
+        self.assertEqual(after("learn/engine/solver.js").run, {"learn", "guide"})
         self.assertTrue(after("scripts/auhost.m").why_all)
 
     def test_a_plug_ins_own_checks_run_when_they_change(self):

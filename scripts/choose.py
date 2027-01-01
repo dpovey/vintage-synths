@@ -17,7 +17,7 @@ HERE = Path.cwd()
 CHECK = "scripts/check.sh"
 OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"}   # every build starts through the last
 # jobs about whatever plug-ins are compiled, and those that don't touch one
-ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "learn", "reads", "tools")
+ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "learn", "guide", "reads", "tools")
 
 # Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same.
 READS = [
@@ -217,7 +217,7 @@ class Choice:
         elif re.fullmatch(QUIET, f) or f.startswith("scripts/"):
             pass
         elif f.startswith("learn/"):
-            self.name("learn")
+            self.name("learn"); self.name("guide")
         elif c := self.crates.of(f):
             crates.setdefault(c, f)
         else:

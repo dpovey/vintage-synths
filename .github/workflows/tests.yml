@@ -96,8 +96,8 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends $(scripts/parts.py --system "$PART"); fi
-          case $PART in learn-*|fxmatch)
-            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; echo "$HOMEBREW_PREFIX/bin" >> "$GITHUB_PATH"
+          case $PART in learn-*|fxmatch|numbers)
+            eval "$($(command -v brew || echo /home/linuxbrew/.linuxbrew/bin/brew) shellenv)"; echo "$HOMEBREW_PREFIX/bin" >> "$GITHUB_PATH"
             brew install -q ngspice $([ "$PART" != fxmatch ] || echo uv) ;;
           esac
           [ "$PART" != windows ] || rustup target add x86_64-pc-windows-msvc

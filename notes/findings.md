@@ -40,6 +40,15 @@ Names: findings of 29 December 2026 and before use the plug-ins' earlier names, 
   In ngspice the two netlists of the sound path are as loud as each other to 0.00 dB from 30 Hz to 8 kHz. Two faults put in on purpose were both named. Evidence: `wiring` in `scripts/vibe_circuit.py`, `synthi_highpass_circuit.py` and `synthi_ring_circuit.py`; `notes/building-an-effect.md`. It can't show that a drawing was read wrongly both times, nor like parts exchanged, such as the ring modulator's A and B: the tones in `plugins/deske71/src/circuits/tests.rs` do that.
 - **F-681** (2026-12-31, measured) The solver takes coils: 0.5 H with 15 Ω and 10 nF give what the textbook has within 0.3 % from 100 Hz to 3.5 kHz at 192 kHz. They don't saturate. Evidence: `a_coil_rings_with_a_capacitor` in `crates/synth-dsp/src/circuit.rs`, `a_coil_is_solved_and_starts_at_rest` in `crates/synth-dsp/src/steps/tests.rs`. Affects: the wah, the Pultec and the Neve in `notes/next-effects.md`.
 - **F-577** (2026-12-30, unverified, calculated) The parts' own noise in Bass-R81's filter: each source 76 to 90 dB below the saw, over 20 kHz. Nothing models it. Evidence: shot and thermal noise formulas with the currents and resistors of `bass_filter.rs`; `notes/circuit-solver.md` (Noise).
+- **F-870** (2026-12-31, measured) In the articles' solver (`learn/engine/solver.js`) a Schmitt inverter flips at the step after its threshold, so an oscillator made of one plays flat: at 48,000 steps a second by 34 cents at 262 Hz, 133 at 1,047 Hz and 486 at 4,186 Hz, beyond the 17 cents that the
+  inverter's own 1 kΩ takes beside 100 kΩ. With the flip put at its moment inside the step, and more steps from 400 Hz up, it is within 0.5 cents of the calculated pitch up to 9.9 kHz, in Chromium and WebKit. The TR-808 article's six oscillators, at 500,000 steps a second, are 2 to 14 cents flat, about as much as its thresholds are uncertain, so its text stands.
+  The netlist that the solver writes for ngspice has another small fault there: its inverter's low is 50 mV and not 0, which alone makes it 1 % slower, or 18 cents. Evidence: `notes/tutorial.md` (The bench), the sample figure in `notes/tutorial-flow.html`. Affects: the tutorial; any article with an oscillator from thresholds.
+- **F-871** (2027-01-01, measured) The articles' solver on a browser's own sound thread, busiest of three runs on a busy M5 Pro, as a share of real time in Chromium 156 and WebKit 27.2: lesson 6's oscillator 2 % at 440 Hz and, with twelve steps a sample, 11 and 14 % at 9.9 kHz, a Sallen-Key filter at 96 kHz 4 and 5 %, a transistor ladder of 17 parts at 96 kHz 22 and 35 %,
+  the TB-303's filter alone, 52 parts, at 192 kHz 98 and 134 %. So a lesson's circuit can play while a knob turns, and an article's blocks must be calculated first. Phones weren't measured. Evidence: these figures; the script joins `learn/checks` if the tutorial is built. Affects: `notes/tutorial.md`.
+- **F-872** (2027-01-01, measured) The guide's live circuits agree with ngspice: 17 of 17, at rest within 0.05 mV, their waves 106 to 137 dB below the signal, the oscillators' pitches within 0.5 cents. What plays in the page is within 2 cents of the frequency that it writes, from 99 Hz to 9.9 kHz. The inverter's 50 mV low in the netlist for ngspice (F-870) is repaired in `learn/engine/solver.js`.
+  Not heard by ear yet, and phones not measured. Evidence: `learn/checks/against_ngspice.mjs guide/volts`, `learn/checks/guide.mjs volts`. Affects: `learn/guide`.
+- **F-873** (2027-01-01, measured) Step 2 of the guide agrees with ngspice too: op-amps as copier, amplifier, clipping amplifier and mixer 107 to 144 dB below the signal, filters of one and four stages 71 to 129 dB below. Comparators turn over within 1 µs of ngspice's, which leaves 26 to 75 dB.
+  What sounds in the browser has the harmonics that the page draws, within 0.2 dB (op-amps, filters, and lesson 3's oscillator, filter and envelope, which are the browser's own). An op-amp with its output led back to + must be slow in the netlist (120 kHz, eight steps a sample): with 3 MHz the solver settles on the unstable middle, because its steps are longer than the turning over. Live, the dearest of these circuits took 27 % of a core on a Mac with a load of 59.
 
 ## Packaging
 
@@ -70,6 +79,10 @@ and three effects.
   installer, each with a time from Certum's clock. Installed on another of its machines, Windows accepts all 35. The check refuses an unsigned file, a changed one and another
   certificate's. Certum's program SimplySign Desktop 9.4.5.95 installs there. Not tried: signing in to Certum, for which the program takes `/autologin`; we have no certificate yet.
   Evidence: `.github/workflows/windows-installer.yml`, `scripts/release/windows-package.sh`, `signatures.ps1`. Affects: signing for Windows.
+- **F-1570** (2027-01-01, measured) The Windows installer of main at bb141dea builds, installs, opens every panel and uninstalls on GitHub, and all 38 of its plug-ins pass Steinberg's validator and
+  pluginval at level 10. Through clap-validator, which reaches the CLAP inside each VST 3 (F-619: none is shipped), two fail. Bass-R81 tells the host of REPORT LATENCY's change while it runs, which CLAP forbids
+  and the Audio Unit needs (`vendor/README.md`); `check-windows.sh` now lets that one reason pass, for that one synth. String-A74 gives a NaN at a host rate of 12,345.68 Hz; the other rates tried were sound. Evidence:
+  GitHub's run 53064150153. Affects: the release, String-A74 (not fixed here).
 - **F-619** (2026-12-31, estimate) CLAP can go from the installers without losing a program: each one in `notes/packaging.md` that
   takes CLAP takes VST3 too. Projects saved with a CLAP version lose their synth. That is read from the makers' pages and our
   wrapper, not tried. Affects: the formats we ship.
@@ -976,6 +989,37 @@ Not read: the same authors' paper on the cow bell (AES 137, 2014), which is sold
   place the machine on the record and give no setting. A fourth, I Wanna Dance with Somebody, was dropped: the magazine interview about its recording names no drum machine. Evidence: `patches/drumr80/songs`.
 - **F-428** (2026-12-29, measured) Drum-80 passes `auval -v aumu Dr80 Dpvy`, as installed, with no warnings. Its snare drum and closed hi-hat have been listened to, blind and beside recordings (F-426, F-422). The rest has not, and it has not been opened in Logic or MainStage or played from a keyboard or pads. Evidence: `auval`.
 
+### Drum-R83 (based on the Roland TR-909)
+
+Sources: *the notes*, [Roland TR-909 Service Notes, 15 June 1984](https://archive.org/details/synth_Roland_TR-909_service_notes); *the recordings*, [160 sounds of one unit](https://aminet.net/package/mods/smpl/tr-909), 1995;
+the [owner's manual](https://archive.org/details/synthmanual-roland-tr-909-owners-manual). Tests named are in `plugins/drumr83/src`. The design is in [drumr83.md](drumr83.md).
+
+- **F-1120** (2027-01-01, unverified, sourced) The TR-909 has eleven sounds on ten channels: bass drum, snare, three toms, rim shot and hand clap from analogue circuits, and hi-hats (one voice), crash and ride from memory chips of 32,768 samples of 6 bits. Source: the notes.
+- **F-1121** (2027-01-01, estimate) An accent is a voltage from a converter in each voice, 5 V for an accented stroke. A plain one is about 1.65 V for the analogue drums and 4.04 V for the metal ones, by the heights in the notes' oscilloscope pictures. With ACCENT at its top a step with accent is 8.7 dB louder for bass drum,
+  snare and toms, 6.0 for the rim shot, 5.7 for the clap, 4.6 for the hi-hats, 6.5 for crash and ride. Evidence: the accent test in `voice/tests.rs`.
+- **F-1122** (2027-01-01, estimate) The transistors that turn these drums down work backwards for half of every wave, so their gain that way round sets how loud they are. Two gains are fitted to the recorded snare: 3.3 for the ones marked (S), by its balance of noise and body, and 60 for Q47 and Q48, by how the noise holds and falls
+  (20 to 100 fit about equally). All are 2SD1469, so one gain should do, and why it doesn't is unknown. The volts in the notes' pictures need 1.1, with which all but the clap are about 2.7 times as loud.
+  The two don't agree, and one unit's transistors don't tell another's. Used: 3.3.
+- **F-1123** (2027-01-01, measured) Bass drum: against ngspice from a netlist typed on its own, what differs is 15.6 to 19.2 dB below the sound at eight settings. Against 23 recordings its octave bands are 0.3 dB off (median, those within 20 dB of the loudest), its length 7 % shorter and its pitch 7 to 15 % higher. The printed
+  C14 and R59 give our pitch. Evidence: `every_drum_is_its_drawing_in_ngspice`, `scripts/drumr83_recordings.py`.
+- **F-1124** (2027-01-01, measured) Snare: 14.7 to 17.3 dB against ngspice at six settings; against 52 recordings bands 1.0 dB off, length +2 %, pitch −1 % (medians). With SNAPPY at 3 of 10 its noise is 3 to 5 dB too loud above 2.5 kHz and lasts up to 40 % longer. Evidence: as F-1123.
+- **F-1125** (2027-01-01, measured) Toms: 14.9 to 20.5 dB against ngspice at 18 settings; against 48 recordings bands 0.6 to 0.8 dB off, lengths −5 to +2 %, pitches 0 to 4 % lower (medians), at worst 6 %. Evidence: as F-1123.
+- **F-1126** (2027-01-01, measured) Hand clap: 21.2 dB against ngspice; against the one recording of an accented clap its bands are 0.3 dB off, its length −9 %. The notes draw a dot where the wire from R226 crosses the one to R222. With that joint the fourth burst can't come, and every recording has it, so it is an error in the drawing.
+  Struck again after 30 to 80 ms it starts 14 to 22 dB quieter in ngspice and 12 to 21 in ours (first 3 ms), so that belongs to the circuit: `scripts/drumr83_circuits.py twice clap`.
+  Evidence: as F-1123.
+- **F-1127** (2027-01-01, measured) Rim shot: 19.6 and 21.1 dB against ngspice. Against the one recording its pitch is 1 % and its length 11 % off, and its bands above 1.3 kHz 2 to 4 dB, but it has 13 dB less from 80 to 160 Hz and 6 dB more from 640 to 1280 Hz. R417 is 3.3 k, as from serial number 415300 on. With the earlier 12 k the bands from 320 Hz to 5 kHz are within 2.3 dB, so the recorded unit may be older. Evidence: as F-1123.
+- **F-1128** (2027-01-01, unverified, calculated) Hi-hats, crash and ride: the memory's clock is 30 kHz for the hi-hats and 28.8 to 71 kHz by TUNE for the cymbals; the hi-hats fade by a capacitor, the cymbals by a staircase of 64 steps from the memory's address. Our sounds are calculated; only their level in thirds of an octave and
+  their fall, in whole decibels, are measured from the recordings. Evidence: `tune_is_the_clock`, `the_memory_is_full`.
+- **F-1129** (2027-01-01, unverified, calculated) One generator makes the noise for snare, bass drum, toms and clap: 31 stages of shift register, clocked at 455 kHz by R184 and C47, so 0 or 15 V, white far beyond hearing. Evidence: `the_noise_is_even`.
+- **F-1130** (2027-01-01, unverified, calculated) The mixer's capacitors, 1 uF against all voices' resistors side by side, take away what is below about 127 Hz from the mix; the separate outputs keep it. The notes' two pages name left and right the other way round. Used: the page with the output sockets, which has low tom and ride on the left.
+- **F-1131** (2027-01-01, unverified) Shuffle in 24ths of an eighth, 0 to 6, and flams from 16 to 48 ms are from [the manual of a software emulation](https://lemusdev.org/ro-drums-909/guide), not measured on a TR-909. By the owner's manual (p. 26 and 27) 1/32 has four distinct shuffles, and flams are for bass drum, snare and toms only; ours has seven and flams rim shot and clap too.
+- **F-1132** (2027-01-01, measured) An envelope circuit can be solved at 12 kHz from 10 ms after its trigger ends, with straight lines between: what differs from ngspice changes by at most 0.1 dB, and a beat costs less than half. Handing over a capacitor's volts loses its current, which is the same as being half a step
+  late, so the first slow step has to be half as long; without that the bass drum's difference grew by 1 dB. Affects: every drum with a circuit for its envelope. Evidence: `Control` in `plugins/drumr83/src/kit/drawn.rs`.
+- **F-1133** (2027-01-01, measured) A transistor that charges capacitors through diodes, solved whole, can leave the solver without an answer when they are already charged higher than its emitter: up to 4000 samples in 12 s of random strokes at 384 kHz. A source with the transistor's limit of current and its emitter's resistor
+  has the same envelopes within 0.2 dB and misses none. Evidence: `any_stroke_can_follow_any_other`, `Tom::charge`.
+- **F-1134** (2027-01-01, measured) Drum-R83 takes 0.4 % of a core at 4 GHz with nothing sounding, 3.5 % for bass drum, clap and hi-hats, 9.0 % with snare and toms, 24 % with every drum on every step (48 kHz; cycles of the plug-in, least of three runs). One tom on every step takes 5 %, the dearest drum.
+  Evidence: [drumr83.md](drumr83.md#what-was-checked).
+
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
 Sources, linked in [sampled-drums.md](sampled-drums.md#sources): *DMX manual* and *DMX service manual*; *LinnDrum manual* and *LinnDrum service notes*; *MAME*, its two drivers and panel layouts, read for values only.
@@ -1380,6 +1424,10 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
   Evidence: the calculations are not in the repository, as the second set of recordings states no licence.
 - **F-842** (2027-01-01, measured) A recorded crescendo brings low tones in first, as the drawing does. When the first harmonic of a C at 262 Hz is still 1.9 dB short, the second, third, fifth and eighth are 4.6, 6.3, 8.0 and 8.9 dB short in the recording (Commons, `ViolaViolin_Crescendo_clean`), and 5.2, 6.7, 8.0 and 8.4 at 2.4 dB in the drawing. Affects: `learn/stringa74`.
 - **F-843** (2027-01-01, measured) SUSTAIN LENGTH follows the original's slider: 0.09 s at 0, 0.22 at 0.5, 1.07 at 0.7 and 2.0 at 1, most of it in the upper third. The 17 patches and the setting it opens with were moved so that a note falls by 20 dB in the time it did. They are as loud as before within 1.1 LUFS, but for Horns and Low Strings, which are 2.5 and 2.8 louder, with no other setting changed. Evidence: `notes/levels.tsv`.
+  Its claim that the patches' notes fall by 20 dB in the time they did is superseded by F-1411 (2027-01-01).
+- **F-1411** (2027-01-01, measured) For a viola note of String-A74 to fall by 20 dB in the time it did in 0.3.0, SUSTAIN LENGTH's 0.2 becomes about 0.5, 0.3 about 0.6, 0.5 about 0.69, 0.7 about 0.73 and 0.9 about 0.86
+  (C3, C4 and C5, and a violin's C4; by 40 dB: 0.56, 0.62, 0.66, 0.71 and 0.95). The patches were moved to 0.41, 0.53, 0.67, 0.72 and 0.8, so at the ends of that list their notes die away sooner than they did, by 11 to 20 % to 20 dB.
+  Evidence: renders of v0.3.0 and of bb141dea's `Strings`, by a measurement that isn't in the repository. Affects: release 0.4.0's notes, `notes/recordings.md` (Patches set anew), `patches/stringa74/`.
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/stringa74/songs/`.
@@ -1944,7 +1992,7 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
-- **F-1400** (2027-01-01, measured) GitHub's computers run all of `scripts/check.sh`, in parts side by side: @WALL@. The full check of the same state took 2,176 s on our Mac beside other builds. Evidence: `.github/workflows/tests.yml`, `scripts/parts.py`. Affects: no full check is
+- **F-1400** (2027-01-01, measured) GitHub's computers run all of `scripts/check.sh`, in parts side by side. The first green run took 23 min 27 s (53062081495); 22 of them went to one job on one core, the TR-808 article's figures, which three computers share since. The full check of the same `main` took 2,176 s on our Mac beside other builds. Evidence: `.github/workflows/tests.yml`, `scripts/parts.py`. Affects: no full check is
   needed on our Mac before a merge.
 - **F-1401** (2027-01-01, measured) The same check can give other digits on another computer. `claims.json` of all articles comes out byte for byte the same on GitHub's M1 Macs with node 24 as on ours; on Linux with an ARM processor one value of
   Mono-K78 differs in its last digit, on Linux x64 several do. So the claims run on Macs and the articles' other checks on Linux. `a_sound_is_made_in_a_moment` needs more than its 60 ms of processor time on GitHub's Linux x64; its crate is tested
@@ -1955,7 +2003,9 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   plug-ins as well, which now open a slow panel where they ended the host before.
 - **F-1405** (2027-01-01, measured) cargo 1.100 puts what it makes for each crate into a folder of its own, `build/CRATE/HASH`. `scripts/choose.py --audit` looked in the old places, read no file, and passed. It knows both now, and fails if it has read nothing.
   Affects: the Mac, as soon as its Rust is newer than 1.99.
-- **F-1403** (2027-01-01, measured) @FAULTS@
+- **F-1403** (2027-01-01, measured) A fault planted in each of the 24 parts turned that part and "Tests passed" red, by its own message: runs 53059972991 (documents, tests, Windows, `fxmatch`, app, `mac-1`, `mac-3`, `mac-tests`, four articles), 53065256859 (`numbers`, the KR-55 article, the three parts with the
+  TR-808's figures), 53068195079 (`mac-2`) and 53068226461 (`together`). A run that a new push ends isn't green either. On Macs with Intel all parts for Macs pass, with what `NOT_ON_INTEL` in `scripts/parts.py` leaves out (53068165592). Evidence: the commits named PLANTED, each taken out
+  by the next. Affects: trust in a green run.
 - **F-1404** (2027-01-01, measured) One full run of 9,490 s of processor time on GitHub's computers (run 53062081495) went to:
 
   | Job of `scripts/check.sh` | Processor time | Most of it |

@@ -22,7 +22,8 @@ MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.
 # Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
 OURS = {}
 # Crates whose tests need a Mac though they don't say so
-MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor time, and GitHub's Linux takes longer"}
+MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor time, and GitHub's Linux takes longer",
+             "synth-host": "its window library compiles on Linux only together with the app's"}
 # What a run on Macs with Intel leaves out: a part, or a crate. The run on Apple silicon has them
 NOT_ON_INTEL = {"numbers": "some numbers of three articles come out different there", "synth-samples": MAC_TESTS["synth-samples"].replace("Linux takes", "Intel Macs take")}
 KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
@@ -76,12 +77,12 @@ def parts():
             out[f"learn-{a}-figures-{i + 1}"] = empty | dict(on=ARM, chosen=["learn"], articles=[a], kinds=[f"figures.{i + 1}of{n}"])
     out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, chosen=["app"])
     out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
-    placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels"} | set(OURS)
+    placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels", "guide"} | set(OURS)
     for i, some in enumerate(spread(set(jobs.body) - placed, MACS, lambda j: JOBS.get(j, 5))):
         plays = set().union(*(jobs.plays[j] for j in some))
         out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
     # quick, and last: it takes the place of whichever Mac is ready first
-    out["numbers"] = empty | dict(on=MAC, chosen=["learn"], kinds=MAC_KINDS)
+    out["numbers"] = empty | dict(on=MAC, chosen=["learn", "guide"], kinds=MAC_KINDS)
     # a process with all the plug-ins in it, and the last release's list, want them all. The Macs before have made them
     out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels"])
     return out
