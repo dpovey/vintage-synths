@@ -1,14 +1,36 @@
 // Every figure at the knobs' ends and with every wire probed: it has to settle and give numbers. node learn/checks/figures.mjs bassr81
-// Runs as eight processes, or as many as SYNTH_CORES says; with a job's number as second argument, only that one.
-import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const on = process.argv[2], mine = process.argv[3], { figures } = await import(`../${on}/figures.js`), c = await import(`../${on}/circuits.js`), { START } = await import(`../${on}/start.js`);
-const { more = {} } = await import(`../${on}/start.js`);
-const JOBS = +(process.env.SYNTH_CORES ?? 8), turned = x => ({ ...START, at: Object.fromEntries(Object.keys(START.at).map(n => [n, x])) });
-const all = Object.keys(figures).flatMap(k => [[k, START], [k, turned(0)], [k, turned(1)], ...(more[k] ?? []).map(s => [k, { ...START, ...s }]), ...(c[k] ? [...new Set(c[k].lineNets)].map(net => [k, START, net]) : [])]);
-if (mine) {
-  let bad = 0;
-  all.forEach(([k, s, net], i) => { if (i % JOBS !== +mine) return; const what = `${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`}`; try { const r = figures[k](s, net), ys = [...(r.sound ? [r.sound] : []), ...(r.lines ?? []).map(l => l.y)]; if (r.trouble || (!ys.length && r.sound !== null) || ys.some(y => !y.length || y.some(v => !Number.isFinite(v)))) { bad++; console.log('FAIL', what, r.trouble); } } catch (e) { bad++; console.log('FAIL', what, e.message); } });
-  process.exit(bad ? 1 : 0);
+// Runs as eight processes, or as many as SYNTH_CORES says. The same circuit isn't solved twice (once.mjs); with ANEW=1 it is.
+import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import module from 'node:module';
+import { keep, UNLIKE } from './once.mjs';
+const on = process.argv[2], once = new URL('once.mjs', import.meta.url).href;
+// before node 22.15 nothing can take the solver's place, and each is solved
+module.registerHooks?.({ resolve: (what, from, next) => { const r = next(what, from); return r.url.endsWith('/learn/engine/solver.js') && from.parentURL !== once ? { ...r, url: once } : r; } });
+const { figures } = await import(`../${on}/figures.js`), c = await import(`../${on}/circuits.js`), { START, more = {} } = await import(`../${on}/start.js`);
+const turned = x => ({ ...START, at: Object.fromEntries(Object.keys(START.at).map(n => [n, x])) });
+// each piece of work is a figure, or a row of a pattern, in all its states: many of them are the same circuit
+const pieces = new Map();
+for (const k of Object.keys(figures)) for (const s of [START, turned(0), turned(1), ...(more[k] ?? []).map(s => ({ ...START, ...s }))]) {
+  const name = `${k} ${s.row ?? ''}`, nets = s === START && c[k] ? [...new Set(c[k].lineNets)] : [];
+  pieces.set(name, [...(pieces.get(name) ?? []), [k, s], ...nets.map(net => [k, s, net])]);
 }
-let bad = false; await Promise.all([...Array(JOBS).keys()].map(i => new Promise(ok => execFile(process.execPath, [fileURLToPath(import.meta.url), on, i], (e, out) => { if (e) bad = true; if (out) console.log(out.trim()); ok(); }))));
-console.log(bad ? 'FAIL' : `ok  ${all.length} figures`); process.exit(bad ? 1 : 0);
+const work = [...pieces.values()];
+
+/** What is wrong with a figure in this state, or nothing. */
+function wrong([k, s, net]) {
+  const r = figures[k](s, net), ys = [...(r.sound ? [r.sound] : []), ...(r.lines ?? []).map(l => l.y)];
+  return r.trouble || (!ys.length && r.sound !== null) || ys.some(y => !y.length || y.some(v => !Number.isFinite(v))) ? `${r.trouble}` : '';
+}
+const ONCE = !process.env.ANEW;
+function tried(f) { keep(ONCE, f[1] === START && !!c[f[0]]); try { return wrong(f); } catch (e) { if (e !== UNLIKE) return e.message; } keep(false); try { return wrong(f); } catch (e) { return e.message; } }
+if (process.send) process.on('message', i => {
+  const bad = work[i].flatMap(f => { const w = tried(f), [k, s, net] = f; return w ? [`FAIL ${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`} ${w}`] : []; });
+  keep(false); process.send(bad);
+});
+else {
+  const todo = [...work.keys()]; let bad = 0, left = work.length;
+  await Promise.all(Array.from({ length: +(process.env.SYNTH_CORES ?? 8) }, () => new Promise(done => {
+    const child = fork(fileURLToPath(import.meta.url), [on]), give = () => todo.length ? child.send(todo.shift()) : child.disconnect();
+    child.on('message', found => { left--; bad += found.length; for (const f of found) console.log(f); give(); }); child.on('exit', done); give();
+  })));
+  console.log(bad || left ? `FAIL ${left ? `${left} pieces weren't tried` : ''}` : `ok  ${work.flat().length} figures`); process.exit(bad || left ? 1 : 0);
+}
