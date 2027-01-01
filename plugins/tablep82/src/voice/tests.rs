@@ -282,6 +282,21 @@ fn starting_and_stopping_the_arpeggio_leaves_no_note_behind() {
 }
 
 #[test]
+fn a_reset_while_an_arpeggio_runs_keeps_the_pedal_down() {
+    let p = plain();
+    let arp = Patch { pattern: Some(Pattern::Up), ..p };
+    let mut s = Poly::new(SR);
+    s.pedal(true, &p);
+    s.note_on(60, 0.8, &arp);
+    render(&mut s, &arp, 0.1);
+    s.reset();
+    s.note_on(60, 0.8, &p);
+    s.note_off(60, &p);
+    assert_eq!(gates(&s), [60]);
+    s.pedal(false, &p);
+    assert!(gates(&s).is_empty());
+}
+#[test]
 fn every_mode_plays_lets_go_and_can_be_changed_while_it_sounds() {
     let mut s = Poly::new(SR);
     for mode in (0..MODES as u8).chain([0]) {
