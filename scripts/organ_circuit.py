@@ -91,8 +91,14 @@ def run(net, control, columns, seconds=100):
         d = pathlib.Path(d)
         (d / "a.cir").write_text(f"* organ\n{net}\n.options reltol=1e-4 method=gear temp=26.826 tnom=26.826\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\nquit\n.endc\n.end\n")
         done = subprocess.run(["sh", "-c", f"ulimit -t {seconds}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
-        try: return np.loadtxt(d / "out.data", ndmin=2)
+        try: data = np.loadtxt(d / "out.data", ndmin=2)
         except (OSError, ValueError): sys.exit(done.stdout[-3000:] + done.stderr[-2000:])
+    # ngspice can give up partway and still say that all went well
+    for line in control.splitlines():
+        if line.startswith("tran "):
+            end = line.split()[2]; end = float(end[:-1]) * 1e-3 if end.endswith("m") else float(end)
+            if data[-1, 0] < end * (1 - 1e-6): sys.exit(f"ngspice stopped at {data[-1, 0]} s of {end}")
+    return data
 
 def pitch(t, y):
     """Hertz, from where it rises through its middle."""

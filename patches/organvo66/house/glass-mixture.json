@@ -10,7 +10,7 @@
     "mixture": 8,
     "flutes": 8,
     "reeds": 8,
-    "volume": 1,
-    "gain": 1
+    "volume": 0.95,
+    "gain": 0.8
   }
 }

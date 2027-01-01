@@ -9,10 +9,10 @@
     "feet4": 7,
     "mixture": 0,
     "flutes": 8,
-    "reeds": 6,
+    "reeds": 8,
     "vibrato": 1,
     "speed": 0,
-    "volume": 1,
-    "gain": 1
+    "volume": 0.95,
+    "gain": 0.9
   }
 }
