@@ -1,0 +1,368 @@
+//! A hand with a mouse and keys works the whole window, without a screen: the panels then have no pictures, but they work.
+
+use super::*;
+use crate::made_up::{MadeUp, Nature};
+use crate::store::Store;
+use eframe::egui::{Event, PointerButton, Pos2, RawInput, Shape};
+use std::path::PathBuf;
+
+struct Desk {
+    ctx: Context,
+    window: Option<Window>,
+    world: MadeUp,
+    dir: PathBuf,
+    size: Vec2,
+    time: f64,
+    /// Every text that was drawn last, and where.
+    texts: Vec<(String, Rect)>,
+}
+
+impl Desk {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("pedalboard-window-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut mixer = Nature::new("Mixer", 14, 6, 44100.0);
+        mixer.device.inputs = (1..=12).map(|n| format!("Channel {n}")).chain(["Master L".into(), "Master R".into()]).collect();
+        let world = MadeUp::new(vec![Nature::new("Box", 2, 2, 48000.0), mixer]);
+        let ctx = Context::default();
+        dress(&ctx);
+        let mut d = Self { ctx, window: None, world, dir, size: SIZE, time: 0.0, texts: Vec::new() };
+        d.begin();
+        d
+    }
+    /// With these on the board and the sound on.
+    fn playing(name: &str, pedals: &[&str]) -> (Self, Vec<u32>) {
+        let mut d = Self::new(name);
+        d.w().rig.sound(true);
+        d.w().page = None;
+        let ids = pedals.iter().enumerate().map(|(i, p)| d.w().rig.add(pedals::ALL.iter().find(|k| k.id == *p).unwrap(), i).unwrap()).collect();
+        d.wait(60);
+        (d, ids)
+    }
+    fn begin(&mut self) {
+        self.window = None;
+        let mut rig = Rig::new(Store::new(self.dir.clone()), Box::new(self.world.clone()));
+        rig.hears_midi = false;
+        self.window = Some(Window::new(rig));
+        self.wait(3);
+    }
+    fn w(&mut self) -> &mut Window {
+        self.window.as_mut().unwrap()
+    }
+
+    fn frame(&mut self, events: Vec<Event>) {
+        self.frame_with(events, Modifiers::NONE);
+    }
+    fn frame_with(&mut self, events: Vec<Event>, modifiers: Modifiers) {
+        self.time += 1.0 / 60.0;
+        self.world.play(800, &mut |_, _| 0.0);
+        let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), time: Some(self.time), events, modifiers, focused: true, ..Default::default() };
+        let w = self.window.as_mut().unwrap();
+        let out = self.ctx.run(input, |c| w.show(c, None));
+        self.texts.clear();
+        fn look(s: &Shape, clip: Rect, to: &mut Vec<(String, Rect)>) {
+            match s {
+                Shape::Text(t) => { let r = t.visual_bounding_rect(); if clip.intersects(r) { to.push((t.galley.text().into(), r)) } }
+                Shape::Vec(all) => all.iter().for_each(|s| look(s, clip, to)),
+                _ => {}
+            }
+        }
+        for s in &out.shapes { look(&s.shape, s.clip_rect, &mut self.texts) }
+    }
+    fn wait(&mut self, frames: usize) {
+        for _ in 0..frames { self.frame(vec![]) }
+    }
+
+    fn point(&mut self, p: Pos2) {
+        self.frame(vec![Event::PointerMoved(p)]);
+    }
+    fn press(&mut self, p: Pos2, pressed: bool) {
+        self.frame(vec![Event::PointerButton { pos: p, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
+    }
+    fn click(&mut self, p: Pos2) {
+        self.point(p);
+        self.press(p, true);
+        self.press(p, false);
+        self.wait(2);
+    }
+    /// From one place to another in ten steps, without letting go.
+    fn drag(&mut self, from: Pos2, to: Pos2) {
+        self.point(from);
+        self.press(from, true);
+        for i in 1..=10 { self.point(from + (to - from) * i as f32 / 10.0) }
+        self.wait(3);
+    }
+    fn drop(&mut self, at: Pos2) {
+        self.press(at, false);
+        self.wait(60);
+    }
+    /// The middle of this text, the last one that was drawn if there are several.
+    fn find(&self, text: &str) -> Option<Pos2> {
+        self.texts.iter().rev().find(|t| t.0 == text || t.0.starts_with(text) && text.len() > 7).map(|t| t.1.center())
+    }
+    #[track_caller]
+    fn click_on(&mut self, text: &str) {
+        let Some(p) = self.find(text) else { panic!("no \"{text}\" among {:?}", self.texts.iter().map(|t| &t.0).collect::<Vec<_>>()) };
+        self.click(p);
+    }
+    fn key(&mut self, key: Key, modifiers: Modifiers) {
+        let e = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
+        self.frame_with(vec![e(true)], modifiers);
+        self.frame_with(vec![e(false)], modifiers);
+        self.wait(1);
+    }
+    fn plain(&mut self, key: Key) {
+        self.key(key, Modifiers::NONE);
+    }
+
+    /// A place on a pedal's panel, in the panel's own units.
+    fn on(&mut self, id: u32, x: f32, y: f32) -> Pos2 {
+        let corner = self.corner();
+        let w = self.window.as_ref().unwrap();
+        let (r, kind) = (w.board.spot(&w.rig, id).unwrap(), w.rig.item(id).unwrap().kind);
+        corner + r.min.to_vec2() + (pos2(x, y) - kind.shape().0.min) * kind.size * w.board.scale()
+    }
+    /// The board's.
+    fn corner(&self) -> Pos2 {
+        let below = self.texts.iter().find(|t| t.0 == "AMPLIFIER").unwrap().1;
+        pos2(END, below.min.y.floor() - 8.0)
+    }
+    fn order(&mut self) -> Vec<u32> {
+        self.w().rig.order.on.clone()
+    }
+    fn is_on(&mut self, id: u32) -> bool {
+        self.w().rig.item(id).unwrap().is_on()
+    }
+    fn get(&mut self, id: u32, what: &str) -> f32 {
+        self.w().rig.item(id).unwrap().drawn.get(what).unwrap()
+    }
+}
+impl Drop for Desk {
+    fn drop(&mut self) {
+        self.window = None;
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// Bare metal of a foot pedal of 380 by 452.
+const METAL: (f32, f32) = (110.0, 330.0);
+
+#[test]
+fn from_the_first_start_to_a_board_that_plays() {
+    let mut d = Desk::new("first");
+    assert_eq!(d.w().page, Some(Page::First));
+    assert!(d.find("Plug the guitar in").is_some());
+    assert_eq!(d.w().rig.settings.input.as_deref(), Some("box"), "the interface is filled in");
+    d.click_on("Turn the sound on");
+    assert_eq!((d.w().page.clone(), d.w().rig.silence.clone()), (None, None));
+    assert!(d.find("−12 dB").is_some() || d.find("-12 dB").is_some(), "it starts quiet");
+    d.click_on("Add a pedal");
+    d.wait(15);
+    d.click_on("Fuzz-Eh70");
+    d.click_on("Chorus-R82");
+    d.wait(30);
+    let on = d.order();
+    assert_eq!(on.len(), 2);
+    assert!(d.find("1 on the board. Add another").is_some());
+    assert_eq!(d.w().board.gallery(&Context::default(), None), true, "a picture for every card");
+    // the switch under the chorus, which has none of its own
+    d.click_on("On");
+    assert!(!d.is_on(on[1]) && d.find("Off").is_some());
+    d.click_on("Close");
+    assert!(d.find("All pedals").is_none());
+}
+
+#[test]
+fn a_knob_turns_a_switch_switches_and_bare_metal_picks_the_pedal_up() {
+    let (mut d, ids) = Desk::playing("hand", &["wahdu82", "phasemx74", "fuzzeh70", "phasecm74"]);
+    let phaser = ids[1];
+    let (knob, was) = (d.on(phaser, 230.0, 100.0), d.get(phaser, "speed"));
+    d.drag(knob, knob - vec2(0.0, 40.0));
+    assert!(!d.w().board.in_hand());
+    d.drop(knob - vec2(0.0, 40.0));
+    assert!(d.get(phaser, "speed") > 1.2 * was && d.order() == ids, "{} after {was}", d.get(phaser, "speed"));
+    let foot = d.on(phaser, 230.0, 402.0);
+    d.click(foot);
+    assert!(!d.is_on(phaser));
+    // over to the amplifier's end
+    let metal = d.on(phaser, 110.0, 250.0);
+    let far = pos2(END + 30.0, metal.y);
+    d.drag(metal, far);
+    assert!(d.w().board.in_hand());
+    assert_eq!(d.order(), ids, "the sound changes when it is put down");
+    d.drop(far);
+    assert_eq!(d.order(), [ids[0], ids[2], ids[3], phaser]);
+    d.key(Key::Z, Modifiers::COMMAND);
+    assert_eq!(d.order(), ids);
+    d.key(Key::Z, Modifiers::COMMAND | Modifiers::SHIFT);
+    assert_eq!(d.order()[3], phaser);
+    d.wait(60);
+    // Esc puts it back
+    let metal = d.on(phaser, 110.0, 250.0);
+    d.drag(metal, pos2(SIZE.x - END - 20.0, metal.y));
+    d.plain(Key::Escape);
+    d.press(metal, false);
+    assert_eq!(d.order(), [ids[0], ids[2], ids[3], phaser]);
+}
+
+#[test]
+fn the_drawer_takes_pedals_and_gives_them_back() {
+    let (mut d, ids) = Desk::playing("drawer", &["fuzzeh70", "drivepc79", "flangeeh78"]);
+    d.plain(Key::A);
+    d.wait(40);
+    let fuzz = d.on(ids[0], METAL.0, METAL.1);
+    let down = pos2(700.0, SIZE.y - 60.0);
+    d.drag(fuzz, down);
+    d.drop(down);
+    assert_eq!((d.order(), d.w().rig.order.hidden.clone()), (ids[1..].to_vec(), vec![(ids[0], 0)]));
+    assert!(d.find("Fuzz-Eh70 is off the board. Its settings are kept.").is_some());
+    // the last one drawn is the one beside that text, over the one in the bar
+    d.click_on("Undo");
+    assert_eq!(d.order(), ids);
+}
+
+#[test]
+fn a_card_goes_to_the_place_where_it_is_dropped() {
+    let (mut d, ids) = Desk::playing("card", &["fuzzeh70", "drivepc79", "flangeeh78"]);
+    d.plain(Key::A);
+    d.wait(40);
+    let card = d.find("Phase-Mx74").unwrap();
+    let right = pos2(SIZE.x - END - 40.0, 300.0);
+    d.drag(card, right);
+    assert!(d.w().board.in_hand());
+    d.drop(right);
+    let on = d.order();
+    assert_eq!((on.len(), &on[1..]), (4, &ids[..]), "nearest to the guitar");
+    // and thrown back into the drawer before it has lain anywhere, it is gone
+    let card = d.find("Phase-Cm74").or(d.find("Chorus-R82")).unwrap();
+    d.drag(card, right);
+    let down = pos2(700.0, SIZE.y - 60.0);
+    d.point(down);
+    d.drop(down);
+    assert_eq!(d.order(), on);
+    let n = d.w().rig.items.len();
+    assert_eq!(n, 4);
+    // a hidden one goes back with its settings
+    d.w().rig.step_on(ids[1]);
+    d.w().rig.hide(ids[1]);
+    d.wait(40);
+    d.click_on("Put it back, as it was");
+    assert_eq!(d.order(), on);
+    assert!(!d.is_on(ids[1]));
+}
+
+#[test]
+fn everything_on_the_board_can_be_done_with_the_keys() {
+    let (mut d, ids) = Desk::playing("keys", &["fuzzeh70", "drivepc79", "chorusr82"]);
+    d.plain(Key::ArrowLeft);
+    d.plain(Key::ArrowLeft);
+    assert_eq!(d.w().board.selected, Some(ids[1]));
+    d.plain(Key::Space);
+    assert!(!d.is_on(ids[1]));
+    d.key(Key::ArrowLeft, Modifiers::SHIFT);
+    assert_eq!(d.order(), [ids[0], ids[2], ids[1]]);
+    d.plain(Key::Num2);
+    assert!(!d.is_on(ids[2]), "the second one from the guitar");
+    d.plain(Key::H);
+    assert_eq!(d.order(), [ids[0], ids[2]]);
+    assert_eq!(d.w().board.selected, Some(ids[2]));
+    d.plain(Key::M);
+    assert_eq!(d.w().rig.silence, Some(Silence::Asked));
+    d.plain(Key::M);
+    assert_eq!(d.w().rig.silence, None);
+    let s = d.w().board.scale();
+    d.plain(Key::Minus);
+    assert!(d.w().board.scale() < 0.9 * s);
+    d.plain(Key::Num0);
+    assert_eq!(d.w().board.asked, None);
+    // files: no name yet, so it asks for one
+    d.key(Key::S, Modifiers::COMMAND);
+    assert!(matches!(d.w().page, Some(Page::Name(_))));
+    d.wait(2);
+    d.key(Key::A, Modifiers::COMMAND);
+    d.frame(vec![Event::Text("Blues / slow".into())]);
+    d.plain(Key::Enter);
+    assert_eq!((d.w().page.clone(), d.w().rig.settings.board.clone()), (None, Some("Blues / slow".into())));
+    assert_eq!(d.order().len(), 2, "what is typed doesn't work the board");
+}
+
+#[test]
+fn another_board_opens_without_losing_this_one() {
+    let (mut d, ids) = Desk::playing("files", &["fuzzeh70", "drivepc79"]);
+    d.w().rig.save_board("One");
+    d.w().rig.step_on(ids[0]);
+    std::thread::sleep(Duration::from_millis(1100)); // the board is compared with its file once a second
+    d.wait(3);
+    d.click_on("One (changed)");
+    d.click_on("New, empty board");
+    assert_eq!(d.w().page, Some(Page::Leave(None)));
+    d.click_on("Save, then open");
+    assert!(d.order().is_empty() && d.find("Nothing is on the board").is_some());
+    d.click_on("Board without a name");
+    d.click_on("One");
+    d.wait(5);
+    let on = d.order();
+    assert_eq!(on.len(), 2);
+    assert!(!d.is_on(on[0]) && d.is_on(on[1]), "as it was saved");
+    d.click_on("One  ⏷");
+    d.click_on("Delete \"One\"");
+    d.click_on("Delete");
+    assert!(d.w().rig.boards().is_empty() && d.order().len() == 2);
+}
+
+#[test]
+fn the_guitars_channel_is_found_by_playing() {
+    let (mut d, _) = Desk::playing("mixer", &["fuzzeh70"]);
+    d.w().rig.choose(Some("mixer".into()), Some("mixer".into()));
+    d.click_on("Sound settings");
+    d.w().page = Some(Page::Sound);
+    d.world.play(4410, &mut |c, k| if c == 4 { 0.3 * (k as f32 * 0.03).sin() } else { 0.0 });
+    d.wait(1);
+    let loud: Vec<usize> = (0..14).filter(|c| d.window.as_ref().unwrap().input[*c].db > -40.0).collect();
+    assert_eq!(loud, [4]);
+    d.click_on("5, Channel 5");
+    assert_eq!(d.w().rig.channel(), 4);
+    assert!(d.find("Left and right").is_some() && d.find("A mixer: choose").is_none());
+    assert!(d.texts.iter().any(|t| t.0.contains("fader down")));
+    d.click_on("Done");
+    d.w().rig.sound(true);
+    d.w().rig.choose_channel(12);
+    d.wait(2);
+    assert!(d.texts.iter().any(|t| t.0.contains("the mixer's own output")));
+    d.click_on("Choose the guitar's channel");
+    assert_eq!(d.w().page, Some(Page::Sound));
+}
+
+#[test]
+fn every_reason_for_silence_is_said() {
+    let (mut d, ids) = Desk::playing("notes", &["fuzzeh70"]);
+    for (s, word) in [
+        (Silence::Microphone, "microphone"), (Silence::Howled, "coming back"), (Silence::NoChannel(21), "no input 21"), (Silence::Gone("Box".into()), "Box is gone"),
+        (Silence::Refused, "doesn't let"), (Silence::Unasked, "isn't connected"), (Silence::Trouble("x".into()), "can't start: x"), (Silence::OwnMix, "own output"),
+    ] {
+        d.w().rig.silence = Some(s);
+        d.wait(1);
+        assert!(d.texts.iter().any(|t| t.0.contains(word)), "{word}");
+    }
+    d.w().rig.silence = None;
+    d.w().page = Some(Page::Refused);
+    std::thread::sleep(Duration::from_millis(350)); // it looks three times a second
+    d.wait(2);
+    assert!(d.find("macOS keeps the guitar out").is_none(), "it goes as soon as the input is allowed");
+    let _ = ids;
+}
+
+#[test]
+fn it_draws_at_every_size() {
+    let all: Vec<&str> = pedals::ALL.iter().map(|k| k.id).collect();
+    let (mut d, ids) = Desk::playing("sizes", &all);
+    d.w().rig.hide(ids[3]);
+    d.plain(Key::A);
+    for w in [760.0, 900.0, 1180.0, 1900.0, 3000.0] {
+        for h in [480.0, 700.0, 1600.0] {
+            d.size = vec2(w, h);
+            d.wait(3);
+            assert!(d.find("Sound settings").is_some_and(|p| p.x < w), "{w} by {h}");
+        }
+    }
+}
