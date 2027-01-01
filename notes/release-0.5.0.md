@@ -5,7 +5,7 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 31 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme).
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 31 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
 
 An independent project, not made or endorsed by the makers of the originals.
 
@@ -13,7 +13,8 @@ New since 0.3.0 are seven synths, 24 effects, an app for guitarists and a hands-
 
 ### Before you install it over an older version
 
-- **Your own patches and projects with these synths will sound different:** Grid-E71, Mono-K78, String-A74, Desk-E71, Drum-R80 and Bass-R81, and a little so with Hybrid-R87. What to set again is below, under [Settings to change in your own projects](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.5.0.md#settings-to-change-in-your-own-projects). To finish a project as it is, stay on [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) until then. We haven't tried going back to it from this version. If you come from 0.2.x, [0.3.0's changes](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.3.0.md) to Desk-E71 and Phase-Cm74 come on top. **Turn Grid-E71's output channels down before you play an old project:** they are much louder at low settings.
+- **Before you play an old project with Grid-E71, turn your speakers down, then the LEVELs of its two channels.** It can be 17 dB louder than in 0.3.0, and with low LEVELs more.
+- **Your own patches and projects with these synths will sound different:** Grid-E71, Mono-K78, String-A74, Desk-E71, Drum-R80 and Bass-R81, and a little so with Hybrid-R87. What to set again is below, under [Settings to change in your own projects](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.5.0.md#settings-to-change-in-your-own-projects). To finish a project as it is, stay on [0.3.0](https://github.com/dpovey/vintage-synths/releases/tag/v0.3.0) until then. We haven't tried going back to it from this version. If you come from 0.2.x, [0.3.0's changes](https://github.com/dpovey/vintage-synths/blob/main/notes/release-0.3.0.md) to Desk-E71 and Phase-Cm74 come on top.
 - **There is no CLAP version any more.** Bitwig, REAPER, FL Studio and the others that took it take the VST® 3. Installing this version removes the old CLAPs, if you install the same way as before, for everyone or only for you: on a Mac those of the synths you install as VST 3, on Windows all. **If a project uses a CLAP, stay on 0.3.0 until it is finished,** or write down its settings: the project won't find the synth, and the VST 3 can't read what the CLAP saved.
 - **Then close your music software and run the installer.** Choose the same as last time, for everyone or only for you: otherwise both versions are on the Mac, and MainStage may not list the synths.
 
@@ -31,6 +32,8 @@ The two organs and Mono-Ob74 haven't been compared with a real one.
 
 ### New effects
 
+**Turn your speakers down before you turn up the feedback of Echo-Bo81, Echo-Eh78, Echo-R77 or Pitch-Ev75.** Past a point the echo grows by itself, and its peaks go beyond full scale. Echo-Eh78 with FEEDBACK at 100 % howls without any sound going in, also in a project that you have just opened.
+
 Each is calculated part by part from its original's circuit, apart from some parts that are models, which the manuals name: the steel sheet of Plate-Et57 and the tape of Echo-R77 among them. "Processor" is the share of one core of an M5 Pro that music takes, such as a guitar; loud noise takes up to five times as much.
 
 | Effect | Based on | What it is | Processor |
@@ -46,7 +49,7 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Chorus-Bo85](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusbo85/README.md) | Boss DC-2 Dimension C | a stereo chorus with four buttons | 3 to 4 % |
 | [Echo-R77](https://github.com/dpovey/vintage-synths/blob/main/plugins/echor77/README.md) | Roland RE-301 | a tape echo with three heads, sound on sound, a chorus and a spring, in milliseconds or by the song's tempo | 5 to 8 % |
 | [Echo-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/echoeh78/README.md) | Electro-Harmonix Deluxe Memory Man | a dark echo of 40 to 520 ms with a chorus and a vibrato | 3 to 4 % |
-| [Echo-Bo81](https://github.com/dpovey/vintage-synths/blob/main/plugins/echobo81/README.md) | Boss DM-2 | a short, dark echo of 18 to 299 ms; turned up past the middle it can run away by itself, and is then louder than what goes in | 4 to 5 % |
+| [Echo-Bo81](https://github.com/dpovey/vintage-synths/blob/main/plugins/echobo81/README.md) | Boss DM-2 | a short, dark echo of 18 to 299 ms | 4 to 5 % |
 | [Plate-Et57](https://github.com/dpovey/vintage-synths/blob/main/plugins/plateet57/README.md) | EMT 140 | a plate reverb that plays all 26,500 resonances of the steel sheet | 3 to 4 % |
 | [Wah-Du82](https://github.com/dpovey/vintage-synths/blob/main/plugins/wahdu82/README.md) | Dunlop Cry Baby | a wah: drag its treadle, automate it, or use a foot pedal over MIDI | 2 % |
 | [Filter-Ma74](https://github.com/dpovey/vintage-synths/blob/main/plugins/filterma74/README.md) | Maestro FSH-1 | a filter that opens with each note, or jumps at each beat of a clock | 2 % |
@@ -66,11 +69,11 @@ As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal t
 
 ### Vintage Pedalboard, for the Mac
 
-[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app to play an electric guitar through 26 of the effects, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
+[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app to play an electric guitar through 29 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
 
 - **macOS asks whether it may use the microphone,** because to macOS every sound input is one. The app records nothing but what you put on Tape-70, and sends nothing anywhere.
-- **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds and doesn't catch every case. [What it can't tell](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#with-a-mixer).
-- **To check, it turns loud playing down a little for an eighth of a second** about five times in the first minute, and once or twice a minute after.
+- **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds and doesn't catch every case, so use headphones. It doesn't protect your hearing. [What it misses](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#if-it-howls).
+- **Loud playing without rests can look like such a loop, and the app then tests it:** it turns the sound down for an eighth of a second. Every third time it goes silent instead, for as long, or for up to a second if you mute the strings just then. You may hear such a silence up to four times in the first minute, and about once a minute after.
 - **Nobody has played a real guitar through it yet.**
 
 ### Settings to change in your own projects
@@ -93,14 +96,22 @@ The patches that come with these synths are set again where they needed it. Your
 
 **[Mono-K78](https://github.com/dpovey/vintage-synths/blob/main/plugins/monok78/README.md)** follows the MS-20's circuit, and its late filters a recorded unit too. The same goes for Mono-K78 Insert.
 
-- **VOLUME and VCO 2 LEVEL** rise more evenly, so they are louder at the same setting. For the level you had, set VOLUME to the old setting times itself: 0.7 becomes 0.49. For VCO 2 LEVEL, 0.7 becomes 0.6 and 0.5 becomes 0.3.
-- **Both cutoffs** reach further, from 13 Hz to 30 kHz with FILTER TYPE at EARLY and 27 Hz to 19.5 kHz at LATE, instead of 50 Hz to 15 kHz. The middle stays where it was. The old 0 is now about 0.19 (EARLY) or 0.15 (LATE), and the old 1 about 0.91 or 0.96.
-- **PEAK** begins to whistle at about 0.73 with EARLY, where it was 0.83, and at 0.9 with LATE, where it was 0.87. Set it by ear, with your notes playing: loud oscillators now hold the early filters' whistle down.
+- **VOLUME and VCO 2 LEVEL** rise more evenly, so they are louder at the same setting. For the level you had, multiply VOLUME's old setting by itself and divide by 10: 7 becomes 4.9. For VCO 2 LEVEL, 7 becomes 6 and 5 becomes 3.
+- **Both cutoffs** reach further, from 13 Hz to 30 kHz with FILTER TYPE at EARLY and 27 Hz to 19.5 kHz at LATE, instead of 50 Hz to 15 kHz. The middle stays where it was. The old 0 is now about 1.9 (EARLY) or 1.5 (LATE), and the old 10 about 9.1 or 9.6.
+- **PEAK** begins to whistle at about 7.3 with EARLY, where it was 8.3, and at 9 with LATE, where it was 8.7. Set it by ear, with your notes playing: loud oscillators now hold the early filters' whistle down.
 - **LATE** also has the later units' amplifier, which is darker and bends loud sounds.
 
 **[String-A74](https://github.com/dpovey/vintage-synths/blob/main/plugins/stringa74/README.md)** follows the Solina's circuit. Strings are thinner in the bass, a crescendo brings the low tones in before the high ones, CELLO and CONTRABASS have the original's tone, OUTPUT at LOW has its shape, and the brass comes from the circuit's own transistors. It takes about a third more processor time than in 0.3.0.
 
-- **SUSTAIN LENGTH** now does most in its upper third. For the length you had, 0.2 becomes 0.5, 0.3 becomes 0.6, 0.5 becomes 0.69, 0.7 becomes 0.73 and 0.9 becomes 0.86.
+- **SUSTAIN LENGTH** now does most in its upper third, so the same position gives another length. For the one you had, set it by the time that the panel shows:
+
+  | 0.3.0 showed | The same position shows now | Set it to |
+  |---|---|---|
+  | 0.28 s | 122 ms | 220 ms |
+  | 0.38 s | 144 ms | 330 ms |
+  | 0.68 s | 222 ms | 990 ms |
+  | 1.21 s | 1.07 s | 1.26 s |
+  | 2.15 s | 1.84 s | 1.75 s |
 
 **[Desk-E71](https://github.com/dpovey/vintage-synths/blob/main/plugins/deske71/README.md)** calculates its filters, ring modulators, sines and triangles from their circuits' parts. It takes about 5 % of one core of an M5 Pro as it opens, and up to 15 % in the patch that costs most of the four we measured, from the first key on and in silence too.
 
@@ -108,28 +119,26 @@ The patches that come with these synths are set again where they needed it. Your
 - **Ring modulators:** moderate sounds are as before. With more than about 2 V at input B, that sound itself comes through: turn it down for a clean ring modulator. The sound is turned over against 0.3.0's, which matters if you mix it with what goes into it.
 - **Sines and triangles:** off the middle, SHAPE gives slightly different waves to the left and to the right. A triangle leaned to the right sits lower, by up to a third of its height, so if you use one as a control voltage, you may have to turn up what it controls. High sines are a little quieter, 0.7 dB at 8 kHz.
 
-**[Drum-R80](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr80/README.md)** plays its hand clap, rim shot, bass drum, cow bell, cymbal and hi-hats from the TR-808's circuits, and its claves fade as a recorded TR-808's do. Claves and rim shot are about 0.7 of a semitone lower than in 0.3.0, where recorded ones are. The clap lasts about twice as long, with a tail. The cymbal is about a quarter shorter and the open hi-hat up to a fifth.
+**[Drum-R80](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr80/README.md)** plays its hand clap, rim shot, bass drum, cow bell, cymbal, hi-hats and the snare drum's wires from the TR-808's circuits, and its claves fade as a recorded TR-808's do. Claves and rim shot are about 0.7 of a semitone lower than in 0.3.0, where recorded ones are. The clap lasts about twice as long, with a tail. The cymbal is about a quarter shorter and the open hi-hat up to a fifth.
 
-- **For the balance you had:** your own kits come out up to 4 dB quieter as a whole. Turn the bass drum up by about 0.09 and the rim shot by 0.13; turn the clap down by 0.08, and cymbal and hi-hats by 0.06. The claves are 5 to 6 dB quieter; the rim shot's LEVEL is theirs too.
+- **For the balance you had:** your own kits come out up to 4 dB quieter as a whole. On the knobs' scale of 0 to 10, turn the bass drum up by about 0.9 and the rim shot by 1.3; turn the clap down by 0.8, and cymbal and hi-hats by 0.6. The claves are 5 to 6 dB quieter; the rim shot's LEVEL is theirs too.
 
 **[Bass-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/bassr81/README.md)** plays from the whole of the TB-303's circuit: envelopes, accent, oscillator, filter and amplifier. It takes about 6 % of one core of an M5 Pro while it plays, where it took 1.
 
-- **VOLUME** turns as the original's does. How much that matters depends on the patch: at its top most are 1 to 6 dB louder than in 0.3.0, at 0.9 about as loud, and from 0.5 to 0.8 mostly 1 to 3 dB quieter.
+- **VOLUME** turns as the original's does. How much that matters depends on the patch: at its top most are 1 to 6 dB louder than in 0.3.0, at 9 about as loud, and from 5 to 8 mostly 1 to 3 dB quieter.
 - **Notes start later and more softly,** as the circuit's do: about 15 ms after the key or step, and accents after about 9. Your music software is told of the 15 ms and plays the synth that much earlier, so in a song plain notes stay on the beat and accents come about 6 ms before it. We haven't tried that in Logic or with the VST 3 yet. Played live, you hear the delay. The new switch REPORT LATENCY, turned off, leaves the line behind the beat.
 
 ### Smaller changes
 
 - **[Hybrid-R87](https://github.com/dpovey/vintage-synths/blob/main/plugins/hybridr87/README.md)'s Chorus 1, Chorus 2, Dimension and Tremolo** sweep as a recorded D-550's do, and a pulse goes on narrowing up to a width of 56, where it slowed down from 40. Your own patches with these sound a little different, and change by about 1 dB at most; the patches that come with it are set again where they needed it.
 - **[Drum-K79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk79/README.md) stops as the KR-55 does:** about 0.12 s after STOP, what the rhythm struck falls silent; drums played by keys ring on. The congas' slap is up to about half a dB louder. **Its hi-hats are brighter,** by 2 to 4 dB above 15 kHz, as their circuit and a recorded KR-55 are, and as loud as before.
+- **Drum-R80 and Drum-K79 calculate more finely in a bounce,** so it can differ very slightly from what you heard. Their new switch QUALITY at FINE comes closer to it live, for nearly twice the processor time.
 - **Choruses go on through rests.** The chorus in every synth's effects, Chorus-R82 and Ensemble-A74 no longer stop turning while nothing plays, as the originals never do. After a pause, notes meet another point of the sweep than before.
-- **The effects in every synth have an upper limit.** With everything up, the EQ and the compressor could raise a sound by 36 dB; what leaves the effects now stops at 15.6 dB over full scale. Below 12 dB over, nothing changes.
-- **[Ensemble-A74](https://github.com/dpovey/vintage-synths/blob/main/plugins/ensemblea74/README.md)** has the filters of the original's delay lines, and is a little brighter above 5 kHz.
-- **[Frankensynth-26](https://github.com/dpovey/vintage-synths/blob/main/plugins/frankensynth26/README.md)'s String-A74 oscillator** has up to 1.3 dB more of its lowest harmonic. Patches that use it are at most 0.5 LUFS louder.
+- **[Ensemble-A74](https://github.com/dpovey/vintage-synths/blob/main/plugins/ensemblea74/README.md)** is a little brighter above 5 kHz, and the String-A74 oscillator of [Frankensynth-26](https://github.com/dpovey/vintage-synths/blob/main/plugins/frankensynth26/README.md) a little fuller, by 1.3 dB at most in its lowest harmonic.
 - **When your music software resets a synth, it is silent at once.** In 13 synths the last notes' ends could still be heard, for example at the start of a bounce. Effects that sweep, such as the chorus, now also start from the same place each time.
 - **[Tape-70](https://github.com/dpovey/vintage-synths/blob/main/plugins/tape70/README.md) at SONG keeps its phrase when the tempo changes inside the recorded bars.** With some block sizes, what was recorded before the change was lost.
 - **Novation Launchkey MK2:** PLAY and STOP run Desk-E71's sequencer, as its manual already said. STOP no longer freezes [Talk-E76](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke76/README.md), [Talk-E77](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md) or their Inserts.
-- **Effects tell Logic and other hosts of Audio Units when their tail changes,** so that a bounce doesn't cut it off: the feedback of Pitch-Ev75, Echo-R77 and Echo-Eh78 can make it endless. VST 3 has no such message; there the music software has to ask.
-- **One bad sample from another plug-in no longer silences an effect.** Before, some effects stayed silent until they were reset.
+- **A bounce as an Audio Unit no longer cuts off what an effect still plays:** effects now tell Logic and other hosts when their tail changes. VST 3 has no such message; there the music software has to ask.
 - **The Mac installer is much smaller, and there are two:** one of SIZE OF THE PKG MB for Apple silicon and one of SIZE OF THE INTEL PKG MB for Intel, in place of one of 399.
 
 ### New on the website
@@ -161,7 +170,7 @@ To see that your copy is the one we published, run `shasum -a 256` in Terminal w
 
 ## How close to the originals
 
-- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K79, Drum-R78, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
+- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K79, Drum-R78, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68, Plate-Et57 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
 - **Fitted to measurements of the originals' sounds:** the drums of Drum-Ob80 and Drum-L82.
 - **Made from manuals, circuits and descriptions, and not compared with an original:** the others.
 - **No sound is copied from an original.** The waves of Table-P82, the sampled sounds of Hybrid-R87 and Sample-F83, and Drum-R83's hi-hats, crash and ride are ours; the drums of Drum-Ob80 and Drum-L82 are ours or free recordings of other drums.
@@ -186,7 +195,7 @@ If Smart App Control is on, Windows blocks the installer without offering *Run a
 
 ## Known limits
 
-- **Only tried briefly in Logic so far,** with two synths of 0.2.1, Bass-R81 and Wire-Om75, whose panels opened. Saving a project there and opening it again has not been tried. The other synths and the effects have not been opened in Logic yet. Never tried there at all: Talk-E76, Talk-E77 and their Inserts, which take a side chain; Pitch-Ev75; Mono-K78 Insert, which is played by an audio track; and the separate outputs of the six drum machines. All plug-ins pass Apple's validator.
+- **Only tried briefly in Logic so far,** with two synths of 0.2.1, Bass-R81 and Wire-Om75, whose panels opened. Saving a project there and opening it again has not been tried. The other synths and all effects have not been opened in Logic yet. All plug-ins pass Apple's validator.
 - **Knobs on your controller:** a move made while the synth's window is closed is heard and saved with the project. But your music software records no automation from it, and may not ask you to save.
 - **Novation Launchkey MK3 and MK4:** their knobs and faders are bound by the numbers in Novation's guides, and not tried on either keyboard. The MK2's are what one really sends, but its transport buttons haven't been tried with the synths yet, and may start your music software's song instead. [Any controller's can be learned](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#controllers).
 - **Changing format:** a project saved with the Audio Unit doesn't find its settings in the VST 3.

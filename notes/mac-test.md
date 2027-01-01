@@ -25,7 +25,7 @@ and patches you made are in your projects.
 | 6 | Only on a Mac that had 0.3.0: install over it with the same choice, for everyone or only for you. Open a project or concert that you saved with 0.3.0 | the synths are listed, and it sounds as it did, apart from the seven synths that the release notes name; Grid-E71 is much louder. No CLAP of ours is left | |
 | 7 | In Logic, make a track with Mono-R82 (AU Instruments > Dpvy). Play it, change three controls, record a few notes and an automation move | it plays without clicks or delay you notice | |
 | 8 | On a second track, put each of the other 29 synths in the Instrument slot in turn and play a few notes: most have never been opened in Logic | each panel opens at its full size, and the synth sounds | |
-| 9 | On an audio track, put each of the 26 effects that aren't vocoders in an Audio FX slot in turn | each panel opens, and each changes the sound | |
+| 9 | On an audio track, put each of the 29 effects that aren't vocoders in an Audio FX slot in turn | each panel opens, and each changes the sound | |
 | 10 | Save, quit Logic, open the project again | the three controls, the notes and the automation are as before | |
 | 11 | In that project, close Mono-R82's window. Turn the Launchkey's first knob, CUTOFF, until you hear it change. Save (if Logic thinks nothing has changed, move a region first), quit, and open the project again | it sounds as you left it, and CUTOFF is where you turned it | |
 | 12 | If you saved a project with your old copies: open it | it opens and sounds as it did | |
