@@ -10,7 +10,7 @@ const LEVEL: &synth_dsp::fx::Knob = &wah::INFO.knobs[1];
 synth_plugin::settings! {
     struct Controls {
         pedal: f32 = percent("Pedal", wah::INFO.knobs[0].default),
-        on: bool = button("On", false),
+        on: bool = button("On", true),
         level: f32 = FloatParam::new("Level", LEVEL.default, FloatRange::Linear { min: LEVEL.min, max: LEVEL.max })
             .with_unit(" dB").with_value_to_string(formatters::v2s_f32_rounded(1)).into(),
     }
