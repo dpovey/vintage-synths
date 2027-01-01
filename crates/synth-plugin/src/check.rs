@@ -7,7 +7,7 @@ const RATE: f32 = 48000.0;
 
 impl<I: Instrument> Synth<I> {
     /// As a host has it, and not on a test's stack, which has room for two of the largest.
-    fn ready() -> Box<Self> {
+    pub(super) fn ready() -> Box<Self> {
         let mut s = Box::new(Self::default());
         s.engine = I::Engine::new(RATE);
         s
@@ -108,7 +108,7 @@ impl<I: Instrument> Synth<I> {
     }
 
     /// Everything as a patch has it.
-    fn put(&mut self, p: &Preset) {
+    pub(super) fn put(&mut self, p: &Preset) {
         for i in 0..self.ptrs.len() {
             // Safety: see `Send` above
             let (host, plain) = unsafe { (self.ptrs[i].unmodulated_normalized_value(), p.values.iter().find(|v| v.0 == self.ids[i])) };
