@@ -1,11 +1,14 @@
 //! Made from `ninety_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0xa95e8eb38789fcc2,
     order: &[(11, 8), (10, 10), (14, 12), (12, 14), (18, 17), (20, 18), (21, 20), (23, 21), (17, 15), (15, 23), (0, 0), (2, 2), (3, 3), (4, 4), (7, 7), (26, 26), (8, 11), (1, 1), (25, 24), (24, 25), (6, 6), (22, 19), (5, 22), (16, 16), (13, 13), (19, 5), (9, 9)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 437, bunches: 6, kinds: [1, 1, 6], side: Side { slope: 12, rest: 24, solved: 36, now: 48, next: 56, divisors: 64, end: 71 }, outputs: 1 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 437] = r.first_chunk_mut().unwrap();

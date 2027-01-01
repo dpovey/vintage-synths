@@ -1,11 +1,14 @@
 //! Made from `jet_filter.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<4> = Written {
     mark: 0x89c1730c1bcca73c,
     order: &[(3, 1), (6, 5), (7, 6), (9, 8), (10, 9), (12, 11), (13, 12), (15, 14), (17, 17), (0, 0), (16, 16), (2, 3), (19, 19), (20, 15), (18, 18), (1, 2), (4, 4), (5, 7), (8, 10), (14, 20), (11, 13)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 205, bunches: 6, kinds: [0, 6, 6], side: Side { slope: 6, rest: 12, solved: 18, now: 24, next: 31, divisors: 38, end: 42 }, outputs: 2 };
 
 fn sample(r: &mut [[f64; 4]]) {
     let r: &mut [[f64; 4]; 205] = r.first_chunk_mut().unwrap();

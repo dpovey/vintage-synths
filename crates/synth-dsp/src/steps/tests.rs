@@ -292,7 +292,7 @@ fn old_code_is_not_used() {
     let never: fn(&mut [[f64; 1]]) = |_| panic!("the code of another circuit");
     let (ins, outs) = ([In::Volts(input)], [Out::Volts(a, GROUND)]);
     for order in [&[][..], &[(0, 0), (1, 1)], &[(1, 1), (0, 0)], &[(5, 5), (6, 6)]] {
-        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 4] }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
+        let (mut old, mut new) = (Steps::by(Written { mark: 1, order: order.to_vec().leak(), lists: [never; 4], shape: Default::default(), play: |_| panic!("the code of another circuit") }, &c, &ins, &outs, SR).unwrap(), Steps::<1>::new(&c, &ins, &outs, SR).unwrap());
         assert!(!old.is_written());
         for i in 0..1000 {
             for s in [&mut old, &mut new] { s.input(0, 0, (i as f64 * 0.1).sin()); s.process() }

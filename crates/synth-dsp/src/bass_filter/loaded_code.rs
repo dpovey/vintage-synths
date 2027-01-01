@@ -1,11 +1,14 @@
 //! Made by `the_code_is_that_of_the_loaded_filter` in `tests.rs`: change `Loaded` instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
     mark: 0x6049ea5e68855564,
     order: &[(13, 12), (2, 17), (1, 20), (23, 21), (0, 0), (9, 7), (19, 19), (10, 9), (12, 14), (14, 13), (15, 15), (17, 16), (21, 24), (24, 23), (22, 22), (11, 10), (16, 11), (18, 18), (20, 1), (7, 2), (3, 3), (4, 4), (5, 5), (8, 6), (6, 8)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 387, bunches: 2, kinds: [0, 2, 2], side: Side { slope: 8, rest: 16, solved: 24, now: 32, next: 46, divisors: 60, end: 64 }, outputs: 2 };
 
 fn sample(r: &mut [[f64; 1]]) {
     let r: &mut [[f64; 1]; 387] = r.first_chunk_mut().unwrap();

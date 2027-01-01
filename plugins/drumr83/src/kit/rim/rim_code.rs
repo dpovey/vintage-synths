@@ -1,11 +1,14 @@
 //! Made from `rim.rs` by its test, with WRITE=1: change that instead.
-use synth_dsp::steps::{Written, sums::*};
+use synth_dsp::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
     mark: 0xdceca1f63808258f,
     order: &[(0, 0), (14, 14), (19, 19), (23, 23), (31, 29), (32, 30), (1, 1), (13, 16), (18, 21), (22, 25), (29, 31), (30, 32), (27, 28), (11, 11), (28, 27), (16, 13), (21, 18), (25, 22), (2, 2), (15, 15), (20, 20), (5, 5), (24, 24), (17, 17), (26, 26), (12, 12), (10, 10), (9, 9), (8, 8), (7, 7), (6, 6), (3, 3), (4, 4)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 0, bunches: 0, kinds: [0; 3], side: Side { slope: 0, rest: 0, solved: 0, now: 0, next: 0, divisors: 0, end: 0 }, outputs: 0 };
 
 fn sample(r: &mut [[f64; 1]]) {
     let r: &mut [[f64; 1]; 533] = r.first_chunk_mut().unwrap();

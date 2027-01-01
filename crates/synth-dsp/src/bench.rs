@@ -21,7 +21,7 @@ const HOSTS: [f64; 9] = [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_00
 #[track_caller]
 pub fn code_is_current<const N: usize>(file: &str, from: &str, make: impl Fn(f64) -> Steps<N>) {
     let home = if file.replace('\\', "/").contains("/synth-dsp/") { "crate" } else { "synth_dsp" };
-    let code = format!("//! Made from `{from}` by its test, with WRITE=1: change that instead.\nuse {home}::steps::{{Written, sums::*}};\n\n{}", make(96_000.0).write());
+    let code = format!("//! Made from `{from}` by its test, with WRITE=1: change that instead.\nuse {home}::steps::{{Shape, Side, Written, sums::*}};\n\n{}", make(96_000.0).write());
     if std::env::var_os("WRITE").is_some() { return std::fs::write(file, code).unwrap() }
     assert!(std::fs::read_to_string(file).unwrap_or_default().replace('\r', "") == code, "{file} is old: run this test with WRITE=1");
     for rate in HOSTS { assert!(make(2.0 * rate).is_written(), "{rate} Hz goes by the slow lists") }

@@ -1,11 +1,14 @@
 //! Made from `fortyfive_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0xcd7156df865953b3,
     order: &[(8, 7), (10, 8), (9, 9), (12, 12), (17, 13), (13, 17), (22, 18), (18, 22), (0, 0), (2, 2), (3, 3), (4, 4), (23, 23), (24, 24), (7, 10), (6, 6), (15, 15), (20, 20), (1, 1), (11, 11), (21, 19), (16, 14), (5, 5), (14, 16), (19, 21)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 338, bunches: 3, kinds: [0, 0, 3], side: Side { slope: 6, rest: 12, solved: 18, now: 24, next: 32, divisors: 40, end: 44 }, outputs: 1 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 338] = r.first_chunk_mut().unwrap();

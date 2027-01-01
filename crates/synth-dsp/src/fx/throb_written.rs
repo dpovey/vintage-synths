@@ -1,11 +1,14 @@
 //! Made from `throb_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0xe75319594e51b00c,
     order: &[(36, 36), (35, 35), (0, 0), (2, 2), (6, 6), (13, 13), (19, 19), (25, 25), (31, 31), (12, 12), (18, 18), (24, 24), (30, 30), (33, 33), (34, 34), (1, 1), (32, 32), (28, 29), (3, 3), (4, 4), (7, 7), (5, 5), (8, 8), (10, 10), (11, 9), (16, 16), (21, 21), (20, 20), (22, 22), (14, 17), (26, 28), (17, 14), (15, 15), (9, 11), (23, 23), (29, 26), (27, 27)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 1087, bunches: 8, kinds: [8, 8, 8], side: Side { slope: 16, rest: 32, solved: 48, now: 64, next: 85, divisors: 106, end: 126 }, outputs: 2 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 1087] = r.first_chunk_mut().unwrap();

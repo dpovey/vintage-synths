@@ -1,11 +1,14 @@
 //! Made from `muff_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0x713f510596ccfc71,
     order: &[(8, 8), (0, 0), (2, 2), (26, 26), (9, 9), (14, 14), (19, 19), (6, 6), (7, 7), (20, 20), (21, 21), (22, 22), (1, 1), (3, 3), (5, 5), (4, 4), (12, 12), (13, 10), (10, 13), (11, 11), (17, 17), (18, 15), (15, 18), (16, 16), (23, 23), (24, 24), (25, 25)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 600, bunches: 6, kinds: [6, 6, 6], side: Side { slope: 12, rest: 24, solved: 36, now: 48, next: 61, divisors: 74, end: 86 }, outputs: 1 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 600] = r.first_chunk_mut().unwrap();

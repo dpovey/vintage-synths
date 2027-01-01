@@ -54,7 +54,7 @@ mod tests {
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_circuits() {
-        let code = format!("//! Made by `the_code_is_the_circuits` in `low_pass.rs`: change that instead.\nuse synth_dsp::steps::{{Written, sums::*}};\n\n{}", MatrixFilter::code(&PARTS, 96e3).0);
+        let code = format!("//! Made by `the_code_is_the_circuits` in `low_pass.rs`: change that instead.\nuse synth_dsp::steps::{{Shape, Side, Written, sums::*}};\n\n{}", MatrixFilter::code(&PARTS, 96e3).0);
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/circuits/low_pass_code.rs");
         if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
         assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");

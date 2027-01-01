@@ -1,11 +1,14 @@
 //! Made by `the_code_is_that_of_the_circuits` in `tests.rs`: change `amplifier.rs` instead.
-use synth_dsp::steps::{Written, sums::*};
+use synth_dsp::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
     mark: 0xf01f81843af9ef0f,
     order: &[(5, 2), (3, 3), (16, 15), (7, 7), (0, 0), (4, 4), (15, 16), (6, 5), (2, 6), (8, 8), (1, 1), (11, 11), (9, 9), (13, 10), (12, 12), (10, 13), (14, 14)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 0, bunches: 0, kinds: [0; 3], side: Side { slope: 0, rest: 0, solved: 0, now: 0, next: 0, divisors: 0, end: 0 }, outputs: 0 };
 
 fn sample(r: &mut [[f64; 1]]) {
     let r: &mut [[f64; 1]; 274] = r.first_chunk_mut().unwrap();

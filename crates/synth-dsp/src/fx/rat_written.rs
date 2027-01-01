@@ -1,11 +1,14 @@
 //! Made from `rat_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0x478c24b5dc25640f,
     order: &[(13, 14), (0, 0), (2, 2), (3, 3), (9, 9), (10, 10), (17, 17), (11, 11), (14, 13), (16, 16), (15, 15), (1, 1), (8, 7), (12, 12), (5, 6), (6, 8), (7, 5), (4, 4)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 283, bunches: 5, kinds: [2, 3, 5], side: Side { slope: 10, rest: 20, solved: 30, now: 40, next: 50, divisors: 60, end: 65 }, outputs: 1 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 283] = r.first_chunk_mut().unwrap();

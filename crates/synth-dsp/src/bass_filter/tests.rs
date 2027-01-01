@@ -168,7 +168,7 @@ fn it_does_not_ring_by_itself() {
 #[test]
 fn the_code_is_that_of_the_loaded_filter() {
     let of = |sr| Loaded::new(Parts::STOCK, sr).unwrap().circuit;
-    let code = format!("//! Made by `the_code_is_that_of_the_loaded_filter` in `tests.rs`: change `Loaded` instead.\nuse crate::steps::{{Written, sums::*}};\n\n{}", of(96e3).write());
+    let code = format!("//! Made by `the_code_is_that_of_the_loaded_filter` in `tests.rs`: change `Loaded` instead.\nuse crate::steps::{{Shape, Side, Written, sums::*}};\n\n{}", of(96e3).write());
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/bass_filter/loaded_code.rs");
     if std::env::var_os("WRITE").is_some() { return std::fs::write(path, code).unwrap() }
     assert!(code == std::fs::read_to_string(path).unwrap().replace('\r', ""), "run this test with WRITE=1");

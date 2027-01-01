@@ -1,11 +1,14 @@
 //! Made from `face_circuit.rs` by its test, with WRITE=1: change that instead.
-use crate::steps::{Written, sums::*};
+use crate::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
     mark: 0x520142d96fad4a9c,
     order: &[(1, 1), (4, 4), (9, 9), (0, 0), (2, 2), (3, 3), (5, 5), (6, 6), (7, 7), (8, 8)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 179, bunches: 1, kinds: [1, 1, 1], side: Side { slope: 2, rest: 4, solved: 6, now: 8, next: 16, divisors: 24, end: 27 }, outputs: 1 };
 
 fn sample(r: &mut [[f64; 2]]) {
     let r: &mut [[f64; 2]; 179] = r.first_chunk_mut().unwrap();

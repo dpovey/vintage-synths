@@ -1,11 +1,14 @@
 //! Made from `voicing.rs` by its test, with WRITE=1: change that instead.
-use synth_dsp::steps::{Written, sums::*};
+use synth_dsp::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
     mark: 0x175b66d1597c57c7,
     order: &[(10, 8), (21, 21), (1, 3), (3, 4), (2, 5), (5, 6), (6, 7), (11, 12), (22, 22), (24, 25), (32, 32), (4, 1), (7, 2), (8, 9), (9, 10), (12, 11), (13, 13), (17, 17), (23, 23), (25, 26), (26, 24), (27, 27), (28, 28), (0, 0), (14, 14), (16, 16), (15, 15), (18, 18), (20, 20), (19, 19), (29, 29), (30, 30), (31, 31)],
     lists: [sample, round, end, moved],
+    shape: SHAPE,
+    play: |s| s.play(SHAPE, sample, round, end),
 };
+const SHAPE: Shape = Shape { registers: 0, bunches: 0, kinds: [0; 3], side: Side { slope: 0, rest: 0, solved: 0, now: 0, next: 0, divisors: 0, end: 0 }, outputs: 0 };
 
 fn sample(r: &mut [[f64; 1]]) {
     let r: &mut [[f64; 1]; 641] = r.first_chunk_mut().unwrap();
