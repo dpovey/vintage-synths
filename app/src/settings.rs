@@ -48,7 +48,7 @@ impl Store {
     }
 
     pub fn keep_synth(&self, id: &str, state: &[u8]) -> io::Result<()> {
-        self.write(&self.dir.join(format!("{id}.lost")), state)
+        self.write(&self.dir.join(format!("{id}.state")), state)
     }
 
     /// Moves away a file the synth can't read, before the next save replaces it. Its new name.

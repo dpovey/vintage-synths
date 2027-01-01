@@ -251,8 +251,3 @@ impl Sheet {
         out
     }
 }
-
-#[test]
-fn planted_fault() {
-    assert_eq!(1 + 1, 3);
-}

@@ -94,7 +94,7 @@ const nand = (id, x, y, says) => ({ id, name: 'IC1', t: 'N', x, y, high: 15, mid
 export const ring = sheet({
   parts: [
     op('IC6a', 12, 5, 'A comparator: high while the saw is below its + input.', { ...rails, name: 'IC6' }),
-    r('R70', 5, 8, 300e3, 'v', 'With R69: 2.7 V, near the saw’s top, for the narrow pulse.'), r('R69', 5, 12, 22e3, 'v', 'See R70.'),
+    r('R70', 5, 8, 100e3, 'v', 'With R69: 2.7 V, near the saw’s top, for the narrow pulse.'), r('R69', 5, 12, 22e3, 'v', 'See R70.'),
     { id: 'SW-4e', name: 'WAVE FORM', t: 'W', x: 8, y: 13, sw: 'WAVE 2', when: ['square', 'ring'], says: 'The switch’s second half. It grounds the + input for the square and for the ring modulator, so that the comparator switches at the saw’s middle.' },
     r('R63', 19, 5, 100e3, 'h', 'With R64, it cuts the pulse down to size.'), r('R64', 22, 8, 6.8e3, 'v', 'See R63.'),
     d('D8', 15, 9, 'v', 'Keeps the comparator’s negative half away from the 4011.'), r('R68', 15, 17, 100e3, 'v', 'Pulls the input down when D8 doesn’t conduct.'),

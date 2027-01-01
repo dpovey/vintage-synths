@@ -88,7 +88,7 @@ export const trigger = all({
     r('R120', 19, 6, 4.7e3, 'h', 'Lets Q31 pull the pulse down without shorting ACCENT.'),
     q('Q31', 23, 10, 'Keeps the line at 0 V. For about a millisecond a step it lets go: that is the pulse.'), r('R117', 19, 13, 47e3, 'h', 'From the clock logic.'),
     q('Q32', 29, 6, 'An emitter follower that gives the pulse the strength to drive every voice at once.'),
-    r('R121', 30, -1, 100, 'v', 'With C25 it keeps the pulse’s surge off the supply.'), c('C25', 35, 4, 4.7e-6, 'v', 'The charge for the pulse.'),
+    r('R121', 30, -1, 100, 'v', 'With C25 it keeps the pulse’s surge off the supply.'), c('C25', 35, 4, 47e-6, 'v', 'The charge for the pulse.'),
     r('R113', 34, 13, 4.7e3, 'v', 'Brings the line back to 0 V when the pulse ends.'),
     q('Q40', 45, 14, 'The bass drum’s gate: passes the pulse on if the step has a bass drum. Each voice has one.', pnp), r('R155', 41, 12, 4.7e3, 'v', 'Keeps the gate shut.'),
     r('R154', 41, 17, 10e3, 'v', 'Opens the gate when Q39 conducts.', { note: 'The first five lots, up to serial number 010600, have 22 kΩ.' }),

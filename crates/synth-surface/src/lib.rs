@@ -1048,11 +1048,3 @@ mod tests {
         assert!(sh.learning().is_none());
     }
 }
-
-#[test]
-fn planted_fault() {
-    assert_eq!(1 + 1, 3);
-}
-
-#[cfg(windows)]
-const _: u8 = "planted";

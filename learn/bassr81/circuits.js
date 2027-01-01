@@ -21,7 +21,7 @@ export const pitch = sheet({
     r('R107', 33, -1, 2.2e3, 'h', 'Feedback of the follower.'),
     { id: 'IC12a', name: 'IC12 (pins 8, 9)', t: 'S', x: 26, y: 8, says: 'Closed only during a slide. It hangs C35 on the converter, whose own 100 kΩ then has to charge it: the glide.' },
     { id: 'IC12b', name: 'IC12 (pins 10, 11)', t: 'S', x: 34, y: 8, says: 'Closed when nothing slides. It keeps C35 at the pitch being played, so a slide always starts from the note before.' },
-    c('C35', 30, 10, 0.66e-6, 'v', 'The slide. With the converter’s 100 kΩ it has a time constant of 22 ms, whatever the interval. Make it bigger and slides get lazier.'),
+    c('C35', 30, 10, 0.22e-6, 'v', 'The slide. With the converter’s 100 kΩ it has a time constant of 22 ms, whatever the interval. Make it bigger and slides get lazier.'),
     q('Q30', 25, 14, 'Turns Q29’s signal upside down, so that one switch opens as the other closes.', mx),
     r('R93', 20, 9, 100e3, 'v', 'Pulls the slide switch on when Q30 lets go.'),
     r('R91', 31, 14, 1e6, 'h', 'Base resistor of Q30.'),

@@ -7,7 +7,7 @@ use synth_plugin::{settings::*, outboard::Effect};
 
 synth_plugin::settings! {
     struct Controls {
-        chorus: usize = pick("Chorus", 0, &["Off", "I", "II", "I+II"]),
+        chorus: usize = pick("Chorus", 1, &["Off", "I", "II", "I+II"]),
         mix: f32 = percent("Mix", sweeps::INFO.knobs[1].default),
     }
 }
