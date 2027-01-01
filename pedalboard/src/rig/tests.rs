@@ -332,7 +332,8 @@ fn hiding_keeps_the_settings_and_undo_brings_everything_back() {
 fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
     let mut b = Bench::playing("off");
     let tone = sine(330.0, 0.2);
-    let ids: Vec<u32> = pedals::ALL.iter().map(|k| b.add(k.id)).collect();
+    // Echo-Eh78's foot switch, as the original's, only takes the echoes away
+    let ids: Vec<u32> = pedals::ALL.iter().filter(|k| k.id != "echoeh78").map(|k| b.add(k.id)).collect();
     b.silent(0.3);
     for id in ids { b.r().step_on(id) }
     // the echo and the reverb ring out first
@@ -343,6 +344,14 @@ fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
     for (k, x) in x.iter().enumerate() {
         let want = tone((at + k) as f32 / 48000.0);
         assert!((x[0] - want).abs() < 2e-4 && x[0] == x[1], "sample {k}: {x:?} instead of {want}");
+    }
+    let echo = b.add("echoeh78");
+    for on in [true, false] {
+        b.silent(4.0);
+        assert!(rms(&b.play(0.2, tone)) > 0.05);
+        b.silent(0.1);
+        assert_eq!(peak(&b.silent(1.0)) > 0.01, on, "an echo");
+        b.r().step_on(echo);
     }
 }
 

@@ -42,10 +42,13 @@ macro_rules! pedals {
 
 pedals! {
     fuzzda66 = 1.0,
+    fuzzse73 = 1.0,
+    fuzzty75 = 1.0,
     wahdu82 = 0.94,
     filterma74 = 0.82,
     filtermu72 = 0.72,
     compte62 = 0.66,
+    compad72 = 0.66,
     driveib79 = 1.0,
     drivepc79 = 1.0,
     fuzzeh70 = 1.0,
@@ -60,6 +63,7 @@ pedals! {
     ensemblea74 = 0.9,
     phasecm74 = 0.76,
     pitchev75 = 0.68,
+    echoeh78 = 0.82,
     echor77 = 0.66 and rings,
     plateet57 = 0.76 and rings,
     tape70 = 0.66,

@@ -24,7 +24,7 @@ pub const INFO: Info = Info {
 pub const SHORTEST_S: f32 = 0.8;
 pub const LONGEST_S: f32 = 4.5;
 pub const BEFORE_S: f32 = 0.25;
-/// For hosts, before it has run: no setting's tail is longer. Then it says itself how long the slowest sound rings.
+/// No setting's tail is longer. Once it has run it says itself how long the slowest sound rings; a plug-in runs it on a little silence before its first block.
 pub const TAIL_S: f32 = 33.0;
 
 /// Distances of the porous sheet for which its loss is worked out beforehand, and every how many of them has a head of its own.
@@ -129,6 +129,15 @@ impl Plate {
         }
         self.lay();
     }
+    /// Where the knobs send the sheet, and how long it then rings.
+    fn turn(&mut self, v: &[f32]) {
+        let (decay, which) = (v[0].clamp(SHORTEST_S, LONGEST_S), v[3].round().clamp(0.0, 1.0));
+        if self.knobs != [decay, which] {
+            let gap = Self::gap(decay, which);
+            (self.knobs, self.goal, self.rings_s) = ([decay, which], [Self::place(gap), which], steel::tail_s(gap, which as usize) as f32);
+        }
+        self.tail_s = self.rings_s + v[1];
+    }
     fn lay(&mut self) {
         self.steel.set(self.now[0], self.now[1], &mut self.losses, &mut self.head);
         self.bank.set_losses(&self.losses);
@@ -137,12 +146,7 @@ impl Plate {
 
 impl Effect for Plate {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
-        let (decay, which) = (v[0].clamp(SHORTEST_S, LONGEST_S), v[3].round().clamp(0.0, 1.0));
-        if self.knobs != [decay, which] {
-            let gap = Self::gap(decay, which);
-            (self.knobs, self.goal, self.rings_s) = ([decay, which], [Self::place(gap), which], steel::tail_s(gap, which as usize) as f32);
-        }
-        self.tail_s = self.rings_s + v[1];
+        self.turn(v);
         let delay = (v[1].clamp(0.0, BEFORE_S) * self.sr).round() as usize;
         let cut = pole(steel::CUTS_HZ[v[2].round().clamp(0.0, 3.0) as usize], self.sr);
         if std::mem::take(&mut self.fresh) {
@@ -187,6 +191,10 @@ impl Effect for Plate {
         self.bank.clear();
         self.before.clear();
         (self.low, self.fresh) = (0.0, true);
+    }
+    fn rest(&mut self, v: &[f32], _: usize) {
+        // the host is to hear of another tail in a pause too
+        self.turn(v);
     }
     fn wake(&mut self) {
         // it stopped at -120 dB: what it still holds belongs to a time long past

@@ -16,7 +16,7 @@ fn the_drawing_has_no_faults_and_is_the_one_in_notes() {
     }
 }
 
-/// What is drawn, made into a circuit again, against the blocks the voice is made of: the same for a pulse and for currents into the wires' two nodes.
+/// What is drawn, made into a circuit again, against the circuits the voice is made of: the same for a pulse and for currents into the wires' two nodes.
 #[test]
 fn what_is_drawn_is_what_sounds() {
     let sr = 96000.0;
@@ -27,20 +27,22 @@ fn what_is_drawn_is_what_sounds() {
     let sum = net("Sum of shells and wires");
     c.resistor(sum, volts, 100e3);
     c.amplifier(GROUND, sum, volts);
+    // what the voice does with the capacitor there, which the transistor empties
+    c.emptied(net("Chopped noise"), GROUND);
     let mut drawn = c.build([net("Trigger"), net("Wires’ envelope, C51"), net("Chopped noise")], [volts], sr);
     let mut snare = Snare::new(sr as f32);
-    let mut c = Circuit::default();
-    let (sum, volts) = summed(&mut c);
-    wires().wire(&mut c, GROUND, sum);
-    let mut strings = c.build([c.tapped("envelope"), c.tapped("chopped")], [volts], sr);
+    let w = strings();
+    // without noise and supply the chopper stays shut, as the drawing's circuit has it
+    let mut strings = Module::<8, 3, 4, 0, 1>::new(&w.c, [In::Volts(w.noise), In::Volts(w.supply), In::Amps(w.envelope), In::Amps(w.chopped)], [], [Out::Volts(w.out, GROUND)], sr);
     let (mut worst, mut most) = (0.0f32, 0.0f32);
     for i in 0..9600 {
         let x = if i < 96 { [4.4, 0.01, 1e-4] } else { [0.0; 3] };
         let [a] = drawn.process(x);
-        let ([b], [w]) = (snare.drums.turn(0.5).process([x[0]]), strings.process([x[1], x[2]]));
-        (worst, most) = (worst.max((a - b - w).abs()), most.max(a.abs()));
+        let ([b], [w]) = (snare.drums.turn(0.5).process([x[0]]), strings.process([0.0, 0.0, x[1] as f64, x[2] as f64]));
+        (worst, most) = (worst.max((a - b - w as f32).abs()), most.max(a.abs()));
     }
     assert!(most > 0.5 && worst < 1e-3 * most, "{worst} of {most}");
+    assert_eq!(strings.missed, 0);
 }
 
 /// The page's JavaScript, run by the Mac's own interpreter.
@@ -81,6 +83,7 @@ fn the_page_calculates_what_the_plug_in_does() {
 fn the_wires_are_as_they_are_at_a_far_higher_rate() {
     let mut seed = synth_dsp::Noise::new(5);
     let tones: Vec<(f64, f64)> = (0..200).map(|i| (60.0 * 1.0285f64.powi(i), seed.next() as f64 * std::f64::consts::PI)).collect();
+    let ohms = through(&parts());
     let run = |sr: f64| -> Vec<f64> {
         let (mut m, mut held) = (wired(sr as f32), 0.0);
         let rest = (0.1 * sr) as usize;
@@ -88,7 +91,7 @@ fn the_wires_are_as_they_are_at_a_far_higher_rate() {
             let noise = 0.013 * tones.iter().map(|(hz, p)| (std::f64::consts::TAU * hz * i as f64 / sr + p).sin()).sum::<f64>();
             let pulse = if (rest..rest + (0.001 * sr) as usize).contains(&i) { 2.4 } else { 0.0 };
             let y;
-            [held, y] = m.process([noise, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, CHARGE) as f64]);
+            [held, y] = m.process([noise, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, ohms) as f64]);
             y
         }).skip(rest).collect();
         assert_eq!(m.missed, 0);
@@ -109,13 +112,14 @@ fn the_wires_are_as_they_are_at_a_far_higher_rate() {
 #[test]
 fn a_microvolt_is_not_heard() {
     let sr = 96e3;
+    let ohms = through(&parts());
     let run = |seed: u32, more: f64| -> Vec<f64> {
         let (mut m, mut held, mut noise) = (wired(sr as f32), 0.0, synth_dsp::Noise::new(seed));
         (0..14400).map(|i| {
             let x = 0.22 * noise.next() as f64 + if i > 4800 && i % 960 == 0 { more } else { 0.0 };
             let pulse = if (4800..4896).contains(&i) { 14.4 } else { 0.0 };
             let y;
-            [held, y] = m.process([x, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, CHARGE) as f64]);
+            [held, y] = m.process([x, Chop::SUPPLY, charge(pulse - DIODE - LOST, held as f32, ohms) as f64]);
             y
         }).skip(4800).collect()
     };

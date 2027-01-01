@@ -58,11 +58,14 @@ Write down:
 | Mono-K78 | | | | |
 | Mono-R82 | | | | |
 | Poly-S78 | | | | |
+| Organ-H55 | | | | |
 | Mono-M70 | | | | |
+| Organ-Vo66 | | | | |
 | Poly-R82 | | | | |
 | Duo-A78 | | | | |
 | Quad-R78 | | | | |
 | Octa-Ob80 | | | | |
+| Mono-Ob74 | | | | |
 | Octa-R81 | | | | |
 | Twin-Y77 | | | | |
 | Digi-Y83 | | | | |

@@ -1,0 +1,40 @@
+# The noise that the TR-909's three toms share: page 11 of Roland's service notes of 15 June 1984, with R194 and C54 as they are from serial number 426700 on. How to read this: circuits/README.md
+input noise NOISE
+input gate1 GATE-1
+input gate2 GATE-2
+input gate3 GATE-3
+input trig1 TRIG-1
+input trig2 TRIG-2
+input trig3 TRIG-3
+output hiss HISS
+
+# the noise through a low-pass and a high-pass
+R190 resistor 22k noise c161
+C161 capacitor 4.7n c161 ground
+C51 capacitor 4.7n c161 c51
+C52 capacitor 4.7n c51 p27b
+R192 resistor 220k p27b ground
+IC27b op-amp 7M p27b bright bright
+R191 resistor 10k c51 bright
+# what is always there, and what Q33 lets through
+R194 resistor 100k bright sum
+C53 capacitor 47n bright c53
+R195 resistor 1k c53 burst
+R199 resistor 47 burst ground
+Q33 npn 2SD1469 b33 burst sum
+# the envelope, once the trigger is over
+D26 diode small gate1 held
+D44 diode small gate2 held
+D45 diode small gate3 held
+C54 capacitor 4.7n held ground
+R198 resistor 100k held c34
+R200 resistor 100k c34 b33
+D1 diode small trig1 struck
+D2 diode small trig2 struck
+D3 diode small trig3 struck
+R196 resistor 22k struck b34
+R197 resistor 10k b34 ground
+Q34 npn small b34 c34 ground
+# the amplifier
+IC27a op-amp 7M ground sum hiss
+R193 resistor 22k sum hiss

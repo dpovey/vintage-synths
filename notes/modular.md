@@ -107,6 +107,10 @@ Every voice has all the parts from the start, so a change allocates nothing.
 
 ## To add a part
 
+**Not to a list that a released plug-in chooses from,** as Frankensynth-26 does from all of them. A host may save a choice, and its automation, as a place between 0 and 1. One
+more option moves all the others, and old automation picks another part (F-1735). Its panel test fails then. A new part needs a way that leaves the old parameter as it is,
+such as a second parameter, and nobody has built one yet. The steps are for a list that hasn't been released.
+
 1. Put the block in `synth-dsp`, with its own tests.
 2. In `synth-parts`, implement the trait for it and add its line at the end of the list. [A filter, step by step](typed-blocks.md#to-add-a-filter).
 3. The panel follows from what that line says the part has. Only a control that no other part has is new work, in `plugins/frankensynth26`: its parameter, and its place in `face.rs`.

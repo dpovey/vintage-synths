@@ -1,0 +1,76 @@
+# The Solina's groups of ten keys and the tabs VIOLA and VIOLIN: the gate output and register circuits of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+input eight-5 8-5
+input eight-4 8-4
+input eight-3 8-3
+input eight-2 8-2
+input eight-1 8-1
+input four-5 4-5
+input four-4 4-4
+input four-3 4-3
+input four-2 4-2
+input four-1 4-1
+output low 8-LOW
+output high 8-HIGH
+output strings STRINGS
+
+# 8', the lowest nine keys first, and ten to each group after them. Behind its diode each group has a load and a capacitor of its own
+D43 diode small eight-5-load eight-5
+R29 resistor 10k eight-5-load ground
+C30 capacitor 18n eight-5-load ground
+R44 resistor 5.6k eight-5-load low
+D41 diode small eight-4-load eight-4
+R27 resistor 10k eight-4-load ground
+C28 capacitor 12n eight-4-load ground
+R42 resistor 8.2k eight-4-load low
+D39 diode small eight-3-load eight-3
+R25 resistor 10k eight-3-load ground
+C26 capacitor 10n eight-3-load ground
+R40 resistor 10k eight-3-load high
+D37 diode small eight-2-load eight-2
+R23 resistor 10k eight-2-load ground
+C24 capacitor 4.7n eight-2-load ground
+R38 resistor 12k eight-2-load high
+D35 diode small eight-1-load eight-1
+R21 resistor 10k eight-1-load ground
+C22 capacitor 2.2n eight-1-load ground
+R36 resistor 18k eight-1-load high
+# the same at 4'
+D105 diode small four-5-load four-5
+R85 resistor 10k four-5-load ground
+C86 capacitor 68n four-5-load ground
+R106 resistor 5.6k four-low four-5-load
+D103 diode small four-4-load four-4
+R83 resistor 10k four-4-load ground
+C84 capacitor 47n four-4-load ground
+R104 resistor 8.2k four-low four-4-load
+D101 diode small four-3-load four-3
+R81 resistor 10k four-3-load ground
+C82 capacitor 22n four-3-load ground
+R102 resistor 5.6k four-high four-3-load
+D99 diode small four-2-load four-2
+R79 resistor 10k four-2-load ground
+C80 capacitor 10n four-2-load ground
+R100 resistor 8.2k four-high four-2-load
+D97 diode small four-1-load four-1
+R77 resistor 10k four-1-load ground
+C78 capacitor 5.6n four-1-load ground
+R98 resistor 10k four-high four-1-load
+# the viola, which the brass takes its tone from before this
+C32 capacitor 180n low low-viola
+R34 resistor 22k low-viola ground
+R47 resistor 10k low-viola mix
+C31 capacitor 270n high high-viola
+R33 resistor 22k high-viola ground
+R45 resistor 10k high-viola mix
+R46 resistor 6.8k mix viola
+VIOLA contact VIOLA=on viola strings
+# the violin
+C107 capacitor 47n low-violin four-low
+R87 resistor 22k low-violin ground
+R111 resistor 10k violin low-violin
+C112 capacitor 4.7n violin low-violin
+C108 capacitor 47n high-violin four-high
+R88 resistor 22k high-violin ground
+R109 resistor 18k violin high-violin
+C110 capacitor 1n violin high-violin
+VIOLIN contact VIOLIN=on strings violin

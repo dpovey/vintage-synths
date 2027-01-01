@@ -1,0 +1,25 @@
+[package]
+name = "monoob74"
+description = "Mono-Ob74: a two-oscillator synth with a two-pole filter solved from its circuit, in the style of the Oberheim SEM."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "../../crates/synth-plugin/bank_build.rs"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
+plugin = ["dep:clap-wrapper"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-plugin.workspace = true
+nih_plug.workspace = true
+clap-wrapper = { workspace = true, optional = true }
+
+[dev-dependencies]
+review-host = { path = "../../crates/review-host" }

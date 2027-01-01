@@ -3,9 +3,84 @@
 # A line: the kind, the type's name, and its numbers.
 # npn, pnp      is: saturation current in amperes. gain and reverse: current gain, forwards and backwards
 # diode         is: the same. slope: how many times the thermal voltage, 25.85 mV, makes its current e times larger
+# nand, xor     high: its output's volts. turns: those at its inputs at which it turns over
+# inverter      high: its output's volts. up, down: those at its input at which it turns over, going up and going down
 # n-channel, p-channel   amperes: with gate and source together. shut: how many volts from the source its gate shuts it
+# transformer   turns: of the second coil, with its tap, for each one of the first. henries: of the first. first, second: the coils' ohms
+# A transistor may have more. cb, be: farads from collector to base and from base to emitter. forward, backward: the slopes of its two junctions, as a diode's. leak: amperes from
+# collector to emitter with its base open. Only a plug-in that asks for them has them in its sound
+# `reverse=4` has no source for 2SC536, MPSA13, MPSA18:wah, BC108C, MPS6519 and 2SC1815: it is what `small` has, and counts only where a transistor saturates
 
 # a small silicon transistor and switching diode, where the original's own type makes no difference that we know of
 npn small is=1e-14 gain=210 reverse=4
 pnp small is=1e-14 gain=210 reverse=4
 diode small is=2.5e-9 slope=1.75
+
+# a germanium diode of the TR-808's toms. Its service notes give no curve: ours conducts from 0.2 V, as germanium does (F-891)
+diode 1S188FM is=1e-6 slope=1.5
+
+# Roland's field-effect transistors. Their curves aren't in its service notes: these are middling values for the grade
+n-channel 2SK30A-O amperes=1e-3 shut=1.3
+n-channel 2SK30A-Y amperes=2e-3 shut=1.6
+
+# the Solina's transistors. The last letter is the gain's class, and this is its middle. What current they saturate at isn't known, so that is a guess:
+# 1.5e-14 in the two types that String-A74 is solved with, and that of a small one in the others
+npn BC169B is=1.5e-14 gain=350 reverse=4
+npn BC172C is=1.5e-14 gain=550 reverse=4
+npn BC107B is=1e-14 gain=350 reverse=4
+npn BC170B is=1e-14 gain=350 reverse=4
+npn BC173B is=1e-14 gain=350 reverse=4
+pnp BC260B is=1e-14 gain=350 reverse=4
+# the one that makes the crescendo works upside down, and was chosen by hand for it: between the 2.8 and 4.6 that fit the strings of two recorded units best (F-841)
+npn BC173B:select is=1e-14 gain=350 reverse=3.4
+# its delay line. The number of stages is the one in Eminent's patent
+delay-line TCA350Y stages=185
+
+# the TR-909's transistors that turn its drums down. They work backwards for half of every wave, and no source gives their gain that way: 3.3 is fitted to the balance of noise and body in a recorded
+# snare drum, and 60 for the two that open its noise to how that holds and then falls, where 20 to 100 do about equally. Why one type should need both isn't known (F-1122)
+# The drawing names the type only at Q47 and Q48. That the others, which it marks (S), are 2SD1469 too is inferred
+npn 2SD1469 is=1e-14 gain=300 reverse=3.3
+npn 2SD1469:Q47 is=1e-14 gain=300 reverse=60
+npn 2SD1469:Q48 is=1e-14 gain=300 reverse=60
+# its pairs: a middling gain, and for the rest a small transistor
+pnp 2SA798 is=1e-14 gain=300 reverse=4
+# its Zener diodes. Forwards, as a silicon junction; that they pass a current backwards from 18 V on is more than a type can say here, and no program uses it
+diode RD18JB2 is=1e-14 slope=1
+# its inverters, whose two supplies move with the pitch, so that they have no volts of their own
+inverter 4069UBP
+# its gates on 5 V, which turn at half of that
+nand 4011UBP high=5 turns=2.5
+
+# six Schmitt triggers on 5 V. Its thresholds aren't in the TR-808's service notes: with these its four oscillators without a trimmer have the published pitches (F-324)
+inverter HD14584 high=5 up=2.7 down=2.1
+
+# What the usual models of a 1N914 and of a 2N5088 have
+diode 1N914 is=2.52e-9 slope=1.752
+npn 2N5088 is=5.9e-15 gain=600 reverse=1.3
+
+# Fuzz-Se73's. A maker's sheet gives the 2SC536 of its rank a gain of 160 to 320; its farads are assumed, and change 0.4 dB at most
+npn 2SC536 is=1e-14 gain=200 reverse=4 cb=3e-12 be=10e-12
+
+# Wah-Du82's. The MPSA13 is two transistors in one case, sold with a gain of 5000 or more together: these are the numbers of each half. The MPSA18's gain and leakage are those
+# that the paper on this pedal gives
+npn MPSA13 is=1e-14 gain=100 reverse=4
+npn MPSA18:wah is=20.3e-15 gain=1430 reverse=4
+
+# Fuzz-Da66's. The measured AC128 and the OC44 are two of those that Holmes, Holters and van Walstijn measured (DAFx-17). Q1 and Q2 are as one picks a pair: the same one's junctions, other
+# gains, and 100 µA of leakage, which `reverse` is worked out from. The BC108C by its data sheet
+pnp AC128:measured is=23.75e-6 gain=44.9 reverse=4.568 forward=1.168 backward=1.171 cb=100e-12 be=0.9e-9
+pnp AC128:Q1 is=23.75e-6 gain=75 reverse=23.672131147540984 leak=100e-6 forward=1.168 backward=1.171 cb=100e-12 be=0.9e-9
+pnp AC128:Q2 is=23.75e-6 gain=120 reverse=37.68852459016394 leak=100e-6 forward=1.168 backward=1.171 cb=100e-12 be=0.9e-9
+pnp OC44 is=2.029e-6 gain=108.1 reverse=8.602 forward=1.062 backward=1.105 cb=10e-12 be=410e-12
+npn BC108C:Q1 is=7.6e-14 gain=420 reverse=4 forward=1 backward=1 cb=2.5e-12 be=9e-12
+npn BC108C:Q2 is=7.6e-14 gain=480 reverse=4 forward=1 backward=1 cb=2.5e-12 be=9e-12
+
+# Fuzz-Ty75's. The first transistor works the wrong way round, so its gain that way counts. No sheet has it: 12 is fitted to the four volts on the maker's drawing. The others by their
+# sheets. The diode stands for any germanium one. The transformer by the two numbers on that drawing, 180 Ω and 1.6 k; its henries are a guess
+npn MPSA18:octavia is=7.6e-14 gain=850 reverse=12 cb=1.7e-12 be=9e-12
+pnp MPS6519 is=2e-14 gain=350 reverse=4 cb=4e-12 be=10e-12
+diode 1N270 is=2e-7 slope=1.3
+transformer octavia turns=3 henries=1 first=180 second=1600
+
+# Drive-Ib79's. Its usual numbers, with a gain of 300
+npn 2SC1815 is=1e-14 gain=300 reverse=4

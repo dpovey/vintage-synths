@@ -164,12 +164,12 @@ fn from_the_first_start_to_a_board_that_plays() {
     assert!(d.find("−12 dB").is_some() || d.find("-12 dB").is_some(), "it starts quiet");
     d.click_on("Add a pedal");
     d.wait(15);
-    d.click_on("Fuzz-Eh70");
+    d.click_on("Drive-Pc79");
     // the drawer is wider than the window; an ordinary mouse wheel moves it
     assert!(d.find("Chorus-R82").is_none());
     let card = d.find("Fuzz-Da66").unwrap();
     d.point(card);
-    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -1100.0), modifiers: Modifiers::NONE }]);
+    d.frame(vec![Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -1500.0), modifiers: Modifiers::NONE }]);
     d.wait(30);
     d.click_on("Chorus-R82");
     d.wait(30);
@@ -324,7 +324,7 @@ fn a_card_goes_to_the_place_where_it_is_dropped() {
     let (mut d, ids) = Desk::playing("card", &["fuzzeh70", "drivepc79", "flangeeh78"]);
     d.plain(Key::A);
     d.wait(40);
-    let card = d.find("Phase-Mx74").unwrap();
+    let card = d.find("Fuzz-Da66").unwrap();
     let right = pos2(SIZE.x - END - 40.0, 300.0);
     d.drag(card, right);
     assert!(d.w().board.in_hand());

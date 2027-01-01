@@ -1,0 +1,18 @@
+{
+  "name": "Carnival Float",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 14,
+    "and": 4,
+    "version": 0,
+    "variation": 10,
+    "measure": 1,
+    "tempo": 108,
+    "balance": 0.5,
+    "guiro": 0.5,
+    "tambourine": 0.4,
+    "accent": 0.5,
+    "volume": 0.88
+  }
+}

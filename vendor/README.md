@@ -18,6 +18,9 @@ compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `i
 - `wrapasauv2.cpp`, `_registerWindow`: a second editor view on the same AU instance takes the GUI over: the earlier
   view's GUI is destroyed and its canary cleared first. Without it, closing the first view after the second hit
   `assert(canary == 0)` in `wrappedview.asinclude.mm` and aborted the host.
+- A tail that changes while the plug-in runs. CLAP has the plug-in say so on the audio thread. For an Audio Unit (`wrapasauv2.cpp`) that now only sets a flag, and the idle tick tells
+  the host, at most ten times a second and always of the last value; upstream ran the host's listeners on the audio thread. For a VST3 (`wrapasvst3.cpp`) it does nothing: VST3 has no
+  message for it, and upstream's `kLatencyChanged` makes a host stop and start the plug-in. `scripts/formats.cpp` counts such requests.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there, and compiles no C++ when
 `CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in
@@ -50,6 +53,8 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
 - `ProcessContext::process_mode` says in every call whether the host renders ahead of time. Upstream says so only in `initialize`, and an Audio Unit host sets it around a bounce
   without starting the plug-in anew.
 - A latency that changes while the plug-in runs is announced to the host, always from its main loop and never from inside `process`. Upstream asks for a restart, which clap-wrapper does inside an Audio Unit without telling the host of the new latency: Bass-R81's REPORT LATENCY needs this.
+- A plug-in can say how long its tail is (`ClapPlugin::tail`), before the first block too, and the host is told when that changes, from inside `process`, where CLAP has it. Upstream says 0 s
+  until the first block and never tells. Synths have no such tail: theirs comes and goes with each note, and the host is told nothing. clap-wrapper's part is above.
 - `Transport::new` and `ParamPtr::set_normalized_value` are public. The browser version hosts a synth without a wrapper: `crates/synth-plugin/src/apart.rs`.
 - `Wrapper::gui_context` and `Wrapper::with_plugin` are new: a program that hosts a plug-in and draws its panel itself, as the pedalboard does, moves the knobs through them.
 

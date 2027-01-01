@@ -4,11 +4,6 @@
 # typed: a file that calls for so many parts itself, where it should take them from a list.
 # kept: the same, for good, and why.
 
-drawing bassr81/amplifier
-drawing bassr81/control
-drawing bassr81/filter
-drawing bassr81/oscillator
-drawing bassr81/pitch
 drawing deske71/bank
 drawing deske71/buffer
 drawing deske71/clock
@@ -31,18 +26,6 @@ drawing drumk79/rim
 drawing drumk79/ring
 drawing drumk79/snare
 drawing drumk79/tom
-drawing drumr80/bell
-drawing drumr80/clap
-drawing drumr80/cymbal
-drawing drumr80/hats
-drawing drumr80/maracas
-drawing drumr80/metal
-drawing drumr80/mixer
-drawing drumr80/noise
-drawing drumr80/rim
-drawing drumr80/snare
-drawing drumr80/tom
-drawing drumr80/trigger
 drawing gride71/amplifier
 drawing gride71/board
 drawing gride71/channel
@@ -67,59 +50,61 @@ drawing monok78/oscillator
 drawing monok78/pitch
 drawing monok78/ring
 drawing monok78/tracker
-drawing stringa74/amplifier
-drawing stringa74/bass
-drawing stringa74/brass
-drawing stringa74/key
-drawing stringa74/line
-drawing stringa74/lowest
-drawing stringa74/output
-drawing stringa74/sweeps
-drawing stringa74/tabs
-drawing stringa74/trigger
 
-typed crates/synth-dsp/src/bass_filter.rs 33
-typed crates/synth-dsp/src/chop.rs 7
+typed crates/synth-dsp/src/chip_echo/circuits.rs 48
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
 typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
-typed crates/synth-dsp/src/fx/face_circuit.rs 30
 typed crates/synth-dsp/src/fx/flange_circuit.rs 32
 typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 39
+typed crates/synth-dsp/src/fx/guitar.rs 10
 typed crates/synth-dsp/src/fx/hold_circuit.rs 22
 typed crates/synth-dsp/src/fx/leveler_circuit.rs 49
-typed crates/synth-dsp/src/fx/muff_circuit.rs 32
 typed crates/synth-dsp/src/fx/ninety_circuit.rs 26
 typed crates/synth-dsp/src/fx/ninety_oscillator.rs 11
-typed crates/synth-dsp/src/fx/overdrive_circuit.rs 44
 # its parts are data already, in a form of its own: circuits/drivepc79 is to have them
 typed crates/synth-dsp/src/fx/rat_circuit.rs 0
 typed crates/synth-dsp/src/fx/stone_circuit.rs 29
+typed crates/synth-dsp/src/fx/threefold_circuit.rs 135
 typed crates/synth-dsp/src/fx/throb_circuit.rs 35
 typed crates/synth-dsp/src/fx/throb_oscillator.rs 25
 typed crates/synth-dsp/src/fx/touch_circuit.rs 20
-typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
+typed crates/synth-dsp/src/rotary_circuit.rs 23
+typed crates/synth-dsp/src/state_filter.rs 23
 typed crates/synth-dsp/src/tape_echo/circuits.rs 95
 typed crates/synth-dsp/src/transconductance.rs 1
-typed plugins/bassr81/src/circuits/amplifier.rs 25
-typed plugins/bassr81/src/circuits/control.rs 74
-typed plugins/bassr81/src/circuits/oscillator.rs 14
 typed plugins/deske71/src/circuits/high_pass.rs 22
 typed plugins/digic84/src/output.rs 12
 typed plugins/drumk79/src/kit.rs 99
-typed plugins/drumr80/src/kit.rs 91
-typed plugins/drumr80/src/kit/drawn.rs 118
-typed plugins/drumr80/src/kit/snare.rs 2
-typed plugins/drumr83/src/kit/bass.rs 84
-typed plugins/drumr83/src/kit/clap.rs 17
-typed plugins/drumr83/src/kit/drawn.rs 7
-typed plugins/drumr83/src/kit/metal.rs 7
-typed plugins/drumr83/src/kit/rim.rs 33
-typed plugins/drumr83/src/kit/snare.rs 68
-typed plugins/drumr83/src/kit/toms.rs 66
-typed plugins/stringa74/src/voicing.rs 66
+typed plugins/drumr78/src/kit/amp.rs 23
+typed plugins/drumr78/src/kit/bells.rs 8
+typed plugins/drumr78/src/kit/drawn.rs 5
+typed plugins/drumr78/src/kit/gates.rs 21
+typed plugins/drumr78/src/kit/scrape.rs 18
+typed plugins/drumr78/src/kit/struck.rs 47
+typed plugins/drumr78/src/kit/swell.rs 13
+typed plugins/drumr78/src/kit/tones.rs 21
+typed plugins/organh55/src/circuits.rs 7
+typed plugins/organh55/src/circuits/mixer.rs 34
+typed plugins/organh55/src/circuits/output.rs 26
+typed plugins/organh55/src/circuits/percussion.rs 24
+typed plugins/organh55/src/circuits/vibrato.rs 22
+typed plugins/organvo66/src/circuits/card.rs 39
+typed plugins/organvo66/src/circuits/preamp.rs 23
+typed plugins/organvo66/src/circuits/vibrato.rs 14
 
 kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
+kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
+kept crates/synth-dsp/src/fx/octave_circuit.rs 4 the transformer as the resistors that stand for it, and the octave's switch
+kept crates/synth-dsp/src/fx/overdrive_circuit.rs 1 the output of the first chip, whose inside no drawing has
+kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
+kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
+kept plugins/stringa74/src/voicing.rs 1 the Early effect of three transistors as resistors
+kept plugins/drumr83/src/kit/snare.rs 1 what three transistors' bases are to the line of the pulse, as one resistor made of the list's six (F-1710)
+kept crates/synth-dsp/src/chop.rs 9 it wires a chopper whose values its caller takes from a list, with the transistor and the diode that all of them share
+kept plugins/drumr80/src/kit.rs 6 LEVEL's amplifier as 100 kΩ, which `Level` counts in, turned over by two of 10 kΩ, and a mix of two tones as a source with the resistance that it has
+kept plugins/drumr80/src/kit/drawn.rs 2 LEVEL's amplifier as 100 kΩ, which `Level` counts in
+kept plugins/drumr80/src/kit/snare.rs 1 a leak that was fitted to a recorded machine, and is no part of the original

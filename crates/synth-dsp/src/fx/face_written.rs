@@ -2,36 +2,35 @@
 use crate::steps::{Written, sums::*};
 
 pub const WRITTEN: Written<2> = Written {
-    mark: 0x810ef32c563d9fa0,
-    order: &[(1, 1), (4, 4), (11, 12), (12, 11), (13, 13), (0, 0), (2, 2), (3, 3), (9, 9), (5, 5), (6, 6), (7, 7), (8, 8), (10, 10)],
+    mark: 0x53ca2fa748a20bff,
+    order: &[(2, 2), (5, 5), (11, 11), (12, 12), (13, 13), (1, 1), (3, 3), (4, 4), (10, 10), (0, 0), (6, 6), (7, 7), (8, 8), (9, 9)],
     lists: [sample, round, end, moved],
 };
 
 fn sample(r: &mut [[f64; 2]]) {
-    let r: &mut [[f64; 2]; 265] = r.first_chunk_mut().unwrap();
-    let x40 = add(r[18], r[19]);
-    let x41 = add(r[19], r[20]);
-    let x42 = sub(r[21], x41);
-    let x43 = sub(r[20], r[22]);
-    let x44 = add(x43, r[23]);
+    let r: &mut [[f64; 2]; 261] = r.first_chunk_mut().unwrap();
+    let x40 = sub(r[20], r[19]);
+    let x41 = sub(r[19], r[21]);
+    let x42 = add(x41, r[22]);
+    let x43 = add(r[18], r[24]);
+    let x44 = sub(x40, r[24]);
     let x131 = sub(r[128], r[17]);
     let x137 = less(x131, r[136], r[16]);
-    let x139 = more(r[25], r[138], r[25]);
-    let x143 = mul(r[142], x139);
-    let x146 = less(r[24], r[145], r[130]);
+    let x139 = less(r[23], r[138], r[130]);
+    let x141 = more(r[25], r[140], r[25]);
+    let x145 = mul(r[144], x141);
     let x147 = less(x137, r[133], r[127]);
-    let x151 = more(x40, r[149], x147);
+    let x151 = more(x43, r[149], x147);
     let x157 = mul(r[154], x151);
-    let x163 = mul(r[160], x146);
+    let x163 = mul(r[160], x139);
     let x166 = mul(r[165], r[129]);
     let x169 = mul(r[168], r[129]);
-    let x211 = more(x139, r[210], r[129]);
-    let x217 = less(r[25], r[216], r[129]);
-    let x225 = less(r[16], r[224], r[127]);
+    let x211 = less(x141, r[210], r[129]);
+    let x221 = less(r[16], r[220], r[127]);
     r[42] = x42;
     r[44] = x44;
-    r[143] = x143;
-    r[146] = x146;
+    r[139] = x139;
+    r[145] = x145;
     r[147] = x147;
     r[151] = x151;
     r[157] = x157;
@@ -39,18 +38,17 @@ fn sample(r: &mut [[f64; 2]]) {
     r[166] = x166;
     r[169] = x169;
     r[211] = x211;
-    r[217] = x217;
-    r[225] = x225;
+    r[221] = x221;
 }
 
 fn round(r: &mut [[f64; 2]]) {
-    let r: &mut [[f64; 2]; 265] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 2]; 261] = r.first_chunk_mut().unwrap();
     let x61 = add(r[60], r[4]);
-    let x62 = sub(r[44], r[8]);
+    let x62 = sub(r[42], r[8]);
     let x64 = mul(r[4], r[63]);
     let x66 = add(r[65], x64);
     let x68 = mul(r[8], r[67]);
-    let x69 = sub(r[42], x68);
+    let x69 = sub(r[44], x68);
     let x70 = sub(x61, r[5]);
     let x72 = add(r[71], r[5]);
     let x73 = add(x62, r[9]);
@@ -65,8 +63,8 @@ fn round(r: &mut [[f64; 2]]) {
     let x86 = add(r[85], r[6]);
     let x88 = sub(r[87], r[6]);
     let x90 = add(r[89], r[6]);
-    let x91 = sub(r[22], r[10]);
-    let x92 = sub(r[10], r[23]);
+    let x91 = sub(r[21], r[10]);
+    let x92 = sub(r[10], r[22]);
     let x94 = mul(r[6], r[93]);
     let x95 = add(x80, x94);
     let x97 = sub(r[96], x94);
@@ -89,14 +87,14 @@ fn round(r: &mut [[f64; 2]]) {
     let x119 = sub(x102, x118);
     let x120 = add(x109, x118);
     let x122 = add(x99, r[121]);
-    let x141 = add(x116, r[140]);
-    let x144 = add(x120, r[143]);
+    let x143 = add(x116, r[142]);
+    let x146 = sub(x120, r[145]);
     let x36 = sub(x76, r[156]);
     let x158 = sub(x83, r[157]);
     let x162 = sub(x122, r[161]);
     let x164 = add(x108, r[163]);
     let x167 = sub(x119, r[166]);
-    let x170 = sub(x144, r[169]);
+    let x170 = sub(x146, r[169]);
     let x171 = inverse(x36);
     let x172 = mul(x79, x171);
     let x37 = less(x112, x172, x78);
@@ -107,14 +105,14 @@ fn round(r: &mut [[f64; 2]]) {
     let x180 = less(x162, x177, r[179]);
     let x181 = less(x164, x177, x158);
     let x182 = inverse(x37);
-    let x183 = mul(x178, x182);
-    let x38 = less(x180, x183, x174);
-    let x184 = more(r[7], x183, x114);
-    let x185 = less(x181, x183, x175);
-    let x186 = mul(x115, x182);
-    let x187 = more(r[6], x186, x174);
-    let x188 = less(x141, x186, x114);
-    let x189 = less(x170, x186, x175);
+    let x183 = mul(x115, x182);
+    let x38 = less(x143, x183, x114);
+    let x184 = more(r[6], x183, x174);
+    let x185 = less(x170, x183, x175);
+    let x186 = mul(x178, x182);
+    let x187 = more(r[7], x186, x114);
+    let x188 = less(x180, x186, x174);
+    let x189 = less(x181, x186, x175);
     let x190 = inverse(x38);
     let x191 = mul(x187, x190);
     let x39 = less(x188, x191, x184);
@@ -123,15 +121,15 @@ fn round(r: &mut [[f64; 2]]) {
     let x194 = mul(x192, x193);
     let x195 = more(x185, x184, x194);
     let x196 = mul(x195, x190);
-    let x197 = less(x175, x174, x196);
-    let x198 = less(x197, x114, x194);
+    let x197 = less(x175, x114, x196);
+    let x198 = less(x197, x174, x194);
     let x199 = mul(x198, x182);
     let x200 = less(x158, x78, x199);
-    let x202 = less(x200, r[201], x196);
+    let x202 = less(x200, r[201], x194);
     let x12 = mul(x202, x171);
     let x13 = sub(x12, x199);
-    let x14 = sub(x199, x196);
-    let x15 = sub(x199, x194);
+    let x14 = sub(x199, x194);
+    let x15 = sub(x199, x196);
     r[12] = x12;
     r[13] = x13;
     r[14] = x14;
@@ -146,48 +144,47 @@ fn round(r: &mut [[f64; 2]]) {
 }
 
 fn end(r: &mut [[f64; 2]]) {
-    let r: &mut [[f64; 2]; 265] = r.first_chunk_mut().unwrap();
-    let x203 = more(r[146], r[121], r[196]);
+    let r: &mut [[f64; 2]; 261] = r.first_chunk_mut().unwrap();
+    let x203 = more(r[139], r[121], r[194]);
     let x204 = mul(x203, r[159]);
     let x206 = less(r[151], r[205], r[12]);
     let x207 = mul(x206, r[152]);
     let x208 = more(r[147], r[54], x207);
     let x209 = mul(x208, r[148]);
-    let x213 = more(r[211], r[212], r[194]);
+    let x213 = less(r[211], r[212], r[196]);
     let x215 = mul(x213, r[214]);
-    let x219 = less(r[217], r[218], r[194]);
-    let x221 = more(x219, r[220], x215);
-    let x223 = mul(x221, r[222]);
-    let x227 = less(r[225], r[226], x209);
-    let x229 = mul(x227, r[228]);
-    let x237 = mul(x229, r[236]);
-    let x26 = sub(x237, r[16]);
-    let x238 = sub(r[127], x209);
-    let x240 = mul(x238, r[239]);
-    let x27 = sub(x240, r[17]);
-    let x242 = mul(x207, r[241]);
-    let x28 = sub(x242, r[18]);
-    let x243 = sub(x207, r[12]);
-    let x245 = mul(x243, r[244]);
-    let x29 = sub(x245, r[19]);
-    let x246 = sub(r[199], r[12]);
-    let x248 = mul(x246, r[247]);
-    let x30 = sub(x248, r[20]);
-    let x250 = mul(r[12], r[249]);
-    let x31 = sub(x250, r[21]);
-    let x251 = sub(r[194], r[199]);
-    let x253 = mul(x251, r[252]);
-    let x32 = sub(x253, r[22]);
-    let x254 = sub(r[199], r[196]);
-    let x256 = mul(x254, r[255]);
-    let x33 = sub(x256, r[23]);
-    let x257 = sub(x204, r[130]);
-    let x259 = mul(x257, r[258]);
-    let x34 = sub(x259, r[24]);
-    let x260 = add(x215, x223);
-    let x262 = mul(x260, r[261]);
-    let x263 = add(x262, r[25]);
-    let x35 = sub(r[264], x263);
+    let x217 = more(r[25], r[216], x215);
+    let x219 = mul(x217, r[218]);
+    let x223 = less(r[221], r[222], x209);
+    let x225 = mul(x223, r[224]);
+    let x233 = mul(x225, r[232]);
+    let x26 = sub(x233, r[16]);
+    let x234 = sub(r[127], x209);
+    let x236 = mul(x234, r[235]);
+    let x27 = sub(x236, r[17]);
+    let x238 = mul(x207, r[237]);
+    let x28 = sub(x238, r[18]);
+    let x239 = sub(r[199], r[12]);
+    let x241 = mul(x239, r[240]);
+    let x29 = sub(x241, r[19]);
+    let x243 = mul(r[12], r[242]);
+    let x30 = sub(x243, r[20]);
+    let x244 = sub(r[196], r[199]);
+    let x246 = mul(x244, r[245]);
+    let x31 = sub(x246, r[21]);
+    let x247 = sub(r[199], r[194]);
+    let x249 = mul(x247, r[248]);
+    let x32 = sub(x249, r[22]);
+    let x250 = sub(x204, r[130]);
+    let x252 = mul(x250, r[251]);
+    let x33 = sub(x252, r[23]);
+    let x253 = sub(x207, r[12]);
+    let x255 = mul(x253, r[254]);
+    let x34 = sub(x255, r[24]);
+    let x256 = add(x215, x219);
+    let x258 = mul(x256, r[257]);
+    let x35 = sub(x258, r[25]);
+    let x260 = sub(r[259], x219);
     r[26] = x26;
     r[27] = x27;
     r[28] = x28;
@@ -198,11 +195,11 @@ fn end(r: &mut [[f64; 2]]) {
     r[33] = x33;
     r[34] = x34;
     r[35] = x35;
-    r[223] = x223;
+    r[260] = x260;
 }
 
 fn moved(r: &mut [[f64; 2]]) {
-    let r: &mut [[f64; 2]; 265] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 2]; 261] = r.first_chunk_mut().unwrap();
     let x51 = sub(r[50], r[45]);
     let x53 = add(r[52], r[45]);
     let x55 = add(x53, r[54]);

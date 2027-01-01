@@ -1,5 +1,7 @@
 # What scripts/check.sh tries with this plug-in, with its functions
 use Drum-R83 Dr83
+# no article holds its lists of parts, so the netlists do that were typed for ngspice
+python3 scripts/drumr83_circuits.py parts || exit 1
 host set 'Bass Tune=0.7' set 'Last Step=11' set 'Pattern A Bass=17' set 'Fill Snare=65535' set 'Pattern A Flam=17' midi 90 24 64 run 1 state
 expect 'Bass Tune = 0.[5-9]*' open drag 93 222 -20 get 'Bass Tune'
 expect 'Ride Tune = 0.[6-9]*' open drag 1146 330 -20 get 'Ride Tune'

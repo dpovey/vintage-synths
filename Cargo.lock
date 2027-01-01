@@ -451,6 +451,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "compad72"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "compte62"
 version = "0.4.0"
 dependencies = [
@@ -857,6 +869,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumr78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumr80"
 version = "0.4.0"
 dependencies = [
@@ -888,6 +911,18 @@ dependencies = [
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
+]
+
+[[package]]
+name = "echoeh78"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -1248,6 +1283,28 @@ dependencies = [
 
 [[package]]
 name = "fuzzeh70"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzse73"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzty75"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -1893,6 +1950,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monoob74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "review-host",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "monor82"
 version = "0.4.0"
 dependencies = [
@@ -2475,6 +2544,28 @@ checksum = "5df339f526ea9a60e371768d50efc2f2508c7203290731565d1f7a6f71d21747"
 dependencies = [
  "libc",
  "libredox",
+]
+
+[[package]]
+name = "organh55"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "organvo66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
 ]
 
 [[package]]
@@ -3132,6 +3223,7 @@ dependencies = [
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3142,12 +3234,15 @@ dependencies = [
  "midir",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organh55",
+ "organvo66",
  "png",
  "polyr82",
  "polys78",
@@ -3225,10 +3320,12 @@ dependencies = [
  "chorusbo85",
  "chorusr79",
  "chorusr82",
+ "compad72",
  "compte62",
  "crossbeam-queue",
  "driveib79",
  "drivepc79",
+ "echoeh78",
  "echor77",
  "eframe",
  "ensemblea74",
@@ -3237,6 +3334,8 @@ dependencies = [
  "flangeeh78",
  "fuzzda66",
  "fuzzeh70",
+ "fuzzse73",
+ "fuzzty75",
  "libc",
  "nih_plug",
  "objc2 0.6.5",
@@ -3786,6 +3885,7 @@ dependencies = [
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3794,9 +3894,12 @@ dependencies = [
  "hybridr87",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "octaob80",
  "octar81",
+ "organh55",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",
@@ -3819,6 +3922,7 @@ dependencies = [
  "drumk79",
  "druml82",
  "drumob80",
+ "drumr78",
  "drumr80",
  "drumr83",
  "duoa78",
@@ -3830,10 +3934,13 @@ dependencies = [
  "js-sys",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organh55",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",

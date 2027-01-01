@@ -8,11 +8,13 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 |---|---|---|
 | `Circuit` | `crates/synth-dsp/src/circuit.rs` | the parts list: resistors, capacitors, op-amps, transistors at a fixed current |
 | `Circuit::pair`, `diode`, `npn`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a whole transistor that saturates, a resistor that moves |
-| `Circuit::triode`, `pentode` | `crates/synth-dsp/src/solver/valves.rs` | valves, fitted to data sheets: 12AX7A, 12BH7A and 6AQ5A |
+| `Circuit::soft_p_channel`, `zener` | `crates/synth-dsp/src/solver.rs` | a field-effect transistor that opens softly, for a compressor that holds it there; a diode that holds its volts |
+| `Circuit::triode`, `pentode` | `crates/synth-dsp/src/solver/valves.rs` | valves, fitted to data sheets: 12AX7A, 12BH7A, 12AU7A (and 6C4), 6AQ5A, 6AU6A and 6550 |
 | `Chop` | `crates/synth-dsp/src/chop.rs` | the transistor that chops an envelope with a sound, for any circuit: Drum-R80's noises and its rim shot |
 | `Module` | the same | one circuit, solved at each sample |
 | `Links` | the same | joins modules, with the same answer as one circuit |
 | `Steps` | `crates/synth-dsp/src/steps.rs` | a whole circuit for several voices at once, from a list of steps that is made while the plug-in runs |
+| `Tangent` | `crates/synth-dsp/src/tangent.rs` | a valve amplifier that stays near its rest, for one voice: [below](#amplifiers-with-valves) |
 | `Board` | `crates/synth-dsp/src/board.rs` | a circuit written down by the names of its nodes, then switched on and brought to rest, for `Steps`: Bass-R81, and Drum-R80's bass drum and metal |
 | `Parts` | `crates/synth-dsp/src/parts.rs` | reads a circuit's list of parts and puts it on a `Board` |
 | `Linked`, `Whole`, `Together` | `crates/synth-dsp/src/bass_filter.rs` | the example: three modules, the same in one piece to test them against, and as `Steps`; `Loaded` is what Bass-R81 plays |
@@ -53,6 +55,8 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,843 (28 %) | 16 |
 | Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
 | Fuzz-Da66 | | | 469 (4 %) | 1,057 (13 %) | 16 |
+| Fuzz-Se73, whose shares are from the other rows | | | 445 (4 %) | 981 (8 %) | 20 |
+| Fuzz-Ty75, whose shares were [timed by themselves](fuzz-ty75.md#cost-and-folding) | | | 754 (9 %) | 2,670 (26 %) | 20, after 3 s at 475 |
 | Drive-Ib79 | | | 815 (6 %) | 1,482 (15 %) | 16 |
 | Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,319 (23 %) | 47 (0.4 %) |
 | Phase-Mx74 | | 706 | 287 (3 %) | 743 (8 %) | 23 (0.2 %) |
@@ -67,6 +71,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 740 (8 %) | 762 (8 %) | 762 (9 %) |
 | Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
 | Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,964 (41 %) | 52 (0.4 %) |
+| Drum-R78 | | | 627 (5 %) | 2,757 (22 %) | 109 (0.7 %) |
 | Drum-R83 | | | 86 (0.6 %) | 2,946 (30 %) | 84 (0.6 %) |
 
 "Before" and "between" are for music. Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: for Drum-R80 3,187 before, 4,511 between. The sweeps of the phasers and the flanger go on at rest.
@@ -83,9 +88,19 @@ touches is done in every round. For Bass-R81's filter that is 76 steps a round, 
 | `Module`, `Links` | one voice; a circuit in linked pieces | 1 | values that are a part's `size` |
 | `Steps` | several voices; a circuit that is rewired | 0.4 to 0.45 | anything |
 | `Steps::by`, from code written before | a stock circuit, if `Steps` is too slow | about 0.1 | values, and with a `List` also types, and parts that are out or bridged |
+| `Tangent` | one voice of an amplifier with valves, none of which switches | not compared | inputs; a part's size, which costs a new matrix |
 
 **A stock circuit that is too slow as lists** can go by code: `Steps::write` puts its sums into a Rust file, and `Steps::by` takes that file, if it still fits the circuit, or else the lists. The answers are the same, and it takes about a quarter of the time.
 Phase-Se68 (`throb_written.rs`, 570 sums a round) and Desk-E71's filters and ring modulators (`low_pass_code.rs`, `high_pass_code.rs`, `ring_code.rs`) and all of Bass-R81's circuits do this; so do Drum-R80's bass drum, cow bell, cymbal and hi-hats, Octa-R81's filter, String-A74's 8' filters and Drum-K79's snare drum and congas. A test of theirs makes the file and fails when it is old, or when it doesn't fit at a sample rate that hosts use. For a circuit that gets overdriven, `Steps::opens_at` lets a transistor that opens go there at once: in a trial there, a sixth as many samples of loud noise went the slow way. The answers are the same where both find one; in one test it found a sample that was missed without it.
+
+### Amplifiers with valves
+
+`Tangent` works a circuit out around its rest. There every valve is a slope, so the circuit is linear and a sample of it is one matrix. What a valve carries beyond its slope comes from a table of 512 places, and Newton's method solves only those currents.
+The answer is the same as `Steps` gives: Organ-H55's circuits agree to 128 dB below the sound or better, and took 2.3 to 2.7 times as long by `Steps`. Everything is counted from the rest, so supplies never appear.
+
+- **Its valves must not switch,** and each needs a grid that holds no steady volts of its own: a part that changes may not carry a steady current, or the rest would move. `Tangent::new` says so if it does.
+- **It is for one voice.** For several, or for parts that switch, use `Steps`.
+- **Test it against `Steps`** with the same circuit, as `they_are_as_the_solver` in [`plugins/organh55`](../plugins/organh55/src/circuits/tests.rs) does.
 
 **A square wave that switches a transistor** has edges within samples. `Steps::shared` solves such a sample once for each side of the edge and takes the mean by how long each lasts; one solution at the voltage in the middle is ten times further off (F-896). A circuit whose oscillators never stop needs them to have run a while, then `Steps::begins_here`, or its capacitors charge up during the first strokes.
 
@@ -138,6 +153,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 |---|---|---|---|---|
 | done | Bass-R81 | [the whole voice](bassr81.md), from the gate to the socket. Only the saw's reset is a law, taken from ngspice | M | |
 | 2 | Drum-R80, Drum-K79, String-A74 | their parts already sound through `Circuit`; diodes and choppers, joined by hand, become modules. Done in Drum-R80 ([F-890](findings.md#drum-r80-based-on-the-roland-tr-808)), and in Drum-K79 for the snare drum and the congas. Drum-K79's metal drums stay as they are: their transistors switch many times a sample, and each edge is worked out between samples; `Steps::shared` could now do that for a circuit too, which nobody has tried there. Done in String-A74 for the brass, the only part of its filters with transistors that amplify (F-649) | M | must stay the same to the ear; a drum's stroke is a sudden step, the hardest case |
+| done | Mono-Ob74 | [the filter](mono-ob74.md#the-filter) with its two CA3080s, FETs and diodes; the other stages are formulas held to ngspice | S | |
 | done | Desk-E71 | [filters 1 to 4](deske71.md#the-low-pass-filters-part-by-part) and [5 to 8](deske71.md#the-high-pass-filters-part-by-part); [ring modulators](deske71.md#the-ring-modulators-part-by-part); [wave shapers](deske71.md#the-wave-shapers-part-by-part), from a table, at hardly any cost | M | |
 | 3 | Grid-E71 | done: [its filter](gride71.md#the-filter-part-by-part), and [its ring modulator](gride71.md#the-ring-modulator-part-by-part); [its oscillators' waves](gride71.md#the-oscillators-part-by-part), from a table, under 1 %; its noise's tone network; [its output channels](gride71.md#the-output-channels-part-by-part), worked out directly, as is [its envelope shaper's sound](gride71.md#the-envelope-shaper-part-by-part), and the gains of [its reverberation's mixer](gride71.md#the-reverberations-mixer) | M | its sound may change (decided 2026-12-31), so its patches are set again |
 | 4 | Mono-K78, Wire-Om75 | the filters of the MS-20's service manual; the timbre boards | M | the MS-20's early filter is on Korg's own chip, whose inside isn't drawn |
@@ -149,14 +165,19 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 4 steps a sample | S | |
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
 | done | Filter-Mu72 | the whole sound path of the [Mu-Tron III](filter-mu72.md), four op-amps; its envelope follower, lamp and light sensors are formulas, worked out once a sample | S | |
+| done | Organ-Vo66 | the [Vox Continental's](organ-vo66.md) generator cards, 14 transistors each, solved beforehand at 8 million steps a second, and played from their harmonics; its preamplifiers and its vibrato as you play. | M | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |
 | done | Chorus-Bo85 | the sound path of the [Boss DC-2](chorus-bo85.md) round its two delay chips and its [compander](compander.md), both blocks of their own; the rest is linear | S | |
 | done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |
+| done | Echo-Eh78 | the sound path of the [Deluxe Memory Man](echo-eh78.md) round the same two blocks, with feedback round both; its first amplifier, which cuts sounds off, is solved by hand and the rest is linear | S | |
 | done | Echo-R77 | the amplifiers, pots and tone controls of the [RE-301](echo-r77.md); the recording amplifier bends, the rest is linear. Tape, motor, delay chip and spring are models | M | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
+| done | Fuzz-Se73 | the whole sound path of the [FY-2](fuzz-se73.md), two transistors and a filter, with the guitar before it; 4 steps a sample | S | |
+| done | Fuzz-Ty75 | the whole sound path of the [Octavia](fuzz-ty75.md), three transistors, a transformer as resistors round one coil, and two diodes, with the guitar before it; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
+| done | Comp-Ad72 | the transistor that turns the sound down in the [F760X](comp-ad72.md); what only bends round it is solved once, when the plug-in starts, and played as curves | S | |
 | done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |

@@ -154,13 +154,15 @@ fn aliases_stay_low() {
 #[test]
 #[ignore = "writes files"]
 fn cases() {
+    let c62 = synth_dsp::parts::Parts::read(include_str!("../../../../circuits/bassr81/control.txt")).part("C62").number();
     let out = std::path::PathBuf::from(std::env::var("OUT").expect("OUT, a folder"));
     for (n, line) in std::fs::read_to_string(out.join("cases.txt")).unwrap().lines().enumerate() {
         let x: Vec<f64> = line.split_whitespace().map(|x| x.parse().unwrap()).collect();
         let k = Knobs { cutoff: x[0] as f32, resonance: x[1] as f32, env_mod: x[2] as f32, decay: x[3] as f32, accent: x[4] as f32 };
         let steps = x[13] as usize;
         let (sr, over) = (48000.0, steps as f64 * 48000.0);
-        let mut control = Control::trimmed(super::control::TRIM, x[12], sr);
+        assert!((x[12] / c62 - 1.0).abs() < 1e-9, "tb303.py has {} for C62, and the list {c62}", x[12]);
+        let mut control = Control::new(sr);
         let mut osc = Oscillator::new(over);
         let mut filter = Loaded::new(Parts::STOCK, over).unwrap();
         let mut amplifier = Amplifier::new(over);
@@ -204,4 +206,11 @@ fn the_code_is_that_of_the_circuits() {
     }
     if std::env::var_os("WRITE").is_some() { return }
     for sr in [44.1e3, 48e3, 88.2e3, 96e3, 176.4e3, 192e3] { for (name, steps) in all(sr) { assert!(steps.is_written(), "{name}, {sr} Hz") } }
+}
+
+/// 100 kΩ and 0.22 µF.
+#[test]
+fn a_slide_takes_the_converter_s_resistance_and_c35() {
+    let s = super::pitch::slide_s();
+    assert!((s / 0.022 - 1.0).abs() < 1e-12, "{s}");
 }

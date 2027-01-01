@@ -1,10 +1,11 @@
 //! What the drums' circuits share: a drawing that is solved, the triangle oscillators that never pass through the solver, and the noise generator.
 //!
-//! Values and wiring are from Roland's service notes for the TR-909 of 15 June 1984; `scripts/drumr83_circuits.py` has the same circuits for ngspice, typed on their own.
+//! Each drum's parts are in its list in `circuits/drumr83`, from Roland's service notes for the TR-909 of 15 June 1984; `scripts/drumr83_circuits.py` has the same circuits for ngspice, typed on their own.
 
 use synth_dsp::{
     board::{Board, END, VT},
     circuit::GROUND,
+    parts::Parts,
     solver::{In, Which},
     steps::{Steps, Written},
 };
@@ -18,29 +19,33 @@ pub const SWING: f64 = 14.0;
 pub fn track(ohms: f64, share: f32) -> f64 {
     1.0 / (ohms * share.clamp(0.0, 1.0) as f64 + END)
 }
-/// One of the transistors that turn a drum down, marked (S) on the drawing: collector, base, and an emitter at the amplifier's input, which stays at ground. They work backwards for half of
-/// every wave, so their gain that way round counts: 3.3 gives the recorded unit's balance of noise and body in the snare drum (F-1122).
-pub fn turns_down(b: &mut Board, collector: &'static str, base: &'static str, sum: &'static str, reverse: f64) {
-    let [k, b_, e] = [collector, base, sum].map(|n| b.at(n));
-    b.c.npn(b_, k, e, 1e-14, 300.0, reverse);
-    b.c(base, "gnd", WITHIN);
+/// The gain that a transistor has forwards where only its base counts: that of a 2SD1469. The two that are of another type, Q11 and Q18, pass for one (F-1711).
+const GAIN: f64 = 300.0;
+/// What a transistor's base takes when its collector is about as low as its emitter, as a junction to ground: for a circuit that only sees the base.
+pub fn takes(list: &Parts, b: &mut Board, name: &str) {
+    let q = list.take(name);
+    assert!(q.kind == "npn", "{name} is no npn");
+    let base = b.at(q.ends[0]);
+    b.c.diode(base, GROUND, q.of_type("is") * (1.0 / GAIN + 1.0 / q.of_type("reverse")), VT);
 }
-pub const S: f64 = 3.3;
-/// What a transistor's base takes when its collector is about as low as its emitter, as a junction to ground: for a circuit that only sees the base. `reverse`: its gain backwards.
-pub fn takes(b: &mut Board, base: &'static str, reverse: f64) {
-    let base = b.at(base);
-    b.c.diode(base, GROUND, 1e-14 * (1.0 / 300.0 + 1.0 / reverse), VT);
+/// `WITHIN` at each of these nets.
+pub fn within(b: &mut Board, nets: &[&'static str]) {
+    for n in nets { b.stray(n, "gnd", WITHIN); }
 }
-/// Two diodes against each other, which make a triangle nearly a sine.
-pub fn round(b: &mut Board, x: &'static str) {
-    b.d("gnd", x);
-    b.d(x, "gnd");
+/// An amplifier whose feedback is a knob: out come volts for all of its track, so the knob itself is only a number.
+pub fn into_level(list: &Parts, b: &mut Board, amplifier: &str, knob: &str) {
+    list.ideal(b, amplifier);
+    let p = list.take(knob);
+    assert!(p.kind == "pot" && p.ends.len() == 2 && p.taper() == "B", "{knob} is no such knob");
+    b.r(p.ends[0], p.ends[1], p.number());
 }
-/// The amplifier with LEVEL: out come volts for `ohms`, all of the knob, so the knob itself is only a number.
-pub fn into_level(b: &mut Board, sum: &'static str, ohms: f64) {
-    let (sum, out) = (b.at(sum), b.at("out"));
-    b.c.amplifier(GROUND, sum, out);
-    b.c.resistor(sum, out, ohms);
+/// What several resistors come to side by side.
+pub fn beside(ohms: impl IntoIterator<Item = f64>) -> f64 {
+    1.0 / ohms.into_iter().map(|r| 1.0 / r).sum::<f64>()
+}
+/// What share of the way an integrator's capacitor goes in a sample while a transistor holds it through a resistor.
+pub fn held(ohms: f64, farads: f64, sr: f64) -> f64 {
+    1.0 - (-1.0 / (ohms * farads * sr)).exp()
 }
 
 /// A circuit with its supply on, and `K` knobs as they were last set.
@@ -53,11 +58,12 @@ pub struct Drawn<const K: usize> {
     first: usize,
 }
 impl<const K: usize> Drawn<K> {
-    /// `inputs` with what they are at rest, and `out`, by the names of their nodes; `knobs` with the siemens they have at rest.
-    pub fn new(mut b: Board, written: Written<1>, supplies: usize, inputs: &[(&'static str, f64)], out: &[&'static str], knobs: [(Which, f64); K], sr: f64) -> Self {
+    /// `inputs` with what they are at rest, and `out`, by the names of their nodes; `knobs` with the siemens they have at rest. `next` sets the first of the inputs, and the others stay as they are.
+    pub fn new(mut b: Board, written: Written<1>, inputs: &[(&'static str, f64)], out: &[&'static str], knobs: [(Which, f64); K], sr: f64) -> Self {
         let inputs: Vec<_> = inputs.iter().map(|(n, x)| (In::Volts(b.at(n)), *x)).collect();
         let out: Vec<_> = out.iter().map(|n| b.volts(n)).collect();
-        Self { steps: b.rested(written, &inputs, &out, &knobs, sr), parts: knobs.map(|k| k.0), sizes: knobs.map(|k| k.1), first: supplies }
+        let first = b.supplied();
+        Self { steps: b.rested(written, &inputs, &out, &knobs, sr), parts: knobs.map(|k| k.0), sizes: knobs.map(|k| k.1), first }
     }
     #[inline]
     pub fn turn(&mut self, sizes: [f64; K]) {

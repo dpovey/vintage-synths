@@ -33,6 +33,14 @@ impl Part {
         let letter = self.value.chars().last().filter(|c| "ABC".contains(*c)).unwrap_or('B');
         if self.falls { format!("{letter} falls") } else { letter.into() }
     }
+    /// Of a part with two ends, the one that isn't at this net: its ends may stand either way round in the list.
+    pub fn other(&self, net: &str) -> &'static str {
+        match self.ends[..] {
+            [x, y] if x == net && y != net => y,
+            [x, y] if y == net && x != net => x,
+            _ => panic!("{} isn't between {net} and one other net", self.name),
+        }
+    }
     /// A number that its type has in `circuits/types.txt`.
     pub fn of_type(&self, what: &str) -> f64 {
         of_type(self.kind, self.value, what).unwrap_or_else(|| panic!("{}: circuits/types.txt has no {what} for {} {}", self.name, self.kind, self.value))
@@ -62,6 +70,7 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         "resistor" | "capacitor" | "coil" | "diode" | "contact" | "buffer" | "inverter" => 2..=2,
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
+        "transformer" => 5..=5,
         "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" => 3..=3,
         "ota" | "delay-line" => 4..=4,
         _ => panic!("{kind} is no kind of part"),
@@ -107,6 +116,8 @@ impl Parts {
             }
             let drawn = words.iter().position(|w| *w == "printed").unwrap_or(words.len());
             assert!(words.len() == drawn || words.len() == drawn + 2, "{}: after `printed` comes one value", words[0]);
+            let printed = words.get(drawn + 1).map_or(1, |p| p.split('/').count());
+            assert!(printed == 1 || printed == versions.len(), "{} is printed with {printed} values for {} versions", words[0], versions.len());
             let set = words[..drawn].iter().skip(3).position(|w| *w == "at").map(|i| i + 3);
             let at = set.map(|i| {
                 assert!(i + 2 == drawn, "{}: after `at` comes where its trimmer stands", words[0]);
@@ -173,6 +184,10 @@ impl Parts {
         pieces
     }
 
+    /// The nets that are held at so many volts, the highest first.
+    pub fn supplies(&self) -> &[(&'static str, f64)] {
+        &self.supplies
+    }
     /// A board with the circuit's supplies, the highest first.
     pub fn board(&self) -> Board {
         Board::new(&self.supplies)
@@ -188,14 +203,20 @@ impl Parts {
     /// A part that the caller puts on the board in its own way.
     pub fn take(&self, name: &str) -> &Part {
         let p = self.part(name);
+        assert!(p.value != NONE, "this version has no {name}");
         assert!(self.taken.borrow_mut().insert(p.name), "{name} is taken twice");
         p
+    }
+    /// The net's node. One of the list's supplies has to be on the board as such: else it would be a net like any other, at any voltage.
+    fn at(&self, b: &mut Board, net: &'static str) -> Node {
+        assert!(self.supplies.iter().all(|s| s.0 != net) || b.drives(net), "the board has no supply {net}");
+        b.at(net)
     }
     fn taken<const N: usize>(&self, b: &mut Board, name: &str, kinds: &[&str]) -> (&Part, [Node; N]) {
         let p = self.take(name);
         assert!(kinds.contains(&p.kind), "{name} is no {}, but a {}", kinds[0], p.kind);
         let ends: [&'static str; N] = p.ends.clone().try_into().unwrap_or_else(|e: Vec<_>| panic!("{name} has {} ends", e.len()));
-        (p, ends.map(|n| b.at(n)))
+        (p, ends.map(|n| self.at(b, n)))
     }
     /// A pot that is wired as a resistor, for a knob to move; and all its ohms. `taper`, as in `Part::taper`, is what the caller turns it by: it has to be the list's.
     pub fn track(&self, b: &mut Board, name: &str, taper: &str) -> (Which, f64) {
@@ -209,10 +230,47 @@ impl Parts {
         assert_eq!(p.taper(), taper, "the taper of {name}");
         ([b.c.swept(top, wiper, 1e4), b.c.swept(wiper, bottom, 1e4)], p.number())
     }
-    /// An op-amp without limits.
+    /// An op-amp or a buffer without limits.
     pub fn ideal(&self, b: &mut Board, name: &str) {
+        if self.part(name).kind == "buffer" {
+            let (_, [input, out]) = self.taken(b, name, &["buffer"]);
+            return b.c.amplifier(input, out, out);
+        }
         let (_, [plus, minus, out]) = self.taken(b, name, &["op-amp"]);
         b.c.amplifier(plus, minus, out);
+    }
+    /// An analogue switch, for the caller to open and close; and its ohms when it is on. Its control gets no node: one that nothing hangs on would stop the solver.
+    pub fn switch(&self, b: &mut Board, name: &str) -> (Which, f64) {
+        let p = self.take(name);
+        let ("switch", &[x, y, _]) = (p.kind, &p.ends[..]) else { panic!("{name} is no switch, but a {}", p.kind) };
+        let (x, y) = (self.at(b, x), self.at(b, y));
+        (b.c.swept(x, y, 1e4), p.number())
+    }
+    /// A capacitor placed as it is drawn, and its number, for `Steps::charge`, whose volts are those of the net `plus` over its other end.
+    pub fn numbered(&self, b: &mut Board, name: &str, plus: &str) -> usize {
+        let (p, ends) = self.taken::<2>(b, name, &["capacitor"]);
+        let [x, y] = if p.other(plus) == p.ends[1] { ends } else { [ends[1], ends[0]] };
+        b.c.capacitor(x, y, p.number());
+        b.c.capacitors() - 1
+    }
+    /// A resistor from a supply, in a calculation of only what moves: a supply doesn't, so that end is at ground. Such a board has no supply.
+    pub fn from_supply(&self, b: &mut Board, name: &str) {
+        let p = self.take(name);
+        assert!(p.kind == "resistor", "{name} is no resistor, but a {}", p.kind);
+        let supply = |n: &str| self.supplies.iter().any(|s| s.0 == n);
+        let net = match p.ends[..] {
+            [x, y] if supply(x) && !supply(y) => y,
+            [x, y] if supply(y) && !supply(x) => x,
+            _ => panic!("{name} doesn't go from a supply to a net"),
+        };
+        assert!(!b.drives(p.other(net)), "{name}: the board has its supply");
+        b.r(net, "gnd", p.number());
+    }
+    /// A part whose like is on the other side of a circuit that is calculated as the difference of its two sides. Takes both, which have to have one value. What they are joined to is the caller's to know.
+    pub fn both(&self, name: &str, other: &str) -> &Part {
+        let (p, q) = (self.take(name), self.take(other));
+        assert!((p.kind, p.value) == (q.kind, q.value), "{name} and {other} differ, and the two sides are to be the same");
+        p
     }
     /// An op-amp that is as fast as the list says. Gives the node inside, which `Circuit::limited` can stop where its supply ends.
     pub fn slow(&self, b: &mut Board, name: &str) -> Node {
@@ -221,7 +279,10 @@ impl Parts {
     }
     /// A transistor whose emitter is where its base is, and which takes no current.
     pub fn ideal_follower(&self, b: &mut Board, name: &str) {
-        let (_, [base, _, emitter]) = self.taken(b, name, &["npn", "pnp"]);
+        let p = self.take(name);
+        // no node for the collector, which may be at a net of its own
+        let ("npn" | "pnp", &[base, _, emitter]) = (p.kind, &p.ends[..]) else { panic!("{name} is no transistor, but a {}", p.kind) };
+        let (base, emitter) = (self.at(b, base), self.at(b, emitter));
         b.c.amplifier(base, emitter, emitter);
     }
     /// Several resistors, or several capacitors, as the one that they come to between two of their nets: `of` gets their values in the order of their names.
@@ -230,6 +291,7 @@ impl Parts {
         let kind = some[0].kind;
         assert!(["resistor", "capacitor"].contains(&kind) && some.iter().all(|p| p.kind == kind), "{names} aren't all resistors, or all capacitors");
         for n in [x, y] { assert!(some.iter().any(|p| p.ends.contains(&n)), "{names}: none of them is at {n}") }
+        for n in [x, y] { self.at(b, n); }
         let value = of(&some.iter().map(|p| p.number()).collect::<Vec<_>>());
         if kind == "resistor" { b.r(x, y, value) } else { b.c(x, y, value); }
     }
@@ -262,6 +324,7 @@ impl Parts {
             }
         }
         for p in self.all.iter().filter(|p| !done.contains(p.name) && p.value != NONE) {
+            for n in &p.ends { assert!(self.supplies.iter().all(|s| s.0 != *n) || b.drives(n), "{}: the board has no supply {n}", p.name) }
             match (p.kind, &p.ends[..]) {
                 ("resistor", &[x, y]) => b.r(x, y, p.number()),
                 ("capacitor", &[x, y]) => { b.c(x, y, p.number()); }
@@ -317,7 +380,7 @@ mod tests {
     }
     #[test]
     fn mistakes_stop_it() {
-        for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
+        for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b printed 1k/2k", "versions p q\nR1 resistor 1k a b printed 1k/2k/3k", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
             assert!(fails(|| { Parts::read(text); }), "{text}");
         }
     }
@@ -348,6 +411,7 @@ mod tests {
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
             let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], _ => &[] };
+            let needs = if w[0] == "transformer" { &["turns", "henries", "first", "second"] } else { needs };
             for what in needs { assert!(of_type(w[0], w[1], what).is_some_and(|x| x > 0.0), "{} {} has no {what}", w[0], w[1]) }
         }
         // the one that `board` has too
@@ -372,6 +436,93 @@ mod tests {
         for (is, to) in volts.iter().zip([2510.0 / 10020.0, 1000.0 / 1260.0, 1000.0 / 1760.0]) { assert!((is - 10.0 * to).abs() < 1e-6, "{volts:?}") }
     }
     #[test]
+    fn what_a_caller_takes_is_checked() {
+        let text = "supply half 4.5\nU1 buffer BA662 a b\nS1 switch 100 a b gate\nC1 capacitor 1n a b\nR1 resistor 1k half a\nR2 resistor 1k b half\nR3 resistor 1k a b\nR4 resistor 2k a b\nR5 resistor 1k a ground";
+        let with = |f: fn(&Parts, &mut Board)| { let l = Parts::read(text); let mut b = Board::new(&[]); f(&l, &mut b); (b, l) };
+        let (b, l) = with(|l, b| {
+            l.ideal(b, "U1");
+            assert_eq!((l.switch(b, "S1").1, l.numbered(b, "C1", "b")), (100.0, 0));
+            for r in ["R1", "R2"] { l.from_supply(b, r) }
+            assert_eq!(l.both("R3", "R5").number(), 1e3);
+        });
+        assert_eq!((b.c.capacitors(), l.taken.borrow().len()), (1, 7));
+        for (f, what) in [
+            ((|l, b| l.from_supply(b, "R3")) as fn(&Parts, &mut Board), "no supply"), (|l, b| l.from_supply(b, "C1"), "no resistor"), (|l, _| { l.both("R3", "R4"); }, "two values"),
+            (|l, _| { l.both("R3", "R3"); }, "one part as two"), (|l, b| { l.switch(b, "U1"); }, "no switch"), (|l, b| { l.numbered(b, "R1", "a"); }, "no capacitor"), (|l, b| { l.numbered(b, "C1", "half"); }, "not at that net"), (|l, b| l.ideal(b, "S1"), "no amplifier"),
+        ] { assert!(fails(|| { with(f); }), "{what}") }
+    }
+    /// A buffer and resistors from a supply in volts, as an amplifier and ground would give.
+    #[test]
+    fn a_buffer_follows_and_a_supply_stands_still() {
+        let l = Parts::read("supply half 4.5\ninput in IN\nR1 resistor 1k in a\nR2 resistor 3k half a\nU1 buffer BA662 a b\nR3 resistor 1k b ground");
+        let mut b = Board::new(&[]);
+        let input = b.source(l.edge("IN"));
+        l.ideal(&mut b, "U1");
+        l.from_supply(&mut b, "R2");
+        l.place(&mut b, &[]);
+        let out = [b.volts("a"), b.volts("b")];
+        let mut s = crate::steps::Steps::<1>::new(&b.c, &[In::Volts(input)], &out, 48e3).unwrap();
+        s.input(0, 0, 1.0);
+        for _ in 0..50 { s.process() }
+        for i in [0, 1] { assert!((s.output(i)[0] - 0.75).abs() < 1e-6, "{}", s.output(i)[0]) }
+    }
+    #[test]
+    fn a_supply_is_on_the_board_or_taken_as_ground_but_not_both() {
+        let list = || Parts::read("R1 resistor 1k +5 a\nR2 resistor 1k a ground\nR3 resistor 1k +5 a");
+        let bare = || Board::new(&[]);
+        assert!(!fails(|| { let l = list(); let mut b = l.board(); l.place(&mut b, &[]) }));
+        assert!(!fails(|| { let (l, mut b) = (list(), bare()); for r in ["R1", "R3"] { l.from_supply(&mut b, r) } l.place(&mut b, &[]) }));
+        assert!(fails(|| list().place(&mut bare(), &[])), "a supply that is a net like any other");
+        assert!(fails(|| { let (l, mut b) = (list(), bare()); l.from_supply(&mut b, "R1"); l.place(&mut b, &[]) }), "one forgotten");
+        assert!(fails(|| list().as_one(&mut bare(), "R1 R3", ["+5", "a"], |r| r[0] / 2.0)), "the same of several");
+        assert!(fails(|| { let l = list(); let mut b = l.board(); l.from_supply(&mut b, "R1") }), "ground beside a live supply");
+    }
+    /// So the order of a part's ends in its list changes nothing.
+    #[test]
+    fn a_capacitor_s_charge_has_the_sign_that_its_caller_names() {
+        for ends in ["a ground", "ground a"] {
+            let l = Parts::read(format!("input in IN\nR1 resistor 1M in a\nC1 capacitor 1u {ends}").leak());
+            let mut b = l.board();
+            let input = b.source(l.edge("IN"));
+            assert_eq!(l.part("C1").other("gnd"), "a");
+            let c = l.numbered(&mut b, "C1", "a");
+            l.place(&mut b, &[]);
+            let out = b.volts("a");
+            let mut s = crate::steps::Steps::<1>::new(&b.c, &[In::Volts(input)], &[out], 48e3).unwrap();
+            s.charge(c, 0, 3.0);
+            s.process();
+            assert!((s.output(0)[0] - 3.0).abs() < 1e-3, "{ends}: {}", s.output(0)[0]);
+        }
+    }
+    #[test]
+    fn a_follower_s_collector_may_be_anywhere() {
+        let l = Parts::read("input in IN\nR1 resistor 1k in a\nR2 resistor 1k b ground\nQ1 npn small a collector b");
+        let mut b = l.board();
+        let input = b.source(l.edge("IN"));
+        l.ideal_follower(&mut b, "Q1");
+        l.place(&mut b, &[]);
+        let out = b.volts("b");
+        let mut s = crate::steps::Steps::<1>::new(&b.c, &[In::Volts(input)], &[out], 48e3).expect("no node for its collector");
+        s.input(0, 0, 1.0);
+        for _ in 0..50 { s.process() }
+        assert!((s.output(0)[0] - 1.0).abs() < 1e-6);
+    }
+    /// Nothing else hangs on its control here.
+    #[test]
+    fn a_switch_opens_and_shuts() {
+        let l = Parts::read("input in IN\nR1 resistor 1k in a\nR2 resistor 1k a ground\nS1 switch 1k a b gate\nR3 resistor 1M b ground");
+        let mut b = l.board();
+        let input = b.source(l.edge("IN"));
+        let (which, on) = l.switch(&mut b, "S1");
+        l.place(&mut b, &[]);
+        let out = b.volts("b");
+        let mut s = crate::steps::Steps::<1>::new(&b.c, &[In::Volts(input)], &[out], 48e3).expect("its control needs no node");
+        s.input(0, 0, 1.0);
+        let mut volts = |g: f64| { s.size(which, 0, g); for _ in 0..50 { s.process() } s.output(0)[0] };
+        let (shut, open) = (volts(1.0 / on), volts(1e-10));
+        assert!((shut - 0.5).abs() < 2e-3 && open.abs() < 1e-3, "{shut} {open}");
+    }
+    #[test]
     fn two_lists_meet_only_where_they_say_so() {
         let list = |text| Parts::read(text);
         let l = list("output sum S\nR1 resistor 1k +15 sum").with(list("input sum S\nR2 resistor 1k sum ground\nR3 resistor 1k +15 a"));
@@ -394,6 +545,7 @@ mod tests {
         let text = "versions old new\nR1 resistor 22k/24k a b\nR2 resistor none/24k a b\nR3 resistor 1k a b";
         let value = |v, name| Parts::version(text, v).part(name).value;
         assert_eq!([value("old", "R1"), value("new", "R1"), value("old", "R2"), value("new", "R3")], ["22k", "24k", "none", "1k"]);
+        assert!(fails(|| { Parts::version(text, "old").take("R2"); }), "a part that this version hasn't got");
         assert!(fails(|| { Parts::read("versions old new\nR1 resistor 1k a b"); }));
         assert!(fails(|| { Parts::read("R1 resistor 1k/2k a b"); }));
     }
