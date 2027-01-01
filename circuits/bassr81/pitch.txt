@@ -1,0 +1,42 @@
+# The TB-303's pitch converter and slide: page 5 of Roland's service notes of 19 February 1982. How to read this: circuits/README.md
+input bit5 bit5
+input bit4 bit4
+input bit3 bit3
+input bit2 bit2
+input bit1 bit1
+input bit0 bit0
+input slide SLIDE
+output cv CV
+supply +5.3 5.333333333333333
+
+# seventeen resistors matched to 0.1 %: each step down counts half as much.
+R90 resistor 200k bit5 dac
+R88 resistor 200k dac step4
+R89 resistor 200k dac step4
+R87 resistor 200k bit4 step4
+R85 resistor 200k step4 step3
+R86 resistor 200k step4 step3
+R79 resistor 200k bit3 step3
+R83 resistor 200k step3 step2
+R84 resistor 200k step3 step2
+R80 resistor 200k bit2 step2
+R76 resistor 200k step2 step1
+R77 resistor 200k step2 step1
+R81 resistor 200k bit1 step1
+R74 resistor 200k step1 step0
+R75 resistor 200k step1 step0
+R82 resistor 200k bit0 step0
+# at the supply instead of at ground, which adds a semitone to every note
+R78 resistor 200k step0 +5.3
+IC11b op-amp 1M dac m11 cv
+R107 resistor 2.2k m11 cv
+# the slide: C35 hangs on the converter while it lasts, and follows the pitch at all other times
+IC12a switch 100 dac c35 slides
+IC12b switch 100 c35 cv holds
+C35 capacitor 220n c35 ground
+Q30 npn small b30 slides ground
+R93 resistor 100k +12 slides
+R91 resistor 1M b30 holds
+Q29 npn small b29 holds ground
+R92 resistor 100k +12 holds
+R59 resistor 100k slide b29

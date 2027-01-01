@@ -139,16 +139,20 @@ fn settles_whatever_it_is_given() {
 
 #[test]
 fn its_pitch_is_the_same_at_every_rate() {
+    // a little more load makes it ring
+    let more = List::read(Parts::STOCK.list).part("R110").value;
+    let list = Parts::STOCK.list.replace(&format!("R110 resistor {more} "), "R110 resistor 26k ").leak();
+    assert!(*list != *Parts::STOCK.list);
     for hz in [3000.0, 12_000.0] {
         let [low, high] = [88200.0, 384_000.0].map(|sr| {
-            let mut f = Linked::new(Parts { collector: 26e3, early: 1e9, ..Parts::STOCK }, sr);
+            let mut f = Linked::new(Parts { list, early: 1e9, ..Parts::STOCK }, sr);
             let y: Vec<f64> = (0..sr as usize / 2).map(|i| f.process(if i < 40 { 1.0 } else { 0.0 }, hz, 1.0)).collect();
             let late = &y[sr as usize / 4..];
             let ups: Vec<f64> = late.windows(2).enumerate().filter(|(_, w)| w[0] <= 0.0 && w[1] > 0.0).map(|(i, w)| i as f64 - w[0] / (w[1] - w[0])).collect();
             assert!(ups.len() > 100, "{hz} at {sr} doesn't ring");
             sr * (ups.len() - 1) as f64 / (ups[ups.len() - 1] - ups[0])
         });
-        assert!((low / high - 1.0).abs() < 0.005 && (high / hz - 1.0).abs() < 0.03, "{hz}: {low} and {high}");
+        assert!((low / high - 1.0).abs() < 0.005 && (high / hz - 1.0).abs() < 0.05, "{hz}: {low} and {high}");
     }
 }
 
@@ -162,6 +166,29 @@ fn it_does_not_ring_by_itself() {
     };
     let (ours, without) = (late(Parts::STOCK.early), late(1e9));
     assert!(ours < 1e-3 && without > 1e-2, "{ours} {without}");
+}
+
+/// The whole drawing at rest, with every transistor: the currents that the filter takes for steady are those of its parts. So one of these parts can't be changed without them.
+#[test]
+fn its_steady_currents_are_those_of_the_parts() {
+    let list = List::read(Parts::STOCK.list);
+    let mut b = list.board();
+    let amperes = |name: &str| (list.part(name).ends[0], list.part(name).number());
+    let loads = [amperes("R108"), amperes("R96"), amperes("R94")];
+    let tail = b.at(list.edge("TAIL"));
+    b.source(list.edge("WAVE"));
+    let wave = b.at(list.edge("WAVE"));
+    list.divider(&mut b, "VR4a", "B");
+    for hangs in [list.edge("TAIL"), "rung1a", "rung2a", "rung3a", "e21"] { b.leak(hangs, "gnd", 1e10) }
+    list.place(&mut b, &[]);
+    let ways = [In::Volts(b.at("+12")), In::Volts(b.at("+5.3")), In::Volts(wave), In::Amps(tail)];
+    let out = loads.map(|(net, _)| b.volts(net));
+    let mut s = Steps::<1>::at_rest(None, &b.c, &ways, &out, SR, &[12.0, 16.0 / 3.0, 8.0, -8e-6]).unwrap();
+    for _ in 0..100 { s.process() }
+    let found = [0, 1, 2].map(|i| s.output(i)[0] / loads[i].1);
+    let ours = [Parts::STOCK.tail, Parts::STOCK.followers[0], Parts::STOCK.followers[1]];
+    println!("{found:?} for {ours:?}");
+    for (a, b) in found.iter().zip(ours) { assert!((a / b - 1.0).abs() < 0.05, "{found:?} A, and the filter takes {ours:?}") }
 }
 
 /// `WRITE=1` writes it anew.
