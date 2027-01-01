@@ -130,7 +130,7 @@ fn silence_stays_silent_and_a_microvolt_gets_through() {
     for (hz, r) in [(1000.0, 0.5), (40.0, 1.0), (8000.0, 0.0)] {
         let v = f.next(0.0, hz, r);
         println!("peak of silence: {v:?}");
-        assert!([v.high, v.band, v.low].iter().all(|x| x.abs() < 0.02), "{v:?}");
+        assert!([v.high, v.band, v.low].iter().all(|x| x.abs() < 1e-6), "{v:?}");
     }
     let h = bench::harmonics::<1>(RATE, 200.0, 1e-6, 1.0, |x| f.next(x as f32, 4000.0, 0.0).low as f64);
     println!("peak of a microvolt: {:.3} uV", h[0] * 1e6);

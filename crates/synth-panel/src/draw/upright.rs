@@ -337,8 +337,10 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     let badge = Rect::from_min_size(pos2(SIDE + 8.0, 7.0), vec2(128.0, 26.0));
     p.shadow(badge, 2.0, 1.5, 4.0, 190);
     p.fill(badge, 2.0, Color32::from_gray(0x0c));
-    p.edge(badge.shrink(1.5), 1.0, 0.9, p.ink().gamma_multiply(0.8));
-    p.thin(badge.center(), Align2::CENTER_CENTER, def.name, 17.0, true);
+    // light on it, whatever the panel's print is
+    let light = Pen { p: p.p.clone(), style: crate::UPRIGHT, ..*p };
+    light.edge(badge.shrink(1.5), 1.0, 0.9, light.ink().gamma_multiply(0.8));
+    light.thin(badge.center(), Align2::CENTER_CENTER, def.name, 17.0, true);
     let soft = Color32::from_rgb(0xd8, 0xc4, 0xa8);
     p.text(pos2(badge.max.x + 14.0, badge.center().y), Align2::LEFT_CENTER, def.tagline, 11.0, soft);
     for (x, on, colour, name) in [(520.0, sounding != 0, LED, "GATE"), (590.0, sh.learning().is_some(), AMBER, "LEARN")] {

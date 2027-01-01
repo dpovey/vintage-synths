@@ -458,6 +458,22 @@ The tests named are in `plugins/quadr78/src/voice/tests.rs` unless a path is giv
 - **F-94** (2026-12-29, measured) The new parts in the shared crate leave the other five synths unchanged: every patch rendered before and after is the same file
   byte for byte.
 
+### Mono-Ob74 (based on the Oberheim SEM 1A)
+
+Source: Oberheim's drawings of the SEM 1A, eight sheets of November 1975, revised in May 1978 ([scan](https://archive.org/details/Oberheim_SEM_1A_Schematics)). How it is made: [mono-ob74.md](mono-ob74.md).
+
+- **F-1310** (2027-01-01, sourced) The eight sheets have every value and part type of the SEM 1A, and where two sheets show the same circuit (the oscillators, the envelopes) they agree. Missing: how the knobs' resistance grows over their travel, so that is our choice. Evidence: the sheets, read at full size; `scripts/sem_circuit.py`.
+- **F-1311** (2027-01-01, measured) The filter solved from its parts agrees with ngspice, from a netlist typed separately: 0.5 to 10 V tones within 0.2 dB, their second and third harmonics within 3 dB where over −60 dB, but for one third harmonic 5.4 dB high. Small sounds with RES from 8 up: the peak within 0.8 % in frequency and 0.4 dB in height, 0.7 to 1.9 dB at RES 10.
+  Three numbers in it are fitted to ngspice. Nothing says how near a real one is. Evidence: `crates/synth-dsp/src/state_filter_tests.rs`, `scripts/sem_circuit.py`.
+- **F-1312** (2027-01-01, measured, ngspice) Perfect followers in place of the filter's FETs change a small sound by at most 0.5 dB, and its frequency by 6 %. Loud resonance needs the FETs: 5 V on the peak with RES 10 has a second harmonic of −36 dB with them and −65 dB without. They are solved. Evidence: `scripts/sem_circuit.py`; `notes/mono-ob74.md`. Affects: other filters whose FETs are taken as perfect, as Octa-R81's.
+- **F-1313** (2027-01-01, measured) Set to the same small-sound peak, the formulas of Octa-Ob80 and Twin-Y77 are on average within 0.4 dB of the SEM's circuit for one oscillator, at any RES. On the peak they are 0.4 and 0.5 dB louder at RES 8, 1.1 and 1.5 at 9.5, 4.8 and 13.8 at 10; with three oscillators at RES 10, 6.1 and 20.4. So with one oscillator and RES up to 8 it is half a decibel at most; nobody has listened.
+  Evidence: `beside_the_formulas` in `state_filter_tests.rs`. Affects: whether those two are worth solving for this reason. Neither was changed.
+- **F-1314** (2027-01-01, measured) The SEM's filter never sings by itself: RES only takes damping away, and what is left gives a Q of about 76 at 1 kHz and almost 200 at 200 Hz. Evidence: `small_sounds`; `every_filter_rings_at_its_cutoff_when_resonance_is_full` in `crates/synth-parts`.
+- **F-1315** (2027-01-01, measured, ngspice) The other stages as formulas: the envelope's times within 1 %, rising towards 14.09 V and turning at 11.05 V, its sustain within 0.03 V; the amplifier's gain within 1 %; the LFO's rate within 3 %; the filter's control within 0.02 octaves; the saw within 0.3 dB. Before the trimmer for high notes the oscillator is 1.4, 3.8 and 10.6 cents flat at 265, 1058 and 4939 Hz; ours is exact.
+  Evidence: `scripts/sem_circuit.py`; `the_parts_agree_with_the_circuit` in `plugins/monoob74/src/voice/tests.rs`.
+- **F-1316** (2027-01-01, measured) At 48 kHz Mono-Ob74 takes 6 % of one core of an M5 Pro for a key, 9 % with everything in use and RES at 10, 33 % for four such keys and 0.5 % at rest. The filter alone takes 1.8 % at rest, 6 to 7 % with music and 14 % with noise of 15 V. The Mac was busy (load about 90), so these are upper figures. Evidence: `cost` in `plugins/monoob74/src/voice/tests.rs` and in `state_filter_tests.rs`. Affects: four voices are an extra on a switch; solving them four at a time in `Steps<4>` would make them cheaper, which nobody has tried.
+- **F-1317** (2027-01-01, measured) The 12 patches of Mono-Ob74 play their demo phrases at −18.2 to −17.7 LUFS with true peaks of at most −1.8 dBTP. Nobody has heard them. Evidence: `notes/levels.tsv`.
+
 ### Octa-Ob80 (based on the Oberheim OB-Xa)
 
 Sources:

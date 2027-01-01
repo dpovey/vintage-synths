@@ -100,7 +100,7 @@ const HISS: f32 = 3.0;
 /// The amplifier's switch at ON: as much current as the envelope would give with these volts.
 const ON: f32 = 10.35;
 /// From the last op-amp to the plug-in's own level.
-const OUT: f32 = 0.2;
+const OUT: f32 = 0.55;
 const VOICES: usize = 4;
 /// Octaves either way for a full wheel, when it is the wheel's own vibrato.
 const VIBRATO: f32 = 0.12;

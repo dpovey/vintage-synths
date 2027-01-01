@@ -118,8 +118,10 @@ impl StateFilter {
     /// Run it at double the host's rate or more.
     pub fn new(sample_rate: f32) -> Self {
         let mut new = Self { net: Self::made(sample_rate as f64), rate: sample_rate as f64, hz: 0.0, resonance: -1.0 };
-        // The followers hold their outputs half a volt above the capacitors, which the loop takes a while to find. Wide open it is there in a moment; a first note would thump.
-        for _ in 0..(0.1 * sample_rate) as usize { new.next(0.0, 15e3, 0.5); }
+        // At rest every output is at nought, and the gates as far below as 15 V over 15 k asks of the transistors. Put there, the loop needn't find it, which it does slowly and with a thump.
+        let gate = -FET.1 * (1.0 - (SUPPLY / 15e3 / FET.0).sqrt());
+        for (i, volts) in [0.0, gate, gate, 0.0].into_iter().enumerate() { new.net.charge(i, 0, volts) }
+        for _ in 0..1000 { new.next(0.0, 1000.0, 0.5); }
         new.net.begins_here();
         new
     }

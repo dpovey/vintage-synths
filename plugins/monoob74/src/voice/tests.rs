@@ -178,3 +178,18 @@ fn four_modules_play_four_keys() {
     render(&mut v, &one, 0.3);
     assert_eq!((v.sounding(), v.silent()), (0, true));
 }
+
+/// `cargo test --release -p monoob74 cost -- --ignored --nocapture`
+#[test]
+#[ignore = "measures time"]
+fn cost() {
+    let rich = Patch { level: [-1.0, -1.0, 0.0], cutoff: 0.5, resonance: 1.0, sync: true, filter_mod: 0.5, drift: 0.3, modulation: [0.1; 2], ..plain() };
+    for (name, keys, p) in [("at rest", 0, plain()), ("one key", 1, plain()), ("one key, all in use", 1, rich), ("four keys, all in use", 4, Patch { many: true, ..rich }), ("four modules at rest", 0, Patch { many: true, ..rich })] {
+        let mut v = Voice::new(SR);
+        render(&mut v, &p, 0.1);
+        for k in 0..keys { v.note_on(40 + 7 * k, 1.0, &p) }
+        let from = std::time::Instant::now();
+        render(&mut v, &p, 10.0);
+        println!("cost, {name}: {:.1} % of a core", from.elapsed().as_secs_f64() * 10.0);
+    }
+}

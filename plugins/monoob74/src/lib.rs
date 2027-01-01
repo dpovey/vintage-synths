@@ -75,7 +75,7 @@ synth_plugin::settings! {
         velocity: f32 = amount("Velocity", 0.3),
         tune: Cents = cents("Tune", 100.0),
         drift: f32 = amount("Drift", 0.1),
-        volume: f32 = amount("Volume", 0.8),
+        volume: f32 = amount("Volume", 0.5),
         many: bool = either("Voices", false, &["1", "4"]),
     }
 }
@@ -142,24 +142,24 @@ impl Instrument for MonoOb74 {
                 s("PLAY", 26.0, 200.0)
                     .place(70.0, A, c(Ix::tune, "TUNE", Dial(DETUNE)))
                     .place(154.0, A, c(Ix::glide, "GLIDE", Dial(TEN)))
-                    .place(70.0, B, c(Ix::bend, "BEND", Dial(BENDS)))
+                    .place(73.0, B, c(Ix::bend, "BEND", Dial(BENDS)))
                     .place(154.0, B, c(Ix::vibrato, "VIBRATO", Dial(TEN)))
                     .place(113.0, C, c(Ix::keys, "KEY PRIORITY", Rotary(&["LAST", "LOW", "HIGH"]))),
                 s("VCO 1", 200.0, 350.0)
                     .place(275.0, A, c(Ix::freq1, "FREQUENCY", BigDial(OCTAVES)))
-                    .place(239.0, B, c(Ix::mod1, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
-                    .place(313.0, B, c(Ix::width1, "PULSE WIDTH", Dial(TEN)))
+                    .place(237.0, B, c(Ix::mod1, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
+                    .place(310.0, B, c(Ix::width1, "PULSE WIDTH", Dial(TEN)))
                     .place(275.0, C, c(Ix::from1, "", WHENCE)),
                 s("VCO 2", 350.0, 500.0)
-                    .place(391.0, A, c(Ix::freq2, "FREQUENCY", BigDial(OCTAVES)))
-                    .place(464.0, A, c(Ix::fine2, "FINE", Dial(DETUNE)))
-                    .place(389.0, B, c(Ix::mod2, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
-                    .place(463.0, B, c(Ix::width2, "PULSE WIDTH", Dial(TEN)))
+                    .place(395.0, A, c(Ix::freq2, "FREQUENCY", BigDial(OCTAVES)))
+                    .place(467.0, A, c(Ix::fine2, "FINE", Dial(DETUNE)))
+                    .place(387.0, B, c(Ix::mod2, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
+                    .place(460.0, B, c(Ix::width2, "PULSE WIDTH", Dial(TEN)))
                     .place(350.0, C, on(Ix::sync, "SYNC", SYNC))
                     .place(425.0, C, c(Ix::from2, "", WHENCE)),
                 s("VCF", 500.0, 834.0)
-                    .place(544.0, A, c(Ix::cutoff, "FREQUENCY", BigDial(TEN)))
-                    .place(627.0, A, c(Ix::resonance, "RESONANCE", Dial(TEN)))
+                    .place(546.0, A, c(Ix::cutoff, "FREQUENCY", BigDial(TEN)))
+                    .place(631.0, A, c(Ix::resonance, "RESONANCE", Dial(TEN)))
                     .place(710.0, A, c(Ix::mode, "MODE", Dial(ends!("LP", "NOTCH", "HP"))))
                     .place(792.0, A, on(Ix::band, "BAND-PASS", ON))
                     .place(544.0, B, c(Ix::filter_mod, "MODULATION", Dial(EITHER)))
@@ -182,7 +182,7 @@ impl Instrument for MonoOb74 {
                     .place(1228.0, A, c(Ix::velocity, "VELOCITY", Dial(TEN)))
                     .place(1138.0, B, on(Ix::open, "VCA", VCA))
                     .place(1228.0, B, c(Ix::drift, "DRIFT", Dial(TEN)))
-                    .place(1183.0, C, c(Ix::ext, "EXT", Rotary(&["WHEEL", "VEL", "PRESS", "VCO 2", "NOISE"]))),
+                    .place(1183.0, C, c(Ix::ext, "EXT", Rotary(&["WHEEL", "VEL", "AT", "VCO 2", "NOISE"]))),
                 s("", 26.0, 188.0)
                     .place(71.0, 462.0, on(Ix::every, "TRIGGER", TRIGGER))
                     .place(143.0, 462.0, on(Ix::many, "VOICES", VOICES)),

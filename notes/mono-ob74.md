@@ -57,7 +57,7 @@ Octa-Ob80 and Twin-Y77 have formulas for a filter of this kind. Both set to the 
 | 10, one | 0.3 | +4.8 | 0.4 | +13.8 |
 | 10, three | 3.2 | +6.1 | 3.5 | +20.4 |
 
-A plus is how much louder the formula is. **Up to about RES 9 and one oscillator nobody would hear a difference.** Above that the circuit holds its peak down harder than either formula does. Octa-Ob80's has diodes of its own, and stays within 6 dB; Twin-Y77's filter is linear, as its formula means it to be, and doesn't. Octa-Ob80 is another circuit, with a filter chip, so this says nothing about how well it fits its own original.
+A plus is how much louder the formula is. **With one oscillator and RES up to 8 the difference is half a decibel at most,** too little to expect anyone to hear it; nobody has listened. Above that the circuit holds its peak down harder than either formula does. Octa-Ob80's has diodes of its own, and stays within 6 dB; Twin-Y77's filter is linear, as its formula means it to be, and doesn't. Octa-Ob80 is another circuit, with a filter chip, so this says nothing about how well it fits its own original.
 
 ## The rest
 
@@ -92,10 +92,10 @@ By `crates/synth-dsp/src/state_filter_tests.rs`, the tests in `plugins/monoob74/
 
 - **Small sounds:** the band-pass's peak at 105, 1048, 5203 and 14929 Hz with RES at 0, 5, 8, 9.5 and 10. From RES 8 up its frequency is within 0.8 % and its height within 0.4 dB; at RES 10 within 0.03 % at the lower three, and 0.7 to 1.9 dB, more as the peak gets narrower.
 - **Loud sounds:** tones of 0.5 to 10 V at nine settings, low-pass and band-pass: levels within 0.2 dB, second and third harmonics within 3 dB where they are over −60 dB, but for one third harmonic at −49 that is 5.4 dB high. At 5 V on the peak with RES 10, the second to fifth are −35, −42, −45 and −48 dB, as in ngspice within 1 dB.
-- **A microvolt** comes through as loud as a volt would. Silence stays within 20 mV of rest inside the filter, and is silence at the output.
+- **A microvolt** comes through as loud as a volt would. Silence stays within a microvolt.
 - **What could throw it off:** noise of 30 V with both knobs jumping a thousand times a second, and the whole synth with every knob jumping. Every sample was solved.
 - **Folding:** 10 V at 7 kHz leaves at most −67 dB. In the synth at 48 kHz, a C7: −69 dB for a saw, −72 dB for a pulse, −55 dB for two saws with RES at 10.
-- **Cost:** @@COST@@
-- **Levels:** @@LEVELS@@
+- **Cost:** one key takes 6 % of one core of an M5 Pro at 48 kHz, 9 % with everything in use and RES at 10, four keys 33 %; at rest 0.5 %. The filter is most of it: alone 1.8 % at rest, 6 to 7 % with music and 14 % with noise of 15 V, more than the mixer can send. Measured on a busy Mac, so these are upper figures.
+- **Levels:** the 12 patches play their demo phrases at −18.2 to −17.7 LUFS, with true peaks of at most −1.8 dBTP.
 
 **Not done:** nobody has heard it, neither beside a real one nor by itself. It hasn't been tried in Logic.

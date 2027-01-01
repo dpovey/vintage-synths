@@ -3,6 +3,6 @@
   "demo": "55:.5:.2 62:.5:.2 58:1.4:.8",
   "values": {
     "mix1": -1, "mod1": -1, "from1": 1, "ext": 3, "freq2": 7, "fine2": 30, "cutoff": 0.6, "resonance": 0.4,
-    "filter_mod": 0.35, "filter_from": 2, "d2": 0.44, "s2": 0, "d1": 0.47, "s1": 0, "follow": 0.5
+    "filter_mod": 0.35, "filter_from": 2, "d2": 0.44, "s2": 0, "d1": 0.47, "s1": 0, "follow": 0.5, "volume": 0.55
   }
 }

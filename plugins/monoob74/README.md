@@ -4,7 +4,7 @@ A synth of two oscillators and one two-pole filter, based on the Oberheim SEM 1A
 
 ![Mono-Ob74's ivory panel in a wooden case, with two wheels beside the keys](../../demo/monoob74.png)
 
-[Hear every patch](../../demo/monoob74-presets.m4a), [in this order](../../patches/README.md#mono-ob74). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/monoob74/), or [hear every patch](../../demo/monoob74-presets.m4a), [in this order](../../patches/README.md#mono-ob74). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Knobs that are off in the middle
 
@@ -26,7 +26,7 @@ An oscillator gives its saw or its pulse, not both.
 - **VCF:** MODE goes from low-pass through a notch at 5 to high-pass. BAND-PASS takes the band-pass instead, and MODE then does nothing. RESONANCE rings long but never sings by itself, as on the original.
 - **ENVELOPES:** DECAY is also the release. Envelope 1 plays the loudness.
 - **LFO:** a triangle with rounded tips, 0.07 to 14 Hz. LFO RESTART starts it at the top with each key that starts the envelopes.
-- **OUTPUT:** VCA at ON keeps the sound going after you let go. It starts with the first key; stop it with all notes off or another patch. EXT chooses what the EXT position of the three switches is: the modulation wheel, velocity, pressure, VCO 2 or noise. VCO 2 and noise move pitch and filter as fast as they sound.
+- **OUTPUT:** VCA at ON keeps the sound going after you let go. It starts with the first key; stop it with all notes off or another patch. EXT chooses what the EXT position of the three switches is: the modulation wheel, velocity, aftertouch (AT), VCO 2 or noise. VCO 2 and noise move pitch and filter as fast as they sound.
 
 ## Playing it
 
