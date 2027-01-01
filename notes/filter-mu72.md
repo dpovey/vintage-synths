@@ -3,7 +3,7 @@
 An effect plug-in based on the Musitronics Mu-Tron III: a filter that is moved by how hard you play, through a lamp and two light sensors. How to use it is in the [manual](../plugins/filtermu72/README.md).
 Diagram: [filter-mu72-flow.html](filter-mu72-flow.html); select a box for what the original does and what ours does.
 
-The name: Mu for Musitronics, 72 for the year that [the maker's own history](https://mu-tron.com/vintage-musitronics/mu-tron-iii/) gives.
+The name: Mu for Musitronics, 72 for the year that [the maker's own history](https://mu-tron.com/?p=1131) gives.
 
 ## Sources
 
@@ -15,6 +15,8 @@ The name: Mu for Musitronics, 72 for the year that [the maker's own history](htt
 | [Aion FX](https://aionfx.com)'s Lumitron | a copy to build, with changes |
 | The Music Electronics Forum, a parts list of the maker's | the lamp and its sensors, "0805", are a Hamamatsu P873-13 |
 | [A second-hand reading](https://github.com/Echolivity/analogue-filters-suite) of that part's data sheet | its resistance by current, and its times. The sheet itself wasn't found |
+| [Whirl-A Sound, on the light sensors](https://www.whirl-asound.com/blog/mu-tron-3-opto-information), with two pages of Hamamatsu's 1991 catalogue | what the "805A" conducts; the P873-13: up to 10 kΩ lit, 10 MΩ dark; the times of its maker's bare cells |
+| [Liquitone, on a repair](http://liquitone.blogspot.com/2014/02/on-workbench-mu-tron-iii-envelope-filter.html) | the lamp's resistor in one unit, 3.9 k |
 
 The copies all come from the drawing or from each other, so they don't confirm it. The patent is independent, and has the same circuit.
 
@@ -39,14 +41,14 @@ The sound path is solved part by part at double the host's rate: [`touch_circuit
 - **PEAK adds as much as it narrows.** With GAIN full up in BP, the peak is 39 dB high with PEAK at 0, 46 with 15 k of its 150 k, and 62 to 64 with all of it, by ngspice.
 - **GAIN amplifies up to 36 times,** by 34 dB at low notes in LP. So a loud note clips the amplifier before the filter, which then has more harmonics to sweep over.
 - **The lamp's top is fixed.** However hard you play, the chip runs out of supply at about 1.6 mA in the lamp, and the filter stops at the same place.
-- **It doesn't let go at once.** The 4.7 µF empties through 47 k to the lower battery, in about an eighth of a second from full. The sensors get dark more slowly the darker they are. And very loud notes leave a charge on the 2.2 µF, which holds the lamp lit for up to 1.2 s more.
+- **It doesn't let go at once.** The 4.7 µF empties through 47 k to the lower battery, in about an eighth of a second from full. The sensors get dark more slowly the darker they are, within a tenth of a second by two octaves after a loud note. And very loud notes leave a charge on the 2.2 µF, which holds the lamp lit for up to 1.2 s more.
 - **Where it rests** is at about 400 Hz with RANGE at HIGH and 185 Hz at LOW: that is the 220 k beside each sensor.
 
 ### Where the sources differ, and what decided
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| The lamp's resistor | the drawing: none, "value depends on characteristics of 0805". The copies: 560 Ω to 4.7 k, set by ear | 3.9 k, and a knob, SWEEP, from 10 k to 560 Ω | see below |
+| The lamp's resistor | the drawing: none, "value depends on characteristics of 0805". The copies: 560 Ω to 4.7 k, set by ear. One unit: 3.9 k | 3.9 k, and a knob, SWEEP, from 10 k to 560 Ω | see below |
 | The amplifier's first capacitor | the drawing: 4.7 µF. Lumitron: 1 µF | 4.7 µF | the drawing. With 1 µF, 40 Hz is 3.6 dB softer at full GAIN |
 | PEAK | the drawing: 150 k. Lumitron: 250 k with 390 k beside it, which comes to about the same | 150 k | the drawing |
 | RANGE | the drawing: two places. Lumitron: a third, with 1 nF | two | the drawing |
@@ -58,11 +60,30 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 
 **What isn't known, and is an assumption here:**
 
-- **How fast the sensors are.** No measurement of this pedal's was found. The data sheet, as read by others, has 4 ms to get light and 6 ms to get dark at 20 mA, far brighter than here. Ours follow the law that fits Phase-Se68's sensors, with one speed for both ways between those times: slower in less light, as such sensors are. After a note that lit the lamp fully has stopped, the filter has come down one octave in 0.1 s, two and a half in 0.3 s, 3.4 in 0.9 s, of four; the last semitone takes ten seconds.
-- **The lamp's resistor.** With 3.9 k the filter gets to about 7 kHz at HIGH and 3.2 kHz at LOW. It is within what the copies name; nothing shows what the maker put in.
+- **How fast the sensors are.** Nobody was found who measured a pedal's. What their maker prints leaves a range at the light of a loud note:
+  - The P873-13's own sheet has 4 ms to get light and 6 ms to get dark, at 20 mA and 2 kΩ, twelve times our current. By the law of Phase-Se68's sensors that is 57 and 86 ms at 26 kΩ.
+  - The 1991 catalogue doesn't time the P873-13. The P1109, a bare pair of cells that Whirl-A Sound takes for the one in early pedals, has 40 and 10 ms at 10 lux, which is 15 to 45 kΩ. Most others have 10 to 40 ms to get dark.
+  - Ours is the middle, by ratio: 47 and 30 ms at 26 kΩ. So each way has a speed of its own, and in less light both are slower, as such cells are.
+- **The lamp's resistor.** 3.9 k has support but isn't proven: a unit dated to about 1979 [had that value in it](http://liquitone.blogspot.com/2014/02/on-workbench-mu-tron-iii-envelope-filter.html), but its light sensors had been changed before, and it only sounded right with another. With 3.9 k and the data sheet's curve a sensor comes to 13.4 kΩ in the brightest light. [Whirl-A Sound](https://www.whirl-asound.com/blog/mu-tron-3-opto-information) gives about 10 k, 15 k for early ones, and shows one marked "13K".
 - **Both sensors alike.** In a real one they may differ; a tenth more in one of the two integrators puts the peak 0.8 of a semitone lower, and as high.
 - **The lamp:** a red LED with 1.8 V at 10 mA.
 - **The 4558:** 3 MHz, 1 V a microsecond, and it stops at 8 V. Its input current is left out.
+
+What these change, by ngspice, for a loud note of 110 Hz with RANGE at LOW:
+
+| | It opens to | Half of that after | After the note, an octave down in | Two octaves |
+|---|---|---|---|---|
+| As built | 3145 Hz | 23 ms | 52 ms | 96 ms |
+| Getting dark as by the cell's own sheet | 3145 Hz | 23 ms | 63 ms | 142 ms |
+| Getting dark as the P1109 | 3145 Hz | 23 ms | 49 ms | 85 ms |
+| Getting dark 4 times as fast as built | 3145 Hz | 23 ms | 48 ms | 83 ms |
+| Getting dark 12 times as fast | 3145 Hz | 23 ms | 47 ms | 80 ms |
+| Cells of half the resistance | 6105 Hz | 14 ms | 48 ms | 83 ms |
+| Cells of twice the resistance | 1665 Hz | 37 ms | 63 ms | 149 ms |
+| Lamp's resistor 1.5 k | 7323 Hz | 13 ms | 50 ms | 84 ms |
+| Lamp's resistor 10 k | 1308 Hz | 45 ms | 69 ms | 213 ms |
+
+The times after the note count from when the filter has come down by a semitone. So the envelope's capacitor decides most of how the filter closes, and the cells the last of it; the resistor and the cells' resistance decide how far it opens.
 
 `scripts/touch_circuit.py doubts` has what other chips and capacitors would change in the filter.
 
@@ -73,10 +94,11 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 | Mono or stereo? | two sound paths, moved by one lamp | with a lamp each, the picture would lean to and fro. The original is mono |
 | What does the envelope hear? | the mean of both sides | as if they had been mixed into the original. What is opposite on the two sides cancels |
 | One circuit or two? | one | the amplifier could be solved by itself, as nothing after its chip changes what it gives. It was tried: the same numbers, but a fifth slower |
-| How often is what moves the filter worked out? | once a sample; the filter glides from one to the next | against four times as often, it is at most 20 cents apart for tones of 110 and 440 Hz, and 39 cents for 3 kHz |
+| How often is what moves the filter worked out? | once a sample; the filter glides from one to the next | against four times as often, it is at most 9 cents apart for tones of 110 and 440 Hz, 28 for 3 kHz and 53 for a 3 kHz tone that clips the first chip |
 | LEVEL | ours, −36 to +12 dB | the filter's output goes up to 8 V |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions): what a loud pickup gives at its peaks |
-| The foot switch | off is the sound as it came | the original's still has the amplifier in, so that GAIN sets how loud it is |
+| The foot switch | off is the sound as it came, and the filter starts from rest when it is switched on | the original's still has the amplifier in, so that GAIN sets how loud it is, and its lamp goes on following. To do that, a plug-in that is off would have to work out the amplifier too; it makes a difference for 0.03 s after it is switched on under a held note in UP, and for some tenths of a second in DOWN, which starts open |
+| How high may the peak go? | 36 kHz as the solver's circuit has it | its steps put a high peak too low, and we make up for that by asking for more. But a 4558 lags: by ngspice, above about 43 kHz with PEAK full, the filter howls by itself. With SWEEP and PEAK near full, 44.1 and 48 kHz asked for that much. With the limit the peak stays at 25 kHz there, and nothing below changes |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
 
 ## What was checked
@@ -84,10 +106,11 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit.py` and the checks in `plugins/filtermu72/checks.sh`:
 
 - **ngspice,** a simulator that shares no code with ours, with the same models of the chips:
-  - **The sound path:** small sounds are within 0.2 dB from 30 Hz to 3 kHz and 0.45 dB at 8 kHz, in five settings of the pots and sensors. With the peak at 19 kHz, which only SWEEP turned far up reaches, HP is 2.4 dB low: that comes from putting the peak right at so coarse a step. Of seven tones from 0.1 to 1 V, five are within 0.02 dB, and two that HP leaves at a tenth of a volt or less within 0.33 dB. Harmonics 2 to 5 that are above −50 dB are within 0.1 dB.
-  - **The light,** from the first chip's output to a sensor's resistance: eight tones of 0.3 s, and the silence after them. At nine moments the sensor puts the filter within 30 cents of ngspice's place in UP, and 60 in DOWN. Both have our law for the sensors, so this says nothing about that law.
+  - **The sound path:** small sounds are within 0.2 dB from 30 Hz to 3 kHz and 0.45 dB at 8 kHz, in five settings of the pots and sensors. With the peak at 19 kHz, which only SWEEP turned far up reaches, HP is 2.4 dB low: putting the peak right at so coarse a step multiplies each sensor's current by tan(x)/x, x being π times the peak over the circuit's rate, and HP falls with its square. Of seven tones from 0.1 to 1 V, five are within 0.02 dB, and two that HP leaves at a tenth of a volt or less within 0.33 dB, for the same reason. Harmonics 2 to 5 that are above −50 dB are within 0.1 dB.
+  - **The light,** from the first chip's output to a sensor's resistance: eight tones of 0.3 s, and the silence after them. At nine moments the sensor puts the filter within 27 cents of ngspice's place, in UP and in DOWN. Both have our law for the sensors, so this says nothing about that law.
 - **Parts:** the solver's netlist and the one typed for ngspice have the same parts at the same places. Ours has 10 Ω for the closed RANGE switch.
-- **Silence:** after a loud note and 0.2 to 4 s of digital silence, a soft note starts as loud as after a trace of hiss. The effect runs on until the filter is within a semitone of its rest: ten seconds in UP.
+- **Silence:** after a loud note and 0.2 to 4 s of digital silence, a soft note starts as loud as after a trace of hiss. While nothing sounds, only the envelope and the sensors go on, until the filter is within a semitone of its rest, 3 s in UP; then nothing does.
+- **Howling:** with the lamp as bright as it gets and PEAK full, a click dies away at 44.1 to 192 kHz with SWEEP at 33, 80, 90 and 100 %.
 - **Both sides** move together: a loud right side moves the left side's filter.
 - **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
 - **Rates** from 44.1 to 192 kHz: as loud in each twentieth of a second within 0.3 dB.

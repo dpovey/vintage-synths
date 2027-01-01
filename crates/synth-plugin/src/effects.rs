@@ -126,6 +126,17 @@ fn first(effect: usize) -> usize {
     STARTS.0[effect]
 }
 
+/// Up to here, 12 dB over full scale, a sound passes unchanged, to the bit: no patch of ours gets there, with eight keys struck as hard as they go.
+const CLEAN: f32 = 4.0;
+/// Nothing comes out louder, as from a unit whose supply ends: 15.6 dB over full scale. Both levels are our choice.
+const SUPPLY: f32 = 6.0;
+
+/// The EQ and the compressor can add 36 dB and more between them.
+fn bound(x: &mut f32) {
+    let over = x.abs() - CLEAN;
+    if over > 0.0 { *x = (CLEAN + (SUPPLY - CLEAN) * (over / (SUPPLY - CLEAN)).tanh()).copysign(*x) }
+}
+
 /// The effects in `ALL`'s order, and how long the echo's delay is now.
 pub struct Chain(Vec<Slot>, f32);
 
@@ -144,6 +155,8 @@ impl Chain {
             let own = &values[first(e)..];
             self.0[e].process(own[0] > 0.5, &own[1..], left, right);
         }
+        // a synth without effects is left as it is
+        if self.sounding() { left.iter_mut().chain(right).for_each(bound) }
     }
     /// For the board: by how many dB the compressor turns the sound down, and the echo's time in seconds.
     pub fn shows(&self) -> [f32; 2] {

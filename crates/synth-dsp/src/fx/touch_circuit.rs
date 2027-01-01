@@ -70,6 +70,10 @@ fn sound_path() -> (Circuit, [In; 1], [Out; 4], Moved) {
 }
 const GIVEN: [f64; 1] = [0.0];
 
+/// Nothing may put the peak higher than this, with RANGE at HIGH. By ngspice too, chips of 3 MHz lag so much from 43 kHz up that the filter howls with PEAK full; the lamp gets it to
+/// 32 at most, but `light` has to ask for more than that.
+const HIGHEST: f64 = 36e3;
+
 /// Where the filter's peak is with so many siemens in each sensor.
 pub(super) fn peak_hz(cell: f64, low: bool) -> f64 {
     (cell + 1.0 / BESIDE) / (TAU * if low { FARADS + MORE_FARADS } else { FARADS })
@@ -101,14 +105,15 @@ impl Path {
         let x = if low <= 0.0 { OPEN } else { OPEN * (SHUT / OPEN).powf(low) };
         for which in self.moved.range { for l in 0..2 { self.steps.size(which, l, x) } }
     }
-    /// Siemens of each sensor. Steps of this length would leave the peak a little low, so it gets as much more as that takes.
+    /// Siemens of each sensor. Steps of this length would leave the peak a little low, so it gets as much more as that takes, up to `HIGHEST`: at 44.1 kHz it then stays at 25 kHz,
+    /// where nobody hears it.
     #[inline]
     pub(super) fn light(&mut self, siemens: f64, low: bool) {
         let turn = (PI * peak_hz(siemens, low) / self.rate).min(1.2);
         // tan(x) / x, to 0.1 % up to 0.8
         let q = turn * turn;
         let more = 1.0 + q * (1.0 / 3.0 + q * (2.0 / 15.0 + q * (17.0 / 315.0 + q * 0.035)));
-        let x = (siemens + 1.0 / BESIDE) * more - 1.0 / BESIDE;
+        let x = ((siemens + 1.0 / BESIDE) * more).min(TAU * HIGHEST * FARADS) - 1.0 / BESIDE;
         for which in self.moved.cells { for l in 0..2 { self.steps.size(which, l, x) } }
     }
     /// Volts at the jack, left and right; what comes out high, in the band and low, and what the first chip gives.
@@ -146,10 +151,13 @@ const BEFORE: f32 = 2.2e-6;
 const DOWN_V: f32 = 2.0 * BATTERY_V * 120.0 / 300.0;
 /// The lamp, red and of its time: 1.8 V at 10 mA. Amperes that it leaks, and volts for each factor e.
 const LAMP: Diode = Diode(7.6e-18, 2.0 * 0.02585);
-/// A Hamamatsu P873-13: what its data sheet's curve comes to, in kiloohms by milliamperes. The law of how it gets there is that of `lamp`, and how fast is
-/// between the data sheet's times for light and dark.
+/// The resistors round the chip that drives it, from the envelope and back from the lamp.
+const ROUND: f32 = 120e3;
+/// A Hamamatsu P873-13: what its data sheet's curve comes to, in kiloohms by milliamperes. The law of how it gets there is that of `lamp`. How fast is ours: the middle of what its data
+/// sheet and its maker's catalogue leave open, and when it gets darker so many times as fast.
 const CELL: (f32, f32, f32) = (20.5, 1.1, 1.3);
-const FORGETS: Cell = Cell { gain: 0.36, loss: 0.36, dark: 0.1, least: 0.0 };
+const FORGETS: Cell = Cell { gain: 0.35, loss: 0.35, dark: 0.1, least: 0.0 };
+const DARKER: f32 = 1.3 / 0.35;
 
 /// Siemens of a sensor after long in the light of so many amperes.
 pub(super) fn lit(amperes: f32) -> f32 {
@@ -165,34 +173,46 @@ pub(super) struct Mover {
     /// On the capacitor before the follower.
     held: f32,
     amperes: f32,
+    /// What the envelope gives to the two resistors round the lamp's chip, which the lamp then doesn't get.
+    past: f32,
 }
 impl Mover {
     pub(super) fn new(sample_rate: f32) -> Self {
         let mut follower = Follower::new(FOLLOWER);
-        // the lower battery pulls a little out of the diode: the follower rests just below ground, where the lamp is dark in UP
-        follower.clear(-BATTERY_V * FOLLOWER.into / (FOLLOWER.into + PULLS));
-        Self { follower, sensor: Sensor::steady(FORGETS, 0.0), seconds: 1.0 / sample_rate, held: 0.0, amperes: 0.0 }
+        follower.clear(Self::empty(false));
+        Self { follower, sensor: Sensor::steady(FORGETS, 0.0), seconds: 1.0 / sample_rate, held: 0.0, amperes: 0.0, past: 0.0 }
+    }
+    /// Where the envelope rests: the lower battery pulls a little out of the diode, so just below ground, where the lamp is dark in UP.
+    fn empty(down: bool) -> f32 {
+        let (pulls, lamp) = (1.0 / PULLS, if down { 1.0 / ROUND } else { 0.0 });
+        (lamp * 0.5 * DOWN_V - pulls * BATTERY_V) / (1.0 / FOLLOWER.into + pulls + lamp)
     }
     /// One step. `sound`: volts out of the first chip. `down`: whether loud playing darkens. `ohms`: between the lamp and ground. Gives a sensor's siemens.
     #[inline]
     pub(super) fn next(&mut self, sound: f32, down: bool, ohms: f32) -> f32 {
         let into = if down { 1.0 / (1.0 / INTO[0] + 1.0 / INTO[1]) } else { INTO[0] };
         let volts = sound - self.held;
-        let v = self.follower.next(volts, into, (self.follower.volts() + BATTERY_V) / PULLS, self.seconds);
+        let v = self.follower.next(volts, into, (self.follower.volts() + BATTERY_V) / PULLS + self.past, self.seconds);
         self.held += self.seconds / BEFORE * self.follower.takes(volts, into);
         // the chip holds the resistor at this, as far as it can with the lamp in between
         let wants = if down { DOWN_V - v } else { v };
-        self.amperes = (wants.min(RAIL_V - LAMP.volts(self.amperes)) / ohms).max(0.0);
-        self.sensor.step(Self::light(self.amperes), self.seconds);
+        let gets = wants.min(RAIL_V - LAMP.volts(self.amperes));
+        // the envelope and the lamp are joined by both resistors round the chip, and nothing goes into the chip
+        self.past = (v - gets) / (2.0 * ROUND);
+        self.amperes = gets / ohms - self.past;
+        if self.amperes <= 0.0 { (self.amperes, self.past) = (0.0, v / (2.0 * ROUND + ohms)) }
+        let faster = if 1e6 * lit(self.amperes) < 1e6 / self.sensor.ohms() - FORGETS.dark { DARKER } else { 1.0 };
+        self.sensor.step(Self::light(self.amperes), faster * self.seconds);
         1.0 / self.sensor.ohms()
     }
     fn light(amperes: f32) -> f32 {
         Sensor::light_for(1e6 * lit(amperes))
     }
-    /// Whether the light is what it is after long silence, within a semitone of the filter's peak: the last of it takes ten seconds.
+    /// Whether the light is what it is after long silence, within a semitone of the filter's peak.
     pub(super) fn rests(&self, down: bool, ohms: f32) -> bool {
-        let empty = -BATTERY_V * FOLLOWER.into / (FOLLOWER.into + PULLS);
-        let amperes = if down { (DOWN_V - empty).min(RAIL_V - LAMP.volts(self.amperes)) / ohms } else { 0.0 };
+        let empty = Self::empty(down);
+        let gets = (DOWN_V - empty).min(RAIL_V - LAMP.volts(self.amperes));
+        let amperes = if down { gets / ohms - (empty - gets) / (2.0 * ROUND) } else { 0.0 };
         let goes = if amperes > 0.0 { lit(amperes) } else { 0.0 } + 1e-6 * FORGETS.dark;
         let beside = 1.0 / BESIDE as f32;
         (self.follower.volts() - empty).abs() < 3e-3 && ((1.0 / self.sensor.ohms() + beside) / (goes + beside) - 1.0).abs() < 0.06
@@ -200,6 +220,7 @@ impl Mover {
     /// As after long silence.
     pub(super) fn clear(&mut self, down: bool, ohms: f32) {
         *self = Self::new(1.0 / self.seconds);
+        self.follower.clear(Self::empty(down));
         for _ in 0..40 { self.next(0.0, down, ohms); }
         self.sensor = Sensor::steady(FORGETS, Self::light(self.amperes));
     }

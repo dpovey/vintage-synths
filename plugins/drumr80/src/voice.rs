@@ -270,9 +270,10 @@ impl Engine for Voice {
         for s in &mut self.strips { s.goal = 0.0 }
     }
     fn reset(&mut self) {
-        self.run_key = false;
         self.kit.settle();
-        for s in &mut self.strips { *s = Strip::default() }
+        self.strips = Default::default();
+        (self.drummer, self.news, self.playing, self.own) = (Drummer::default(), None, false, false);
+        (self.run_key, self.fill_was, self.fresh_keys, self.smooth) = (false, false, 0, Smooth::new(self.sr));
     }
     fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
     fn transport(&mut self, t: &Transport) {

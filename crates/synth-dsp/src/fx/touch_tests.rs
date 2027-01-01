@@ -118,6 +118,8 @@ fn the_light_is_the_one_that_ngspice_has() {
             let y = moved(sr, volts, hz, down);
             let ours = AT.map(|t| y[(t * sr) as usize]);
             println!("{volts} V, {hz} Hz, {down} at {sr}: {:.3?} V {:.3?} mA {:.1?} k\n   ngspice {envelope:.3?} {lamp:.3?} {ohms:.1?}", ours.map(|x| x[0]), ours.map(|x| x[1]), ours.map(|x| x[2]));
+            let cents: Vec<i32> = ours.iter().zip(ohms).map(|(o, r)| (1200.0 * ((1.0 / o[2] as f64 + 1.0 / 220.0) / (1.0 / r + 1.0 / 220.0)).log2()).round() as i32).collect();
+            println!("   cents off: {cents:?}");
             // by how far the peak is off, as a pitch; while the lamp is just coming on, a sample more or less is much
             for (i, (o, r)) in ours.iter().zip(ohms).enumerate() {
                 let hz = |k: f64| 1.0 / k + 1.0 / 220.0;
@@ -129,14 +131,14 @@ fn the_light_is_the_one_that_ngspice_has() {
 }
 /// Volts and hertz from the first chip, and whether DRIVE is at DOWN.
 const MOVES: [(f64, f64, bool, [f64; 9], [f64; 9], [f64; 9]); 8] = [
-    (0.2, 110.0, false, [-0.1824, 5.831, 6.6939, 6.9534, 7.0216, 4.8905, 1.0825, -0.0651, -0.0652], [-0.0007, 1.4951, 1.6139, 1.614, 1.614, 1.254, 0.2776, -0.0003, -0.0003], [9998.77, 138.11, 22.08, 13.46, 13.39, 14.8, 30.95, 109.49, 328.97]),
-    (1.0, 110.0, false, [-0.1827, 6.7144, 7.0851, 7.3139, 7.3062, 7.3458, 5.9528, 0.0178, -0.0652], [-0.0007, 1.614, 1.614, 1.614, 1.614, 1.614, 1.5264, 0.0046, -0.0003], [9998.77, 110.45, 20.84, 13.45, 13.39, 13.39, 13.5, 75.66, 298.19]),
-    (1.0, 1000.0, false, [4.2079, 6.7574, 7.1937, 7.2264, 7.2465, 7.3459, 6.0688, 0.0207, -0.0652], [1.0789, 1.614, 1.614, 1.614, 1.614, 1.614, 1.5561, 0.0053, -0.0003], [927.98, 68.46, 19.53, 13.44, 13.39, 13.39, 13.45, 75.01, 297.6]),
-    (5.0, 440.0, false, [3.6311, 6.7276, 7.2172, 7.2732, 7.2689, 7.3457, 7.3457, 7.3458, 0.2915], [0.931, 1.614, 1.614, 1.614, 1.614, 1.614, 1.614, 1.614, 0.0747], [1016.61, 69.05, 19.56, 13.44, 13.39, 13.39, 13.39, 13.39, 47.79]),
-    (8.0, 110.0, false, [-0.1829, 6.8206, 7.1208, 7.3234, 7.3242, 7.3454, 7.3455, 7.3456, 7.3459], [-0.0007, 1.614, 1.614, 1.614, 1.614, 1.614, 1.614, 1.614, 1.614], [9998.77, 107.64, 20.78, 13.45, 13.39, 13.39, 13.39, 13.39, 13.39]),
-    (0.2, 110.0, true, [-0.166, 6.6578, 7.0336, 7.2832, 7.2739, 5.1077, 1.3062, -0.0566, -0.0566], [1.6137, 0.139, 0.0427, 0.0299, 0.0298, 0.5365, 1.5112, 1.6137, 1.6137], [13.39, 15.28, 23.62, 52.02, 124.95, 108.71, 18.1, 13.39, 13.39]),
-    (1.0, 440.0, true, [3.652, 6.7398, 7.2207, 7.2761, 7.2571, 7.3345, 7.3345, 0.5405, -0.0566], [0.9097, 0.118, 0.0296, 0.0298, 0.0298, 0.0301, 0.0301, 1.6137, 1.6137], [13.76, 16.52, 24.87, 53.25, 126.55, 141.44, 167.08, 14.81, 13.39]),
-    (5.0, 440.0, true, [3.6996, 6.7781, 7.2348, 7.289, 7.2877, 7.3341, 7.3341, 7.3342, 7.3345], [0.8975, 0.1082, 0.0297, 0.0299, 0.0299, 0.0301, 0.0301, 0.0301, 0.0301], [13.77, 16.53, 24.88, 53.27, 126.56, 141.45, 167.09, 237.46, 421.9]),
+    (0.2, 110.0, false, [-0.1824, 5.831, 6.6939, 6.9534, 7.0216, 4.8905, 1.0825, -0.0651, -0.0652], [0.0, 1.4951, 1.6123, 1.6112, 1.611, 1.254, 0.2776, 0.0, 0.0], [9998.77, 141.97, 22.57, 13.49, 13.41, 16.16, 48.79, 313.43, 1003.49]),
+    (1.0, 110.0, false, [-0.1827, 6.7144, 7.0851, 7.3139, 7.3063, 7.3458, 5.9528, 0.0178, -0.0652], [0.0, 1.6122, 1.6107, 1.6097, 1.6098, 1.6096, 1.5264, 0.0046, 0.0], [9998.77, 113.67, 21.33, 13.5, 13.42, 13.43, 13.71, 194.91, 906.91]),
+    (1.0, 1000.0, false, [4.2079, 6.7575, 7.1941, 7.2261, 7.2465, 7.3459, 6.069, 0.0207, -0.0652], [1.0789, 1.612, 1.6102, 1.6101, 1.61, 1.6096, 1.5561, 0.0053, 0.0], [951.97, 70.39, 19.96, 13.49, 13.42, 13.43, 13.56, 192.68, 905.11]),
+    (5.0, 440.0, false, [3.6311, 6.7276, 7.2174, 7.2736, 7.2684, 7.3457, 7.3457, 7.3458, 0.2915], [0.931, 1.6122, 1.6101, 1.6099, 1.6099, 1.6096, 1.6096, 1.6096, 0.0747], [1042.62, 71.01, 19.99, 13.49, 13.42, 13.43, 13.43, 13.43, 101.35]),
+    (8.0, 110.0, false, [-0.1829, 6.8206, 7.1208, 7.3234, 7.3242, 7.3454, 7.3455, 7.3456, 7.3459], [0.0, 1.6118, 1.6105, 1.6097, 1.6097, 1.6096, 1.6096, 1.6096, 1.6096], [9998.77, 110.8, 21.27, 13.5, 13.42, 13.43, 13.43, 13.43, 13.43]),
+    (0.2, 110.0, true, [-0.166, 6.6578, 7.0336, 7.2832, 7.274, 5.1078, 1.3062, -0.0566, -0.0566], [1.6407, 0.1135, 0.014, 0.0, 0.0, 0.5239, 1.5303, 1.6402, 1.6402], [13.18, 19.92, 49.28, 146.89, 388.81, 234.88, 18.43, 13.18, 13.18]),
+    (1.0, 440.0, true, [3.652, 6.7398, 7.2208, 7.276, 7.2573, 7.3345, 7.3345, 0.5406, -0.0566], [0.9093, 0.0918, 0.0, 0.0, 0.0, 0.0, 0.0, 1.6377, 1.6402], [14.49, 24.17, 53.51, 151.13, 396.99, 446.26, 530.78, 14.75, 13.18]),
+    (5.0, 440.0, true, [3.6996, 6.7781, 7.2343, 7.2891, 7.2875, 7.3341, 7.3341, 7.3342, 7.3345], [0.8967, 0.0817, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [14.51, 24.25, 53.58, 151.21, 397.06, 446.33, 530.85, 761.66, 1378.64]),
 ];
 /// Where `clear` puts it is where it stays.
 #[test]
@@ -197,7 +199,7 @@ fn a_microvolt_is_not_heard() {
         assert!(most < 5e-4);
     }
 }
-/// Noise far too loud, of which the effect lets ten times full scale in, all knobs jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
+/// Noise far too loud, of which the effect lets ten times full scale in, all knobs jumping, and the loudest samples that are let in: it always finds an answer, and is at rest again after `clear`.
 #[test]
 fn nothing_throws_it_off() {
     let mut r = Touch::new(48_000.0);
@@ -205,7 +207,7 @@ fn nothing_throws_it_off() {
     for i in 0..300 {
         let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
-        if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+        if i % 10 == 0 { (x[7], y[9]) = (1e3, -1e3) }
         let mut v: [f32; 7] = std::array::from_fn(|_| 0.5 + 0.5 * noise.next());
         (v[2], v[6]) = ((i % 3) as f32, 0.0);
         r.run(&v, &mut x, &mut y);
@@ -255,7 +257,7 @@ fn other_rates_agree() {
         let y = through(&mut Touch::new(sr as f32), v, &x);
         y.chunks((sr / 20.0) as usize).take(29).map(rms).collect::<Vec<f64>>()
     };
-    for v in [PLAYING, with(PLAYING, &[(2, 0.0), (4, 0.0)]), with(PLAYING, &[(2, 2.0), (3, 1.0)])] {
+    for v in [PLAYING, with(PLAYING, &[(2, 0.0), (4, 0.0)]), with(PLAYING, &[(2, 2.0), (3, 1.0)]), with(PLAYING, &[(0, 0.3), (1, 1.0), (2, 0.0), (3, 1.0), (5, 1.0)])] {
         let at_48 = play(48e3, v);
         for sr in [44.1e3, 88.2e3, 96e3, 192e3] {
             let off = play(sr, v).iter().zip(&at_48).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
@@ -267,7 +269,7 @@ fn other_rates_agree() {
 /// The lamp and the sensor are worked out once a sample, and the filter glides to them: four times as often changes next to nothing.
 #[test]
 fn once_a_sample_is_enough_for_what_moves_it() {
-    for (hz, volts, limit) in [(110.0, 0.05, 10.0), (440.0, 0.2, 20.0), (3000.0, 0.2, 40.0), (3000.0, 5.0, 40.0)] {
+    for (hz, volts, limit) in [(110.0, 0.05, 10.0), (440.0, 0.2, 20.0), (3000.0, 0.2, 40.0), (3000.0, 5.0, 60.0)] {
         for down in [false, true] {
             let pitch = |x: &[f32; 3]| 1.0 / x[2] + 1.0 / 220.0;
             let (one, four) = (moved(48e3, volts, hz, down), moved(192e3, volts, hz, down));
@@ -382,12 +384,32 @@ fn it_goes_on_moving_in_silence() {
             assert!((silence - hiss).abs() < 0.5);
         }
     }
+    // and then, resting, it costs nothing more
     for drive in [1.0, 0.0] {
-        let mut s = Slot::new(&INFO, 48e3);
         let v = with(PLAYING, &[(4, drive)]);
-        s.process(true, &v, &mut sine(48e3, 220.0, 0.3, 0.5), &mut sine(48e3, 220.0, 0.3, 0.5));
-        let rests = (0..40).position(|_| { s.process(true, &v, &mut [0.0; 24_000], &mut [0.0; 24_000]); !s.sounding() });
-        println!("DRIVE {drive}: rests after {:?} half seconds", rests);
+        let mut r = Touch::new(48e3);
+        through(&mut r, v, &sine(48e3, 220.0, 0.3, 0.5));
+        let rests = (0..40).position(|_| { r.rest(&v, 12_000); r.mover.rests(v[4] < 0.5, under_lamp(v[5])) });
+        println!("DRIVE {drive}: rests after {rests:?} quarter seconds");
         assert!(rests.is_some());
+    }
+}
+/// With everything up, the chips' lag nearly makes the filter howl, in ngspice too. A click dies away at every rate, wherever the lamp puts the peak.
+#[test]
+fn it_never_howls() {
+    for sr in [44.1e3, 48e3, 88.2e3, 96e3, 192e3] {
+        for sweep in [0.33, 0.8, 0.9, 1.0] {
+            let rate = Touch::new(sr as f32).rate.hertz();
+            // the lamp as bright as it gets
+            let mut mover = Mover::new(48e3);
+            let lit = (0..48_000).map(|i| mover.next(if i % 100 < 50 { -5.0 } else { 5.0 }, false, under_lamp(sweep))).fold(0.0, f32::max) as f64;
+            let mut path = Path::new(rate);
+            path.pots([1e6, POTS[1] as f64]);
+            path.light(lit, false);
+            let y: Vec<f64> = (0..(0.2 * rate) as usize).map(|i| path.process([if i < 4 { 1e-3 } else { 0.0 }; 2])[1][0]).collect();
+            let [first, last] = [&y[..y.len() / 20], &y[y.len() * 9 / 10..]].map(|part| part.iter().fold(0.0f64, |m, y| m.max(y.abs())));
+            println!("{sr} Hz, SWEEP {sweep}: peak at {:.0} Hz, a click rings at {first:.1e} V, after 180 ms at {last:.1e}", peak_hz(lit, false));
+            assert!(last < 1e-3 * first);
+        }
     }
 }

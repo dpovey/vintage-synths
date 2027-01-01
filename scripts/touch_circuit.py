@@ -4,7 +4,7 @@
 """The Musitronics Mu-Tron III's circuit in ngspice, and the one in `crates/synth-dsp/src/fx/touch_circuit.rs` against it. notes/filter-mu72.md has the sources.
 Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/touch_circuit.py NAME...   curves, doubts, loud, moves; `tested` for the rows in touch_tests.rs; `wiring` for whether the solver's circuit has the same parts
+  uv run scripts/touch_circuit.py NAME...   curves, doubts, loud, moves, spreads, howl; `tested` for the rows in touch_tests.rs; `wiring` for whether the solver's circuit has the same parts
 """
 import sys
 import numpy as np
@@ -66,8 +66,8 @@ C7 m4 a4 {v['C7']}
 X4 0 m4 a4 amp
 {more}
 """
-def mover(volts, hz, down=False, R23=3.9e3, stop=.3, more=""):
-    """From the first chip's output to the light sensor, which by our model of it is a capacitor's volts, in microsiemens."""
+def mover(volts, hz, down=False, R23=3.9e3, stop=.3, more="", lighter=.35, darker=1.3, cell=1.):
+    """From the first chip's output to the light sensor, which by our model of it is a capacitor's volts, in microsiemens. `lighter`, `darker`: its speeds; `cell`: how many times the data sheet's ohms."""
     into = "R14 k5 m5 22k" + ("\nR24 k5 m5 12k" if down else "")
     ways = "R19 vp p6 180k\nR20 p6 0 120k\nR21 ctl m6 120k" if down else "Vw p6 ctl 0\nR21 ctl m6 120k"
     return f"""* the envelope and the lamp
@@ -89,12 +89,15 @@ C9 ctl 0 4.7u
 R18 ctl vn 47k
 {ways}
 X6 p6 m6 o6 amp
-DL o6 k6 led
+DL o6 kl led
+Vl kl k6 0
 R22 k6 m6 120k
 R23 k6 0 {R23}
 {more}
-* 20.5 k/mA^1.1 and 1.3 k is what it comes to; it gets there by the law of phase-se68.md's sensors
-Bs 0 lit I=.36*(pwr(1e3/(20.5*pwr(max(v(k6)/{R23}*1e3,1e-6),-1.1)+1.3),2.0394)-pwr(max(v(lit),1e-6),2.0394))
+* 20.5 k/mA^1.1 and 1.3 k is what it comes to, by the lamp's own current; it gets there by the law of phase-se68.md's sensors, and has two speeds
+Bt 0 to I=1e3/{cell}/(20.5*pwr(max(i(Vl)*1e3,1e-6),-1.1)+1.3)
+Rt to 0 1
+Bs 0 lit I=(v(to)>v(lit) ? {lighter} : {darker})*(pwr(max(v(to),1e-9),2.0394)-pwr(max(v(lit),1e-6),2.0394))
 Cs lit 0 1 IC=1e-3
 .ic v(ctl)=-.0628
 """
@@ -121,11 +124,28 @@ def moves(R23=3.9e3):
     """A tone from the first chip for 0.3 s, then silence. Volts on C9, milliamperes in the lamp and kiloohms of a sensor at these seconds."""
     print("V, Hz, DOWN: volts at", AT, "s; milliamperes; kiloohms")
     def one(v, hz, down):
-        d = run(mover(v, hz, down, R23), "tran 10u 1.25 0 10u", "v(ctl) v(k6) v(lit)")
+        d = run(mover(v, hz, down, R23), "tran 10u 1.25 0 10u", "v(ctl) i(Vl) v(lit)")
         t = d[:, 0]
-        return [np.interp(AT, t, d[:, 1]), np.interp(AT, t, d[:, 2]) / R23 * 1e3, 1e3 / (np.interp(AT, t, d[:, 3]) + .1)]
+        return [np.interp(AT, t, d[:, 1]), np.interp(AT, t, d[:, 2]) * 1e3, 1e3 / (np.interp(AT, t, d[:, 3]) + .1)]
     for k, (v, a, r) in zip(FOLLOWED, together(one, FOLLOWED)):
         print(f"  ({k[0]:.1f}, {k[1]:.1f}, {str(k[2]).lower()}, {[round(float(x), 4) for x in v]}, {[round(float(x), 4) for x in a]}, {[round(float(x), 2) for x in r]}),")
+def spreads():
+    """How far a loud note opens the filter, how soon, and how it closes, if what isn't known of the sensors and the lamp's resistor were otherwise. RANGE at LOW."""
+    def one(name, more):
+        d = run(mover(1, 110, **more), "tran 20u 1.3 0 20u", "v(lit)"); hz = lambda s: (np.interp(s, d[:, 0], d[:, 1]) * 1e-6 + .1e-6 + 1 / 220e3) / (2 * np.pi * 4e-9)
+        t = np.arange(0, .3, 1e-4); top = hz(.299)
+        # the envelope lets go about when the tone ends or some time after: from when the filter has come down by a semitone
+        u = np.arange(.3, 1.3, 1e-4); off = u[hz(u) < top * 2 ** (-1 / 12)][0]
+        return f"{name}: {top:.0f} Hz, half of it after {t[hz(t) > top / 2][0] * 1e3:.0f} ms; an octave down after {(u[hz(u) < top / 2][0] - off) * 1e3:.0f} ms, two after {(u[hz(u) < top / 4][0] - off) * 1e3 if (hz(u) < top / 4).any() else np.nan:.0f}"
+    print("\n".join(together(one, [("as built", {}), ("decay by the cell's own sheet", dict(darker=.455)), ("decay of the P1109", dict(darker=3.9)), ("rise and decay alike, 0.36", dict(lighter=.36, darker=.36)), ("decay 4 times as fast", dict(darker=5.2)), ("decay 12 times as fast", dict(darker=15.6)),
+        ("half the ohms", dict(cell=.5)), ("twice the ohms", dict(cell=2)), ("lamp resistor 1.5 k", dict(R23=1.5e3)), ("lamp resistor 10 k", dict(R23=10e3))])))
+def howl():
+    """Chips lag, and the more the higher the filter's peak: from where does it howl by itself? A click, and what is left of it."""
+    def one(hz, mhz):
+        cell = 1 / (hz * 2 * np.pi * 1.8e-9 - 1 / 220e3)
+        d = run(sound("PULSE(0 1m 0 1u 1u 40u 1)", gain=1e6, peak=150e3, cell=cell, amp=chip(mhz)), "tran 0.5u 0.008 0 0.5u", "v(a4)")
+        return f"peak {hz:.0f} Hz, {mhz} MHz: " + ", ".join(f"{abs(d[(d[:, 0] >= u) & (d[:, 0] < u + 5e-4), 1]).max():.1e} V" for u in (5e-4, 3e-3, 7.4e-3)) + " after 0.5, 3 and 7.4 ms"
+    print("\n".join(together(one, [(f, 3) for f in (18.7e3, 27e3, 32.5e3, 36e3, 40e3, 44e3, 50e3, 63e3)] + [(63e3, 300)])))
 def tone(out, volts, hz, turns=12, wait=.15, count=5, **k):
     step = 1 / hz / 400
     d = run(sound(f"SIN(0 {volts} {hz})", **k), f"tran {step} {wait + turns / hz} {wait} {step}", f"v({OUTS[out]})")

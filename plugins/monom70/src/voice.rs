@@ -177,6 +177,10 @@ impl Engine for Voice {
         self.notes.clear();
         self.follow();
     }
+    fn reset(&mut self) {
+        self.notes.clear();
+        *self = Self { notes: self.notes.clone(), bend: self.bend, wheel: self.wheel, ..Self::new(self.rate.hz()) };
+    }
     fn sounding(&self) -> u128 {
         if self.gate { 1 << self.pitch.key() } else { 0 }
     }

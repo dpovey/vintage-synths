@@ -36,10 +36,10 @@ Below the box is what the original has inside or not at all:
 
 The sound goes through the original's circuit, calculated part by part, and so does what drives its lamp. No recording of a real one with its dry sound was found, so it was only checked against its circuit.
 
-- **How fast the two light sensors react is an assumption.** Nobody seems to have published measurements of this pedal's. Ours have the resistance that their data sheet gives, and a speed between two times in it.
-- **How far the filter goes is a guess, too:** the maker's drawing leaves the lamp's resistor open. That is why SWEEP is a knob.
+- **How fast the two light sensors react is an assumption.** No measurement of a pedal's was found. Ours have the resistance that their data sheet gives, and speeds in the middle of what their maker's papers leave open.
+- **How far the filter goes isn't certain either:** the maker's drawing leaves the lamp's resistor open. SWEEP starts at the value found in one unit.
 - Ours is stereo. Both sides go through filters of their own that move together.
-- The original's foot switch leaves GAIN in the sound. Ours takes everything out.
+- The original's foot switch leaves GAIN in the sound, and the lamp goes on following while it is off. Ours takes everything out, and starts from rest when you switch it on.
 - LEVEL is ours, and ours doesn't hiss.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
 - It takes about 6 % of one core of an M5 Pro while something plays, and up to 18 % for very loud noise with GAIN full up. It takes nothing at rest, which begins about ten seconds after the last note.

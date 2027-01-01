@@ -51,6 +51,8 @@ struct Touch {
     sound: f32,
     /// Where the hands are: GAIN, PEAK, low, band, high, SWEEP, level; and the RANGE switch.
     hands: Option<[f32; 7]>,
+    /// Nothing has played since it was made or cleared: the light is yet to be what it is at rest, which DRIVE decides.
+    fresh: bool,
     low: f32,
     glide: f32,
     switch: f32,
@@ -62,7 +64,7 @@ impl Touch {
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
         Self {
-            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, hands: None, low: 0.0,
+            steps: (rate.hertz() / sr as f64).round() as usize, path: Path::new(rate.hertz()), rate, mover: Mover::new(sr), siemens: 0.0, sound: 0.0, hands: None, fresh: true, low: 0.0,
             glide: pole(HAND_HZ, sr), switch: pole(SWITCH_HZ, sr),
         }
     }
@@ -75,9 +77,8 @@ impl Effect for Touch {
         let to = [share(0), share(1), is(0.0), is(1.0), is(2.0), share(5), 10f32.powf(v[6] / 20.0) / FULL_V];
         let (low, down) = ((v[3] < 0.5) as u8 as f32, v[4] < 0.5);
         if self.hands.is_none() {
-            // nothing has played for long: DOWN starts with its lamp lit
             self.low = low;
-            self.mover.clear(down, under_lamp(to[5]));
+            if std::mem::take(&mut self.fresh) { self.mover.clear(down, under_lamp(to[5])) }
             self.siemens = self.mover.next(0.0, down, under_lamp(to[5]));
             self.path.range(low as f64);
         }
@@ -99,7 +100,7 @@ impl Effect for Touch {
             let was = self.siemens;
             self.siemens = self.mover.next(self.sound, down, ohms);
             let (mut step, by) = (0.0, 1.0 / self.steps as f32);
-            let x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             let (path, now, mut sound) = (&mut self.path, self.siemens, 0.0);
             let y = self.rate.through(x, |x| {
                 step += by;
@@ -113,21 +114,25 @@ impl Effect for Touch {
         }
     }
     fn wake(&mut self) {
-        // after such a silence the lamp is at rest too, which `run` sees to
         self.hands = None;
+    }
+    /// The filter goes on moving after the sound has ended: stopped, it would still be where the last note left it when the next one comes.
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        let (down, ohms) = (v[4] < 0.5, under_lamp(v[5].clamp(0.0, 1.0)));
+        if self.fresh || self.mover.rests(down, ohms) { return }
+        for _ in 0..samples { self.mover.next(0.0, down, ohms); }
     }
     /// The circuit is all that is heard.
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
     }
-    /// The filter goes on moving after the sound has ended: stopped before, it would still be where the last note left it when the next one comes.
-    fn gap_s(&self, v: &[f32]) -> f32 {
-        if self.mover.rests(v[4] < 0.5, under_lamp(v[5].clamp(0.0, 1.0))) { 0.0 } else { 20.0 }
+    fn gap_s(&self, _: &[f32]) -> f32 {
+        0.0
     }
     fn clear(&mut self) {
         self.rate.clear();
         self.path.clear();
-        (self.siemens, self.sound, self.hands) = (0.0, 0.0, None);
+        (self.siemens, self.sound, self.hands, self.fresh) = (0.0, 0.0, None, true);
     }
 }
 
