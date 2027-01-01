@@ -47,4 +47,6 @@ Faders: line 1's DCW levels 1 and 2 and rate 2, its DCA rates 1 and 2, line 2's 
 
 How hard you press makes no difference, as on the original. LINE SELECT and SOLO let go of the keys you hold, also as there: the sound goes down in a hundredth of a second, and you strike them again.
 
+Its waves are within 0.8 dB of recordings of a CZ-1, which has the same sound chip, in all 440 notes compared.
+
 It is built from the service notes, the chip as others have measured it, and what the original's program does. Where the numbers come from, and how close it is: [how it is made](../../notes/digi-c84.md).

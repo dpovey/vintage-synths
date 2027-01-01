@@ -11,12 +11,14 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Code | Maker | Names |
 |---|---|---|
 | A | ARP | String-A74, Ensemble-A74, Duo-A78 |
+| Bo | Boss | Chorus-Bo85 |
 | C | Casio | Digi-C84 |
 | Cm | Countryman | Phase-Cm74 |
 | Da | Dallas Arbiter | Fuzz-Da66 |
 | Du | Dunlop | Wah-Du82 |
 | E | EMS | Desk-E71, Grid-E71, Talk-E76, Talk-E77 |
 | Eh | Electro-Harmonix | Flange-Eh78, Fuzz-Eh70 |
+| Et | EMT | Plate-Et57 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |
 | Ib | Ibanez | Drive-Ib79 |
@@ -24,12 +26,13 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | L | Linn | Drum-L82 |
 | M | Moog | Mono-M70 |
 | Ma | Maestro | Filter-Ma74 |
+| Mu | Musitronics | Filter-Mu72 |
 | Mx | MXR | Phase-Mx74, Phase-Mx75 |
 | Ob | Oberheim | Drum-Ob80, Octa-Ob80 |
 | Om | ondes Martenot | Wire-Om75 |
 | P | PPG | Table-P82 |
 | Pc | ProCo | Drive-Pc79 |
-| R | Roland | Quad-R78, Drum-R80, Bass-R81, Octa-R81, Mono-R82, Poly-R82, Chorus-R82, Drum-R83, Hybrid-R87 |
+| R | Roland | Echo-R77, Quad-R78, Chorus-R79, Drum-R80, Bass-R81, Octa-R81, Mono-R82, Poly-R82, Chorus-R82, Drum-R83, Hybrid-R87 |
 | S | Sequential Circuits | Poly-S78 |
 | Se | Shin-ei | Phase-Se68 |
 | Te | Teletronix | Comp-Te62 |

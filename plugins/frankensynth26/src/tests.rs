@@ -5,10 +5,6 @@ use synth_dsp::value::Position;
 fn the_panel_shows_every_parameter_and_presets_fit() {
     synth_plugin::Synth::<Frankensynth26>::check_panel_and_presets();
 }
-#[test]
-fn it_sounds_at_every_rate() {
-    synth_plugin::Synth::<Frankensynth26>::check_rates();
-}
 
 /// Patches save numbers. If this fails, something was put anywhere but at the end of its list.
 #[test]

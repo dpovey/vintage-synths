@@ -246,7 +246,8 @@ pub struct Fm {
 struct LowPass { b: [f32; 3], a: [f32; 2], z: [f32; 2] }
 impl LowPass {
     fn new(sample_rate: f64) -> Self {
-        let w = std::f64::consts::TAU * 16000.0 / sample_rate;
+        // beyond half the rate it would grow without end
+        let w = std::f64::consts::TAU * 16000f64.min(0.45 * sample_rate) / sample_rate;
         let (alpha, c) = (w.sin() * std::f64::consts::FRAC_1_SQRT_2, w.cos());
         let n = 1.0 + alpha;
         let b = ((1.0 - c) / n) as f32;
