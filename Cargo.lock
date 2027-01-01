@@ -451,6 +451,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "compte62"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1838,6 +1850,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2554,6 +2567,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -2755,6 +2769,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "review-host"
+version = "0.3.0"
+dependencies = [
+ "clap-sys",
+ "nih_plug",
+ "serde_json",
 ]
 
 [[package]]
@@ -3200,6 +3223,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3211,6 +3235,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
@@ -3222,6 +3247,7 @@ version = "0.3.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
+ "review-host",
  "synth-dsp",
  "synth-panel",
  "synth-plugin",
