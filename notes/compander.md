@@ -1,7 +1,7 @@
 # The compander
 
 For whoever builds a chorus, an echo or a tape noise reducer with an NE570, NE571 or SA571: [`compander.rs`](../crates/synth-dsp/src/compander.rs) in `synth-dsp`, how near it comes to the data sheet, and what it leaves out.
-[Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Echo-Eh78](echo-eh78.md) use it.
+[Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md) and [Echo-Bo81](echo-bo81.md) use it.
 
 A noisy delay hisses all the time, and a quiet sound doesn't cover it. So a compressor first makes quiet sounds louder, into half as many decibels, and an expander after the delay turns all of it down again by as much. The hiss goes down with it.
 One chip has two halves, and each half can be either. Each has a rectifier that listens to the louder side's level, a capacitor that averages it, a cell whose gain follows that average, and an amplifier.

@@ -24,6 +24,7 @@ pub mod looped;
 pub mod machines;
 pub mod moulded;
 pub mod outboard;
+mod outlined;
 pub mod patchbay;
 pub mod pedals;
 pub mod pinstripe;
@@ -104,7 +105,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Boxed(_) => boxed::TRAVEL,
         Look::Slabs(_) => slabs::TRAVEL,
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed | Look::Sloped => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -119,6 +120,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Stomp => stomp::reach(k),
         Look::Framed => framed::reach(k),
         Look::Sloped => sloped::reach(k),
+        Look::Outlined => outlined::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
         Look::Looped => looped::reach(k),
@@ -179,6 +181,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
         (Look::Sloped, _) => sloped::pointed(c, at),
+        (Look::Outlined, _) => outlined::pointed(c, at),
         (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
         (Look::Looped, _) => if dragging { None } else { looped::pointed(c, q.steps(), at) },
@@ -522,6 +525,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Stomp => stomp::panel(&p, def, l, ps, sh, v),
         Look::Framed => framed::panel(&p, def, l, ps, v),
         Look::Sloped => sloped::panel(&p, def, l, ps, v),
+        Look::Outlined => outlined::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
         Look::Looped => looped::panel(&p, def, l, ps, sh, v),

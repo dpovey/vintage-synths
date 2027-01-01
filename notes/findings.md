@@ -2428,6 +2428,40 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-1634** (2027-01-01, sourced) The two redraws of the FY-2 that agree on every value, Castledine's of 2002 and General Guitar Gadgets' of 2008, have the same layout down to the wires. They are one source, and F-1630's "two redraws that agree" is no check of the values.
   Evidence: `notes/fuzz-se73.md` (Sources). Affects: Fuzz-Se73; whoever finds a maker's drawing or opens an original should compare it.
 
+- **F-1821** (2027-01-02, measured) Phase-Mu75 plays from the Mu-Tron Bi-Phase's circuit, by ARP's drawings of its boards. ngspice is within 0.19 dB for small sounds from 30 Hz to 8 kHz in six settings, within 0.04 dB for seven loud tones, and within 0.02 V for the sweep at both LED drivers in seven settings.
+  Not heard, not compared with a real one, and not tried in Logic. Evidence: `notes/phase-mu75.md` (What was checked), `crates/synth-dsp/src/fx/twofold_tests.rs`, `scripts/biphase_circuit.py`. Affects: Phase-Mu75.
+- **F-1822** (2027-01-02, sourced) The scan of the Bi-Phase's second board ends above its last parts, R116 and R132, which set the current of the second phasor's LED. Phase-Mu75 has the first phasor's there, 220 Ω and a 1 k trimmer: the list on the drawing ends with R132, and PedalPCB's clone has both halves alike.
+  Evidence: `notes/phase-mu75.md` (Where the sources differ, and what decided). Affects: Phase-Mu75's phasor B; whoever finds a whole scan should compare it.
+  Which parts are cut off is superseded by F-1826 (2027-01-02): R117, the LED's resistor, can be read.
+- **F-1823** (2027-01-02, unverified) No source gives the type of the twelve light sensors in the Bi-Phase's phasors. Phase-Mu75 gives them the law of Filter-Mu72's P873-13. With a tenth less resistance the notches lie a tenth higher, and a phasor's curve changes by up to 11 dB beside a notch.
+  Evidence: `scripts/biphase_circuit.py doubts`, `notes/phase-mu75.md` (What isn't known). Affects: how far and how fast Phase-Mu75's notches move; a meter on an original would settle it.
+- **F-1824** (2027-01-02, measured) The chips of a phasor with feedback cut it into pieces of one sum each, so it can be worked out by hand with one division a step. It agrees with the solver, from the same parts, within 1e-12 V. Twelve stages in stereo, two mixers and two sweeps take 3.4 % of a core of an M5 Pro, at four times 48 kHz.
+  Evidence: `crates/synth-dsp/src/fx/twofold_circuit.rs`, `twofold_tests.rs` (`by_hand_is_what_the_solver_finds`, `what_it_costs`). Affects: other phasers with one op-amp to a stage and ideal chips.
+- **F-1825** (2027-01-02, measured) The Bi-Phase's "sine" is a triangle: no part rounds it. By the circuit and our law for the sensors, its notches go over 5.0 octaves at 1.5 turns a second and DEPTH 10, and over 2.9 at 22, because the sensors can't follow.
+  Evidence: `crates/synth-dsp/src/fx/twofold_tests.rs` (`the_sweep_is_worked_out_often_enough`). Affects: Phase-Mu75's SHAPE and fast RATE.
+- **F-1826** (2027-01-02, sourced) On the scan of the Bi-Phase's second board, R116 and the trimmer R132 are cut off, and Phase-Mu75 takes them from phasor A, 68 k and 1 k. R117, which sets the current of phasor B's LED with R132, reads 220 Ω at the cut. PedalPCB's clone has both halves alike.
+  Evidence: `notes/phase-mu75.md` (Where the sources differ, and what decided). Affects: Phase-Mu75's phasor B; whoever finds a whole scan should compare the two.
+- **F-1836** (2027-01-02, sourced) The two editions of Boss's service notes for the DM-2 (25 June 1981; 25 August 1982, from serial number 182000) have the same circuit in every part that a sound goes through. They differ in the delay chip and its clock (MN3005 and MN3101, then MN3205 and MN3102), in a resistor in the adaptor's line, and in where two resistors at the chip's outputs go.
+  Evidence: `notes/echo-bo81.md` (Sources). Affects: Echo-Bo81, which is the edition of 1982.
+- **F-1837** (2027-01-02, measured) The DM-2's clock, by its parts, gives 17.9 to 299 ms, where the service notes say 20 to 300. The MN3102's gates are assumed: with others the shortest delay is 17.6 to 19.5 ms, and the longest is set by the trimmer.
+  Evidence: `scripts/pedal_echo_circuit.py clock doubts`. Affects: Echo-Bo81.
+- **F-1838** (2027-01-02, measured) The DM-2's circuit runs away by itself with a typical MN3205: from 50 % of INTENSITY's turn at 18 ms, 54 % at 60, 64 % at 120, 71 % at 200 and 84 % at 298 ms. Pitches of 1.4 to 1.7 kHz go first. The chip's sheet allows 4 dB either way: at 50, 120 and 298 ms that gives 16, 20 and 30 % for a louder chip, and 98 % to never for a softer one. It stays bounded, but louder than what goes in: all the way up -3 to -8 dBFS rms, with peaks of +6.4 dBFS while REPEAT RATE is turned, +6.8 for a square wave at half of full scale, +9.4 at full scale, and +12 whatever goes in.
+  Evidence: `it_runs_away_where_it_says_at_...`, `it_stays_bounded_at_every_rate` in `crates/synth-dsp/src/pedal_echo/tests.rs`. Affects: Echo-Bo81; any echo whose slow clock takes treble at each round needs a limit that goes with the delay.
+- **F-1839** (2027-01-02, measured) Echo-Bo81 agrees with ngspice within 0.1 dB from 60 Hz to 3.6 kHz for small sounds, within 0.05 dB in level from 5 mV to 1 V, and within 1.1 dB over eight repeats, 0.1 dB over the first four.
+  Evidence: `it_passes_what_the_circuit_does`, `it_bends_as_the_circuit_does`, `its_repeats_are_the_circuits`. Affects: Echo-Bo81; the compander and delay chip blocks.
+- **F-1840** (2027-01-02, measured) An echo's netlist that starts from typed volts (`uic`) is still settling when the burst comes, and that made its first echo 0.5 dB louder and its eighth up to 6 dB. From ngspice's own operating point the same comparison agrees within 1.5 dB. Echo-Eh78's comparison starts from typed volts, so some of its 2 dB may be that.
+  Evidence: `scripts/pedal_echo_circuit.py repeats`, before and after. Affects: Echo-Eh78, not run again; any comparison of repeats.
+- **F-1841** (2027-01-02, measured) The transistors' gain and where the delay chip's output rests matter to the DM-2's treble, as its followers' base currents flow through the filters' resistors: a gain of 200 instead of 300 takes 1.9 dB at 2.8 kHz, 400 gives 1.0 dB, and an output that rests at 3.5 V instead of 4.5 takes 1.9 dB. The gain is not known; 4.5 V fits the MN3205's curve of output by input volts at 5 V, scaled to 9.
+  Evidence: `scripts/pedal_echo_circuit.py followers`. Affects: Echo-Bo81, with 300 and 4.5 V.
+- **F-1842** (2027-01-02, measured) The MN3205's treble falls early and then stays, unlike the other chips': a slow pole beside the blur brings our chip within 0.51 dB of its data sheet's curves, and its distortion within 7 %.
+  Evidence: `the_mn3205_loses_treble_early` in `crates/synth-dsp/src/bucket_tests.rs`. Affects: `bucket.rs`; pedals with an MN3205.
+- **F-1843** (2027-01-02, sourced) The MN3205's sheet has curves over the supply. From 5 to 9 V it takes twice the level at 2.5 % of distortion (0.5 and 1.0 V rms), and with a clock of 40 kHz it is 3 dB down at 11.2 kHz instead of 8.3. Echo-Bo81 uses both.
+  Evidence: `notes/echo-bo81.md` (Assumed). Affects: Echo-Bo81.
+- **F-1844** (2027-01-02, measured) Echo-Bo81 takes 4.1 to 5.0 % of one core of an M5 Pro while something plays, 7.4 % for loud noise and 0.1 % at rest, at 48 kHz, as the plug-in.
+
+- **F-1845** (2027-01-02, sourced) The MN3205's sheet contradicts itself on treble at a slow clock: at 10 kHz, its curve by signal frequency has 1 kHz at -0.5 dB, and its curve by clock frequency at about +0.9. Without any treble lost in the chip, the DM-2's circuit runs away from 46, 53 and 58 % of INTENSITY at 50, 120 and 298 ms, instead of 54, 64 and 84.
+  Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
+
 ## Vocoder
 
 Evidence is `notes/vocoder.md` unless given. "The manual" is the
