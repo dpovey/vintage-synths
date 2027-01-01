@@ -62,6 +62,9 @@ impl Part for Delays {
     fn clear(&mut self) {
         self.core.clear();
     }
+    fn renew(&mut self, _: &Make) {
+        self.core.renew();
+    }
 }
 impl Chorus for Delays {
     #[inline]
@@ -94,6 +97,10 @@ impl Part for ThreeLines {
         self.core.clear();
         self.wet = Self::EMPTY;
     }
+    fn renew(&mut self, _: &Make) {
+        self.core.renew();
+        self.wet = Self::EMPTY;
+    }
 }
 impl Chorus for ThreeLines {
     #[inline]
@@ -118,6 +125,10 @@ struct Turning {
 impl Part for Turning {
     fn clear(&mut self) {
         self.core.stop();
+        self.wait = self.fill;
+    }
+    fn renew(&mut self, _: &Make) {
+        self.core.renew();
         self.wait = self.fill;
     }
 }

@@ -27,12 +27,16 @@ fn effects_neither_allocate_nor_free_while_they_run() {
         let settings: Vec<Vec<f32>> = [0.0, 1.0].iter().map(|t| info.knobs.iter().map(|k| k.min + t * (k.max - k.min)).collect()).collect();
         let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
         let before = COUNT.get();
-        for i in 0..600 {
-            s.process(i % 50 < 40, &settings[i / 7 % 2], &mut l, &mut r);
+        // the silence from 600 on lasts 8.5 s, and up to 36 for an effect that takes longer to come to rest
+        for i in 0..4000 {
+            if i >= 1400 && !s.sounding() { break }
+            s.process(i % 50 < 40 || i > 600, &settings[if i > 600 { 0 } else { i / 7 % 2 }], &mut l, &mut r);
             if i == 300 { s.clear() }
-            (l, r) = ([if i < 400 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
+            (l, r) = ([if i < 400 { 0.1 } else { 0.0 }; 512], [if i < 600 { 0.1 } else { 0.0 }; 512]);
         }
         assert_eq!(COUNT.get(), before, "{}", info.name);
+        // and it came to rest, where it goes another way
+        assert!(!s.sounding(), "{}", info.name);
     }
 }
 
@@ -67,4 +71,26 @@ fn the_pitch_shifter_neither_allocates_nor_frees_while_it_runs() {
         (l, r) = ([if i < 700 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
     }
     assert_eq!(COUNT.get(), before);
+}
+
+#[test]
+fn the_tape_echo_neither_allocates_nor_frees_while_it_runs() {
+    use synth_dsp::{tape_echo::{Mode, Settings, TapeEcho}, value::Position};
+    for rate in [48_000.0, 96_000.0] {
+        let mut it = TapeEcho::new(rate);
+        let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+        let before = COUNT.get();
+        for i in 0..400 {
+            let (on, turn) = (i / 50 % 2 == 0, i as f32 / 400.0);
+            let s = Settings {
+                input: 2.0, direct: on, chorus: on, chorus_rate: turn, echo: i % 90 > 9, mode: Mode::ALL[i / 30 % 6], volume: turn, time: 0.2 + 0.5 * turn as f64, intensity: turn, single: !on,
+                sound_on_sound: i > 200, reverb: turn, bass: turn, treble: 1.0 - turn, split: on, wear: turn,
+            };
+            it.process(&s, &mut l, &mut r);
+            std::hint::black_box((it.reading(), it.tail_s()));
+            if i == 250 { it.clear() }
+            (l, r) = ([if i < 300 { 0.1 } else { 0.0 }; 512], [0.1; 512]);
+        }
+        assert_eq!(COUNT.get(), before);
+    }
 }

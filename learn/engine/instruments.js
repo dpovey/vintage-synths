@@ -9,6 +9,9 @@ export const nice = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p;
 /** 4700 as 4.7 k… */
 export const eng = (x, unit) => { if (!x) return `0 ${unit}`; const a = Math.abs(x); for (const [k, n] of [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]) if (a >= k * 0.9995 || k === 1e-12) return `${+(x / k).toPrecision(3)} ${n}${unit}`.replace('-', '−'); };
 export const tune = hz => { const n = note(hz); return n.cents ? `${n.name}, ${Math.abs(n.cents)} cents ${n.cents < 0 ? 'flat' : 'sharp'}` : n.name; };
+export const volts = v => `${(Math.abs(v) < .005 ? 0 : v).toFixed(2).replace('-', '−')} V`;
+/** Colours each wire by its volts, from grey at 0 to amber at `top`. */
+export const heat = (d, top, at) => { for (const w of d.svg.querySelectorAll('.wire')) { const p = w.querySelector('path:not(.grip)'); p.style.stroke = `color-mix(in srgb, var(--hot) ${Math.round(100 * Math.max(0, Math.min(1, at(w.dataset.net) / top)))}%, var(--ghost))`; p.style.strokeWidth = 2.2; } };
 export const say = hz => `${hz < 1000 ? hz.toFixed(1) : Math.round(hz).toLocaleString('en')} Hz`;
 
 /** Makes a canvas as sharp as the screen and gives its pen and size. */
@@ -52,3 +55,5 @@ export function spectrum(canvas, { bars, lo = 20, hi = 20000, floor = -48, fill,
   let free = -99; for (const q of bars ?? []) { const top = base - Math.max(0, 1 - q.db / floor) * tall, x = X(q.hz); if (q.hz > hi) continue; g.fillStyle = q.colour ?? c.cool; g.fillRect(x - wide / 2, top, wide, base - top); if (q.name) { const half = g.measureText(q.name).width / 2; if (x - half > free && x + half < w - 2) { word(g, q.name, x, top - 6, q.colour ?? c.ink, 'center'); free = x + half + 5; } } }
   if (empty) word(g, empty, 12, base - 14, c.quiet); return { X, base, tall, floor };
 }
+/** What probes have read, the latest 16,000 values or more of each. `cut`: how many have been let go. */
+export const tape = n => { let ys = Array.from({ length: n }, () => []); return { get ys() { return ys; }, get length() { return ys[0].length; }, cut: 0, add(feed) { for (let i = 0; i < feed.length; i++) ys[i % n].push(feed[i]); if (ys[0].length > 24000) { const d = ys[0].length - 16000; ys = ys.map(y => y.slice(d)); this.cut += d; } }, last: k => ys[k].at(-1) ?? 0 }; };

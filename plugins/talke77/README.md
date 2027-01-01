@@ -31,8 +31,8 @@ notes to a plug-in in this slot, so its own oscillator drones at OSC. PITCH.
 
 - **V/UV:** the lamps show whether the voice is on a vowel (V) or a consonant (UV). At V/UV a GATE lets the noise in only on consonants,
   or the oscillator only on vowels. 'S' GENERATOR makes consonants out of the sound in the side chain of Talk-E77 Insert.
-- **SLEW RATE** slurs the voice as you turn it down. FROZEN holds the sound of the moment. TIME SYMMETRY to the right starts words quickly and
-  lets them fade slowly.
+- **SLEW RATE** slurs the voice as you turn it down. FROZEN holds the sound of the moment. A frozen vowel is lost when your music software switches the plug-in off and on
+  or opens the project again. TIME SYMMETRY to the right starts words quickly and lets them fade slowly.
 - **The pin matrix:** each column is a band of the excitation, and its pin sits in the row of the voice's band that opens it. Click a hole to
   move the pin there, and click the pin to take it out. On the diagonal the speech is plain.
 - **PAUSE STUFFING** lets the excitation, or the voice itself, through between words.

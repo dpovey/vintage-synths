@@ -67,7 +67,7 @@ Everything is built from one commit on `main`, with nothing uncommitted.
 
 As long as nobody has a PC for step 6, it needs only the Mac, and the page says so.
 
-1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and run `scripts/check.sh`.
+1. Raise the version in `Cargo.toml`, run `cargo check` so that `Cargo.lock` follows, and [merge it as a branch that GitHub has checked](../CONTRIBUTING.md#checked-by-github). Then the run on `main` must be green too.
 2. Compare the sound with the last release: `scripts/same_sound.py` ([how](../CONTRIBUTING.md#build-and-check)). Every difference must be one you meant.
 3. Get the tools, once: `scripts/release/tools.sh FOLDER`, about 6 GB, then `export SYNTH_TOOLS=FOLDER` in each new Terminal window. `scripts/release/licences.sh` renews `THIRD-PARTY.txt` if a library has changed.
    Commit, push.
@@ -88,6 +88,8 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
    Download each from the page without being signed in, and compare its SHA-256. Install the Mac one for your processor once more, and the Windows one if you have a PC: only a downloaded file shows the warnings a visitor sees.
 4. Run `scripts/release/ids.py BUILD/out/arm64/ids.txt --keep` and commit `scripts/release/ids.txt`. From then on the Mac check fails if an ID has gone or changed, or if
    a new parameter comes before an old one in the [Audio Unit's list](packaging.md#a-parameters-place-in-the-list).
+   Then run `scripts/parameters.sh NEW.txt $(ls plugins)` and `scripts/release/parameters.py NEW.txt`, and commit `scripts/release/parameters.txt` and
+   `parameters-changed.txt`. From then on a plug-in's tests fail if one of its parameters has another range, other options or another default.
 
 5. Change the version and what doesn't work in the [README](../README.md#download), and the website by [its steps for a release](website.md#a-new-release). Until then the site doesn't change.
 

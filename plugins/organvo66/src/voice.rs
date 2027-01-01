@@ -233,12 +233,16 @@ impl Engine for Organ {
         self.follow(before);
     }
     fn reset(&mut self) {
-        (self.down, self.pedalled, self.pedal, self.closed, self.going) = (0, 0, false, [0; 4], [0; 4]);
+        // the pedal stays where the player has it
+        (self.down, self.pedalled, self.closed, self.going) = (0, 0, [0; 4], [0; 4]);
         (self.wanted, self.heard, self.hanging) = ([[0; 4]; 128], 0, [0; 4]);
         self.idle_s = f32::MAX;
         self.preamp.clear();
         self.rate.clear();
         self.smooth = Smooth::new(self.sr);
+        self.clock = Divider::default();
+        (self.until, self.pulled, self.drawn) = (0, [0.0; 12], None);
+        self.vibrato.restart();
     }
     fn sounding(&self) -> u128 {
         self.held()

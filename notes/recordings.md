@@ -23,13 +23,21 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Digi-C84](digi-c84.md#three-waves-that-the-recordings-correct) (CZ-101) | all pairs of waves with every window on a CZ-1, which has the same chip: 440 notes, F-1100 | within 0.8 dB, all of them | three waves that MAME's model of the chip has differently | envelopes' times, warps below the highest, the output filter |
 | Chorus-R82, Ensemble-A74 | the Juno-60's chorus and the Solina's ensemble, as in Poly-R82 and String-A74: F-31, F-119 | both | set from these recordings | the other choruses |
 | [Phase-Se68](phase-se68.md#against-a-recording-of-a-real-one) (Uni-Vibe) | how a chord's partials move at 1.4 Hz, one unit: F-611 | the shape of the sweep, with INTENSITY higher than the player's | nothing | other speeds, clipping, why the knobs differ |
+| [Comp-Te62](comp-te62.md#the-cell) (LA-2A) | how the gain moves, two units | COMPRESS within 0.5 to 0.9 dB rms at eight places of PEAK REDUCTION; five excerpts of the second unit within 0.3 to 0.9 | nothing | how it behaves for minutes, and at the highest settings with loud bass, where ours turns down too much |
+| [Phase-Cm74](phase-unit.md#what-the-film-says) (Countryman 968) | FIREWORKS only, the fault of the BBC Radiophonic Workshop's unit, in three hits of a 1982 film: F-523 | the third hit, kept aside, within 3.7 dB over eight bands | set from the other two | the healthy unit's sound; after 1.1 s ours whistles more often |
 | Phase-Mx74 (Phase 90) | nothing: EGFxSet's phaser is a Phase 45, another circuit | — | nothing | everything |
+| [Phase-Mx75](phase-mx75.md#against-recordings-of-a-real-one) (Phase 45) | eight guitar notes, dry and through one unit, at one speed: F-1146 | all: 0.6 to 1.7 dB rms off where the notes' turns agree with each other | its transistors and trimmer set from five of the notes | other speeds, how far loud sounds bend, how loud it is |
 | [Wah-Du82](wah-du82.md#against-recordings-of-a-real-one) (Cry Baby) | how far the peak travels in two clean recordings of one unit, with no dry sound: F-724. Its curve against a measured pedal: F-720 | within our range | nothing | the curve, the low end of the travel, the pot's curve |
 | [Drive-Pc79](drive-pc79.md#against-recordings-of-a-real-one) (Rat) | five guitar notes, dry and through a RAT2 with a later chip, at one setting: F-814 | all: 1.4 to 2.4 dB rms off, 1.2 to 2.1 with the later chip's speed | nothing | other settings, how loud it is, one with an LM308 |
 | [Fuzz-Eh70](fuzz-eh70.md#against-recordings-of-a-real-one) (Big Muff) | guitar and bass, dry and through one of a version not said, at one setting: F-1064 | Ram's Head and late 1970s: 2.0 to 2.4 dB rms off, with a high-pass fitted behind the pedal | nothing | other settings, how loud it is, the Triangle, the Green Russian |
 | [Organ-Vo66](organ-vo66.md#against-a-recording-of-a-real-one) (Vox Continental) | three harmonics of one held note, and the vibrato, of a version not said: F-1296 | the tone lies between our two tone drawbars; the vibrato's speed is in our range, its depth 3 to 7 cents more | nothing | the mixture, how chords bend it, the contacts' click, where its drawbars stood |
+| Fuzz-Da66 (Fuzz Face, Rangemaster) | nothing: [only copies and an emulation](fuzz-da66.md#recordings) | — | nothing | everything; its circuits agree with another simulation of the same drawings: F-1360 |
 | [Filter-Ma74](filter-ma74.md#what-was-checked) (Maestro FSH-1) | nothing: no recording with its dry sound found | — | nothing | everything; its circuit agrees with ngspice: F-1200 |
+| [Filter-Mu72](filter-mu72.md#what-was-checked) (Mu-Tron III) | nothing: no recording with its dry sound found | — | nothing | everything, first of all how fast its light sensors are; its circuit agrees with ngspice: F-1204 |
 | [Flange-Eh78](flange-eh78.md#against-recordings) (Deluxe Electric Mistress) | how the delay moves, in one recording of a real one and three notes through a copy: F-1085 | the shape of the sweep, and that dry and delayed add: F-1086 | nothing | how the knobs are marked, tone |
+| [Echo-R77](echo-r77.md#fitted-set-and-assumed) (RE-301) | no RE-301 with its dry sound found. An RE-201's impulse response, one unit with the same heads: F-1511 | the heads' losses, 0.31 dB rms off up to 12 kHz, 1.6 at worst | the heads' distance, gap and edges | the tape's overload, wow and flutter, chorus and spring |
+| [Drive-Ib79](drive-ib79.md#against-recordings-of-a-real-one) (Tube Screamer) | five guitar notes, dry and through a Tube Screamer Mini, at one setting: F-1184 | the TS808 at the setting that the set names: 0.5 to 0.9 dB rms off | nothing | other settings, how loud it is, a TS808 or TS9 itself, the SD-1 |
+| [Plate-Et57](plate-et57.md#against-recordings-of-a-real-one) (EMT 140) | how long it rings at five damper settings, one unit's 15 measured responses: F-1533 | DARK, about 8 % rms off | DARK's loss set from these recordings | its loudness by frequency, because of an unknown equaliser; how it changes with age |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |
@@ -64,7 +72,7 @@ Twin-Y77's changed all of its own. Its house patches and three of its song patch
 | Hopscotch, Laundromat, Long Shadow, Night Bakery, Borrowed Machine, Budokan Clap and Seaside Studio, Drum-R80 | hand clap's level down by 0.08 | the clap is as loud as before; it was 1.6 to 3.9 dB louder at the same level |
 | Ghost Train, Long Shadow, Night Bakery, Paper Lanterns, Slow Tide, Budokan Clap and Seaside Studio, Drum-R80 | rim shot's level up by 0.13 or 0.14 | the rim shot is about as loud as before |
 | All 19 of Drum-R80 | bass drum's level up by 0.08 to 0.1, cow bell's by 0.02 to 0.04; cymbal's and hi-hats' down by 0.04 to 0.08 | each drum is about as loud as before; the kits are within 0.8 LUFS |
-| All 17 of String-A74 | SUSTAIN LENGTH | notes end as fast as before; the slider now follows the original's ([F-843](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)) |
+| All 17 of String-A74 | SUSTAIN LENGTH | notes fall by 20 dB in the time they did ([F-1414](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)); the slider now follows the original's ([F-843](findings.md#string-a74-based-on-the-arp-solina-string-ensemble)) |
 | Hollow Lead, Mono-R82 | SUB 0.25 → 0.48 | sounds as before |
 | Rubber Bass, Mono-R82 | SUB 0.7 → 1, its highest | the sub is still 2.6 dB weaker against the saw, and the patch 1.9 LUFS quieter |
 | Sub Floor, Mono-R82 | volume 0.95 → 1, its highest; SUB was at its highest already | the patch is 4.6 LUFS quieter |
@@ -280,11 +288,12 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | | TR-808 | Drum-R80 before | Drum-R80 now |
 |---|---|---|---|
 | Bass drum, pitch | 50 to 51 Hz | 50 Hz | the same |
-| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 477, 1137 ms | 40, 325, 1212 ms | 39, 318, 1190 ms |
+| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 303 to 477, 1137 ms | 40, 325, 1212 ms | 39, 318, 1190 ms |
 | Low, mid, hi tom at 50 % | 88, 136, 188 Hz; 194, 128, 98 ms | 88, 137, 186 Hz; 204, 131, 100 ms | the same |
 | Low, mid, hi conga at 50 % | 201, 281, 412 Hz; 177, 89, 79 ms | 196, 282, 413 Hz; 210, 101, 102 ms | the same |
 | Rim shot, maracas | 9, 20 ms | 10, 18 ms | the same |
-| Claves | 22 ms | 28 ms | 22 ms |
+| Claves | 2422 Hz; the early unit 2299, the third 2413; 22 ms | 2524 Hz, 28 ms | 2421 Hz, 22 ms |
+| Rim shot, upper tone | 1711 Hz | 1784 Hz | 1715 Hz |
 | Cow bell | 122 ms | 163 ms | 152 ms |
 | Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz | the same |
 | Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz | 174 and 336 Hz |
@@ -307,8 +316,8 @@ Cow bell, cymbal and hi-hats are the middle of nine strokes, as no two are alike
 - **Hi-hats, cymbal and cow bell** play from their whole circuits since 1 January, with the printed values and at the level the circuits give (F-890, F-894). Before, hats and cymbal were turned down to 0.7, C63 in the closed one was 0.55 µF for the printed 0.47, and the cow bell's transistors were a formula.
 - **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay.
 - **The open hi-hat** is a tenth longer in ours than in Fischer's; the early unit's reaches about 730 ms at full.
-- **The bass drum** plays from its whole circuit too. With the printed R170 its long ring was a third too short, so R170 is 465 kΩ for 470 (F-892). With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
-- **The claves** faded too slowly. With R313 at 500 kΩ for the printed 390 they fade as fast as his, 0.87 dB a millisecond (F-893).
+- **The bass drum** plays from its whole circuit too. With the printed R170 its long ring was a third too short, so R170 is 465 kΩ for 470 (F-892). With DECAY in the middle his five strokes, one for each setting of TONE, take 303 to 477 ms, so the knob wasn't at one place; ours takes 318, and the service notes say 300 (F-888).
+- **The claves** faded too slowly. With R313 at 500 kΩ for the printed 390 they fade as fast as his, 0.87 dB a millisecond (F-893). They were also 4 % too high: with op-amps of 3 MHz and C117 to C119 3 % larger they have his pitch, and the rim shot's upper tone has too (F-889).
 - **The hand clap** plays from its circuit since 31 December. Set to the same height, a plain clap is within 8 dB of his and of the third unit in each stretch of 10 or 20 ms up to 100 ms, louder in most; from 130 ms on its tail is 2 to 9 dB quieter, and an accented one up to 6. It isn't known whether theirs are accented. At 500 Hz it is 5 to 6 dB weak, at 16 kHz 2 to 6 dB strong.
   The 10 kΩ that the service notes add behind the tail in later units makes no more than 2 dB of difference. Drum-R80 had emptied the capacitor that opens the clap too fast.
 - **The rim shot** has the wiring and the resistor of the drawing since the same day, and is 3 to 6 dB quieter. From 250 Hz to 16 kHz each octave is within 3 dB of his.

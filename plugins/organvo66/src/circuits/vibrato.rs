@@ -39,6 +39,8 @@ fn circuit() -> (Circuit, [In; 1], [Out; 1], [Which; 2]) {
 pub struct Vibrato {
     pub steps: Steps<1>,
     moves: [Which; 2],
+    /// As it was made.
+    settled: Steps<1>,
 }
 impl Vibrato {
     /// As it is some seconds after switching on.
@@ -46,11 +48,13 @@ impl Vibrato {
         let (c, inputs, outputs, moves) = circuit();
         let mut steps = Steps::by(vibrato_code::WRITTEN, &c, &inputs, &outputs, sample_rate).expect("every node is held");
         steps.input(0, 0, SUPPLY_V);
-        let mut it = Self { steps, moves };
+        let mut it = Self { settled: steps.clone(), steps, moves };
         it.set(0.4, true);
         for _ in 0..(4.0 * sample_rate) as usize { it.next(); }
+        it.settled.take_over(&it.steps);
         it
     }
+    pub fn restart(&mut self) { self.steps.take_over(&self.settled) }
     /// Its speed, 0 to 1, and whether the switch is on.
     pub fn set(&mut self, rate: f32, on: bool) {
         self.steps.size(self.moves[0], 0, 1.0 / (RATE.0 * (RATE.1 / RATE.0).powf(rate.clamp(0.0, 1.0) as f64)));

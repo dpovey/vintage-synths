@@ -56,7 +56,7 @@ else {
     const [r, was] = await Promise.all([ask(f.k, mine, probe ?? undefined, w), changed() ? before() : null]);
     if (r.dropped || was?.dropped) { f.busy = f.again = false; return calculate(f); }
     f.last = r; f.ghost = was; r.lines.forEach(l => { if (!l.name) l.probe = true; }); f.busy = false; f.el.classList.remove('busy');
-    $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ` Grey: as ${START.maker ?? 'Roland'} built it.` : '');
+    $('.reads', f.el).textContent = r.trouble ? 'With these values the calculation doesn’t settle. Put a part back.' : r.reads + (was ? ` Grey: ${START.grey ?? `as ${START.maker ?? 'Roland'} built it`}.` : '');
     scope(f); if (f.again) { f.again = false; calculate(f); }
   }
   let timer; const refresh = () => { figs.forEach(f => f.stale = true); clearTimeout(timer); timer = setTimeout(() => figs.filter(f => f.seen).forEach(calculate), 90); };
@@ -69,7 +69,7 @@ else {
     const box = f.el.getBoundingClientRect(), r = el.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight; let x = r.right + 14; if (x + w > innerWidth - 12) x = Math.max(12, r.left - w - 14);
     const y = Math.min(Math.max(r.top - 20, 12), Math.max(12, innerHeight - h - 12)); card.style.left = `${x - box.left}px`; card.style.top = `${y - box.top}px`;
   }
-  const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'inverter', N: 'NAND gate', L: 'bucket-brigade delay line', W: 'switch' };
+  const KIND = { R: 'resistor', C: 'capacitor', Q: 'transistor', J: 'field-effect transistor', U: 'unijunction transistor', D: 'diode', P: 'potentiometer', A: 'op-amp', G: 'voltage-controlled amplifier', S: 'switch, 4066', B: 'buffer', K: 'comparator', I: 'inverter', N: 'NAND gate', L: 'bucket-brigade delay line', W: 'switch' };
   function open(f, id, keep) {
     const { p } = parts.get(id), el = $(`[data-part="${id}"]`, f.el); if (!keep) opener = () => $(`[data-part="${id}"]`, f.el); $$('.on').forEach(e => e.classList.remove('on')); el.classList.add('on');
     const v = shown(p, state.values), kind = p.xor ? 'exclusive-or gate' : p.t === 'Q' ? `${p.pnp ? 'PNP' : 'NPN'} ${KIND.Q}` : p.trim ? 'trimmer' : p.t === 'I' && p.up !== p.down ? 'Schmitt trigger' : KIND[p.t];

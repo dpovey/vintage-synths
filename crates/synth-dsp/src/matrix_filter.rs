@@ -195,7 +195,7 @@ impl Rest {
         let mut across: Vec<Out> = (0..CAPACITORS).map(|i| c.ends(i)).map(|(a, b)| Out::Volts(a, b)).collect();
         across.extend(&heard(parts, GROUND)[1..]);
         // a hundred seconds a step
-        let mut still = MatrixFilter { parts, past: 0.0, bases: CAPACITORS, held: [0.0; 2], turn: 0, net: Steps::new(&c, &inputs, &across, 1e-2).expect("every node is held"), hz: 0.0, rate: f64::INFINITY, rest: Arc::new(Self { hz: Default::default(), knob: Default::default() }) };
+        let mut still = MatrixFilter { parts, past: 0.0, first: 0.0, bases: CAPACITORS, held: [0.0; 2], turn: 0, net: Steps::new(&c, &inputs, &across, 1e-2).expect("every node is held"), hz: 0.0, rate: f64::INFINITY, rest: Arc::new(Self { hz: Default::default(), knob: Default::default() }) };
         let mut at = |hz: f32, knob: f32| {
             for _ in 0..12 { still.step(0.0, hz, knob) }
             std::array::from_fn(|i| if i < across.len() { still.net.output(i)[0] } else { 0.0 })
@@ -226,6 +226,8 @@ pub struct MatrixFilter {
     parts: &'static Parts,
     /// Half of what goes that way, and which outputs the bases are.
     past: f64,
+    /// The same of a new filter.
+    first: f64,
     bases: usize,
     /// The bases' volts when they were last known.
     held: [f64; 2],
@@ -240,11 +242,17 @@ impl MatrixFilter {
     pub fn new(parts: &'static Parts, sample_rate: f32) -> Self {
         let (c, inputs, level) = drawn(parts, false);
         let net = Steps::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate as f64).expect("every node is held");
-        let mut filter = Self { parts, past: 0.0, bases: 1, held: [0.0; 2], turn: 0, net, hz: 0.0, rate: sample_rate as f64, rest: Arc::new(Rest::new(parts)) };
+        let mut filter = Self { parts, past: 0.0, first: 0.0, bases: 1, held: [0.0; 2], turn: 0, net, hz: 0.0, rate: sample_rate as f64, rest: Arc::new(Rest::new(parts)) };
         filter.settle(1000.0, 0.5);
         for _ in 0..100 { filter.step(0.0, 1000.0, 0.5) }
         filter.net.begins_here();
+        filter.first = filter.past;
         filter
+    }
+    /// As a new one, without taking memory; `settle` then brings it to its settings.
+    pub fn renew(&mut self) {
+        self.net.reset();
+        (self.past, self.turn, self.hz) = (self.first, 0, 0.0);
     }
     /// As it is after it has been left alone with these settings, without a sound: the original is never off.
     pub fn settle(&mut self, hz: f32, knob: f32) {
@@ -311,5 +319,22 @@ impl MatrixFilter {
         let (c, inputs, level) = drawn(parts, false);
         let is = Steps::<1>::by(parts.written, &c, &inputs, &heard(parts, level), sample_rate).unwrap();
         (is.write(), is.is_written())
+    }
+    /// For a test: with one of its resistors taken out, how many of 2000 loud samples the written code's way and the solver's own don't solve, and the most volts between them.
+    pub fn without(parts: &'static Parts, resistor: usize, sample_rate: f32) -> ([usize; 2], f32) {
+        let (mut c, inputs, level) = drawn(parts, false);
+        c.resistors[resistor].2 = 1e-12;
+        let outputs = heard(parts, level);
+        let play = |net: Option<Steps<1>>| {
+            let mut f = Self::new(parts, sample_rate);
+            f.net = net.expect("every node is held");
+            f.settle(1000.0, 0.5);
+            let mut noise = crate::Noise::new(1);
+            let y: Vec<f32> = (0..2000).map(|_| f.next(5.0 * noise.next(), 1000.0, 0.5)).collect();
+            (f.missed(), y)
+        };
+        let (missed, y) = play(Steps::by(parts.written, &c, &inputs, &outputs, sample_rate as f64));
+        let (own_missed, own) = play(Steps::new(&c, &inputs, &outputs, sample_rate as f64));
+        ([missed, own_missed], y.iter().zip(&own).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max))
     }
 }

@@ -47,6 +47,11 @@ impl Rotor {
         self.clear();
         self.on = 0.0;
     }
+    /// As a new one, without taking memory.
+    pub fn renew(&mut self) {
+        self.stop();
+        (self.at, self.phase, self.depth) = (0, 0.0, 0.0);
+    }
     fn tap(&self, delay_s: f32) -> f32 {
         let d = (delay_s * self.sr).clamp(1.0, SIZE as f32 - 2.0);
         let (n, t) = (d as usize, d.fract());

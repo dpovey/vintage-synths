@@ -113,6 +113,11 @@ const LINE_S: [f32; 2] = [0.01, 0.08];
 const RAIL: f32 = 6.2;
 /// Drums' peaks are far above how loud they seem. This makes a rhythm about as loud as the other synths.
 const MAKE_UP: f32 = 1.9;
+/// The hi-hats' treble was 2 to 3 dB too weak up to and with 0.4.0. With what they gained they are this much quieter than drawn, so that a rhythm made before keeps its
+/// balance: closed 0.8 and open 1.2 LU.
+fn kept(d: Drum) -> f32 {
+    match d { Drum::Closed => 0.912, Drum::Open => 0.871, _ => 1.0 }
+}
 /// Straight nearly up to the supply, as an op-amp is.
 #[inline]
 fn limited(volts: f32) -> f32 {
@@ -298,11 +303,10 @@ impl Engine for Voice {
         for s in &mut self.strips { s.goal = 0.0 }
     }
     fn reset(&mut self) {
-        self.run_key = false;
         self.kit.settle();
-        self.held = 0.0;
-        self.mute = None;
-        for s in &mut self.strips { *s = Strip::default() }
+        self.strips = Default::default();
+        (self.leader, self.news, self.tempo, self.playing, self.own, self.mute) = (Leader::default(), None, 120.0, false, false, None);
+        (self.run_key, self.fill_was, self.fresh_keys, self.smooth, self.held) = (false, false, 0, Smooth::new(self.sr), 0.0);
     }
     fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
     fn transport(&mut self, t: &Transport) {
@@ -381,7 +385,7 @@ impl Engine for Voice {
                 if s.awake {
                     s.gain += (s.goal - s.gain) * if s.goal > 0.0 { turn } else { fade };
                     let x = y[d];
-                    v = s.gain * level[d] * x;
+                    v = s.gain * level[d] * kept(Drum::ALL[d]) * x;
                     (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > QUIET { 0 } else { s.quiet + 1 });
                     if s.quiet > if sound.balance[Drum::ALL[d].group()] > 1e-3 { still } else { longest } {
                         s.awake = false;

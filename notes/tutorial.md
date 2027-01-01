@@ -1,6 +1,6 @@
 # How to make music with circuits: the plan for the tutorial
 
-Status, 1 Jan 2027: steps 1 and 2, lessons 1 to 8, are built in `learn/guide` (`node learn/build.mjs guide/sound` and `guide/volts`). Dean has heard the first five and wants to go on. Next: step 3, diodes and transistors.
+Status, 1 Jan 2027: lessons 1 to 13 (steps 1 to 3) are built in `learn/guide` (`node learn/build.mjs guide/sound`, `guide/volts` and `guide/silicon`). Lessons 1 to 8, 10 and 11 are the first version. Next is step 4, lessons 14 to 16.
 
 A guide in 25 short lessons, from what a note is to a whole schematic read without help. As a page to click through:
 [tutorial-flow.html](tutorial-flow.html) (download it and open it in a browser).
@@ -96,7 +96,7 @@ Each is told in its lesson, beside the circuit that shows it: what couldn't be d
 
 | Lesson | Innovation | Who, and what the source is worth |
 |---|---|---|
-| 13 | Control by voltage | Moog, AES preprint 346, October 1964: read. Its oscillator follows the voltage in a straight line; the version of July 1965 is said to have an exponential one: not read |
+| 13 | Control by voltage | Moog, AES preprint 346, October 1964: read. Its oscillator follows the voltage in a straight line, and a playing strip whose resistance doubles every 6½ inches makes the octaves equal. The version of July 1965 is said to have an exponential oscillator: not read, so not mentioned |
 | 13 | A matched pair against heat | nobody credited yet; how it works is settled |
 | 14 | Filters without coils | Sallen and Key, 1955: second-hand |
 | 14 | Drums from a bridged T | in Korg's Mini Pops 120 as early as 1976, before Roland's: Werner, Abel and Smith, read |
@@ -155,17 +155,17 @@ It can stop after any step and be whole. Sizes are relative: M is an article lik
 |---|---|---|---|---|
 | 1. First slice | 1, 2, 4, 5, 6 | The bench, with live sound, a real scope and a spectrum; five lessons, from a note to the TR-808’s six oscillators | M | The form may not work for somebody who knows no electronics. That is what it tests. It doesn’t test transistors or filters |
 | 2. Volts, complete | 3, 7, 8 | Three lessons; the first filter | S | Five wirings of an op-amp may be too many for one lesson |
-| 3. Silicon | 9, 10, 11, 12, 13 | Five lessons; the first whole drawings of the TB-303 and MS-20 | M | The steepest part. The first readers try lessons 10 and 11 before the rest is built |
+| 3. Silicon | 9, 10, 11, 12, 13 | Five lessons; the first whole drawings of the TB-303 and MS-20 | M | The steepest part. Lessons 10 and 11 came first, to see whether readers can follow |
 | 4. Colour | 14, 15, 16 | Three lessons; four filters switched in step | M | A simplified Moog ladder has to be checked against ngspice and called simplified |
 | 5. Motion | 17, 18, 19, 20, 21 | Five lessons; every drawing of the TB-303 and the MS-20 | M | The pitch converter is the hardest drawing outside the drums |
 | 6. Machines | 22, 23, 24, 25 | Four lessons, the test, and links back from the articles | M | The test may show gaps in earlier parts |
 | 7. Afterwards | – | The closing page, with the Solina’s article | M | A bucket brigade and FM need figures that aren’t netlists |
 
-Steps 1 and 2 are built. Steps 3 to 5 lead to the MS-20's 12 drawings.
+Steps 1 to 3 are built. Steps 3 to 5 lead to the MS-20's 12 drawings.
 
 ## Risks
 
-- **Transistors** are the steepest part. The first readers try lessons 10 and 11 before the rest of that page is built.
+- **Transistors** are the steepest part. Lessons 10 and 11 came before the rest of that page, to see whether readers can follow.
 - **It turns into a course.** 25 lessons is the ceiling: a new idea replaces one or goes to an article.
 - **Phones** may be too slow for some figures. Those calculate first.
 - **History from second hand.** Where the original can't be opened, the lesson names nobody.

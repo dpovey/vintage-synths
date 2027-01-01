@@ -42,6 +42,7 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
   could go on showing the old ones. The Audio Unit wrapper relies on this too.
 - A host may leave out separate outputs, or give one without channels. Upstream then rendered nothing at all, the main output included, and compared the number of outputs so that it could read
   one past the end of the list. Now the ones left out are empty and the rest play. Drum-R80 needs this: a stereo track connects only its first output.
+- A host may leave out the main input. Upstream then left in the main output whatever the host had there, and an effect took that for its input (F-1436). Now it is silence.
 - A parameter value or modulation that isn't a number is ignored. Clamping lets it through, and an oscillator given one went on for ever.
 - A plug-in can name the parameters it has got since its first release (`ClapPlugin::ADDED_PARAMETERS`, in `src/plugin/clap.rs`). clap-wrapper is told to list them last in an Audio
   Unit, through its extension `CLAP_PLUGIN_AUV2_PARAM_ORDERING`: Logic finds automation by a parameter's place.
@@ -108,10 +109,12 @@ To update: copy the new rev here the same way and re-apply the patch.
 ## baseview (rev 9a0b42c0, the rev egui-baseview pins)
 
 Copied from the git checkout without examples (`Cargo.toml` no longer lists them), used through
-`[patch."https://github.com/RustAudio/baseview.git"]` in `../Cargo.toml`. Three patches, in `baseview.patch`:
+`[patch."https://github.com/RustAudio/baseview.git"]` in `../Cargo.toml`. Four patches, in `baseview.patch`:
 
 - On a Mac a closed panel leaves memory (F-476). baseview held two references to its OpenGL view and let go of one, so the view, its context and
   what it had drawn with stayed until the host quit. `scripts/check.sh` opens and closes a panel 24 times.
+- A Mac without accelerated OpenGL, such as a virtual machine, draws panels with Apple's software renderer. baseview asked for acceleration only, and the panic
+  that followed ended the host (F-1402). GitHub's Macs are such machines, and open every panel in [the tests](../.github/workflows/tests.yml).
 - On Windows closing a panel no longer reads memory that has just been freed. Destroying the window freed its state while its message
   handler still used it, and now and then this ended the host (F-360).
 - On Windows a panel is closed before the call that closes it returns. baseview only posted a message to itself, so a host that unloaded the plug-in

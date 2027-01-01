@@ -1,0 +1,6 @@
+#!/bin/sh
+# git runs this before a push, if it is copied into the hooks' folder: scripts/public.py says how. It stops a branch that has something private in it.
+while read -r ref commit there _; do
+  case $commit in *[!0]*) ;; *) continue ;; esac   # a branch that is deleted
+  scripts/public.py "$commit" --name "${there#refs/heads/}" || exit 1
+done

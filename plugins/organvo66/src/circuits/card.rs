@@ -14,9 +14,8 @@ pub mod tests {
         steps::Steps,
     };
 
-    /// The regulator's: 8 V in JMI's description, 8.2 V in its later parts list.
-    const SUPPLY: f64 = 8.0;
-    /// C5 and C6, in nF, from C to B, as the sheet's table has them; for B it prints a tenth of the note below, which no coil of that kind tunes.
+    const SUPPLY: f64 = crate::circuits::preamp::SUPPLY_V;
+    /// C5 and C6, in nF, from C to B, as the sheet's table has them; for B it prints about a quarter of the note below's, which no coil of that kind tunes.
     const TANK: [f64; 12] = [15.0, 15.0, 12.0, 12.0, 10.0, 10.0, 8.2, 8.2, 6.8, 6.8, 5.6, 5.6];
     /// C7 and C8.
     const START: [f64; 12] = [3.3, 3.3, 2.7, 2.7, 2.2, 2.2, 1.8, 1.8, 1.8, 1.8, 1.5, 1.5];
@@ -29,6 +28,9 @@ pub mod tests {
     const SHARED: f64 = 0.99;
     /// Current gains: a 2N2924's in the oscillator, a 2N2923's in the flip-flops, the middles of their data sheets.
     const GAINS: [f64; 2] = [200.0, 130.0];
+    /// What a flip-flop's transistor holds, as capacitors from its base to its emitter and to its collector: with none, some cards' flip-flops skip pulses.
+    /// `scripts/organ_charge.py` has them from transistors that hold charge as such ones do.
+    const HOLDS: [f64; 2] = [100e-12, 6e-12];
     const LEAK_A: f64 = 1e-14;
     const REVERSE: f64 = 4.0;
     /// Between an output and each key's contact. No drawing that we found says how much; `notes/organ-vo66.md` shows how little it matters.
@@ -101,6 +103,7 @@ pub mod tests {
             c.capacitor(f, g, 1e-9);
             c.npn(g, d, GROUND, LEAK_A, GAINS[1], REVERSE);
             c.npn(f, e, GROUND, LEAK_A, GAINS[1], REVERSE);
+            for (base, collector) in [(g, d), (f, e)] { c.capacitor(base, GROUND, HOLDS[0]); c.capacitor(base, collector, HOLDS[1]) }
             c.resistor(d, t, 10e3);
             c.capacitor(t, GROUND, TONE[n / 4][s] * 1e-9);
             c.capacitor(t, o, 47e-9);
@@ -142,17 +145,19 @@ pub mod tests {
         let mut s = card(n, henries, Wire::Held(REST), RATE);
         for _ in 0..(0.045 * RATE) as usize { s.process() }
         // until the lowest has gone round once
-        let (mut y, mut low) = (vec![], vec![]);
+        let (mut y, mut low, mut top) = (vec![], vec![], vec![]);
         while rises(&low).len() < 2 {
             for _ in 0..4000 {
                 s.process();
                 y.push(std::array::from_fn::<f64, 7, _>(|k| s.output(k)[0]));
                 low.push(s.output(7)[0]);
+                top.push(s.output(8)[0]);
             }
             assert!(low.len() < 400_000, "the lowest flip-flop of card {n} stands still");
         }
         assert_eq!(s.missed, 0);
         let ends = rises(&low);
+        assert_eq!(rises(&top).iter().filter(|t| **t >= ends[0] && **t < ends[1]).count(), 64, "the flip-flops of card {n} skip pulses");
         // the means of equal parts of that turn
         const PARTS: usize = 16384;
         std::array::from_fn(|k| {

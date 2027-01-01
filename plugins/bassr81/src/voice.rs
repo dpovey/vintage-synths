@@ -87,6 +87,7 @@ impl Machine for Sound {
     }
     fn settle(&mut self) {
         self.fresh = true;
+        self.osc.settle();
         self.amplifier.steps.reset();
     }
 }
@@ -220,10 +221,12 @@ impl Engine for Voice {
         self.gate = false;
     }
     fn reset(&mut self) {
-        self.all_off();
+        self.notes.clear();
         self.control.steps.reset();
         self.sound.settle();
-        (self.amperes, self.quiet, self.idle) = ([0.0; 2], 0, true);
+        (self.gate, self.accent, self.amperes, self.quiet, self.idle) = (false, false, [0.0; 2], 0, true);
+        (self.player, self.news, self.playing, self.own) = (Player::default(), None, false, false);
+        (self.note, self.target, self.slide, self.smooth) = (LOW_C as f32, LOW_C as f32, false, Smooth::new(self.sr));
     }
     fn latency(&self, p: &Patch) -> f32 {
         if p.reported { LATE_S * self.sr } else { Decimate2::DELAY }

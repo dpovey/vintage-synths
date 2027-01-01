@@ -246,7 +246,8 @@ pub struct Fm {
 struct LowPass { b: [f32; 3], a: [f32; 2], z: [f32; 2] }
 impl LowPass {
     fn new(sample_rate: f64) -> Self {
-        let w = std::f64::consts::TAU * 16000.0 / sample_rate;
+        // beyond half the rate it would grow without end
+        let w = std::f64::consts::TAU * 16000f64.min(0.45 * sample_rate) / sample_rate;
         let (alpha, c) = (w.sin() * std::f64::consts::FRAC_1_SQRT_2, w.cos());
         let n = 1.0 + alpha;
         let b = ((1.0 - c) / n) as f32;
@@ -502,6 +503,15 @@ impl Engine for Fm {
         self.low_pass.z = [0.0; 2];
         self.offset = 0.0;
         self.late.fill(0.0);
+    }
+    fn reset(&mut self) {
+        self.alloc.clear();
+        self.control.renew();
+        (self.voices, self.made, self.tick, self.part, self.amp) = (Default::default(), None, 0.0, 0.0, [0.0; OPERATORS]);
+        self.resample.renew();
+        (self.decimate, self.volume, self.offset) = (Decimate2::default(), synth_dsp::Smooth::new(self.sample_rate as f32), 0.0);
+        self.late.fill(0.0);
+        self.late_at = 0;
     }
 
     fn latency(&self, _: &Self::Patch) -> f32 {

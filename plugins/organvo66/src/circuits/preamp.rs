@@ -11,7 +11,8 @@ use synth_dsp::{
     steps::Steps,
 };
 
-pub const SUPPLY_V: f64 = 8.0;
+/// The regulator's transistor follows a Zener diode of 8.2 V, so it gives one junction less.
+pub const SUPPLY_V: f64 = 7.5;
 /// Between a generator's output and each key's contact: assumed, as in `card`.
 pub const ISOLATOR: f64 = 100e3;
 /// Either row of resistors, from ground up: a drawbar's places 1 to 8 are their upper ends.

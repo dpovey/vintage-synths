@@ -1,6 +1,7 @@
 //! Painting. All coordinates are design points, scaled on the way out.
 pub mod banded;
 pub mod bench;
+pub mod sheet;
 pub mod cabinet;
 mod cables;
 pub mod compact;
@@ -10,12 +11,14 @@ pub mod diagram;
 pub mod desktop;
 pub mod digital;
 pub mod drawbars;
+pub mod faceplate;
 pub mod fascia;
 pub mod figure;
 pub mod glow;
 pub mod buttoned;
 pub mod gridded;
 pub mod keyed;
+pub mod looped;
 pub mod machines;
 pub mod moulded;
 pub mod outboard;
@@ -24,6 +27,7 @@ pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
 pub mod rack;
+mod sloped;
 pub mod sparse;
 pub mod spectrum;
 mod framed;
@@ -79,7 +83,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Reels | Look::Units | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -95,7 +99,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
         // these have no faders
-        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed => 180.0,
+        Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed | Look::Sloped => 180.0,
     }
 }
 /// The room a control that is placed by its middle takes for the mouse.
@@ -104,12 +108,16 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Diagram => diagram::reach(k),
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
+        Look::Sheet => sheet::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
         Look::Framed => framed::reach(k),
+        Look::Sloped => sloped::reach(k),
         Look::Reels => reels::reach(k),
         Look::Units => units::reach(k),
+        Look::Looped => looped::reach(k),
+        Look::Faceplate => faceplate::reach(k),
         Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
         Look::Rack => rack::reach(k),
@@ -159,11 +167,15 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Diagram, _) => diagram::pointed(c, at),
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
+        (Look::Sheet, _) => sheet::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
+        (Look::Sloped, _) => sloped::pointed(c, at),
         (Look::Stomp, _) => stomp::pointed(c, at),
         (Look::Reels, _) => if dragging { None } else { reels::pointed(c, now, q.steps(), at) },
+        (Look::Looped, _) => if dragging { None } else { looped::pointed(c, q.steps(), at) },
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
+        (Look::Faceplate, _) => if dragging { None } else { faceplate::pointed(c, at) },
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
@@ -492,12 +504,16 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Diagram => diagram::panel(&p, def, l, ps, sh, v, preset),
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
+        Look::Sheet => sheet::panel(&p, def, l, ps, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, v),
         Look::Framed => framed::panel(&p, def, l, ps, v),
+        Look::Sloped => sloped::panel(&p, def, l, ps, v),
         Look::Reels => reels::panel(&p, def, l, ps, sh, v),
         Look::Units => units::panel(&p, def, l, ps, sh, v),
+        Look::Looped => looped::panel(&p, def, l, ps, sh, v),
+        Look::Faceplate => faceplate::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset, cables),
@@ -613,7 +629,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
         match c.kind {
             Kind::Fader | Kind::Centred | Kind::Slider(..) | Kind::Value | Kind::Across | Kind::Paddle(..) => fader(p, c.rect, q.value(), ghost, hot),
             Kind::Silver(zero) => dial(p, c.rect, q.value(), ghost, hot, Some(zero)),
-            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => dial(p, c.rect, q.value(), ghost, hot, None),
+            Kind::Knob | Kind::Tuning | Kind::Rotary(_) | Kind::Slide(_) | Kind::Choice(_) | Kind::Dial(_) | Kind::BigDial(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Field(_) | Kind::Stepper | Kind::Pins(_) | Kind::Holes(_) | Kind::Column(_) | Kind::Stick(_) | Kind::Steps | Kind::Note | Kind::Ring(_) => dial(p, c.rect, q.value(), ghost, hot, None),
             Kind::Button | Kind::Wave(_) | Kind::Rocker(_) | Kind::Cap(_) | Kind::Pad(_) => lit_button(p, c.rect, q.value() > 0.5, ghost, hot),
             Kind::Switch(names) => switch(p, c.rect, names, q.value(), hot),
         }

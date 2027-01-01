@@ -23,7 +23,7 @@ TANK = [15, 15, 12, 12, 10, 10, 8.2, 8.2, 6.8, 6.8, 5.6, 5.6]
 START = [3.3, 3.3, 2.7, 2.7, 2.2, 2.2, 1.8, 1.8, 1.8, 1.8, 1.5, 1.5]
 TONE = lambda n: [START[n]] + ([4.7, 6.8, 15, 22, 47, 100] if n < 4 else [2.2, 4.7, 10, 22, 47, 100] if n < 8 else [1.5, 3.3, 6.8, 15, 33, 68])
 WIRE = lambda n: (155, 190) if n < 6 else (100, 125)       # ohms, measured by others on such coils
-SUPPLY = 8.0
+SUPPLY = 7.5
 ISOLATOR = 100e3
 MASTER_HZ = lambda n: 440 * 2 ** ((108 + n - 69) / 12)
 
@@ -33,12 +33,14 @@ def isolators(midi):
     count = sum(lo <= b <= hi for lo, hi in ((36, 84), (24, 72), (12, 60), (5, 53), (0, 48), (1, 44), (0, 36)))
     return count + (2 if midi == 108 else 0)
 
+# what the transistors hold, as such small ones do
+CHARGE = "CJE=8p CJC=6p TF=0.5n TR=50n"
 def model(name, gain, extra=""): return f".model {name} npn(IS=1e-14 BF={gain} BR=4 {extra})\n"
 
-def card(n, henries, vibrato="DC 0", gains=(200, 130), dividers=6, extra="CJE=8p CJC=6p TF=0.5n TR=50n", isolator=ISOLATOR, supply=SUPPLY, k=0.99):
-    """Card `n`. The coil's two halves, `henries` in all, joined as on one core."""
+def card(n, henries, vibrato="DC 0", gains=(200, 130), dividers=6, extra=CHARGE, flops=None, isolator=ISOLATOR, supply=SUPPLY, k=0.99):
+    """Card `n`. The coil's two halves, `henries` in all, joined as on one core. `flops`: the charge in the flip-flops' transistors, where it isn't that of all."""
     each = henries / (2 + 2 * k)
-    t = model("q1", gains[0], extra) + model("q3", gains[1], extra)
+    t = model("q1", gains[0], extra) + model("q3", gains[1], extra if flops is None else flops)
     t += f"""Vb vcc 0 {supply}
 Vv vib 0 {vibrato}
 La vcc a1 {each}
@@ -206,7 +208,7 @@ def show_loud():
     tones = ("both", 400, {}), ("flute", 200, dict(reed=0)), ("reed", 1000, dict(flute=0)), ("both at 4", 400, dict(flute=4, reed=4))
     for line in many(one, [(t, v) for t in tones for v in (0.05, 0.2, 0.5, 1.0, 2.0)]): print(line, flush=True)
 
-HENRIES = {0: 0.202924, 3: 0.178239, 9: 0.152263}      # what our own solver tunes these cards with
+HENRIES = [0.202924, 0.180149, 0.200933, 0.178239, 0.191783, 0.169993, 0.183092, 0.162139, 0.171833, 0.152263, 0.165738, 0.146754]      # what our own solver tunes these cards with
 REST = -0.4320      # volts of the vibrato's wire, which all twelve cards share, with the vibrato off
 def solved(n, end=125, **kw):
     """Hertz of the highest output, and the first harmonics of all seven, from 45 ms after switching on to `end`."""

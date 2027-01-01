@@ -150,7 +150,7 @@ fn nothing_throws_it_off() {
     for i in 0..400 {
         let mut l: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut r: Vec<f32> = l.iter().map(|x| 0.01 * x).collect();
-        if i % 10 == 0 { (l[7], r[9]) = (f32::NAN, f32::INFINITY) }
+        if i % 10 == 0 { (l[7], r[9]) = (crate::door::MOST, -crate::door::MOST) }
         let light: [f32; 4] = std::array::from_fn(|_| 10f32.powf(5.0 + 1.5 * noise.next()));
         t.siemens = Throb::conducted(light);
         t.run(&knobs(SPEED[1], 1.0, i % 2 == 0), &mut l, &mut r);

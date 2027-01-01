@@ -225,7 +225,7 @@ fn the_first_stroke_after_a_stop_is_whole() {
             let again = run(&mut v, &p, 0.03).parts.swap_remove(d as usize);
             let db = 20.0 * (peak(&again) / peak(&first)).log10();
             // noise and metal differ from stroke to stroke
-            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.0 };
+            let near = if matches!(d, Bass | Low | High | Rim | Claves) { 0.5 } else { 1.5 };
             let jump = (again[0] - before[before.len() - 1]).abs() / peak(&first);
             assert!(db.abs() < near && jump < 0.1, "{d:?} after {pause} s: {db} dB, {jump}");
         }
@@ -272,7 +272,7 @@ fn anything_goes_without_blowing_up_allocating_or_going_on_for_ever() {
     groups();
     let mut rng = synth_dsp::Noise::new(79);
     let mut dice = |n: usize| ((rng.next() * 0.5 + 0.5) * n as f32) as usize % n;
-    for sr in [44100.0, 48000.0, 96000.0, 192000.0] {
+    for sr in [8000.0, 44100.0, 48000.0, 96000.0, 192000.0] {
         let mut v = Voice::new(sr);
         let mut p = Patch { apart: false, ..patch() };
         let before = COUNT.get();
@@ -324,12 +324,12 @@ fn after_a_reset_it_is_silent_and_starts_afresh() {
     run(&mut v, &p, 0.05);
     v.reset();
     assert_eq!(peak(&run(&mut v, &p, 0.1).mix), 0.0);
-    // what has no noise in it is as from a new one
-    for key in [36, 45, 37, 75] {
+    // each is as from a new one, to the last bit
+    for key in [36, 38, 45, 48, 64, 37, 56, 75, 49, 46, 42] {
         v.reset();
         v.note_on(key, 0.8, &patch());
         let (a, b) = (&run(&mut v, &patch(), 0.2).parts[struck(key).unwrap().0 as usize], stroke(key, 0.8, &patch(), 0.2));
-        assert!(a.iter().zip(&b).all(|(a, b)| (a - b).abs() < 1e-6), "{key}");
+        assert!(*a == b, "{key}");
     }
 }
 

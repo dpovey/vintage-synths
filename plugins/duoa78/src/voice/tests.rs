@@ -456,6 +456,17 @@ fn all_off_stops_auto_repeat_until_the_next_key() {
     v.note_on(60, 1.0, &p);
     assert!(loud(render(&mut v, &p, 1.0)));
 }
+#[test]
+fn a_reset_stops_auto_repeat_at_once() {
+    let p = Patch { auto_repeat: true, adsr_repeat: true, ..plain() };
+    let mut v = Voice::new(SR);
+    let loud = |x: Vec<f32>| x.iter().any(|v| v.abs() > 0.05);
+    assert!(loud(render(&mut v, &p, 1.0)));
+    v.reset();
+    assert!(!loud(render(&mut v, &p, 1.0)) && v.silent());
+    v.note_on(60, 1.0, &p);
+    assert!(loud(render(&mut v, &p, 1.0)));
+}
 
 /// What it played before some of its formulas moved to `synth-dsp`: every 1111th sample of each of these patches.
 #[test]

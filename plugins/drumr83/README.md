@@ -87,6 +87,8 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 
 ## What differs from the original
 
+Against recordings of one TR-909, bass drum, snare, toms and hand clap are within about 1 dB in most octaves, and the rim shot within 2.3, though its low end is thinner. **The bass drum is some 9 % higher than the recorded one;** ours keeps the circuit's printed values.
+
 - **Hi-hats and cymbals** are our own sounds, as above. You can't load recordings in their place: the sampler that Drum-R83 could share holds shorter sounds of another kind. Put a sampler beside it for that.
 - **Accent** is one row for all drums. On the original, bass drum, snare, toms and closed hi-hat also have a normal and an accented stroke of their own on each step; here, play those from a keyboard or the host.
 - **Flam** is one row too, where the original writes it for bass drum, snare and toms separately. Its eight times are from the manual of a software emulation, not measured on an original.
@@ -95,5 +97,6 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 - **Added:** START BY, FILL EVERY, flams on rim shot and clap, softer strokes, cymbal choke and the effects.
 - **Left out:** tape, sync and trigger sockets, and sending the pattern out over MIDI.
 - Pitch wheel and mod wheel do nothing.
+- The patterns that come with it take 5 to 12 % of one core of an M5 Pro, and every drum eight times a second about 30 %.
 
 How it works, with the measurements: [design](../../notes/drumr83.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r83-based-on-the-roland-tr-909).

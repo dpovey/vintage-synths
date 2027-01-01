@@ -217,7 +217,7 @@ Audio Unit with the last release's list, and `ids.py` does so again before a rel
 
 | Check | Mac | Windows |
 |---|---|---|
-| Unit tests, no GPL code, panel, clicks and pitch | `scripts/check.sh`, for every change | not run there |
+| Unit tests, no GPL code, panel, clicks and pitch | `scripts/check.sh`, for every change, [on GitHub](../CONTRIBUTING.md#checked-by-github) | compiled only |
 | Installer | `scripts/release/check-mac.sh` takes it apart and tests the files inside, without installing | `scripts/release/check-windows.sh` installs for one user, one synth alone, and for everyone, and uninstalls |
 | Audio Unit | `auval` | none |
 | VST3 | Steinberg's validator, [pluginval](https://github.com/Tracktion/pluginval) at its strictest level with panels | the same, on GitHub; not under Wine |
@@ -263,6 +263,7 @@ Windows installers are built on GitHub because its runners cost nothing and a Wi
 | Apple's notary refuses something in a later version | that release waits | make a signed build well before the release; the script prints Apple's reasons |
 | Certum declines, or stops sign-in by a calculated code | Windows stays unsigned, or someone types a code for each release | the install page explains the warning |
 | An ID changes after release | saved projects lose the synth | `scripts/release/ids.py` in the Mac check |
+| A parameter's range, options or curve change | saved projects or automation play something else | each plug-in's tests compare it with the last release's (`scripts/release/parameters.txt`) |
 | A new parameter shifts the others | automation in Logic moves the wrong control | [the order](#a-parameters-place-in-the-list); the same check |
 
 ## What comes next
