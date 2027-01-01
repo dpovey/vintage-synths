@@ -88,10 +88,11 @@ The MK2's PLAY and STOP turn START/STOP on and off. Its loop button asks for a f
 ## What differs from the original
 
 - **Hi-hats and cymbals** are our own sounds, as above. You can't load recordings in their place: the sampler that Drum-R83 could share holds shorter sounds of another kind. Put a sampler beside it for that.
-- **Accent** is one row for all drums. The original also has a soft and a loud stroke for each drum on each step; here, play those from a keyboard or the host.
-- **Flam** is one row too, where the original sets it for each drum. Its eight times are from a description of the original, not measured on one.
+- **Accent** is one row for all drums. On the original, bass drum, snare, toms and closed hi-hat also have a normal and an accented stroke of their own on each step; here, play those from a keyboard or the host.
+- **Flam** is one row too, where the original writes it for bass drum, snare and toms separately. Its eight times are from the manual of a software emulation, not measured on an original.
+- **Shuffle** has seven settings at every scale. On the original, 1/32 has four: 1 and 2 are alike, and so are 3 and 4, and 5 and 6.
 - **One pattern** with a variation and a fill, in place of the original's memories, songs and recording by tapping along.
-- **Added:** START BY, FILL EVERY, softer strokes, cymbal choke and the effects.
+- **Added:** START BY, FILL EVERY, flams on rim shot and clap, softer strokes, cymbal choke and the effects.
 - **Left out:** tape, sync and trigger sockets, and sending the pattern out over MIDI.
 - Pitch wheel and mod wheel do nothing.
 

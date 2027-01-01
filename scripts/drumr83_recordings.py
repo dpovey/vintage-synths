@@ -27,6 +27,8 @@ EDGES = [40, 80, 160, 320, 640, 1280, 2560, 5120, 10000]
 
 def recorded(f):
     rate, x = wavfile.read(f)
+    # most of the set's files have a second header where the sound should begin, as noise at full scale; it ends at the first two zeros
+    if x.ndim == 1 and x[:2].tobytes() == b"RIFF": x = x[20 + np.argmax((x[20:-1] == 0) & (x[21:] == 0)):]
     x = x / 32768 if x.ndim == 1 else x.mean(1) / 32768
     return resample_poly(x, RATE, rate) if rate != RATE else x
 def mixer(x, hz=128):

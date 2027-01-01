@@ -88,6 +88,7 @@ pub fn control(p: &Pen, c: &Placed, q: &P1, at: f32, ghost: Option<f32>, hot: bo
             let r = Rect::from_center_size(m + vec2(0.0, 46.0), vec2(56.0, 26.0));
             window(p, r, Some(PRINT));
             digits(p, r, Align2::CENTER_CENTER, &short(q, at), 18.0);
+            below(p, m + vec2(0.0, 65.0), c.label, 8.8, PRINT);
         }
         Kind::Cap(_) => {
             cap(p, Rect::from_center_size(m, vec2(56.0, 48.0)), ORANGE, hot, at > 0.5);
@@ -139,6 +140,6 @@ pub fn buttons(p: &Pen, m: &Machine, sh: &Shared, v: &View) {
     // which pattern plays
     if sh.light.load(Relaxed) {
         let part = (sh.readings()[0] as usize).min(2);
-        text(p, pos2(1082.0, 414.0), &format!("PLAYS {}", m.part_names[part]).to_uppercase(), 8.0, ORANGE);
+        text(p, pos2(1082.0, 414.0), &format!("PLAYS {}", m.part_names[part]).to_uppercase(), 8.0, PRINT);
     }
 }

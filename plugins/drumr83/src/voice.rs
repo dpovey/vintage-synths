@@ -126,6 +126,9 @@ const FADE_S: f32 = 0.01;
 /// How long a channel's light stays on.
 const LIGHT_S: f32 = 0.09;
 
+/// How many second strokes can wait: with the longest flam, the shortest steps and the most shuffle there are three.
+const WAITING: usize = 4;
+
 #[derive(Clone, Default)]
 struct Strip {
     awake: bool,
@@ -134,8 +137,8 @@ struct Strip {
     quiet: u32,
     /// It was the closed hi-hat.
     shut: bool,
-    /// Samples until the second stroke of a flam, and its accent.
-    again: Option<(u32, f32)>,
+    /// Samples until the second strokes of flams, and their accents. Steps can be shorter than a flam, so several wait.
+    again: [Option<(u32, f32)>; WAITING],
     /// How loud that is to be, and is.
     goal: f32,
     gain: f32,
@@ -189,7 +192,8 @@ impl Voice {
             // a flam leads with a plain stroke, and the step's own comes after it
             let flam = i < FLAMMED && on(FLAMS);
             self.strike(d, if flam { 0.0 } else { accent }, 1.0);
-            self.strips[d.0 as usize].again = flam.then_some(((p.flam * self.sr) as u32, accent));
+            if !flam { continue }
+            if let Some(free) = self.strips[d.0 as usize].again.iter_mut().find(|a| a.is_none()) { *free = Some(((p.flam * self.sr) as u32, accent)) }
         }
     }
     /// Takes up what the song, the keys and the switches say about whether the pattern runs.
@@ -205,7 +209,9 @@ impl Voice {
         let on = p.run || self.run_key || p.with_song && self.playing;
         self.own = !self.playing && (self.own || on);
         if on == self.drummer.running() { return }
-        if on { self.drummer.start(&p.rhythm) } else { self.drummer.stop() }
+        if on { return self.drummer.start(&p.rhythm) }
+        self.drummer.stop();
+        for s in &mut self.strips { s.again = Default::default() }
     }
 }
 
@@ -249,7 +255,7 @@ impl Engine for Voice {
     }
     fn all_off(&mut self) {
         self.run_key = false;
-        for s in &mut self.strips { (s.goal, s.again) = (0.0, None) }
+        for s in &mut self.strips { (s.goal, s.again) = (0.0, Default::default()) }
     }
     fn reset(&mut self) {
         self.run_key = false;
@@ -305,13 +311,15 @@ impl Engine for Voice {
         for (i, (l, r)) in out.iter_mut().zip(right.iter_mut()).enumerate() {
             // before the step, which may bring a new one
             for (c, shut) in DRUMS.iter().take(FLAMMED).copied() {
-                match self.strips[c as usize].again {
-                    Some((0, accent)) => {
-                        self.strips[c as usize].again = None;
-                        self.strike((c, shut), accent, 1.0);
+                for k in 0..WAITING {
+                    match self.strips[c as usize].again[k] {
+                        Some((0, accent)) => {
+                            self.strips[c as usize].again[k] = None;
+                            self.strike((c, shut), accent, 1.0);
+                        }
+                        Some((n, accent)) => self.strips[c as usize].again[k] = Some((n - 1, accent)),
+                        None => {}
                     }
-                    Some((n, accent)) => self.strips[c as usize].again = Some((n - 1, accent)),
-                    None => {}
                 }
             }
             if let Some(place) = self.drummer.next(&p.rhythm, self.sr) { self.step(place, p) }
@@ -328,7 +336,7 @@ impl Engine for Voice {
                     v = s.gain * x;
                     (s.struck, s.quiet) = (s.struck.saturating_add(1), if x.abs() > QUIET { 0 } else { s.quiet + 1 });
                     let over = c == Channel::Clap as usize && s.struck > clapped;
-                    if (over || s.quiet > if tracks[c] > 1e-3 { still } else { longest }) && s.again.is_none() {
+                    if (over || s.quiet > if tracks[c] > 1e-3 { still } else { longest }) && s.again.iter().all(|a| a.is_none()) {
                         s.awake = false;
                         self.kit.machine().rest(c);
                         self.kit.quiet(c);

@@ -10,7 +10,7 @@ Diagram: [drumr83-flow.html](drumr83-flow.html); select a box for what the origi
 | Roland, [TR-909 Service Notes](https://archive.org/details/synth_Roland_TR-909_service_notes), 15 June 1984: "the notes" | every voice's circuit, the changes in later units, and pictures of each sound on an oscilloscope with all knobs in the middle |
 | Rob Roy Recordings, [Roland TR-909 Sample Set](https://aminet.net/package/mods/smpl/tr-909), 1995: "the recordings" | 160 sounds of one unit from its mix output, with the knobs' positions in the file names. Free to copy whole and unchanged, not for profit, so none is here |
 | Roland, [TR-909 Owner's Manual](https://archive.org/details/synthmanual-roland-tr-909-owners-manual) | shuffle, flam, accents, scales, note numbers |
-| lemus.dev, [a guide to the TR-909](https://lemusdev.org/ro-drums-909/guide) | how long the eight flams are and how late the seven shuffles; not measured by us |
+| lemus.dev, [RO-Drums-909 guide](https://lemusdev.org/ro-drums-909/guide) | how long the eight flams are and how late the seven shuffles. It is the manual of a software emulation, so not measured on an original, nor by us |
 
 ## The drums
 
@@ -27,6 +27,8 @@ Each analogue voice is split where the original has a point that nothing after i
 **The oscillators** are a Schmitt trigger and an integrator that chase each other. Between two turns there is nothing to solve, so ours turns between two samples, where the solver would round the moment to one.
 
 **The envelopes** are solved at every sample from the trigger until 10 ms after it ends. Then their capacitors only run down, so the same circuit is solved 12,000 times a second with straight lines between. This more than halves the cost of a beat, and what differs from ngspice changes by at most 0.1 dB.
+
+**The oscillators start alike.** On each stroke from rest the toms' begin at 0 V, where the original's run freely and begin wherever they are. A second netlist, typed by another reader of the notes, with free oscillators in ngspice differs from ours by 11.6 dB below the sound for the low tom and 17.8 for the high one.
 
 **Q17, which charges the toms' envelopes,** is a source with its current's limit, and R96. As a solved transistor it left samples without an answer when a soft stroke followed a loud one.
 
@@ -56,9 +58,9 @@ It uses the grid and the clock of Drum-Ob80 and Drum-L82 ([how those work](sampl
 
 | | The original | Ours |
 |---|---|---|
-| Accent | one row for all drums, and a soft or loud stroke for each drum on each step | the row only; keys and pads give every strength between |
-| Flam | set for each drum | one row, for the drums with a circuit. A plain stroke comes first and the step's own 16 to 48 ms later |
-| Shuffle | seven settings | the same seven: every second sixteenth comes 0 to 6 parts in 24 of an eighth late |
+| Accent | one row for all drums (Total Accent), and a normal or accented stroke on each step for bass drum, snare, toms and closed hi-hat | the row only; keys and pads give every strength between |
+| Flam | written for bass drum, snare and toms, each by itself | one row, which adds rim shot and clap. A plain stroke comes first and the step's own 16 to 48 ms later |
+| Shuffle | seven settings; at 1/32 only four of them differ | seven at both scales: every second sixteenth comes 0 to 6 parts in 24 of an eighth late |
 
 ## What was checked
 

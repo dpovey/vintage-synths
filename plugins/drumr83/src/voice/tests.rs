@@ -209,6 +209,41 @@ fn a_flam_strikes_the_drums_twice_and_the_metal_once() {
 }
 
 #[test]
+fn a_flam_longer_than_a_step_keeps_its_second_strokes_and_a_stop_ends_them() {
+    // steps of 37.5 ms and flams of 48: the second strokes come 10.5 ms after the next steps' first
+    let mut p = Patch { run: true, tempo: 200.0, flam: 0.048, ..patch() };
+    p.rhythm.beats = 0.125;
+    (p.rows[0][FLAMS], p.rows[0][0]) = (0xffff, 0xffff);
+    set(&mut p, Part::A, (Rim, false), &(0..16).collect::<Vec<_>>());
+    let mut v = Voice::new(SR);
+    let one = |v: &mut Voice, p: &Patch| {
+        v.transport(&Transport { tempo: 120.0, beat: None });
+        v.render(p, &mut [0.0; 1], &mut [0.0; 1]);
+    };
+    let mut struck = vec![];
+    let mut count = |v: &mut Voice, p: &Patch, samples: usize| for _ in 0..samples {
+        one(v, p);
+        let s = &v.strips[Rim as usize];
+        if s.struck == 1 { struck.push(s.accent) }
+    };
+    count(&mut v, &p, 24000);
+    // 14 steps in half a second, and the second strokes of all but the last
+    let accented = struck.iter().filter(|a| **a > 0.9).count();
+    assert_eq!((struck.len(), accented), (27, 13), "{struck:?}");
+    // the most of them that can wait
+    (p.tempo, p.shuffle) = (300.0, (0.25, 4));
+    for _ in 0..48000 {
+        one(&mut v, &p);
+        assert!(v.strips[Rim as usize].again.iter().any(|a| a.is_none()));
+    }
+    // stopped, none comes any more
+    p.run = false;
+    let was = v.strips[Rim as usize].struck;
+    for _ in 0..3000 { one(&mut v, &p) }
+    assert_eq!(v.strips[Rim as usize].struck, was + 3000);
+}
+
+#[test]
 fn it_runs_by_itself_from_the_button_or_a_key_and_fills_when_told() {
     let mut p = patch();
     p.rhythm.len = 4;

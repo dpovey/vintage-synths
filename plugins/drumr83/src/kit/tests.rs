@@ -43,9 +43,12 @@ fn plays_for_a_script() {
     bench::play(|job: &Job| {
         let mut next = drum(job.knob("voice") as usize, job.rate, job.knob("accent"), |n| job.knob(n));
         let (sr, mut noise, loud, mut i) = (job.rate, Bits::new(job.rate), job.knob("noise"), 0);
+        // `again`: a second stroke so many ms after the first
+        let second = (job.knob("again") * sr / 1e3) as usize;
         move |_| {
             i += 1;
-            next(trigger(i - 1, sr), loud * noise.next())
+            let t = if second > 0 && i > second { i - 1 - second } else { i - 1 };
+            next(trigger(t, sr), loud * noise.next())
         }
     });
 }

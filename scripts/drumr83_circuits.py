@@ -536,7 +536,7 @@ def played(jobs):
     import os, pathlib, subprocess, tempfile
     with tempfile.TemporaryDirectory() as d:
         for i, (voice, ms, loud, knobs) in enumerate(jobs):
-            k = dict(voice=VOICES[voice], noise=int(loud), accent=ACCENT) | knobs
+            k = dict(voice=VOICES[voice], noise=int(loud), accent=ACCENT, again=0) | knobs
             pathlib.Path(d, f"{i}.job").write_text(f"{RATE}.0\n" + "".join(f"{n} {x}\n" for n, x in k.items()))
             np.zeros(int(ms * RATE / 1000)).tofile(f"{d}/{i}.in")
         subprocess.run(["cargo", "test", "-q", "-p", "drumr83", "plays_for_a_script", "--", "--nocapture"], cwd=spice.ROOT, env=os.environ | {"PLAY": d}, check=True, stdout=subprocess.DEVNULL)
