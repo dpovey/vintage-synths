@@ -396,7 +396,7 @@ def page(all_, kinds, learnt):
 
 def original(text):
     """What an article is about, from its title."""
-    return need(re.search(r"<title>(.*?): how it works</title>", text), "an article's title doesn't end with “: how it works”")[1]
+    return need(re.search(r"<title>(.*?): how (?:it works|they work)</title>", text), "an article's title doesn't end with “: how it works” or “: how they work”")[1]
 
 
 def manual(i, learnt):
