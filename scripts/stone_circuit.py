@@ -4,7 +4,7 @@
 """The Electro-Harmonix Small Stone's circuit, issue J, in ngspice, and the one in `crates/synth-dsp/src/fx/stone_circuit.rs` against it. notes/phase-eh74.md has the sources.
 Needs `ngspice` on the path (brew install ngspice).
 
-  uv run scripts/stone_circuit.py NAME...   sheet, turns, rest, curves, loud, limits; `tested` for the rows in stone_tests.rs; `wiring` for whether the solver's circuit has the same parts
+  uv run scripts/stone_circuit.py NAME...   sheet, turns, rest, curves, swept; `tested` for the rows in stone_tests.rs; `wiring` for whether the solver's circuit has the same parts
 """
 import sys
 import numpy as np
@@ -47,10 +47,12 @@ R2 b13 em 47k
 Q13 col b13 em n13
 .ends
 """
-def sweeper(color=1, rate=0., first="own", supply=9, more="", gain=200):
-    """What sweeps the stages: one chip that charges 33 uF, with its output's own current telling two transistors when to turn round. `rate`: ohms of the pot."""
+def sweeper(color=1, rate=0., first="own", supply=9, more="", gain=200, reltol=1e-6):
+    """What sweeps the stages: one chip that charges 33 uF, with its output's own current telling two transistors when to turn round. `rate`: ohms of the pot.
+    With ngspice's usual method and `reltol` its own errors turn the two over, long before the circuit does."""
     return f"""* the sweep
-{LIMIT}{chip(first)}
+{LIMIT.strip()} method=gear reltol={reltol} vntol=1e-9 abstol=1e-15
+{chip(first)}
 .model qp pnp(IS=6e-15 BF={gain} BR=4 VAF=45 CJE=8p CJC=5p TF=.5n)
 Vs vs 0 {supply}
 Rs vs vp 47
@@ -76,60 +78,44 @@ D2 bus 0 d4
 D3 bus 0 d4
 D4 bus 0 d4
 {more}"""
-def turning(color, rate, first="own", **k):
-    """Turns a second, least and most current for the four stages in uA, and the part of a turn that it rises."""
+def turning(color, rate, first="own", steps=2000, **k):
+    """Time, the four stages' amperes together, and the volts of the capacitor, P, E and N."""
     slow = (rate + 5870) / 1.3 * 33e-6 * .25 * 2
-    stop = 5 * slow
-    d = run(sweeper(color, rate, first, **k), f"tran {slow/2000} {stop} 0 {slow/2000} uic", "i(vi) v(cap) v(p) v(e) v(n)")
-    t, i = d[:, 0], d[:, 1] * 1e6
-    half = t > .25 * stop
-    low, high = i[half].min(), i[half].max(); mid = (low * high) ** .5
-    # a turn is from one time that it passes the middle going up to the next, having been well below it
-    up, below = [], False
-    for when, x in zip(t[half], i[half]):
-        if x < (low * mid) ** .5: below = True
-        if below and x > mid: up.append(when); below = False
-    return d, low, high, 1 / np.mean(np.diff(up)) if len(up) > 1 else 0
+    return run(sweeper(color, rate, first, **k), f"tran {slow / steps} {3.5 * slow} 0 {slow / steps} uic", "i(vi) v(cap) v(p) v(e) v(n)")
 def turns():
+    """The sweep's ends. The current jumps for some microseconds as it turns round, so the ends are a hundredth of a turn away from that."""
     for first in ("own", "sheet"):
         for color in (0, 1):
-            for rate in (0, 1e6):
-                d, low, high, hz = turning(color, rate, first)
-                h = d[d[:, 0] > .3 * d[-1, 0]]
-                j = np.argmax(h[:, 1])
-                print(f"{first:<6}color {color} pot {rate/1e3:5.0f}k: {hz:.4f} Hz, {low:.1f} to {high:.1f} uA, cap {h[:,2].min():.3f}-{h[:,2].max():.3f} V, rises {np.mean(np.gradient(h[:,1]) > 0):.0%} of a turn; at the top P {h[j,3]:.2f} E {h[j,4]:.2f} N {h[j,5]:.2f}", flush=True)
-
-# The chip as the solver has it: a pair, what its bases take, stops for its output, and one transistor for the two of the follower.
-SIMPLE = """
-.model q94 npn(IS=4e-15 BF=4000)
-.subckt ca3094 ext minus plus vn bias em vp col
-D1 bias z dn
-Vz z vn 0
-.model dn d(IS=2e-16 N=1)
-B1 0 ext I=1.14*i(Vz)*tanh(v(plus,minus)/.0517)
-B2 plus 0 I=.57*i(Vz)*(1+tanh(v(plus,minus)/.0517))/250
-B3 minus 0 I=.57*i(Vz)*(1-tanh(v(plus,minus)/.0517))/250
-B4 ext 0 I=1e-3*max(v(ext)-6.9,0)
-B5 0 ext I=1e-3*max(.2-v(ext),0)
-Q1 col ext em q94
-.ends
-"""
-def sound(source="AC 1", amps=300e-6, color=0, ota=None, C8="6.8n", supply=9, load="Rl o 0 1Meg", gain=400):
-    """The sound path, with `amps` for the four chips together."""
+            for rate in (1, 20e3, 1e6):
+                hz, up, _, d, (a, peak, b) = one(color, rate, first=first)
+                at = lambda t, k: float(np.interp(t, d[:, 0], d[:, k]))
+                near = .002 * (b - a)
+                print(f"{first:<6}color {color} pot {rate/1e3:5.0f}k: {hz:.4f} Hz, up {up:.3f}; {1e6*at(a + near, 1):.1f} to {1e6*at(peak - near, 1):.1f} uA, {at(a, 2):.4f} to {at(peak, 2):.4f} V; before the top P {at(peak - near, 3):.2f} E {at(peak - near, 4):.2f} N {at(peak - near, 5):.2f}")
+def simple(i, amps):
+    """The chip as the solver has it: a pair, what its bases take, stops for its output, and one transistor for the two of the follower."""
+    return f"""
+B{i}1 0 x{i} I={1.1374 * amps}*tanh(v(bias,m{i})/.0517)
+B{i}2 bias 0 I={.5 * 1.1374 / 284.35 * amps}*tanh(v(bias,m{i})/.0517)
+B{i}3 0 m{i} I={.5 * 1.1374 / 284.35 * amps}*tanh(v(bias,m{i})/.0517)
+B{i}4 x{i} 0 I=1e-3*max(v(x{i})-6.7,0)
+B{i}5 0 x{i} I=1e-3*max(-.45-v(x{i}),0)
+Q{i}9 vp x{i} s{i} q94"""
+def sound(source="AC 1", amps=300e-6, color=0, alike="", C8="6.8n", supply=9, load="Rl o 0 1Meg", gain=400):
+    """The sound path, with `amps` for the four chips together. `alike`: with the chips as the solver has them, and its steady supply."""
     stages = "".join(f"""
 Cs{i} {a} x{i} 6.8n
 Rs{i}a {a} m{i} {"30k" if i == 1 else "27k"}
 Rs{i}b m{i} bias 1k
 Rs{i}c m{i} s{i} 27k
-Rs{i}d s{i} 0 10k
+Rs{i}d s{i} 0 10k{simple(i, amps / 4) if alike else f"""
 X{i} x{i} m{i} bias 0 p{i} s{i} vp vp ca3094
-I{i} 0 p{i} {amps / 4}""" for i, a in ((1, "s0"), (2, "s1"), (3, "s2"), (4, "s3")))
+I{i} 0 p{i} {amps / 4}"""}""" for i, a in ((1, "s0"), (2, "s1"), (3, "s2"), (4, "s3")))
     return f"""* the sound path
-{LIMIT}.model qn npn(IS=1e-14 BF={gain} BR=4 VAF=100)
-.model qp pnp(IS=6e-15 BF=200 BR=4 VAF=45)
-{ota or chip()}
-Vs vs 0 {supply}
-Rs vs vp 47
+{LIMIT}.model qn npn(IS=1e-14 BF={gain} BR=4 {"" if alike else "VAF=100"})
+.model qp pnp(IS=6e-15 BF=200 BR=4 {"" if alike else "VAF=45"})
+{".model q94 npn(IS=4e-15 BF=4000)" if alike else chip()}
+{"Vp vp 0 8.85" if alike else f"""Vs vs 0 {supply}
+Rs vs vp 47"""}
 R48 vp bias 15k
 R49 bias 0 10k
 C13 bias 0 33u
@@ -145,7 +131,7 @@ R4 e 0 4.7k
 C2 d s0 10u
 {stages}
 R27 a f 270k
-{"Rc a f 1m" if color else "Rc f 0 1m"}
+{"Rc a f 50m" if color else "Rc f 0 50m"}
 C8 f g {C8}
 R28 g h 27k
 R29 h 0 4.7k
@@ -157,32 +143,60 @@ R26 o 0 470k
 {load}
 """
 def rest():
-    for name, ota in (("transistors", None), ("simple", SIMPLE)):
+    for name, alike in (("transistors", ""), ("simple", 1)):
         for amps in (40e-6, 300e-6, 862e-6):
-            d = run(sound(amps=amps, ota=ota), "op", "v(vp) v(bias) v(d) v(x1) v(s1) v(s2) v(s3) v(s4)")[0]
+            d = run(sound(amps=amps, alike=alike), "op", "v(vp) v(bias) v(d) v(x1) v(s1) v(s2) v(s3) v(s4)")[0]
             print(f"{name:<12}{amps*1e6:4.0f} uA: supply, bias, input stage, pin 1, the four outputs", " ".join(f"{x:.3f}" for x in d[1:]))
 def curve(**k):
     d = run(sound(**k), "ac dec 200 20 20k", "vdb(o)"); return d[:, 0], d[:, 1]
 def curves():
     for color, amps in ((0, 63.5e-6), (0, 200e-6), (0, 570e-6), (1, 40.5e-6), (1, 200e-6), (1, 862e-6)):
         got = []
-        for ota in (None, SIMPLE):
-            f, y = curve(color=color, amps=amps, ota=ota); got.append(y)
+        for alike in ("", 1):
+            f, y = curve(color=color, amps=amps, alike=alike); got.append(y)
             low = [k for k in range(1, len(y) - 1) if y[k] < y[k-1] and y[k] <= y[k+1]]; high = [k for k in range(1, len(y) - 1) if y[k] > y[k-1] and y[k] >= y[k+1]]
-            print(f"color {color} {amps*1e6:5.1f} uA {'simple' if ota else 'chip':<7} notches " + ", ".join(f"{f[k]:.0f} Hz {y[k]:.1f} dB" for k in low) + "; peaks " + ", ".join(f"{f[k]:.0f} Hz {y[k]:.1f}" for k in high))
+            print(f"color {color} {amps*1e6:5.1f} uA {'simple' if alike else 'chip':<7} notches " + ", ".join(f"{f[k]:.0f} Hz {y[k]:.1f} dB" for k in low) + "; peaks " + ", ".join(f"{f[k]:.0f} Hz {y[k]:.1f}" for k in high))
         both = np.minimum(*got) > -25
         print(f"    apart at most {abs(got[0]-got[1])[both].max():.2f} dB, above -25 dB")
-def loudly(job, color, amps, volts, hz, ota):
-    stop, step = .3, 1 / (hz * 400)
-    d = run(sound(f"SIN(0 {volts} {hz})", amps=amps, color=color, ota=ota), f"tran {step} {stop} {stop-.1} {step}", "v(o)")
-    t = np.linspace(stop - .1, stop, 2 ** 15, endpoint=False); y = np.interp(t, d[:, 0], d[:, 1])
-    return [spice.part(y, n * hz, 2 ** 15 / .1) for n in range(1, 6)]
-LOUD = [(c, a, v, hz) for c, a in ((0, 63.5e-6), (0, 300e-6), (1, 300e-6)) for v in (.1, .5, 1.5) for hz in (200, 1000)]
-def loud():
-    got = together(loudly, [(0, *j, ota) for j in LOUD for ota in (None, SIMPLE)])
-    for j, a, b in zip(LOUD, got[::2], got[1::2]):
-        print(f"color {j[0]} {j[1]*1e6:5.1f} uA {j[2]:3.1f} V {j[3]:4} Hz  chip " + " ".join(f"{x:6.1f}" for x in db(np.array(a))) + "   simple " + " ".join(f"{x:6.1f}" for x in db(np.array(b))))
+def tone(volts, hz=1000, wait=.3, turns=6, steps=250, **changed):
+    """Volts of the first five harmonics that a sine of so many volts peak comes out with."""
+    step = 1 / hz / steps
+    d = run(sound(f"SIN(0 {volts} {hz})", **changed), f"tran {step} {wait + turns / hz} {wait} {step}", "v(o)")
+    at = d[0, 0] + np.arange(12000) / 12000 * turns / hz
+    return np.abs(np.fft.rfft(np.interp(at, d[:, 0], d[:, 1])))[[turns * k for k in range(1, 6)]] / 6000
+PLACES = ((0, 63.5e-6), (0, 300e-6), (1, 63.5e-6), (1, 600e-6))
+TONES = ((200, .3), (1000, .1), (1000, 1), (3000, 1))
+def tested():
+    """What crates/synth-dsp/src/fx/stone_tests.rs holds the solver against: with the chips from their transistors, and as ours has them."""
+    for alike in ("", 1):
+        print("// color, amperes, and dB at 30, 100, 300, 1000, 3000 and 8000 Hz", "with our chip" if alike else "with the chip's transistors")
+        for (c, a), (f, y) in zip(PLACES, together(lambda c, a: curve(color=c, amps=a, alike=alike), PLACES)): print(f"    ({c}.0, {a:.2e}, {[round(float(np.interp(np.log(x), np.log(f), y)), 2) for x in (30, 100, 300, 1000, 3000, 8000)]}),")
+        jobs = [(c, a, hz, x) for c, a in PLACES for hz, x in TONES]
+        print("// the same, hertz and volts in; volts of the first harmonic, and the second to the fifth below it")
+        for (c, a, hz, x), y in zip(jobs, together(lambda c, a, hz, x: tone(x, hz, color=c, amps=a, alike=alike), jobs)): print(f"    ({c}.0, {a:.2e}, {hz}.0, {float(x)}, [{y[0]:.4f}, {', '.join(f'{z:.1f}' for z in db(y[1:] / y[0]))}]),", flush=True)
+def swept():
+    """The sweep for the tests: microamperes at eight moments of a turn, from the lowest."""
+    print("// the pot's ohms, color, turns a second, the part of a turn that it rises, and microamperes at eight moments of it from the lowest")
+    jobs = [(c, r) for c in (0, 1) for r in (1, 2e4, 1e6)]
+    for (c, r), x in zip(jobs, together(one, jobs)): print(f"    ({float(r)}, {c}.0, {x[0]:.4f}, {x[1]:.3f}, {[round(float(y), 1) for y in x[2]]}),")
+def one(color, rate, **k):
+    d = turning(color, rate, **k)
+    t, i, v = d[:, 0], d[:, 1] * 1e6, d[:, 2]
+    # the capacitor's volts have no spikes, and tell where it turns round: where they come back by a tenth of the way
+    far, ends, best, up = .1 * np.ptp(v[t > .3 * t[-1]]), [], 0, True
+    for k in range(len(t)):
+        if (v[k] > v[best]) == up: best = k
+        elif abs(v[k] - v[best]) > far: ends.append((t[best], up)); best, up = k, not up
+    a, peak, b = [x for x, _ in ends[-3:]] if not ends[-1][1] else [x for x, _ in ends[-4:-1]]
+    grid = a + (b - a) * (np.arange(8) + .5) / 8
+    return 1 / (b - a), (peak - a) / (b - a), list(np.interp(grid, t, i)), d, (a, peak, b)
+def wiring():
+    for color in (0, 1):
+        mine = spice.ours("synth-dsp", f"fx::stone::tests::netlist_with_color_{'on' if color else 'off'}")
+        spice.compare(sound(amps=200e-6, color=color, alike=1), mine, ("v(o)", spice.outputs(mine)[0]), inputs=("in", "vp"))
 
-UNIT = None
+# for `scripts/fxmatch.py`, with the sweep held at `ua` microamperes for the four chips
+UNIT = spice.Unit(net=lambda source="AC 1", ua=200, color=0, **k: sound(source, amps=ua * 1e-6, color=color, **k), out="v(o)", settings={f"{n}{'color' if c else ''}": {"ua": ua, "color": c} for c, n, ua in ((0, "low", 63.5), (0, "high", 563), (1, "low", 40.5), (1, "high", 862))},
+    plays=("synth-dsp", "fx::stone::tests::plays"), alike={"alike": 1}, volts=(.03, .1, .3, 1, 2))
 if __name__ == "__main__":
     for name in sys.argv[1:]: globals()[name]()
