@@ -1,8 +1,8 @@
 //! Echo-R77: a tape echo with a chorus and a spring, after the Roland RE-301 as its service notes of 1977 draw it. `tape_echo/circuits.rs` has the amplifiers, `tape_loop` the
 //! tape, and this file what moves them: the knobs, the motor, the chorus's clock and the noise gates. `notes/echo-r77.md` has the sources, and says what is assumed.
 //!
-//! It is one machine with one input, so a stereo sound goes in as the sum of its sides. Nothing here rests: a tape that stood still would forget where its splice is, and a
-//! long gap between two repeats looks just like silence.
+//! It is one machine with one input, so a stereo sound goes in as the sum of its sides. In silence only the tape, its motor and the slow oscillators go on, once nothing has been
+//! heard for longer than any head is away: a shorter gap may be one between two repeats.
 use crate::{
     Noise,
     bucket::{Buckets, Chip},
@@ -275,10 +275,15 @@ pub struct TapeEcho {
     steps: usize,
     vu: f32,
     peak: f32,
+    /// Samples of the machine's rate since it last made a sound, and after how many it rests.
+    quiet: usize,
+    enough: usize,
+    asleep: bool,
 }
-/// INTENSITY from which the echo may go on by itself, at the motor's worst speed: with one or two heads, and with all three.
-const ONSET: f32 = 0.47;
-const ONSET_TOGETHER: f32 = 0.43;
+/// INTENSITY from which the echo of one head may go on by itself at the motor's worst speed, which is near 500 ms.
+const ONSET: f32 = 0.435;
+/// What is softer than this everywhere is silence: 140 dB below full scale, and 137 below 0 VU on the tape.
+const QUIET: f32 = 1e-7;
 
 impl TapeEcho {
     pub fn new(sample_rate: f32) -> Self {
@@ -320,11 +325,14 @@ impl TapeEcho {
             steps: 0,
             vu: 0.0,
             peak: 0.0,
+            quiet: 0,
+            enough: usize::MAX,
+            asleep: false,
         }
     }
     /// An empty tape, and every oscillator where it starts. The motor and the knobs are at once where the next settings want them.
     pub fn clear(&mut self) {
-        self.fresh = true;
+        (self.fresh, self.quiet, self.asleep) = (true, 0, false);
         if let Some(d) = &mut self.doubled { d.iter_mut().for_each(Doubled::clear) }
         self.heads.clear();
         self.again.clear();
@@ -457,6 +465,8 @@ impl TapeEcho {
         let mut onto = magnetised(head * ONTO_TAPE);
         if self.settings.wear > 0.0 { onto = onto * self.splice + self.hiss.next() * 0.004 * self.settings.wear }
         self.tape.record(onto);
+        let wet = reverb.abs().max(chorus.abs());
+        self.quiet = if onto.abs().max(wet).max(again.abs()).max(echo.abs()) < QUIET { self.quiet + 1 } else { 0 };
         self.watch.next(head + again + reverb * self.pots.reverb as f32, seconds);
 
         self.tone.input(0, 0, a);
@@ -468,6 +478,26 @@ impl TapeEcho {
         // the direct sound comes out as loud as it went in; the mixer turned the sound over
         let (joined, split) = ((1.0 - is(Glide::Split)) * -4.0 / (0.39 * VOLTS), is(Glide::Split) * -2.0 / (0.39 * VOLTS));
         [one * joined + left * split, one * joined + right * split]
+    }
+    /// A sample of silence: the tape runs on with nothing on it, and all that moves slowly goes on.
+    #[inline]
+    fn idle(&mut self) {
+        if self.tape.due() { self.knot() }
+        self.steps += 1;
+        self.period[0] += self.period[1];
+        self.tape.record(0.0);
+    }
+    /// How long it has to be quiet before it rests: longer than the farthest head is away at the slowest, and with sound on sound a whole round. Never while an echo may grow
+    /// out of next to nothing.
+    fn patience(&self) -> f64 {
+        let s = &self.settings;
+        if s.echo && !s.single && self.share() > 0.97 { return f64::INFINITY }
+        if s.sound_on_sound { 1.1 * AGAIN / PATH.slowest } else { 3.0 }
+    }
+    /// INTENSITY as a share of where the echo may go on by itself. Several heads give at most what they do for a tone that all of them play in step.
+    fn share(&self) -> f32 {
+        let heads = self.settings.mode.heads().iter().filter(|h| **h).count();
+        self.settings.intensity / ONSET * heads as f32 * SHARED[heads]
     }
     /// The spring and its two amplifiers, at half the rate: nothing above 5 kHz gets through it.
     #[inline]
@@ -489,11 +519,23 @@ impl TapeEcho {
     }
 
     pub fn process(&mut self, settings: &Settings, left: &mut [f32], right: &mut [f32]) {
+        if self.settings != *settings { self.quiet = 0 }
         self.settings = *settings;
+        // infinity becomes the most there is
+        self.enough = (self.patience() * self.rate) as usize;
         if self.fresh { self.begin() }
         let goals = self.goals();
         for (l, r) in left.iter_mut().zip(right) {
             let x = 0.5 * (*l + *r);
+            if x == 0.0 && self.quiet >= self.enough {
+                for _ in 0..if self.doubled.is_some() { 2 } else { 1 } { self.idle() }
+                // the heads read on from where the tape is by then
+                self.asleep = true;
+                [*l, *r] = [0.0; 2];
+                continue;
+            }
+            if x != 0.0 { self.quiet = 0 }
+            if std::mem::take(&mut self.asleep) { self.heads.clear(); self.again.clear() }
             let wet = match self.doubled.take() {
                 Some(mut d) => {
                     let [a, b] = d[0].up(x).map(|x| self.step(x, &goals));
@@ -514,7 +556,7 @@ impl TapeEcho {
         let spring = if s.reverb > 0.0 { 2.5 } else { 0.1 };
         if !s.echo { return Some(spring) }
         let time = s.mode.longest(s.time.clamp(TIMES[0], TIMES[1])) as f32;
-        let again = if s.single { 0.0 } else { s.intensity / if s.mode == Mode::All { ONSET_TOGETHER } else { ONSET } };
+        let again = if s.single { 0.0 } else { self.share() };
         if again > 0.97 { return None }
         // until it is 72 dB softer
         Some(spring + time * (1.2 + if again > 0.01 { -8.3 / again.ln() } else { 0.0 }))

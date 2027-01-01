@@ -15,7 +15,7 @@ through '*L-R 0.[01]*[1-9]* *' set Chorus=1 set Outputs=1 tone 440 .2 run .5 run
 # how long it sounds on: a repeat, several, and for ever once the echo may run away by itself
 tail_is() { local want="$1"; shift; local got=$(host "$@" tone 440 .3 run .1 info | grep '^tail'); [[ $got == "tail "${~want}" s" ]] && echo "ok   $got" || { echo "FAIL wanted a tail of $want, got $got"; exit 1; }; }
 tail_is '0.[45]*' set 'Single Delay=1'
-tail_is '[2-9].*' set Intensity=.35
+tail_is '<8-20>.*' set Intensity=.35
 tail_is '<1000->.*' set Intensity=.6
 tail_is '<1000->.*' set 'Sound On Sound=1'
 # a tone that starts inside a host's block comes back after REPEAT TIME, or after a note of the song: the silence before it is cut into steps of 20 ms

@@ -182,7 +182,11 @@ fn it_runs_away_by_itself_from_two_thirds_on() {
     };
     assert!([0.6, 0.7].map(|i| goes_on(Mode::One, 0.32, i)) == [false, true]);
     // `tail_s` says it ends by itself below these
-    assert!(!goes_on(Mode::One, 0.72, ONSET * 0.97) && !goes_on(Mode::All, 0.32, ONSET_TOGETHER * 0.97));
+    let ends = |mode, intensity| TapeEcho { settings: Settings { intensity, mode, single: false, ..ONE }, ..TapeEcho::new(rate) }.tail_s().is_some();
+    for (mode, time, below, above) in [(Mode::One, 0.5, 0.42, 0.455), (Mode::OneTwo, 0.6, 0.325, 0.39), (Mode::TwoThree, 0.6, 0.325, 0.365), (Mode::All, 0.6, 0.295, 0.35)] {
+        assert!(ends(mode, below) && !ends(mode, above), "{mode:?}");
+        assert!([below, above].map(|i| goes_on(mode, time, i)) == [false, true], "{mode:?}");
+    }
 }
 
 /// A few words' worth of a sound: a tone of 600 Hz that starts and ends softly.
@@ -313,14 +317,14 @@ fn the_song_gets_its_echoes() {
 #[test]
 fn it_ends_when_it_says() {
     let rate = 48_000.0;
-    for s in [ONE, Settings { intensity: 0.4, single: false, ..ONE }, Settings { intensity: 0.44, single: false, mode: Mode::One, ..ONE }, Settings { intensity: 0.38, single: false, mode: Mode::All, ..ONE }, Settings { echo: false, reverb: 1.0, ..ONE }] {
+    for s in [ONE, Settings { intensity: 0.4, single: false, ..ONE }, Settings { intensity: 0.42, single: false, mode: Mode::One, ..ONE }, Settings { intensity: 0.29, single: false, mode: Mode::All, ..ONE }, Settings { echo: false, reverb: 1.0, ..ONE }] {
         let mut it = TapeEcho::new(rate);
         again(&mut it, &s, &sine(500.0, 0.3, 0.5, rate), 512);
         let tail = it.tail_s().unwrap();
         let y = &again(&mut it, &s, &vec![0.0; ((tail + 0.3) * rate) as usize], 512)[0];
         let (begins, ends) = (rms(&y[..14_400]), rms(&y[y.len() - 9600..]));
         println!("{:?}, INTENSITY {}: {tail:.1} s, then {:.0} dB", s.mode, s.intensity, db((ends / begins) as f64));
-        assert!(ends < 2e-3 * begins && tail < 30.0);
+        assert!(ends < 2e-3 * begins && tail < 90.0);
     }
     let mut it = TapeEcho::new(rate);
     for s in [Settings { intensity: 0.9, single: false, ..ONE }, Settings { sound_on_sound: true, ..ONE }] { again(&mut it, &s, &[0.0; 64], 64); assert_eq!(it.tail_s(), None) }
@@ -428,5 +432,30 @@ fn switches_glide() {
         }
         println!("{name}: {:.4} of 0 VU a sample, and {:.4} while it is thrown", steepest[0] / VU, steepest[1] / VU);
         assert!(steepest[1] < 0.06 * VU);
+    }
+}
+/// After a rest it plays what it would have without one: next to a machine that never gets quite nothing, a sound of 1e-20, and so doesn't rest.
+#[test]
+fn a_rest_changes_nothing() {
+    for (rate, s) in [(48_000.0, Settings { sound_on_sound: false, wear: 0.0, intensity: 0.2, ..MUCH }), (96_000.0, Settings { single: true, chorus: true, direct: true, ..ONE })] {
+        let mut sound = blip(12.0, 0.2, rate);
+        // in the middle of a block, and of the motor's sixteen samples
+        let late = (10.5137 * rate) as usize;
+        for (i, x) in blip(1.0, 0.2, rate).into_iter().enumerate() { sound[late + i] = x }
+        let rests = play(&s, rate, &sound, 1024);
+        assert!(play(&s, rate, &sound, 17) == rests);
+        let mut it = TapeEcho::new(rate);
+        again(&mut it, &s, &sound[..late - 100], 512);
+        assert!(it.asleep);
+        let awake = play(&s, rate, &sound.iter().map(|x| if *x == 0.0 { 1e-20 } else { *x }).collect::<Vec<_>>(), 1024);
+        let off = (0..2).flat_map(|c| rests[c].iter().zip(&awake[c]).map(|(a, b)| (a - b).abs())).fold(0.0, f32::max);
+        println!("{rate} Hz: at most {:.0} dB apart", db(off as f64));
+        assert!(rms(&rests[0][late..]) > 1e-3 && off < 1e-5);
+    }
+    // not before what is on the tape has come round, and never while an echo may grow
+    for (s, seconds) in [(Settings { sound_on_sound: true, time: 0.21, ..ONE }, 30.0), (Settings { intensity: 0.8, single: false, ..ONE }, 6.0), (Settings { wear: 0.2, ..ONE }, 6.0)] {
+        let mut it = TapeEcho::new(48_000.0);
+        again(&mut it, &s, &blip(seconds, 0.2, 48_000.0), 512);
+        assert!(!it.asleep);
     }
 }
