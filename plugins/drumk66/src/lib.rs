@@ -34,7 +34,7 @@ synth_plugin::settings! {
         and: usize = pick("And Rhythm", 0, AND_NAMES),
         row: bool = either("Row", false, &["Upper", "Lower"]),
         tempo: f32 = FloatParam::new("Tempo", 120.0, FloatRange::Skewed { min: 34.0, max: 410.0, factor: 0.5 }).with_unit(" BPM").with_value_to_string(formatters::v2s_f32_rounded(0)).into(),
-        volume: f32 = amount("Volume", 0.8),
+        volume: f32 = amount("Volume", 0.9),
         balance: f32 = amount("Balance", 0.5),
         quijada: f32 = amount("Quijada", 0.5),
         guiro: f32 = amount("Guiro", 0.5),
