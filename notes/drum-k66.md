@@ -161,6 +161,6 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 |---|---|---|---|
 | 0.2 (30) | 8.3 (1,035) | 11.2 (1,343) | 15.8 (2,028), or 17.2 (2,139) with Hot Preamp |
 
-By the wall's clock (the test `cost`), two rhythms take 9.2 % and with FINE 16.8. The snares, the tambourine and the cymbals are the dearest voices, at 9 to 10 % for eight strokes a second; the seven that ring take under 2 each.
+By the wall's clock (the test `cost`), two rhythms take 8.7 to 12.1 % in two runs, and with FINE 15.5 to 19.3. The snares, the tambourine and the cymbals are the dearest voices, at 8 to 10 % for eight strokes a second; the seven that ring take about 2 each.
 
 **Not done:** nobody has listened to it, and it hasn't been opened in Logic.
