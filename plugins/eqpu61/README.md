@@ -58,7 +58,7 @@ Nobody has tried these by ear; they come from the curves.
 **Things to know:**
 
 - **It is a clean machine.** At ordinary levels its distortion is under 0.02 % at 1 kHz. The colour is in the deep bass, where the transformers' iron runs out: 0.2 to 1 % at 20 Hz. DRIVE brings more.
-- **Loud, high tones with DRIVE above about +12 dB** get false tones that no valve makes: at full scale they are only 23 to 27 dB below the tone, at every sample rate. Turn DRIVE or the treble's BOOST down if cymbals or a bright synth get harsh.
+- **Loud, high tones with DRIVE above about +12 dB** get false tones that no valve makes: at full scale they are only 18 to 24 dB below the tone. A rate of 176.4 or 192 kHz is no better here than 44.1 or 48. Turn DRIVE or the treble's BOOST down if cymbals or a bright synth get harsh.
 - **How dirty it gets depends on your level:** a sine at digital full scale is +22 dBu, as in [Comp-Te62](../compte62/README.md).
 - **Left and right are two units** with the same settings.
 - **Its switches glide** to the new step within a few hundredths of a second, so that they can be automated without a click. DRIVE takes about 0.15 s.

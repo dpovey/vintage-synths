@@ -42,9 +42,10 @@ const MOST: f64 = 2.0 * FULL_V * 8.0;
 const HAND_HZ: f32 = 18.0;
 /// DRIVE's is a slower one. What is behind the amplifier goes up as soon as the drive goes down, and the circuit still holds the loud bass from before.
 const DRIVE_HZ: f32 = 4.0;
-/// When both sides have been given the same for so long, and have come out the same to within this, one works for both again.
+/// When both sides have been given the same for so long, and have come out the same to within this before LEVEL, one works for both again. They needn't ever come closer: the iron of
+/// each remembers what was different.
 const SAME_S: f32 = 0.5;
-const SAME: f32 = 1e-7;
+const SAME: f32 = 5e-7;
 /// To four times 44.1 or 48 kHz, or twice 88.2 or 96: the treble's curves reach up to 20 kHz, and what clips folds back.
 const DOUBLINGS: usize = 2;
 /// A host that runs as fast as that has it already.
@@ -72,6 +73,7 @@ struct Equalizer {
     look: usize,
     /// Both sides are the same, as on a mono track: then the first one's sound is the second's too. And for how many samples they have been while each worked for itself.
     alike: bool,
+    near: f32,
     same: usize,
     enough: usize,
 }
@@ -84,15 +86,8 @@ impl Equalizer {
         let look = (sr / LOOKS_HZ).round().max(1.0) as usize;
         Self {
             paths: [Path::new(&values), Path::new(&values)], network: Network::new(values, hertz), amplifiers: [0, 1].map(|_| Amplifier::new(hertz, before)), rate,
-            hands: None, pulls: [0.0; 7], glide: [HAND_HZ, DRIVE_HZ].map(|hz| pole(hz, sr / look as f32)), gains: [0.0; 2], steps: [0.0; 2], aims: [0.0; 2], until: 0, look, alike: true, same: 0, enough: (SAME_S * sr) as usize,
+            hands: None, pulls: [0.0; 7], glide: [HAND_HZ, DRIVE_HZ].map(|hz| pole(hz, sr / look as f32)), gains: [0.0; 2], steps: [0.0; 2], aims: [0.0; 2], until: 0, look, alike: true, near: SAME, same: 0, enough: (SAME_S * sr) as usize,
         }
-    }
-    /// From here on one works for both, from where the first one is.
-    fn join(&mut self) {
-        let ([pa, pb], [a, b]) = (&mut self.paths, &mut self.amplifiers);
-        pb.follow(pa);
-        b.follow(a);
-        (self.alike, self.same) = (true, 0);
     }
     fn turn(&mut self, v: &[f32]) {
         self.until = self.look;
@@ -115,6 +110,7 @@ impl Equalizer {
         self.network.set(&Place { low_boost, low_cut, high_boost, high_cut, width, chosen }, &mut self.paths);
         let times = |db: f64| 10f64.powf(db / 20.0);
         // the source's volts are twice those at the input, which has the line's ohms
+        self.near = SAME * times(level) as f32;
         self.aims = [2.0 * FULL_V * times(drive), EVEN / FULL_V * times(level - drive)];
         if self.hands.is_some() { self.steps = std::array::from_fn(|i| (self.aims[i] - self.gains[i]) / self.look as f64) } else { self.gains = self.aims }
         self.hands = Some(hands);
@@ -140,8 +136,8 @@ impl Effect for Equalizer {
             };
             [*l, *r] = match &mut self.rate { Some(rate) => rate.through(x, play), None => play(x) };
             if !self.alike {
-                self.same = if given && (*l - *r).abs() < SAME { self.same + 1 } else { 0 };
-                if self.same > self.enough { self.join() }
+                self.same = if given && (*l - *r).abs() < self.near { self.same + 1 } else { 0 };
+                if self.same > self.enough { (self.alike, self.same) = (true, 0) }
             }
             self.gains = std::array::from_fn(|i| self.gains[i] + self.steps[i]);
         }
@@ -152,13 +148,11 @@ impl Effect for Equalizer {
         self.paths.iter_mut().for_each(Path::clear);
         self.amplifiers.iter_mut().for_each(Amplifier::clear);
         if let Some(r) = &mut self.rate { r.clear() }
-        self.alike = true;
         self.wake();
     }
     /// The knobs moved on while nothing played, and what is left in the two sides is too little to tell them apart.
     fn wake(&mut self) {
-        (self.hands, self.until) = (None, 0);
-        if !self.alike { self.join() }
+        (self.hands, self.until, self.alike, self.same) = (None, 0, true, 0);
     }
 }
 

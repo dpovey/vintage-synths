@@ -22,9 +22,9 @@ const ABOVE: f64 = 31.2;
 const NEAR: f64 = 1e-3;
 const ROUNDS: usize = 60;
 /// From how many places a sample is looked for that wasn't found from the last ones. Of some thirty that were, each had one answer, and
-/// at least every fifth place led there. There are rare ones that are harder: one was seen with three answers, and one of 1,750 in noise at 192 kHz needed more places than
-/// these. Such a one keeps the currents of the sample before.
-const TRIES: usize = 200;
+/// at least every fifth place led there. There are rare ones that are harder: one was seen with three answers, and two of 1,750 in noise at 192 kHz needed more places than
+/// these. Such a one keeps the currents of the sample before. More places would take longer than a block lasts at that rate.
+const TRIES: usize = 50;
 /// Where a search begins: at what the parts carry, or at their voltages.
 #[derive(Clone, Copy)]
 enum Start { Amps([f64; MOST]), Volts([f64; MOST]) }

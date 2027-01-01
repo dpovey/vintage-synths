@@ -47,8 +47,8 @@ None of them may go into this repository, so the drawings here are only describe
 | Digital full scale? | a sine of +22 dBu | the same as Comp-Te62's, so that +4 dBu is at −18 dB |
 | DRIVE? | ±18 dB in front, and as much less behind. It glides over about 0.15 s | the original gets dirty only at levels that a host's track seldom has. The circuit holds loud bass for a moment: turned from +18 to −18 dB at once, a quick DRIVE let 30 Hz jump up by 5.9 dB, this one by 0.8 |
 | Do the switches click? | no: capacitors and coils glide to their new size | a step that the host automates would click in the original |
-| How fast does it run? | four times 44.1 or 48 kHz, twice 88.2 or 96, and at the host's own rate from 150 kHz on | the treble's curves reach 20 kHz, and what clips folds back. A host at 192 kHz is there already, and pays half |
-| One or two channels? | two units with the same knobs. While both sides are the same, one works for both; once they have differed, again after half a second of the same | half the work for a mono track. It is the same to the bit before they differ, and to a ten millionth after |
+| How fast does it run? | four times 44.1 or 48 kHz, twice 88.2 or 96, and at the host's own rate from 150 kHz on | the treble's curves reach 20 kHz, and what clips folds back. A host at 192 kHz is there already, and pays half. So it folds there about as much as at 44.1 and 48 kHz, and 5 to 14 dB more than it would at twice its rate |
+| One or two channels? | two units with the same knobs. While both sides are the same, one works for both; once they have differed, again after half a second in which they come out within −126 dBFS of each other before LEVEL | half the work for a mono track. Nobody hears them join |
 | The line that it plays into? | 600 Ω | the output transformer's rating, and what the maker measured with |
 | On the effects board of every synth? | no, a plug-in only | as [Wah-Du82](wah-du82.md#decisions) |
 
@@ -56,7 +56,7 @@ None of them may go into this repository, so the drawings here are only describe
 
 Both are in `tangent.rs`, which Organ-H55 and Rotor-Le63 use too:
 
-- **Where a sample isn't found, it starts again from elsewhere.** Full-scale noise moves a grid so far in one sample that Newton's method, from the last one, goes round in circles. It then starts from up to 200 other places, spread over the voltages that the parts can have. About thirty such samples were looked at: each had one answer, and a fifth to nearly all of the places led to it. Reaching the sample from the last one in small pieces, as the first version did, missed some. In drums and in noise at seven rates, 8 to 384 kHz, it is needed for about 10,800 samples and misses one, in full-scale noise at 192 kHz, which needs more than 200 places. The review found a sample at 176.4 kHz with three answers: there the sound can land on either.
+- **Where a sample isn't found, it starts again from elsewhere.** Full-scale noise moves a grid so far in one sample that Newton's method, from the last one, goes round in circles. It then starts from up to 50 other places, spread over the voltages that the parts can have. About thirty such samples were looked at: each had one answer, and a fifth to nearly all of the places led to it. Reaching the sample from the last one in small pieces, as the first version did, missed some. In drums and in noise at seven rates, 8 to 384 kHz, it is needed for about 10,800 samples and misses two, in full-scale noise at 192 kHz; those keep the currents of the sample before. With 200 places it missed one, which took 1.9 ms to give up on: longer than a block of 256 samples lasts there. The review found a sample at 176.4 kHz with three answers: there the sound can land on either. What the last round leaves now and then moves the deepest bass by up to −75 dBFS for a tenth of a second, far below what anyone hears there.
 - **The number of valves is known to the compiler,** which takes a third off the time of a search. Organ-H55 takes 8.7 % of a core for what took 10.0. Its 13 digests changed: the largest difference is 1.2e-7 of full scale, 149 dB below it (F-1966).
 
 ## Assumed
@@ -78,7 +78,7 @@ The bass leaves the network through HS-29, so with few henries the boosts and cu
 | 100 H | 1.49 | 1.61 |
 | 300 H | 0.38 | 0.67 |
 | **400 H** | 0.32 | 0.62 |
-| 600 H and more | 0.31 | |
+| 600 H and more | 0.31 | 0.56 to 0.59 |
 
 So the curves say only that it is more than about 300 H. 400 is the least that fits as well as any. In the plug-in, by its own test, the two held back are 0.62 dB rms off and 1.3 at most.
 
@@ -132,7 +132,7 @@ By `crates/synth-dsp/src/fx/passive_tests.rs`, `scripts/eq_circuit.py` and the c
 | Host rates of 8 to 384 kHz | within 0.03 dB of 48 kHz at 50 Hz to 12 kHz, as far as the rate reaches |
 | Noise thirty times full scale with every knob jumping, 52 runs at 8, 48 and 384 kHz | every sample solved, 87 times full scale at most, 100 dB down 1.2 s after it stops |
 | After notes of 20 to 40 Hz, cut off at four places of the wave | nothing comes up by itself; 100 dB down after 1.0 s, at rest after 3.0. The host is told 1.5 s |
-| Folding: the worst of six tones at full scale, against the tone | at DRIVE 0 78 dB below it at 44.1 kHz, more than 130 at 48 to 192; at DRIVE +18 only 23 to 27 |
+| Folding: the worst of seven tones of 3 to 19 kHz at full scale, against the tone | at DRIVE 0 78 dB below it at 44.1 kHz, more than 110 at 48 to 192; at DRIVE +18 only 18 to 24 below 20 kHz, at every rate |
 | The five faults that the first version's tests let through: no standing flux, either small iron 40 % smaller, BOOST that turns evenly, a tail of 0.05 s | each planted again, and each fails a test now |
 | Blocks of 1, 7, 33 and 4800 samples; render and bounce in the plug-in with knobs moving | the same bits. After a pause, blocks that aren't a multiple of 32 samples can differ: that is the shared `Slot`'s way of resting, and is mended on a branch of its own |
 | A knob or a switch that jumps | no click |
@@ -148,7 +148,7 @@ What it costs by a test in `synth-dsp` (`what_it_costs`), in per cent of that co
 | noise, treble BOOST 10 | 17 (23) | 35 (43) | 13 (16) | 26 (32) |
 | noise, DRIVE +18 dB | 23 (27) | 45 (53) | 29 (58) | 60 (133) |
 
-In the last corner a block can take longer than it lasts, and the sound would break up.
+In the last corner a block took longer than it lasts, and the sound would break up. That was with up to 200 places for a sample that isn't found. With today's 50 such a sample should take about 0.5 ms, by calculation; the table hasn't been measured again since.
 
 **Against recordings:** none. We found no recording of a real one together with the dry sound that went into it under a licence we can use.
 
