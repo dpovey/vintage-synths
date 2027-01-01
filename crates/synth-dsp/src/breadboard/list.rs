@@ -211,16 +211,18 @@ pub(super) fn is_name(x: &str) -> bool {
 }
 
 impl List {
-    /// A circuit's list as `circuits` has it. Each of its supplies is a part too, with its net's name. `input` and `output` are what its drawing calls them. A part of a kind that can't be
-    /// changed stops here.
+    /// A circuit's list as `circuits` has it. Each of its supplies is a part too, with its net's name. `input` and `output` are what its drawing calls them. A part that the
+    /// breadboard hasn't got stops here, by its name: a kind or type that it lacks, a pot with its wiper, a trimmer.
     pub fn of(parts: &Parts, input: &str, output: &str) -> Self {
         let net = |n: &str| if n == "gnd" { GROUND.to_string() } else { n.to_string() };
         let supplies = parts.supplies().iter().map(|(n, volts)| Part { name: n.to_string(), kind: Kind::Supply(*volts), ends: vec![n.to_string(), GROUND.into()] });
-        let others = parts.all().iter().map(|p| Part {
-            name: p.name.into(),
+        let others = parts.all().iter().map(|p| {
             // what a pot's track is like, its knob knows
-            kind: Kind::read(p.kind, if p.kind == "pot" { p.value.trim_end_matches(['A', 'B', 'C']) } else { p.value }).unwrap_or_else(|| panic!("{}: there is no {} {} to play", p.name, p.kind, p.value)),
-            ends: p.ends.iter().map(|n| net(n)).collect(),
+            let kind = Kind::read(p.kind, if p.kind == "pot" { p.value.trim_end_matches(['A', 'B', 'C']) } else { p.value }).unwrap_or_else(|| panic!("{}: there is no {} {} to play", p.name, p.kind, p.value));
+            // a pot with its wiper, for one, would be another circuit without it
+            assert!(p.ends.len() == kind.ends(), "{}: a {} with {} ends can't be played, only one with {}", p.name, p.kind, p.ends.len(), kind.ends());
+            assert!(p.at.is_none(), "{}: a trimmer can't be played", p.name);
+            Part { name: p.name.into(), kind, ends: p.ends.iter().map(|n| net(n)).collect() }
         });
         Self { parts: supplies.chain(others).collect(), input: net(parts.edge(input)), output: net(parts.edge(output)), old: &[] }
     }

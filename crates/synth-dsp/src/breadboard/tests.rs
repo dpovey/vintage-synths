@@ -919,3 +919,20 @@ fn types_have_the_numbers_that_the_lists_have() {
     }
     assert!(same >= 3);
 }
+
+/// A list with a part that the breadboard hasn't got stops, and says which: nothing plays as another circuit without a word.
+#[test]
+fn a_list_that_cant_be_played_names_the_part() {
+    let of = |line: &str| {
+        let text: &'static str = format!("input a IN\noutput b OUT\nsupply supply 9\nR1 resistor 1k a b\n{line}").leak();
+        std::panic::catch_unwind(|| List::of(&crate::parts::Parts::read(text), "IN", "OUT")).map_err(|e| *e.downcast::<String>().unwrap())
+    };
+    assert_eq!(of("TONE pot 100kB a b").unwrap().parts.len(), 3);
+    for (line, why) in [
+        ("TONE pot 100kB a b ground", "TONE: a pot with 3 ends"), ("TR1 pot 10k a b at 0.5", "TR1: a trimmer"), ("A1 op-amp 1M a b b", "A1: there is no op-amp"),
+        ("S1 switch 100 a b c", "S1: there is no switch"), ("D1 diode nothing a b", "D1: there is no diode nothing"),
+    ] {
+        let said = of(line).unwrap_err();
+        assert!(said.starts_with(why), "{line}: {said}");
+    }
+}
