@@ -1,10 +1,10 @@
 # How loud the patches are
 
-All 560 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
+All 572 patches play without going over full scale, and 49 have had their volume changed so that patches of a kind are about equally loud.
 Nothing but the volume was changed. Measured on 29 December 2026. Mono-K78's five patches for the external signal processor, and
 Rain Gauge, Even Keel and Dotted Lanterns, which use the compressor or an echo in time, came later, as did Dream Sequence on Mono-R82, Dream Between on Octa-Ob80,
 Rule the World Bells, Chords II, Choir and Click, Take On Pluck, Bell and Glass, and all of
-Drum-K79, Drum-R80, Drum-Ob80, Drum-L82, Drum-R83, Hybrid-R87, Desk-E71, Wire-Om75, Sample-F83, Talk-E76, Octa-R81 and Digi-C84, whose volumes were set as their patches were made. They count only in their rows' columns for
+Drum-K79, Drum-R80, Drum-Ob80, Drum-L82, Drum-R83, Hybrid-R87, Desk-E71, Wire-Om75, Sample-F83, Talk-E76, Octa-R81, Digi-C84 and Organ-H55, whose volumes were set as their patches were made. They count only in their rows' columns for
 the number, the loudness after and the peak. Bass-R81 and Mono-K78 were later corrected against recordings, which moved their loudness by up to 0.7 LUFS, and so was Twin-Y77, whose volumes were then set again to within 0.5 LUFS of what they gave.
 Mono-K78's were set anew when it changed to follow the original's drawings on 31 December: 19 are within 0.2 LUFS of what they gave, and seven with VOLUME at its top are 0.5 to 2.6 LUFS quieter. When their cutoffs and PEAK were set again later that day, 25 stayed within 0.2 LUFS and Second Player within 0.3.
 Bass-R81's were set anew when it changed to the original's circuit on 31 December: four of them moved. String-A74 changed to follow its original's circuit on 1 January 2027 with no volume moved: Horns and Low Strings are 2.5 and 2.8 LUFS louder, the others within 1. Hybrid-R87's were set anew to within 0.2 LUFS of what they gave before. Drum-R80 and Mono-R82 were corrected too: [the patches set anew](recordings.md#patches-set-anew) are listed there, and Mono-R82's Rubber Bass and Sub Floor are now 1.9 and 4.6 LUFS
@@ -34,6 +34,7 @@ through the offline host at 48 kHz. Loudness is the integrated loudness of EBU R
 | Mono-R82 | 8 | −20.6 (−27.4 to −10.2) | −20.4 (−25.4 to −14.6) | −3.7 | 5 |
 | Octa-Ob80 | 30 | −16.0 (−21.1 to −14.3) | −16.1 (−21.1 to −14.3) | −3.4 | 0 |
 | Octa-R81 | 25 | — | −18.3 (−26.4 to −14.4) | −2.1 | 0 |
+| Organ-H55 | 12 | — | −18.0 (−23.4 to −18.0) | −1.9 | 0 |
 | Poly-S78 | 18 | −17.0 (−28.7 to −11.9) | −17.2 (−24.9 to −14.6) | −1.9 | 6 |
 | Poly-R82 | 15 | −15.9 (−20.7 to −13.0) | −15.9 (−20.7 to −14.1) | −2.3 | 1 |
 | Quad-R78 | 24 | −17.2 (−24.5 to −14.4) | −17.2 (−24.5 to −14.4) | −1.6 | 1 |

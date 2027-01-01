@@ -67,6 +67,8 @@ pub mod stages;
 pub mod svf;
 pub mod tangent;
 pub mod tape;
+pub mod tape_echo;
+pub mod tape_loop;
 pub mod taper;
 pub mod trapezoid;
 pub mod unit;

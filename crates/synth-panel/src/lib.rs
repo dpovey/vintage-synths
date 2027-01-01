@@ -183,10 +183,13 @@ enum Look {
     Wedge,
     Stomp,
     Framed,
+    Sloped,
     /// An effect on its own: a reel-to-reel tape recorder with its reels above and its keys and knobs below.
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
     Units,
+    /// An effect on its own: a tape echo in black leathercloth, with a meter and a window on the tape.
+    Looped,
     /// An effect on its own: a satin metal plate three rack spaces high, with a VU meter between two large black knobs.
     Faceplate,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
@@ -395,6 +398,10 @@ pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
 /// beside its `Button`, the foot switch. In the white column at its right, 113 from the box's right edge, are `Knob`s and a `Slide` with two positions. The second section is a row below the box,
 /// with its title, for small knobs of kind `Tuning` or `Rotary`.
 pub const FRAMED: Style = Style { look: Look::Framed, ..WEDGE };
+/// An upright pedal of brushed aluminium on the same floor, for a panel of any size: the first section is the box, whose accent is the left half of its plate. There, 118
+/// from the box's left edge, are a `Rotary` and `Knob`s one below the other with their labels beside them; in the black half are `Slide`s with two positions, drawn as rockers; and
+/// the `Button` is the foot switch on the lower step. The second section is a row below the box, with its title, for small knobs of kind `Tuning`.
+pub const SLOPED: Style = Style { look: Look::Sloped, ..WEDGE };
 /// A professional tape recorder, for the tape machine's own plug-in, of 940 by 610. The reels turn and the display speaks from the readings
 /// `[state, place, length, 0]`: a `synth_dsp::tape::State` as a number, and seconds. It knows its controls by their labels.
 pub const REELS: Style = Style {
@@ -404,6 +411,12 @@ pub const REELS: Style = Style {
 /// pitch as a ratio. It knows its LINK by its label. Controls of the second unit are 180 below those of the first; `Set` is for delays, `Choice` for pitches.
 pub const UNITS: Style = Style {
     top: Color32::from_rgb(0x24, 0x24, 0x26), bottom: Color32::from_rgb(0x19, 0x19, 0x1a), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Units,
+};
+/// A box in black leathercloth with a brushed plate, a meter and a window on a tape and its six heads, for the tape echo's own plug-in, of 1000 by 442. The readings are the
+/// volume as a share of 0 VU, whether the peak lamp is lit, the seconds to the third head, and which heads are at work, in bits, in the tape's order. `Knob`, `Rotary`, `Button`
+/// and `Choice`; it knows SYNC and REPEAT TIME by their labels. A section with a title is an outline on the plate.
+pub const LOOPED: Style = Style {
+    top: Color32::from_rgb(0x44, 0x4a, 0x4c), bottom: Color32::from_rgb(0x33, 0x38, 0x3a), ink: Color32::from_rgb(0xee, 0xee, 0xe6), look: Look::Looped,
 };
 /// A satin metal plate with a VU meter, for the leveling amplifier's own plug-in, of 940 by 250. The first reading is where the needle is: 1 at 0 VU. The meter lights
 /// up with the one `Button`. `Silver` is a large knob, `Tuning` a trimmer, `Rotary` has three positions, and `Switch` is a toggle of two.
@@ -823,7 +836,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -833,7 +846,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Reels | Look::Units | Look::Faceplate => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
