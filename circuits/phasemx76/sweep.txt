@@ -1,0 +1,39 @@
+# What lights Phase-Mx76's sensors: a slow oscillator, and two transistors that pass a current through three LEDs. Drawing and names as in sound.txt.
+supply supply 9
+
+# the oscillator. Its chip charges C15 through the pot until its two inputs cross, and then empties it
+R44 resistor 150k supply turning
+R53 resistor 150k turning ground
+R55 resistor 150k turning oscillator
+R52 resistor 150k charged followed
+C16 capacitor 0.01u followed oscillator
+IC1b chip TL022 turning followed oscillator supply
+R56 resistor 4.7k oscillator pot-top
+SPEED pot 500kC pot-top charged falls
+C15 capacitor 15u charged ground
+
+# its volts, and with them a little current for the LEDs
+Q4 npn small charged supply follows printed 2SC1849
+R51 resistor 100k follows drive
+# where the light is without it: Q3 holds some of its own base's volts, which follow the warmth as the two below do
+R43 resistor 22k supply middle
+Q3 npn small middle-base middle ground printed 2SC1849
+R46 resistor 47k middle trimmer-top
+# no source says where it stands. Here a slow sweep goes furthest, by `scripts/phase100_circuit.py centres`
+CENTER pot 20k trimmer-top middle-base trimmer-bottom at 0.3
+R48 resistor 39k trimmer-bottom low
+R49 resistor 120k supply low
+R50 resistor 6.2k low ground
+R45 resistor 6.2k drive middle
+# in two of the switch's places the oscillator moves the light less, and round a brighter middle
+SW2a contact INTENSITY=3|4 drive narrow printed nothing
+R42 resistor 3.9k narrow middle
+R41 resistor 150k supply narrow
+
+# the two that pass the LEDs' current
+Q2 npn small drive lit q1-base printed 2SC1849
+Q1 npn small q1-base lit q1-emitter printed 2SC1849
+R54 resistor 20 q1-emitter ground
+VR3 diode VTL5C3-2 supply led2
+VR2 diode VTL5C3-2 led2 led1
+VR1 diode VTL5C3-2 led1 lit
