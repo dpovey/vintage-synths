@@ -45,11 +45,11 @@ fn what_is_frozen() {
         println!("FROZEN Talk-E76 {what}: rms {before:.5} before, {after:.5} after");
     }
 }
-/// While it is frozen, the voice still goes through the listener's bands to the mixer with SPEECH PATH at EQUALISER. A reset leaves the listener as it is.
-/// FAULT, printed and not asserted: F-1431. Nothing should be heard after a reset.
+/// While it is frozen, the voice still goes through the listener's bands to the mixer with SPEECH PATH at EQUALISER. Nothing of it is heard after a reset.
 #[test]
 fn the_voice_after_a_reset_while_frozen() {
     for freeze in ["Run", "Frozen"] {
+    let mut wrong = false;
         for x in [voice(SR, 1.0), sine(SR, 1.0, 205.0, 0.5)] {
             let make = || {
                 let mut r = keys();
@@ -64,8 +64,10 @@ fn the_voice_after_a_reset_while_frozen() {
             let new = peak(&make().play(&Take::silence(24000))[0]);
             println!("RINGS Talk-E76 {freeze}: peak {on:.3} before; after a reset {:.1e} ({:.0} dB), above -60 dB for {:.1} ms; a new one {new:.1e}", peak(&y), db((peak(&y) / on) as f64), y.iter().rposition(|v| v.abs() > 1e-3 * on).map_or(0.0, |i| i as f64 / 48.0));
         }
+            wrong |= peak(&y) > new;
     }
 }
+    assert!(!wrong);
 #[test]
 fn claims() {
     // the oscillator, and a key, at every rate

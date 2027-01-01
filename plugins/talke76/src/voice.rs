@@ -318,7 +318,7 @@ impl Engine for Vocoder {
         (self.voices, self.drone) = (std::array::from_fn(voice), Voice { env: 1.0, open: true, ..voice(VOICES) });
         (self.main, self.side, self.last, self.down) = ([0.0; BLOCK], [0.0; BLOCK], None, 0);
         // what is frozen stays: it can't come back by itself
-        if !self.frozen { self.listener.clear() }
+        if self.frozen { self.listener.hush() } else { self.listener.clear() }
         self.speaker.clear();
         self.reader = PitchReader::new(MIDDLE_HZ, self.sr);
         self.shifter.start(0);
