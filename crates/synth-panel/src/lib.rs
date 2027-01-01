@@ -7,6 +7,7 @@
 //! a board of pedals over the panel. Drag from jack to jack to plug a cable in; drag a plug out of its input to move it, or drop it anywhere
 //! else to take it out. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
+mod boxed;
 mod buttons;
 mod cables;
 pub mod check;
@@ -33,6 +34,7 @@ use std::sync::{Arc, Mutex, RwLock, atomic::Ordering::Relaxed};
 use clock::Instant;
 use synth_surface::{Shared, cables::Board};
 
+pub use boxed::Boxed;
 pub use buttons::Buttons;
 pub use deck::Membrane;
 pub use grid::Grid;
@@ -207,6 +209,9 @@ enum Look {
     /// A pale plastic case with a sloping blue-black face in it: small knobs over two rows of black square buttons that choose a rhythm by their
     /// printed names, and three coloured ones beside them. A drawer has steps of one's own.
     Buttoned(&'static Buttons),
+    /// A black face with white print in a dark wooden box: knobs with printed positions, ivory sliders, and two rows of coloured buttons that choose a rhythm. A drawer has the
+    /// programs.
+    Boxed(&'static Boxed),
     /// A sampled drum machine in one of two cases: a black one with faders, buttons in columns and a keypad, or a brown one with a mixer.
     /// A drawer below has the whole pattern.
     Machines(&'static Machine),
@@ -454,6 +459,11 @@ pub const fn gridded(g: &'static Grid) -> Style {
 /// See `draw/buttoned.rs`.
 pub const fn buttoned(b: &'static Buttons) -> Style {
     draw::buttoned::style(b)
+}
+
+/// See `draw/boxed.rs`.
+pub const fn boxed(b: &'static Boxed) -> Style {
+    draw::boxed::style(b)
 }
 
 /// See `draw/machines.rs`.
@@ -811,6 +821,7 @@ impl Look {
             Look::Plated(_) => draw::plated::frame(w),
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Buttoned(_) => draw::buttoned::frame(w),
+            Look::Boxed(_) => draw::boxed::frame(w),
             Look::Machines(m) => draw::machines::frame(m),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
@@ -874,7 +885,7 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
-    /// A button of the `gridded` or the `buttoned` look.
+    /// A button of the `gridded`, the `buttoned` or the `boxed` look.
     Grid(grid::Part),
     /// A button of the `machines` look.
     Machines(machines::Part),
@@ -945,7 +956,7 @@ struct Layout {
 impl Panel {
     /// Its shapes: the design size, and the one with its drawer open if it has one.
     pub fn shapes(&self) -> Vec<(u32, u32)> {
-        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Gridded(g) => Some((self.size.0, g.open)), Look::Buttoned(b) => Some((self.size.0, b.open)), Look::Machines(m) => Some((self.size.0, m.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
+        let open = match self.style.look { Look::Digital(m) => Some((self.size.0, m.open)), Look::Plated(w) => Some((self.size.0, w.open)), Look::Gridded(g) => Some((self.size.0, g.open)), Look::Buttoned(b) => Some((self.size.0, b.open)), Look::Boxed(b) => Some((self.size.0, b.open)), Look::Machines(m) => Some((self.size.0, m.open)), Look::Keyed(k) => Some((self.size.0, k.open)), Look::Sparse(m) => Some((self.size.0, m.open)), _ => None };
         std::iter::once(self.size).chain(open).collect()
     }
 }
@@ -1074,6 +1085,7 @@ impl Layout {
         if let Look::Plated(w) = look && let Some(part) = writer::at(p, self.size.y >= w.open as f32) { return Some(Hit::Write(part)) }
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
+        if let Look::Boxed(b) = look && let Some(part) = boxed::at(p, b, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
@@ -1665,6 +1677,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             Hit::Grid(part) => match ed.panel.style.look {
                 Look::Gridded(g) => grid::press(s, ed, g, ps, l, &mut v.chosen, part),
                 Look::Buttoned(b) => buttons::press(s, ed, b, ps, l, &mut v.chosen, part),
+                Look::Boxed(b) => boxed::press(s, ed, b, ps, l, &mut v.chosen, part),
                 _ => {}
             },
             Hit::Machines(part) => if let Look::Machines(m) = ed.panel.style.look { machines::press(s, ed, m, ps, l, &mut v.drums, part) }

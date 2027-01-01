@@ -1,0 +1,17 @@
+{
+  "name": "Front Room Waltz",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 6,
+    "version": 0,
+    "variation": 1,
+    "measure": 1,
+    "tempo": 92,
+    "balance": 0.42,
+    "guiro": 0,
+    "tambourine": 0.35,
+    "accent": 0.45,
+    "volume": 0.8
+  }
+}

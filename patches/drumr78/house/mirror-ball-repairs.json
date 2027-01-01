@@ -1,0 +1,17 @@
+{
+  "name": "Mirror Ball Repairs",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 5,
+    "version": 0,
+    "variation": 4,
+    "measure": 1,
+    "tempo": 118,
+    "balance": 0.6,
+    "metal": 0.7,
+    "tambourine": 0.5,
+    "accent": 0.55,
+    "volume": 0.8
+  }
+}

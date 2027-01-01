@@ -1,0 +1,291 @@
+//! Drum-R78's fourteen voices, each a circuit solved from its parts, on the bus that leads them into one amplifier and out at two jacks. All in volts and amperes, as in the machine.
+
+mod amp;
+mod bells;
+mod code;
+mod drawn;
+mod gates;
+mod noise;
+mod scrape;
+mod struck;
+mod swell;
+mod tones;
+
+use amp::Amp;
+use bells::{Bells, Squares};
+use drawn::{BUS, DOWN, SUPPLY};
+use gates::{Jingles, Opens};
+use scrape::Scrape;
+use struck::Struck;
+use swell::Swell;
+use tones::{Hats, SLIDER, Sounds};
+
+pub const DRUMS: usize = 14;
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Drum { Bass, Snare, Rim, Hat, Cymbal, Maracas, Claves, Bell, HighBongo, LowBongo, Conga, Tambourine, Guiro, Metal }
+impl Drum {
+    pub const ALL: [Self; DRUMS] = {
+        use Drum::*;
+        [Bass, Snare, Rim, Hat, Cymbal, Maracas, Claves, Bell, HighBongo, LowBongo, Conga, Tambourine, Guiro, Metal]
+    };
+}
+
+/// Where the knobs, sliders and switches are; 0..1 of their travel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Panel {
+    /// 0 is only bass drum, 1 only hi-hat, cymbal and maracas, beside all others.
+    pub balance: f32,
+    pub tambourine: f32,
+    pub guiro: f32,
+    pub metal: f32,
+    pub accent: f32,
+    pub volume: f32,
+}
+pub const KNOBS: usize = 6;
+impl Panel {
+    pub fn knobs(&self) -> [f32; KNOBS] { [self.balance, self.tambourine, self.guiro, self.metal, self.accent, self.volume] }
+}
+/// FADE IN and FADE OUT, off, short or long, and whether the gate that they move is up.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fades { pub up: bool, pub each: [usize; 2] }
+impl Default for Fades { fn default() -> Self { Self { up: true, each: [0; 2] } } }
+
+/// What sleeps and wakes together: hi-hat, cymbal and maracas share their sound.
+const GROUPS: usize = 12;
+const HATS: usize = 3;
+const fn group(d: Drum) -> usize {
+    match d { Drum::Bass => 0, Drum::Snare => 1, Drum::Rim => 2, Drum::Hat | Drum::Cymbal | Drum::Maracas => HATS, d => d as usize - 2 }
+}
+const SNARE: usize = group(Drum::Snare);
+const BELL: usize = group(Drum::Bell);
+const JINGLES: usize = group(Drum::Tambourine);
+const GUIRO: usize = group(Drum::Guiro);
+const METAL: usize = group(Drum::Metal);
+
+#[derive(Clone, Copy)]
+struct Life { awake: bool, quiet: u32 }
+/// A group rests after this long below these amperes into the bus, which are far below a ten thousandth of a volt at the jacks.
+const QUIET_A: f64 = 3e-10;
+const QUIET_S: f64 = 0.08;
+/// The same for the amplifier, in volts at the jacks, when all rest.
+const QUIET_V: f64 = 1e-5;
+/// How fast a voice's loudness follows a softer or harder stroke.
+const TURN_S: f64 = 0.001;
+
+#[derive(Clone)]
+pub struct Kit {
+    dt: f64,
+    settled: u32,
+    turn: f64,
+    hiss: noise::Hiss,
+    skins: [Struck; 4],
+    body: Struck,
+    claves: Struck,
+    rim: Struck,
+    hats: Hats,
+    /// Hi-hat, cymbal, maracas, snare, cow bell, metallic beat.
+    gates: [Opens; 6],
+    jingle_gate: Jingles,
+    snare: Sounds,
+    jingles: Sounds,
+    guiro: Sounds,
+    bell: Sounds,
+    metal: Sounds,
+    scrape: Scrape,
+    bells: Bells,
+    squares: Squares,
+    amp: Amp,
+    swell: Swell,
+    /// How long each trigger still lasts, and the accent's. The tambourine's is the loud one's, then `soft`; the guiro scrapes fast where `fast` says so.
+    left: [f64; DRUMS],
+    soft: f64,
+    fast: bool,
+    accent: f64,
+    goal: [f64; DRUMS],
+    loud: [f64; DRUMS],
+    life: [Life; GROUPS],
+    amp_awake: bool,
+    amp_quiet: u32,
+    /// Volts in place of the noise, the bells and the squares.
+    #[cfg(test)]
+    tone: Option<f64>,
+}
+/// Which gate is whose.
+const GATED: [Drum; 6] = [Drum::Hat, Drum::Cymbal, Drum::Maracas, Drum::Snare, Drum::Bell, Drum::Metal];
+impl Kit {
+    pub fn new(sr: f32) -> Self {
+        let sr = sr as f64;
+        use {gates::Kind as G, tones::Kind as T};
+        Self {
+            dt: 1.0 / sr, settled: (QUIET_S * sr) as u32, turn: 1.0 - (-1.0 / (TURN_S * sr)).exp(),
+            hiss: noise::Hiss::new(sr), skins: std::array::from_fn(|i| Struck::skin(sr, i)), body: Struck::body(sr), claves: Struck::claves(sr), rim: Struck::rim(sr), hats: Hats::new(sr),
+            gates: [G::Hat, G::Cymbal, G::Maracas, G::Snare, G::Bell, G::Metal].map(|k| Opens::new(sr, k)), jingle_gate: Jingles::new(sr),
+            snare: Sounds::new(sr, T::Snare), jingles: Sounds::new(sr, T::Jingles), guiro: Sounds::new(sr, T::Scrape), bell: Sounds::new(sr, T::Bell), metal: Sounds::new(sr, T::Metal),
+            scrape: Scrape::new(sr), bells: Bells::new(sr), squares: Squares::new(sr), amp: Amp::new(sr), swell: Swell::new(sr),
+            left: [0.0; DRUMS], soft: 0.0, fast: false, accent: 0.0, goal: [1.0; DRUMS], loud: [1.0; DRUMS],
+            life: [Life { awake: false, quiet: 0 }; GROUPS], amp_awake: false, amp_quiet: 0,
+            #[cfg(test)]
+            tone: None,
+        }
+    }
+    /// A trigger that lasts so many seconds. `second`: the tambourine's soft stroke, and the guiro's fast scrape. `loud`: 1 as the original plays it.
+    pub fn hit(&mut self, d: Drum, second: bool, seconds: f64, loud: f32) {
+        let i = d as usize;
+        let life = &mut self.life[group(d)];
+        if !life.awake { self.loud[i] = loud as f64 }
+        *life = Life { awake: true, quiet: 0 };
+        self.goal[i] = loud as f64;
+        if let Some(gate) = GATED.iter().position(|g| *g == d) { self.gates[gate].strike() }
+        if d == Drum::Guiro { self.fast = second }
+        if d == Drum::Tambourine { self.jingle_gate.strike() }
+        if d == Drum::Tambourine && second { self.soft = seconds } else { self.left[i] = seconds }
+        (self.amp_awake, self.amp_quiet) = (true, 0);
+    }
+    /// The accent's trigger, for all that sounds.
+    pub fn accent(&mut self, seconds: f64) { self.accent = seconds }
+    /// The gate before the jacks has closed so far that nothing is heard.
+    pub fn faded(&self) -> bool { self.swell.silent() }
+    /// Opens or shuts it at once; what still sounded is gone.
+    pub fn open(&mut self, full: bool) {
+        self.swell.set(full);
+        self.hush();
+    }
+    pub fn awake(&self) -> bool { self.amp_awake }
+    /// One sample at the jacks, LOW and HIGH.
+    #[inline]
+    pub fn next(&mut self, k: &[f32; KNOBS], fades: Fades) -> [f32; 2] {
+        let [slider, tambourine, guiro, metal, accent, volume] = k.map(|k| k.clamp(0.0, 1.0) as f64);
+        let dt = self.dt;
+        let mut on = |left: &mut f64| { let on = *left > 0.5 * dt; *left = (*left - dt).max(0.0); on };
+        let pins: [bool; DRUMS] = self.left.each_mut().map(&mut on);
+        let (soft, accented) = (on(&mut self.soft), on(&mut self.accent));
+        let gain = self.swell.next(accented, accent, fades.up, [swell::IN[fades.each[0].min(2)], swell::OUT[fades.each[1].min(2)]]);
+        if !self.amp_awake { return [0.0; 2] }
+        for (l, g) in self.loud.iter_mut().zip(&self.goal) { *l += (g - *l) * self.turn }
+        let pin = |d: Drum| if pins[d as usize] { DOWN } else { SUPPLY };
+        let loud = self.loud;
+        let of = |d: Drum| loud[d as usize];
+        let [to_bass, to_hats] = amp::balance(slider);
+        #[allow(unused_mut)]
+        let (mut hiss, mut bells, mut squares) = (self.hiss.next(), if self.life[BELL].awake { self.bells.next() } else { 0.0 }, if self.life[METAL].awake { self.squares.next() } else { 0.0 });
+        #[cfg(test)]
+        if let Some(x) = self.tone { (hiss, bells, squares) = ([x; 4], x, x) }
+        let (mut bass, mut bus) = (0.0, [0.0; GROUPS]);
+        // for those with a transistor that shuts; of the rest the current says it
+        let mut sounds = [false; GROUPS];
+        let awake = self.life.map(|l| l.awake);
+        for (i, d) in [Drum::Bass, Drum::HighBongo, Drum::LowBongo, Drum::Conga].into_iter().enumerate() {
+            if !awake[group(d)] { continue }
+            let y = of(d) * self.skins[i].next(pin(d));
+            if i == 0 { bass = y } else { bus[group(d)] = y }
+        }
+        if awake[SNARE] {
+            let d = Drum::Snare;
+            let [opens, _] = self.gates[3].next(pin(d), self.snare.goes());
+            let struck = self.body.next(pin(d));
+            sounds[SNARE] = self.snare.open() || struck.abs() > QUIET_A;
+            bus[SNARE] = of(d) * (struck + self.snare.next(opens, hiss[1]));
+        }
+        if awake[group(Drum::Claves)] { bus[group(Drum::Claves)] = of(Drum::Claves) * self.claves.next(pin(Drum::Claves)) }
+        if awake[group(Drum::Rim)] { bus[group(Drum::Rim)] = of(Drum::Rim) * self.rim.next(pin(Drum::Rim)) }
+        if awake[HATS] {
+            let goes = self.hats.goes();
+            let [[hat, _], [short, long], [maracas, _]] = std::array::from_fn(|i| self.gates[i].next(pin(GATED[i]), goes));
+            // they share their sound, so each counts for its part in what opens it
+            let parts = [(hat / 1.5e6, Drum::Hat), (short / 470e3 + long / 4.7e6, Drum::Cymbal), (maracas / 1e6, Drum::Maracas)];
+            let (all, turned) = parts.iter().fold((1e-12, 1e-12), |(a, t), (x, d)| (a + x.max(0.0), t + x.max(0.0) * of(*d)));
+            bus[HATS] = turned / all * self.hats.next([hat, short, long, maracas], hiss[0], to_hats);
+            sounds[HATS] = self.hats.open();
+        }
+        // a slider is a divider for the small current that a voice's last capacitor lets through
+        let share = |at: f64| SLIDER * at / (SLIDER * at + 33e3 + BUS);
+        if awake[BELL] {
+            let [opens, _] = self.gates[4].next(pin(Drum::Bell), self.bell.goes());
+            bus[BELL] = of(Drum::Bell) * self.bell.next(opens, bells);
+            sounds[BELL] = self.bell.open();
+        }
+        if awake[METAL] {
+            let [opens, _] = self.gates[5].next(pin(Drum::Metal), self.metal.goes());
+            bus[METAL] = share(metal) * of(Drum::Metal) * self.metal.next(opens, squares);
+            sounds[METAL] = self.metal.open();
+        }
+        if awake[JINGLES] {
+            let opens = self.jingle_gate.next([pin(Drum::Tambourine), if soft { DOWN } else { SUPPLY }], self.jingles.goes());
+            bus[JINGLES] = share(tambourine) * of(Drum::Tambourine) * self.jingles.next(opens, hiss[2]);
+            sounds[JINGLES] = self.jingles.open();
+        }
+        if awake[GUIRO] {
+            let opens = self.scrape.next(pins[Drum::Guiro as usize], self.fast);
+            bus[GUIRO] = share(guiro) * of(Drum::Guiro) * self.guiro.next(opens, hiss[3]);
+            sounds[GUIRO] = self.guiro.open();
+        }
+        let all: f64 = bus.iter().sum();
+        // the bass drum's volts through its two resistors
+        bus[0] = bass / 45e3;
+        for g in 0..GROUPS {
+            let l = &mut self.life[g];
+            if !l.awake { continue }
+            let gated = matches!(g, SNARE | HATS | BELL | METAL | JINGLES | GUIRO);
+            l.quiet = if sounds[g] || !gated && bus[g].abs() > QUIET_A { 0 } else { l.quiet + 1 };
+            let struck = soft && g == JINGLES || Drum::ALL.iter().any(|d| group(*d) == g && pins[*d as usize]);
+            if struck { l.quiet = 0 } else if l.quiet > self.settled { self.rest(g) }
+        }
+        let y = self.amp.next(bass, all, gain, to_bass, amp::volume(volume));
+        let silent = y[0].abs() < QUIET_V && !self.life.iter().any(|l| l.awake);
+        self.amp_quiet = if silent { self.amp_quiet + 1 } else { 0 };
+        if self.amp_quiet > self.settled {
+            self.amp.settle();
+            self.amp_awake = false;
+        }
+        y.map(|y| y as f32)
+    }
+    /// One group as when it was switched on, for when it has fallen silent.
+    fn rest(&mut self, g: usize) {
+        self.life[g] = Life { awake: false, quiet: 0 };
+        for d in Drum::ALL { if group(d) == g { self.left[d as usize] = 0.0 } }
+        for (i, d) in [Drum::Bass, Drum::HighBongo, Drum::LowBongo, Drum::Conga].into_iter().enumerate() { if group(d) == g { self.skins[i].settle() } }
+        for (i, d) in GATED.into_iter().enumerate() { if group(d) == g { self.gates[i].settle() } }
+        match g {
+            SNARE => { self.body.settle(); self.snare.settle() }
+            HATS => self.hats.settle(),
+            BELL => self.bell.settle(),
+            METAL => self.metal.settle(),
+            JINGLES => { self.soft = 0.0; self.jingle_gate.settle(); self.jingles.settle() }
+            GUIRO => { self.scrape.settle(); self.guiro.settle() }
+            _ if g == group(Drum::Claves) => self.claves.settle(),
+            _ if g == group(Drum::Rim) => self.rim.settle(),
+            _ => {}
+        }
+    }
+    fn hush(&mut self) {
+        for g in 0..GROUPS { if self.life[g].awake { self.rest(g) } }
+        self.amp.settle();
+        self.amp_awake = false;
+    }
+    pub fn settle(&mut self) {
+        self.hush();
+        self.swell.settle();
+        self.accent = 0.0;
+    }
+    /// Without taking memory, unlike `missed`.
+    #[cfg(test)]
+    pub fn any_missed(&self) -> bool {
+        self.skins.iter().chain([&self.body, &self.claves, &self.rim]).any(|s| s.missed() > 0) || self.gates.iter().any(|g| g.missed() > 0)
+            || self.hats.missed() + self.jingle_gate.missed() + self.snare.missed() + self.jingles.missed() + self.guiro.missed() + self.bell.missed() + self.metal.missed() + self.scrape.missed()
+                + self.bells.missed() + self.amp.missed() + self.swell.missed() > 0
+    }
+    /// Samples that the solver found no answer for.
+    #[cfg(test)]
+    pub fn missed(&self) -> Vec<(&'static str, usize)> {
+        let mut all = vec![("body", self.body.missed()), ("claves", self.claves.missed()), ("rim", self.rim.missed()), ("hats", self.hats.missed()), ("jingle gate", self.jingle_gate.missed()),
+            ("snare", self.snare.missed()), ("jingles", self.jingles.missed()), ("guiro", self.guiro.missed()), ("bell", self.bell.missed()), ("metal", self.metal.missed()), ("scrape", self.scrape.missed()),
+            ("bells", self.bells.missed()), ("amp", self.amp.missed()), ("swell", self.swell.missed())];
+        all.extend(self.skins.iter().map(|s| ("skin", s.missed())));
+        all.extend(self.gates.iter().map(|g| ("gate", g.missed())));
+        all.retain(|m| m.1 > 0);
+        all
+    }
+}
+
+#[cfg(test)]
+mod tests;

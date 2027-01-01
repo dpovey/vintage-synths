@@ -1,0 +1,16 @@
+{
+  "name": "Two Buttons Down",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 10,
+    "and": 15,
+    "version": 1,
+    "variation": 5,
+    "measure": 1,
+    "tempo": 112,
+    "balance": 0.5,
+    "accent": 0.6,
+    "volume": 0.8
+  }
+}
