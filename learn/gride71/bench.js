@@ -32,8 +32,8 @@ export const swing = y => { const [a, b] = ends(y); return b - a; };
 export const mean = y => y.reduce((a, v) => a + v, 0) / y.length;
 
 /* ---- oscillators: long steps up the ramp, short ones while it falls ---- */
-/** Like the solver's `run`, for a circuit that snaps over: whenever `watch` moves more than `jump` volts in a step, that step is taken back and the next ones are `split` times shorter until `calm` seconds later. */
-export function snap(parts, { seconds, h, probes, every = 1, watch, jump = 0.08, split = 50, calm = 4e-6, charge = {}, most = 1e-2 }) {
+/** Like the solver's `run`, for a circuit that snaps over: whenever `watch` moves more than `jump` volts in a step, or a step finds no answer, that step is taken back and the next ones are `split` times shorter until `calm` seconds later. Of the probe `tops` the highest value within each step is kept: a pulse can be shorter than a step. */
+export function snap(parts, { seconds, h, probes, every = 1, watch, jump = 0.08, split = 50, calm = 4e-6, charge = {}, most = 1e-2, tops = -1 }) {
   const s = new Solver(parts, h); s.settle(0, most);
   for (const k of s.caps) if (charge[k.p.id] !== undefined) k.v1 = k.v2 = charge[k.p.id];
   s.advance(0, h); s.missed = 0;
@@ -41,18 +41,18 @@ export function snap(parts, { seconds, h, probes, every = 1, watch, jump = 0.08,
   const n = Math.floor(seconds / h / every), out = probes.map(() => new Float32Array(n)), hold = Math.ceil(calm / h); let short = 0;
   const change = to => { s.h = to; s.order2 = false; s.rebuild(to, true); };
   for (let i = 0; i < n * every; i++) {
-    const t = (i + 1) * h;
+    const t = (i + 1) * h; let top = -Infinity;
     if (!short) {
-      const x = s.x.slice(), v = s.caps.map(k => [k.v1, k.v2]), b = s.bends.map(e => [e.v, e.be, e.bc]), was = at(w); s.advance(t, h);
-      if (Math.abs(at(w) - was) > jump) { s.x.set(x); s.caps.forEach((k, j) => { [k.v1, k.v2] = v[j]; }); s.bends.forEach((e, j) => { [e.v, e.be, e.bc] = b[j]; }); short = hold; }
+      const x = s.x.slice(), v = s.caps.map(k => [k.v1, k.v2]), b = s.bends.map(e => [e.v, e.be, e.bc]), was = at(w), missed = s.missed; s.advance(t, h);
+      if (Math.abs(at(w) - was) > jump || s.missed > missed) { s.missed = missed; s.x.set(x); s.caps.forEach((k, j) => { [k.v1, k.v2] = v[j]; }); s.bends.forEach((e, j) => { [e.v, e.be, e.bc] = b[j]; }); short = hold; }
     }
     if (short) {
       const d = h / split; let most = 0; change(d);
-      for (let j = 1; j <= split; j++) { const was = at(w); s.advance(t - h + j * d, d); most = Math.max(most, Math.abs(at(w) - was)); }
+      for (let j = 1; j <= split; j++) { const was = at(w); s.advance(t - h + j * d, d); most = Math.max(most, Math.abs(at(w) - was)); if (tops >= 0) top = Math.max(top, at(ids[tops])); }
       short = most * split > jump * 4 ? hold : short - 1; change(h);
     }
     if (s.missed > 500) break;
-    if ((i + 1) % every === 0) { const k = (i + 1) / every - 1; for (let j = 0; j < ids.length; j++) out[j][k] = at(ids[j]); }
+    if ((i + 1) % every === 0) { const k = (i + 1) / every - 1; for (let j = 0; j < ids.length; j++) out[j][k] = j === tops ? Math.max(top, at(ids[j])) : at(ids[j]); }
   }
   return { traces: out, missed: s.missed, solver: s };
 }
@@ -69,9 +69,11 @@ export const TUNED = { 1: 0.447, 2: 0.427, 3: 0.689 };
 /** Steps for a frequency: two thousand a cycle, but none longer than gives the fall its due. */
 export const stepFor = hz => Math.min(5e-5, 1 / hz / 2000);
 /** One of the three, from half-way up its ramp. `at` has the knobs of the drawing: FREQUENCY 1, SHAPE 1 or SHAPE 2, and the levels. */
-export function oscillator(n, seconds, probes, { at = {}, trims = {}, values = {}, sources = {}, without = [], h = 2e-6, every = 1, all = true, ...o } = {}) {
+export function oscillator(n, seconds, probes, { at = {}, trims = {}, values = {}, sources = {}, without = [], h = 2e-6, every = 1, all = true, tops, ...o } = {}) {
   const k = CORE[n], parts = build(all ? n === 1 ? ['one', 'sine'] : ['one', 'two'] : ['one'], { 'COL I': 0, ...sources }, { ...o, at: { 'FREQUENCY 1': 0.6, 'SHAPE 1': 0.5, 'SHAPE 2': 0.5, ...at }, trims: { PR15: TUNED[n], ...trims }, values: { ...k.values, ...values }, without: [...k.without, ...without] });
-  return { parts, ...snap(parts, { seconds, h, every, probes, charge: { C59: -3 }, watch: 'Q67.2', split: Math.min(2500, Math.max(20, Math.round(h / 2e-8))) }) };
+  // With SHAPE near its end the amplifier runs out of current, C66 then helps its input along, and only the transistors' own capacitance limits how fast it jumps.
+  if (all && n > 1) parts.push({ id: 'Q83~c', t: 'C', n: [net(parts, 'Q83.2'), 'gnd'], v: 10e-12 });
+  return { parts, ...snap(parts, { seconds, h, every, probes, tops, charge: { C59: -3 }, watch: 'Q67.2', split: Math.min(2500, Math.max(20, Math.round(h / 2e-8))) }) };
 }
 
 /* ---- the envelope ---- */
@@ -97,6 +99,6 @@ export const channel = (sources, seconds, probes, o = {}) => through(['channel']
 /** `springs`: what the springs add at the pick-up coil, in volts; a large source through a megohm does it. */
 export const reverb = (sources, seconds, probes, { springs = 0, ...o } = {}) => { const big = typeof springs === 'function' ? step(t => 1001 * springs(t), springs.spice) : 1001 * springs; return through(['reverb'], { 'COL G': 0, 'COL M': 0, ...sources }, seconds, probes, { ...o, at: { 'REVERB MIX': 0.5, 'REVERB LEVEL': 1, ...o.at }, extra: [{ id: 'springs', t: 'R', n: ['SPRINGS', 'Q9.2'], v: 1e6 }, { id: 'VSPRINGS', t: 'V', n: ['SPRINGS'], v: big }] }); };
 /** What the junction in breakdown hisses, in volts: a new value every 5 µs, the same each time. Its strength is set for the manual's 3 V from peak to peak on row 7. */
-export const HISS = 1.77e-2;
-export const hiss = (each = 5e-6, v = HISS) => step(t => { let x = Math.imul(Math.floor(t / each + 1e-6) + 77, 2654435761); x = Math.imul(x ^ x >>> 15, 2246822519); x = Math.imul(x ^ x >>> 13, 3266489917); return v * (2 * ((x ^ x >>> 16) >>> 0) / 4294967296 - 1); }, null);
+export const HISS = 1.83e-2;
+export const hiss = (each = 5e-6, v = HISS) => step(t => { if (t <= 0) return 0; let x = Math.imul(Math.floor(t / each + 1e-6) + 77, 2654435761); x = Math.imul(x ^ x >>> 15, 2246822519); x = Math.imul(x ^ x >>> 13, 3266489917); return v * (2 * ((x ^ x >>> 16) >>> 0) / 4294967296 - 1); }, null);
 export const noise = (seconds, probes, { source = hiss(), ...o } = {}) => through(['noise'], { HISS: source }, seconds, probes, { h: 5e-6, ...o, move: { 'Q106.2': 'HISS' }, at: { 'NOISE COLOUR': 0.5, 'NOISE LEVEL': 1, ...o.at } });

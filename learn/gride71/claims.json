@@ -1,5 +1,5 @@
 {
- "made_from": "b05d5ceb81a93cdf",
+ "made_from": "dd06f0cbf7a4c405",
  "count": {
   "sheets": 12,
   "parts": 405
@@ -35,32 +35,33 @@
   "swing": 3.2548
  },
  "two": {
-  "at6": 260.13,
+  "at6": 260.12,
   "triLow": -1.021,
   "triHigh": 3.0121,
   "sqLow": -2.5615,
   "sqHigh": 2.2889,
   "up5": 55.116,
   "up25": 24.219,
-  "up75": 86.196,
-  "asPrinted": 90.714,
+  "up75": 86.163,
+  "asPrinted": 90.581,
   "threeAt8": 62.764,
-  "threeUp": 59.472,
+  "threeUp": 59.489,
   "threeAt10": 521.53,
   "threeSlow": 34.681,
   "twoAt10": 17485,
-  "octaves": 3.0181
+  "octaves": 3.0182
  },
  "noise": {
-  "bassLow": -16.262,
-  "trebleLow": 1.9609,
-  "bassMid": -0.83198,
-  "trebleMid": -1.8467,
-  "bassHigh": 3.2034,
-  "trebleHigh": -24.032,
-  "rest": -6.1519,
-  "swing": 0.62312,
-  "times": 300.86
+  "bassLow": -16.252,
+  "trebleLow": 1.9413,
+  "bassMid": -0.82784,
+  "trebleMid": -1.8828,
+  "bassHigh": 3.2116,
+  "trebleHigh": -24.058,
+  "rest": -1.4568,
+  "swing": 2.9973,
+  "hiss": 36.6,
+  "times": 299.23
  },
  "sings": {
   "at5": 260.98,
@@ -146,12 +147,12 @@
  },
  "reverb": {
   "dry0": 2.6689,
-  "dry5": 1.9624,
-  "dry10": 7.9848,
+  "dry5": 1.4319,
+  "dry10": 31.594,
   "wet0": 1.5698,
-  "wet10": 18.212,
-  "more": 21.29,
-  "wetMinus": 18.247,
+  "wet10": 29.141,
+  "more": 25.373,
+  "wetMinus": 29.195,
   "wetPlus": 1.5698,
   "coil": 54.47,
   "gate0": -5.7269,

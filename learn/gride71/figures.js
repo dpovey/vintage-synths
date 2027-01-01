@@ -12,8 +12,8 @@ const secs = t => t >= 1 ? `${t.toFixed(1)} s` : `${(1e3 * t).toFixed(t < 0.01 ?
 const thin = (y, n) => n < 2 ? y : y.filter((_, i) => i % n === 0);
 
 /** An oscillator seen for three cycles: first a rough guess of how long these are, then that time in fine steps. */
-function cycles(n, s, probes) {
-  const sources = { 'COL I': s.pull }, look = (seconds, h, p, all) => oscillator(n, seconds, p, { ...of(s), sources, h, all, every: 1 });
+function cycles(n, s, probes, tops = -1) {
+  const sources = { 'COL I': s.pull }, look = (seconds, h, p, all) => oscillator(n, seconds, p, { ...of(s), sources, h, all, every: 1, tops: all ? tops : -1 });
   let hz = 0, span = 5e-4; for (; span < 400 && !hz; span *= 8) { const r = look(span, span / 2000, ['RAMP'], false); hz = hertz(r.traces[0].slice(300), span / 2000); }
   if (!hz) return { silent: true };
   const h = Math.min(1e-3, 1 / hz / 1500), r = look(4.2 / hz, h, probes, true), from = Math.round(1.1 / hz / h), y = r.traces.map(t => t.slice(from)); return { hz: hertz(y[0], h), h, y, missed: r.missed };
@@ -35,7 +35,7 @@ export const figures = {
     return { lines: [line('Oscillator 1', 'V', t[0], h), line('Oscillator 2', 'V', t[1], h), line('What column E gets', 'V', t[2], h, { main: true }), line('What the filter gets from column H', 'V', t[3], h, { main: true }), ...(probe ? [line('', 'V', t[4], h)] : [])], reads: gain > 0.01 ? `Oscillator 1 reaches column E at ${gain.toFixed(2)} of its height.` : 'Nothing of oscillator 1 reaches column E.', trouble: r.missed };
   },
   one(s, probe) {
-    const r = cycles(1, s, ['RAMP', 'Q68.1', 'VR13.1', ...extra(probe)]); if (r.silent) return still('The ramp');
+    const r = cycles(1, s, ['RAMP', 'Q68.1', 'VR13.1', ...extra(probe)], 1); if (r.silent) return still('The ramp');
     return { lines: [line('The ramp', 'V', r.y[0], r.h, { main: true }), line('The switch', 'V', r.y[1], r.h), line('Sawtooth, at its LEVEL', 'V', r.y[2], r.h), ...(probe ? [line('', 'V', r.y[3], r.h)] : [])], reads: `${say(r.hz)}.`, trouble: r.missed };
   },
   sine(s, probe) {
@@ -44,7 +44,7 @@ export const figures = {
   },
   two(s, probe) {
     const slow = s.second === 3, r = cycles(s.second, slow ? { ...s, at: { ...s.at, 'FREQUENCY 1': Math.max(0.3, s.at['FREQUENCY 1']) } } : s, ['RAMP', 'VR16.1', 'VR17.1', ...extra(probe)]); if (r.silent) return still('The ramp');
-    const q = r.y[2], [lo, hi] = ends(q), share = hi - lo < 1 ? null : 100 * q.reduce((a, v) => a + (v > (lo + hi) / 2), 0) / q.length;
+    const q = r.y[2].subarray(0, r.hz ? Math.round(Math.floor(r.y[2].length * r.h * r.hz) / r.hz / r.h) : undefined), [lo, hi] = ends(q), share = hi - lo < 1 ? null : 100 * q.reduce((a, v) => a + (v > (lo + hi) / 2), 0) / q.length;
     return { lines: [line('The ramp', 'V', r.y[0], r.h), line('Triangle', 'V', r.y[1], r.h, { main: true }), line('Square', 'V', r.y[2], r.h, { main: true }), ...(probe ? [line('', 'V', r.y[3], r.h)] : [])], reads: `Oscillator ${s.second}, ${say(r.hz)}. ${share === null ? 'The square stands still.' : `The square is up for ${share.toFixed(0)} % of the time.`}`, trouble: r.missed };
   },
   noise(s, probe) {
