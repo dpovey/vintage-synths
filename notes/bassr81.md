@@ -75,4 +75,4 @@ The accent at full resonance is as far off as two TB-303s may be from each other
 
 ## What it costs
 
-On an M5 Pro at 48 kHz, one core, on a busy Mac: 8 % while it plays, 1.5 % silent (F-1021). With the formula of 0.3.0 it was about 1 %.
+On an M5 Pro at 48 kHz, one core, on a busy Mac: 6 % while it plays, 1.5 % silent (F-1033). With the formula of 0.3.0 it was about 1 %.

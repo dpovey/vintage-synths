@@ -44,32 +44,34 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 
 ## What it costs
 
-Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the millions of instructions: they repeat to half a percent. The share of one core of an M5 Pro, in brackets, is from a busy Mac, whose cores ran at about 2.3 GHz. "Before" is main at a878e362, "between" the first bunches of parts and voices (F-1021, F-1025).
+Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the millions of instructions: they repeat to half a percent. The share of one core of an M5 Pro, in brackets, varies by 8 % and is from a busy Mac, whose cores ran at about 2.3 GHz.
+"Before" is main at a878e362, with the first solver (Fuzz-Eh70: 6ad4b5ae). "0.4.0" is main at 29099b2e, just before that release, with the cheaper rounds (F-1021, F-1025). "Now" has written code for the whole sample, and shorter chains of sums (F-1033, F-1034, F-1035).
 
-| | Before | Between | Now, music | Now, everything at once | Now, silent after a note |
+| | Before, music | 0.4.0, music | Now, music | Now, everything at once | Now, silent after a note |
 |---|---|---|---|---|---|
-| Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,843 (28 %) | 16 |
-| Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
-| Fuzz-Da66 | | | 469 (4 %) | 1,057 (13 %) | 16 |
-| Drive-Ib79 | | | 815 (6 %) | 1,482 (15 %) | 16 |
-| Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,319 (23 %) | 47 (0.4 %) |
-| Phase-Mx74 | | 706 | 287 (3 %) | 743 (8 %) | 23 (0.2 %) |
-| Phase-Mx75 | | | 186 (2 %) | 307 (3 %) | 24 (0.2 %) |
-| Filter-Ma74 | | 366 | 239 (2 %) | 469 (4 %) | 17 |
-| Flange-Eh78, which has no part that bends | | 272 | 278 (2 %) | 292 (2 %) | 19 (0.2 %) |
-| Wah-Du82 | 543 | 458 | 226 (2 %) | 570 (6 %) | 16 |
-| Bass-R81 | 1,415 | 1,265 | 945 (8 %) | 1,046 (9 %) | 185 (1.5 %) |
-| Octa-R81 | 1,264 | 1,346 | 696 (5.5 %) | 1,415 (11 %) | 128 (0.9 %) |
-| String-A74, whose circuit grew in between | 886 | 964 | 510 (4 %) | 648 (5.5 %) | 10 |
-| Desk-E71 | 1,139 | 948 | 706 (7 %) | 727 (7 %) | 706 (7 %) |
-| Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 740 (8 %) | 762 (8 %) | 762 (9 %) |
-| Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
-| Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,964 (41 %) | 52 (0.4 %) |
-| Drum-R83 | | | 86 (0.6 %) | 2,946 (30 %) | 84 (0.6 %) |
+| Drive-Pc79 | 1,825 | 977 | 778 (7.6 %) | 2,226 (24.3 %) | 17 (0.1 %) |
+| Fuzz-Eh70 | 1,488 | 619 | 541 (5.0 %) | 1,253 (11.8 %) | 17 (0.1 %) |
+| Fuzz-Da66 |  | 480 | 372 (4.3 %) | 773 (11.4 %) | 17 (0.1 %) |
+| Drive-Ib79 |  | 832 | 550 (5.5 %) | 890 (13.7 %) | 17 (0.1 %) |
+| Phase-Se68 | 1,325 | 580 | 568 (4.5 %) | 2,398 (19.5 %) | 48 (0.4 %) |
+| Phase-Mx74 |  | 292 | 248 (2.1 %) | 614 (5.7 %) | 24 (0.2 %) |
+| Phase-Mx75 |  | 190 | 148 (1.4 %) | 223 (2.5 %) | 26 (0.2 %) |
+| Filter-Ma74 |  | 253 | 214 (1.8 %) | 387 (3.9 %) | 18 (0.1 %) |
+| Flange-Eh78, which has no part that bends |  | 279 | 279 (2.1 %) | 292 (2.2 %) | 20 (0.2 %) |
+| Wah-Du82 | 543 | 233 | 204 (1.8 %) | 490 (4.9 %) | 17 (0.1 %) |
+| Comp-Te62 |  | 298 | 268 (3.1 %) | 404 (5.1 %) | 180 (1.9 %) |
+| Bass-R81 | 1,415 | 975 | 686 (6.0 %) | 753 (6.8 %) | 178 (1.3 %) |
+| Octa-R81 | 1,264 | 715 | 578 (4.7 %) | 1,257 (10.9 %) | 71 (0.5 %) |
+| String-A74, whose circuit grew in between | 886 | 516 | 423 (3.3 %) | 550 (4.2 %) | 10 (0.1 %) |
+| Desk-E71 | 1,139 | 707 | 581 (4.7 %) | 601 (4.7 %) | 581 (4.6 %) |
+| Grid-E71, whose oscillators and output channels also changed | 1,166 | 743 | 634 (7.7 %) | 656 (7.5 %) | 657 (7.8 %) |
+| Drum-K79 | 450 | 403 | 333 (3.2 %) | 1,488 (14.9 %) | 73 (0.5 %) |
+| Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,405 (33.9 %) | 54 (0.4 %) |
+| Drum-R83 |  | 87 | 94 (0.6 %) | 2,287 (21.1 %) | 92 (0.7 %) |
 
-"Before" and "between" are for music. Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: for Drum-R80 3,187 before, 4,511 between. The sweeps of the phasers and the flanger go on at rest.
+Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
 
-Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,994 all the time, 18 % of a core.
+Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,756 all the time, 16 % of a core.
 
 ## While it runs
 

@@ -51,4 +51,4 @@ The MK2's PLAY and STOP turn RUN/STOP on and off.
 - **Notes start late, as the original's do:** a plain one about 15 ms after its key or step, an accented one after 9. The host is told of the 15 ms, so in a song that plays back, plain notes are on the beat and accents about 6 ms before it. Played live, you hear the delay. With REPORT LATENCY off the host doesn't make up for it, and the line lies behind the beat as beside a real one. Loading a patch leaves the switch as it is.
 - **It plays on above C5,** where the original's circuit stops, and to the end of the keyboard.
 - The circuit was checked against another simulation of it, and the waves, accents and starts of notes [against recordings](../../notes/recordings.md#bass-r81-and-the-tb-303) of real units; the slide has not been. [How it is made](../../notes/bassr81.md).
-- It takes about 8 % of one core of an M5 Pro while it plays, on a busy Mac.
+- It takes about 6 % of one core of an M5 Pro while it plays, on a busy Mac.

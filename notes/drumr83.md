@@ -98,13 +98,13 @@ A second netlist, typed by another reader of the notes, agrees on every part and
 
 **Steps and folding:** at 48 kHz the drums are solved at 96. Against steps eight times as fine, what differs up to 20 kHz is 40 dB below the sound or less, for the clap 21 dB: its bursts start at the nearest sample.
 
-**What it costs,** in % of a core at 4 GHz: cycles of a second of pattern at 48 kHz and 124 BPM, least of three runs of the plug-in, loading taken off:
+**What it costs,** in % of a core at 4 GHz, before written code worked out the whole sample (about a quarter more than now): cycles of a second of pattern at 48 kHz and 124 BPM, least of three runs of the plug-in, loading taken off:
 
 | Nothing sounding | Usual beat (bass drum, clap, hi-hats) | The same, FINE | Beat with snare and toms | Every drum on every step |
 |---|---|---|---|---|
 | 0.4 | 2.8 | 4.8 | 5.6 | 15 |
 
-One drum on every step takes 0.8 for hi-hats and cymbals, 1.5 for the clap, 1.8 for the rim shot, 2.3 for the bass drum, 2.7 for the snare and 3.4 to 3.5 for each tom. On a busy Mac, whose cores run at about 2.3 GHz, the patterns that come with it take 5 to 12 % (F-1032).
+One drum on every step takes 0.8 for hi-hats and cymbals, 1.5 for the clap, 1.8 for the rim shot, 2.3 for the bass drum, 2.7 for the snare and 3.4 to 3.5 for each tom. On a busy Mac, whose cores run at about 2.3 GHz, the patterns that come with it take 4 to 11 %, and every drum eight times a second 21 to 24 (F-1033).
 Only a pattern with nearly everything on nearly every step passes 10 %. The circuits after the oscillators of toms and snare take most of that, at every step of 96 kHz; solving fewer of their parts together would make it cheaper.
 
 **In a browser** (`web/test.mjs` in Chrome) it opens, a key is heard, and START/STOP starts and stops the pattern. The metal sounds are made one after another there, because a browser has no threads.

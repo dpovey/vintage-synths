@@ -1072,7 +1072,7 @@ impl<const N: usize> Steps<N> {
 
 /// How large a divisor has to be, beside the largest that could be taken in its place. Smaller ones lose that much of every number's precision.
 const SOUND: f64 = 1e-3;
-/// The same where the order is given: less, so that written code serves at any sample rate. In our circuits as drawn it is 2.6e-5 or more from 8 kHz to 1.6 MHz. With one part taken out,
+/// The same where the order is given: less, so that written code serves at any sample rate. In our circuits as drawn it is 6.7e-5 or more from 8 kHz to 1.6 MHz. With one part taken out,
 /// bridged or changed, answers were off by up to 27 V, all of them at 4e-7 and below.
 const SOUND_GIVEN: f64 = 1e-6;
 
