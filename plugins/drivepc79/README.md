@@ -39,7 +39,7 @@ CIRCUIT shows the drawing that the sound is calculated from. Every change is hea
 Scroll over the drawing to come nearer, and drag the paper to move it. What you changed is amber. What can't be played, such as a short circuit, is refused with a reason, and the sound goes on as before.
 Your changes are saved with the project. If a project has some that can't be played, as from a later version, the editor names them and the project keeps them until you change those parts or choose STOCK CIRCUIT. They can't be automated, and your music software's own undo doesn't know them.
 
-A circuit with a diode added takes about two and a half times as much of the computer; a resistor beside another part takes nothing more. If one turns out to be too much while you play, the circuit from before comes back and the editor says so; the project keeps your change, and the next change or a new start tries it again. Nothing louder than 20 volts leaves it, so turn VOLUME down before you try what is much louder: without diodes the pedal is 13 dB louder.
+A circuit with a diode added takes about three times as much of the computer; a resistor beside another part takes nothing more. If one turns out to be too much while you play, the circuit from before comes back and the editor says so; the project keeps your change, and the next change or a new start tries it again. Nothing louder than 20 volts leaves it, so turn VOLUME down before you try what is much louder: without diodes the pedal is 13 dB louder.
 
 [How it works](../../notes/live-circuits.md).
 
@@ -54,6 +54,6 @@ Five guitar notes [recorded through a real one](https://egfxset.github.io/) of 2
 - FILTER got its name and its direction in 1981; the first ones had a TONE knob that turned the other way.
 - The lamp is ours.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- It takes about 8 % of one core of an M5 Pro for a guitar, because clipping needs very fine steps, and up to 24 % for loud noise. At rest it takes nothing.
+- It takes about 8 % of one core of an M5 Pro for a guitar, because clipping needs very fine steps, and up to 25 % for loud noise. At rest it takes nothing.
 
 [Where each value is from, and how well it fits](../../notes/drive-pc79.md).

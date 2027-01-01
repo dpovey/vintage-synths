@@ -10,8 +10,8 @@ This is how it works, and the plan for the rest: the engine ([`breadboard`](../c
 |---|---|---|
 | Does a change click? | It makes no jump, and silence stays silent. Some changes add a soft thump to a loud note, where the new circuit needs another balance; the worst is one diode out, 1 V | [below](#what-is-heard-of-a-change) |
 | Is it the right circuit afterwards? | Yes: within 0.001 dB in level and 0.05 dB in harmonics | 13 changed circuits against ngspice, two tones each |
-| How long does a change take? | 5 to 16 ms to build and try, away from the sound; then 25 ms to fade over | [below](#what-it-costs) |
-| What does it cost to play? | Drive-Pc79's circuit in stereo, for a chord: 4 to 5 % of one core with another value or type or a part out, 12 to 15 % with a part added | [below](#what-it-costs) |
+| How long does a change take? | 6 to 20 ms to build and try, away from the sound; then 25 ms to fade over | [below](#what-it-costs) |
+| What does it cost to play? | Drive-Pc79's circuit in stereo, for a chord: 4 to 6 % of one core with another value or type or a part out, 12 to 21 % with a part added | [below](#what-it-costs) |
 | Can it be broken? | Not by 336 changes by chance: nothing louder than 7.5 V came out, and the stock circuit was itself again afterwards | F-1046 |
 
 Nobody has listened to it yet.
@@ -241,26 +241,26 @@ Not measured: a real browser, and one that is slowed down.
 
 ## What it costs
 
-Percent of one core of an M5 Pro for Drive-Pc79's circuit in stereo at 48 kHz: the circuit alone, without its oversampling filters. The Mac was busy, so these are from the quarter of the blocks that ran least disturbed.
+Percent of one core of an M5 Pro for Drive-Pc79's circuit in stereo at 48 kHz: the circuit alone, without its oversampling filters. The Mac was busy, so these are from the quarter of the blocks that ran least disturbed, in three measurements up to an hour apart: the same code took up to 1.5 times as long in one as in another.
 
 | | At rest | A chord | White noise at full scale |
 |---|---|---|---|
-| Written code, 8 steps a sample: stock, or a value, a type, a part out or bridged | 3 to 4 | 4 to 5 | 11 to 16 |
-| Lists, 8 steps: a part added or an end moved | 12 to 15 | 12 to 15 | 29 to 42 |
-| Lists, 4 steps | 6 to 7 | 7 to 10 | 17 to 26 |
+| Written code, 8 steps a sample: stock, or a value, a type, a part out or bridged, a resistor beside another part | 3 to 5 | 4 to 6 | 11 to 19 |
+| Lists, 8 steps: a part added or an end moved | 11 to 18 | 12 to 21 | 28 to 56 |
+| Lists, 4 steps | 6 to 9 | 7 to 13 | 17 to 35 |
 
-**Lists take more than three times as long as the written code here** (F-1038). While one circuit fades into the other both are solved, so for 25 ms it is the sum of two lines: under 35 % for a chord.
+**Lists take about three times as long as the written code here** (F-1038). While one circuit fades into the other both are solved, so for 25 ms it is the sum of two lines: under 45 % for a chord.
 
 **That is affordable at 8 steps,** and nothing has to change for it. If a circuit grows too dear, in this order:
 
-1. **A limit.** The trial counts a circuit's sums: 208 a step for the Rat, 231 with another diode. Up to 450 are allowed, which is some 40 % of a core, and above that the part is refused by name. While it plays twice that is allowed, for loud and bright sound: 80 %, so it never takes a whole core.
-   A sum takes 1.9 to 2.7 ns in lists and 0.5 to 0.8 in written code, whatever the circuit, so written code counts as 0.31 (F-1038). A round that the solver has to go the slow way counts as 4 sums for each pair of bending parts.
+1. **A limit.** The trial counts a circuit's sums: 208 a step for the Rat, 231 with another diode. Up to 450 are allowed, which is a third to a half of a core, and above that the part is refused by name. While it plays twice that is allowed, for loud and bright sound: a whole core at the worst.
+   A sum takes 1.9 to 3.1 ns in lists and 0.5 to 0.9 in written code, whatever the circuit, so written code counts as 0.31 (F-1038). A round that the solver has to go the slow way counts as 4 sums for each pair of bending parts.
 2. **4 steps a sample,** as a choice in the editor for a slow computer.
 3. **Code written for the ready-made changes** that add a part. The test that writes the stock circuit's code can write theirs.
 
 Machine code made while the plug-in runs would be faster still, but hosts and systems may forbid it, and a browser would need a second kind.
 
-Building and trying took 6 to 8 ms for what the written code fits, and 11 to 16 for what needs lists, half of the time; 20 at most in nineteen of twenty. That delays the change and not the sound. Without the trial it was 0.4 to 2.5 ms. Taking the circuit over costs the sound thread about 1 µs.
+Building and trying took 6 to 10 ms for what the written code fits, and 11 to 20 for what needs lists, half of the time; 24 at most in nineteen of twenty. That delays the change and not the sound. Without the trial it was 0.4 to 4 ms. Taking the circuit over costs the sound thread 1 to 2 µs.
 
 One command measures all of this again, after a change to the solver: `cargo run --release -p synth-dsp --example breadboard`.
 

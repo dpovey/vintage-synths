@@ -35,9 +35,9 @@ pub fn code_is_current_for<const N: usize, const K: usize>(file: &str, from: &st
     #[cfg(debug_assertions)]
     let enough = sound.iter().all(|(_, is, own)| is[1] >= MARGIN && (is[0] >= MARGIN || own[0] <= 0.0));
     if std::env::var_os("WRITE").is_some() {
-        let mut first = makes[0](96_000.0);
+        let first = makes[0](96_000.0);
         #[cfg(debug_assertions)]
-        if !first.is_written() || !enough { first = search(sound.iter().map(|s| s.0.clone()).collect(), || makes[0](96_000.0)) }
+        let first = if first.is_written() && enough { first } else { search(sound.iter().map(|s| s.0.clone()).collect(), || makes[0](96_000.0)) };
         return std::fs::write(file, code(&first)).unwrap();
     }
     let now = std::fs::read_to_string(file).unwrap_or_default().replace('\r', "");
