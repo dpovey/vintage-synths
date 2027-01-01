@@ -101,7 +101,7 @@ impl HighPass {
 
     pub fn new(sample_rate: f32) -> Self {
         static MADE: Made<HighPass> = Made::new();
-        MADE.at(sample_rate, || Self::at_rest(sample_rate))
+        MADE.at(sample_rate, Self::at_rest)
     }
     fn at_rest(sample_rate: f32) -> Self {
         let (c, inputs, high, frequency) = drawn();

@@ -38,7 +38,7 @@ impl LowPass {
 
     pub fn new(sample_rate: f32) -> Self {
         static MADE: Made<MatrixFilter> = Made::new();
-        Self(MADE.at(sample_rate, || MatrixFilter::new(&PARTS, sample_rate)))
+        Self(MADE.at(sample_rate, |rate| MatrixFilter::new(&PARTS, rate)))
     }
     pub fn settle(&mut self, hz: f32, knob: f32) {
         self.0.settle(hz, knob);

@@ -289,6 +289,15 @@ mod tests {
         // sin^3 = (3 sin - sin 3) / 4
         assert!((first - (0.5 + 0.125 * 0.75)).abs() < 1e-9 && second < 1e-9 && (third - 0.125 * 0.25).abs() < 1e-9);
     }
+    /// A part whose copies still share what changes, as an edited circuit would be that is the kept one too, is noticed.
+    #[test]
+    #[should_panic(expected = "one made after another has played")]
+    fn copies_that_share_what_they_change_are_caught() {
+        use std::sync::{Arc, Mutex};
+        static MADE: crate::made::Made<Arc<Mutex<f32>>> = crate::made::Made::new();
+        let make: fn(f32) -> Arc<Mutex<f32>> = |rate| Arc::new(Mutex::new(rate));
+        copies_are_fresh(&[48e3], make, |rate| MADE.at(rate, make), |part| { let mut x = part.lock().unwrap(); *x += 1.0; vec![*x] });
+    }
     /// Several sines at once come out of a filter as each alone, and what is heard of a sound is the same as summed one by one.
     #[test]
     fn at_once_is_as_one_by_one() {

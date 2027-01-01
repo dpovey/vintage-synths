@@ -153,7 +153,7 @@ struct Rested {
 impl Machine for Rested {
     fn new(sr: f32) -> Self {
         static MADE: Made<Kit> = Made::new();
-        let kit = MADE.at(sr, || Kit::new(sr));
+        let kit = MADE.at(sr, Kit::new);
         Self { rest: kit.clone(), kit }
     }
     fn settle(&mut self) { self.kit.settle(&self.rest) }

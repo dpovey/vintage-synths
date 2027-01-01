@@ -159,7 +159,7 @@ struct Strip {
 impl Machine for Kit {
     fn new(sr: f32) -> Self {
         static MADE: Made<Kit> = Made::new();
-        MADE.at(sr, || Kit::new(sr))
+        MADE.at(sr, Kit::new)
     }
     fn settle(&mut self) { Kit::settle(self) }
 }

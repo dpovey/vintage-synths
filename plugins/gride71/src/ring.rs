@@ -28,7 +28,7 @@ impl Ring {
 
     pub fn new(sample_rate: f32) -> Self {
         static MADE: Made<MatrixRing> = Made::new();
-        Self(MADE.at(sample_rate, || MatrixRing::new(&PARTS, sample_rate)))
+        Self(MADE.at(sample_rate, |rate| MatrixRing::new(&PARTS, rate)))
     }
     /// As it is after a while with nothing at its inputs.
     pub fn settle(&mut self) {

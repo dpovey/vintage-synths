@@ -708,6 +708,21 @@ fn copies_of_a_kit_are_fresh() {
         (0..4000).flat_map(|_| kit.next(&sound, &[true; CHANNELS])).collect()
     });
 }
+/// A knob gives a part of its circuit another value, as an edit would. That stays in the kit whose knob it is, and the next one has the drawing's parts again.
+#[test]
+fn a_changed_circuit_is_not_kept() {
+    let sound = patch().sound;
+    let ends = |x: f32| Sound { bass_tone: Knob::reversed(x), bass_decay: Knob::new(x), snare_tone: Knob::new(x), tuning: [Knob::new(x); 3], cymbal_tone: Knob::new(x), ..sound };
+    let play = |kit: &mut Kit, sound: &Sound| -> Vec<f32> {
+        for d in Channel::ALL { kit.hit(d, 8.0, sound) }
+        (0..4000).flat_map(|_| kit.next(sound, &[true; CHANNELS])).collect()
+    };
+    let want = play(&mut Kit::new(2.0 * SR), &sound);
+    for x in [0.0, 1.0] {
+        assert!(play(&mut Rested::new(2.0 * SR).kit, &ends(x)) != want, "the knobs change nothing");
+        assert!(play(&mut Rested::new(2.0 * SR).kit, &sound) == want, "a kit after one with its knobs at {x}");
+    }
+}
 /// Kits are made with the engine, and not as it plays, whatever is switched, nor for a reset.
 #[test]
 fn no_kit_is_made_on_the_audio_thread() {
