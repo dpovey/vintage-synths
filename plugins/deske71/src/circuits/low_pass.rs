@@ -42,6 +42,8 @@ impl LowPass {
     pub fn settle(&mut self, hz: f32, knob: f32) {
         self.0.settle(hz, knob);
     }
+    /// As a new one, which `settle` has to follow.
+    pub fn renew(&mut self) { self.0.renew() }
     #[inline]
     pub fn next(&mut self, x: f32, hz: f32, knob: f32) -> f32 {
         self.0.next(x, hz, knob) / Self::PASS

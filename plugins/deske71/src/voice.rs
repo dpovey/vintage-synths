@@ -748,13 +748,15 @@ impl Engine for Desk {
     fn reset(&mut self) {
         let sr = self.sr;
         self.wires.renew();
-        // the pins, the tape and the settings are read again
-        (self.version, self.loads, self.since_load, self.run, self.was) = (None, 0, 0.0, 0, None);
+        // the pins, the tape and the settings are read again. The switches stay as they are, and so does a sequencer that is told to record
+        (self.version, self.run) = (None, 0);
         (self.patch, self.goal, self.now, self.gliding) = (None, [0.0; COUNT], [0.0; COUNT], 0);
         self.still();
+        self.low.iter_mut().for_each(LowPass::renew);
+        self.rings.iter_mut().for_each(Ring::renew);
         (self.sines, self.pairs, self.white, self.hiss, self.jumps) = (sines(), pairs(), whites(), hiss(), jumps());
         (self.bent, self.amps, self.colour, self.pitch, self.fresh) = ([0.0; 20], [[0.0; 2]; 2], Default::default(), [8.0; 4], [true; 4]);
-        (self.trigger, self.ways, self.armed, self.looped, self.song, self.due) = (Default::default(), Default::default(), false, false, false, false);
+        (self.trigger, self.ways, self.looped, self.song, self.due) = (Default::default(), Default::default(), false, false, false);
         (self.tones, self.lifts, self.gates) = (Default::default(), Default::default(), [0.0; 8]);
         self.seq.renew();
         self.keys.renew(sr);
