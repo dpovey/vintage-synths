@@ -260,6 +260,17 @@ fn the_waves_are_their_circuits() {
     }
 }
 
+/// At a low rate C52's corner lies beyond half of it. The sine must neither grow nor be lost.
+#[test]
+fn a_sine_is_as_high_at_every_rate() {
+    for host in [1234.5678, 8000.0, 9500.0, 10_000.0, 11_025.0, 12_345.678, 16_000.0, 18_500.0, 22_050.0, 48_000.0] {
+        let sr = 2.0 * host;
+        let (mut o, k) = (shapes::Sine::new(0.0), shapes::Sine::top(sr));
+        let y: Wave = (0..8000).map(|_| o.next(20.0 / sr, 0.0, 0.0, k)[0]).collect();
+        let top = y[4000..].iter().fold(0.0f32, |m, y| m.max(y.abs()));
+        assert!((0.9..1.1).contains(&top), "{top} at a host's {host} Hz");
+    }
+}
 /// What comes back from beyond half the sample rate, against the first harmonic with SHAPE in the middle. At twice the host's rate, as in the voice.
 #[test]
 fn little_of_the_waves_folds_back() {

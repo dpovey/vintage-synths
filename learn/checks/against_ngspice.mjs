@@ -6,7 +6,7 @@ import { spice } from '../engine/solver.js';
 const dir = mkdtempSync(join(tmpdir(), 'spice-'));
 // Only a hang reaches 300 s of its own processor time. The dearest, the TR-808's cymbal, took 67, and three times that by the clock on a busy computer
 const ngspice = (name, parts, o) => new Promise((ok, no) => {
-  const out = join(dir, `${name}.txt`), f = join(dir, `${name}.cir`); writeFileSync(f, spice(parts, o).replace('OUTFILE', out));
+  const out = join(dir, `${name}.txt`), f = join(dir, `${name}.cir`); writeFileSync(f, spice(parts, o).replace('OUTFILE', out).replace('temp=26.8', `temp=${o.temp ?? 26.8}`));   // `temp`: how warm the parts are, in °C
   execFile('/bin/sh', ['-c', 'ulimit -t 300; exec ngspice -b "$0"', f], { maxBuffer: 1e8 }, (e, so, se) => { try {
     const text = readFileSync(out, 'utf8'), rows = text.trim().split('\n').slice(1).map(l => l.trim().split(/\s+/).map(Number)), last = rows.at(-1)?.[0];
     // it gives what it has so far and calls that a success, and `at` would go on with its last two points

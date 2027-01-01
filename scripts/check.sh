@@ -2,6 +2,8 @@
 # Everything that can be checked without Logic, a keyboard or ears. Its test windows open behind the desktop picture; no sound.
 #   scripts/check.sh                     all of it, as before a merge to main
 #   scripts/check.sh phasese68 wahdu82   only these: a plug-in with its tests and its jobs; another crate's tests; or a job, by its name below
+#   scripts/check.sh --part mac-1        one of the parts that GitHub runs side by side (scripts/parts.py lists them); together they are all of it
+#   scripts/check.sh --mac               only what GitHub's computers can't do, for a branch whose tests have passed there
 #   scripts/check.sh --changed           only what this branch can have changed since it left origin/main, or since a commit with --changed=REF (scripts/choose.py says how it knows)
 # The documents and the website's sources are checked each time. A part ends with a list of what it left out.
 set -euo pipefail
@@ -16,25 +18,15 @@ finish() { local c; for c in $(pgrep -P $1); do finish $c; kill $c 2>/dev/null |
 trap 'finish $$; exit 143' TERM HUP
 rm -rf target/check/jobs; mkdir -p target/check/jobs
 SECONDS=0
-put() { repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
+put() { (( $2 < 1 )) || repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
-part=0 app=1 crates=() chosen=() left=()
-(( ! $# )) || { set_by=$(scripts/choose.py "$@") || exit 1; eval $set_by; }
+part=0 app=1 crates=() chosen=() left=() first=() some= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
+(( ! $# )) || { set_by=$(if [[ $1 == --part ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
+[[ ${1:-} == --(part|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
 # A plug-in whose checks are missing, empty or misnamed would pass
 for p in $P; do grep -qsE '^ *use ' plugins/$p/checks.sh || { echo "FAIL $p has no plugins/$p/checks.sh with a line \"use NAME SUBTYPE\""; exit 1; }; done
 for f in plugins/*/*check*(.N); do [[ ${f:t} == checks(|-*).sh ]] || { echo "FAIL $f isn't run: call it checks.sh or checks-WHAT.sh"; exit 1; }; done
-# First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. cargo takes a turn from this
-# pipe for each job after its first, as from make, so the three never run more than six between them.
-# A machine that hands out its cores to several such runs says with SYNTH_CORES how many this one has, and may give it a pipe that they share.
-# (make before 4.4, which is the Mac's own, has another sort of pipe: then this run has its own too.)
-turns=target/check/turns; : ${MAKEFLAGS:=}; shared=${${(M)MAKEFLAGS:#*jobserver-auth=fifo:*}:+1}; rm -f $turns; mkfifo $turns
-if [[ -n $shared ]]; then   # the three have a turn each as it is, and this run has one
-  exec 7<>${${MAKEFLAGS##*fifo:}%% *}; (( ${SYNTH_CORES:-0} < 3 )) || read -k 2 -u 7 kept
-else
-  exec 7<>$turns; put 7 $(( ${SYNTH_CORES:-6} - 3 ))
-  export MAKEFLAGS="-j${SYNTH_CORES:-6} --jobserver-auth=fifo:$PWD/$turns"
-fi
 compile_tests() { scripts/tests.py --build $crates; }
 compile_plugins() {
   (( ! $#P )) || cargo build --release -p${^P} --features ${(j:,:)${P/%//plugin}} || return 1
@@ -42,40 +34,45 @@ compile_plugins() {
   (( ! app )) || scripts/app.sh
 }
 compile_windows() {
-  local some=($P $crates) which=(--workspace) features=(); (( ! part )) || which=(-p${^${(u)some}})
+  local some=($P $crates) which=(--workspace) features=(); (( whole )) || which=(-p${^${(u)some}})
   (( ! $#P )) || features=(--features ${(j:,:)${P/%//plugin}})
   CLAP_WRAPPER_NO_CPP=1 cargo check $which $features --target x86_64-pc-windows-msvc
 }
+# the libraries of the Mac's plug-ins, whatever computer this is
 no_gpl() {
-  for p in $P; do ! cargo tree -p $p --features plugin -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in $p"; exit 1; }; done
-  (( ! app )) || ! cargo tree -p synth-app -e normal --prefix none -f '{p} {l}' | grep -vE 'LGPL.* OR |MIT' | grep GPL || { echo "FAIL GPL code in the app"; exit 1; }
+  local p tree which=(-p${^P}); (( ! app )) || which+=-psynth-app
+  for p in $which; do
+    tree=$(cargo tree --target aarch64-apple-darwin $p ${${p:#-psynth-app}:+--features=plugin} -e normal --prefix none -f '{p} {l}') || { echo "FAIL cargo tree ${p#-p}"; exit 1; }
+    ! grep -vE 'LGPL.* OR |MIT' <<< $tree | grep GPL || { echo "FAIL GPL code in ${p#-p}"; exit 1; }
+  done
 }
 documents() { scripts/docs.py; }
+if (( ! named )); then
 first=(documents)
 (( part && ! $#crates )) || first+=compile_tests
 (( part && ! $#P && ! app )) || first+=(compile_plugins no_gpl)
 # if Rust has that target (rustup target add x86_64-pc-windows-msvc)
 if (( $#first > 1 )); then [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
+fi
+# the processor time of a job and of all it started, for the list at the end
+cost() { times > target/check/jobs/$1.times; awk -v j=$1 '{ for (i = 1; i <= 2; i++) { split($i, t, /[ms]/); s += 60 * t[1] + t[2] } } END { printf "%5d s  %s\n", s, j }' target/check/jobs/$1.times > target/check/jobs/$1.cost; }
+costs() { local all=(target/check/jobs/*.cost(N)); (( ! $#all )) || { echo "processor time, the dearest first:"; sort -rn $all | sed -n 1,12p; }; }
 # runs functions at the same time, and prints what the failed ones said
 together() {
   local j ids=() bad=0
-  for j in $@; do ( $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
+  for j in $@; do ( trap "cost $j" EXIT; $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
   for j in $@; do wait ${ids[1]} || { grep -A6 -E '^error|FAIL|panicked' target/check/$j.txt || tail -20 target/check/$j.txt; echo "FAIL $j"; bad=1; }; shift ids; done
   return $bad
 }
-if (( $#P )); then
-clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
-clang -O2 -Wall -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/panels.m -o target/panels
-clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
-fi
-together $first || exit 1
-[[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
-step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }documents"
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
-# What works a core hard waits for its turn: there are sixteen over all jobs, or as many as this run has cores
-turn() { local r=0 n=1 t; [[ $1 != <-> ]] || { n=$1; shift; }; read -k $n -u 6 t; "$@" || r=$?; print -nu 6 $t; return $r; }
-# for what starts several of its own. Only one job may ask for half of the turns, or two would each wait for the other's
-one=() half=(); [[ -z ${SYNTH_CORES:-} ]] || { one=(env SYNTH_CORES=1); n=$(( (SYNTH_CORES + 1) / 2 )); half=($n env SYNTH_CORES=$n); }
+# What works a core hard waits for its turn: there are sixteen over all jobs, or as many as this run has cores. Who needs several goes through
+# the door alone while collecting them, or two would each wait for the other's
+turn() { local r=0 n=1 t; [[ $1 != <-> ]] || { n=$1; shift; }
+  if (( n > 1 )); then read -k 1 -u 5 t; read -k $n -u 6 t; print -nu 5 +; else read -k 1 -u 6 t; fi
+  "$@" || r=$?; print -nu 6 $t; return $r; }
+# for what starts several of its own: a quarter of the turns
+cores=${SYNTH_CORES:-16} one=(); [[ -z ${SYNTH_CORES:-} ]] || one=(env SYNTH_CORES=1)
+early=$(( cores / 4 )) a_few=$(( cores < 8 ? 1 : cores / 4 ))
 host() { turn target/auhost $DYLIB $SUB "$@" | grep -v clap-wrapper; }
 # Most checks are this one: a synth of its own, and a value read from it at the end. A job goes on while they run.
 expect() {
@@ -228,7 +225,7 @@ for p in $P; do
     echo "$NAME order $s $(turn target/auhost target/bundle/$NAME.component/Contents/MacOS/$NAME ${${(M)t:#aumu}:+$s}${${t:#aumu}:+$t:$s@$i} ids 2>/dev/null | tail -1)"; i=$(( i + 1 ))
   done
 done > target/check/order-now.txt
-scripts/release/ids.py target/check/order-now.txt --order ${${part:#0}:+--some}
+scripts/release/ids.py target/check/order-now.txt --order $some
 }
 # what the others can't see, with one plug-in to a process
 panels() {
@@ -265,27 +262,47 @@ exec 8>&-; wait $pid
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
 units() { scripts/tests.py $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
+tools() { local t; for t in public articles tested; do scripts/${t}_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; done; }
 site() { site/build.py --check; }
+# each circuit's parts are written once, in circuits/: the drawings are held to them, and no new ones are typed into a program
+parts() {
+  command -v node > /dev/null || { skip "the circuits' parts: brew install node"; return; }
+  local out; out=$(NODE_NO_WARNINGS=1 node learn/checks/parts.mjs 2>&1) && echo "ok   the circuits' parts: $out" || { echo "$out"; echo "FAIL the circuits' parts: circuits/README.md"; exit 1; }
+}
 fxmatch() {
-  command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }
+  command -v ngspice > /dev/null && command -v uv > /dev/null || { skip "fxmatch: brew install ngspice uv"; return; }
   local i ids=() bad=0 d=target/check/jobs/fxmatch
   for i in 1 2 3; do turn $one scripts/fxmatch_tests.py --part $i/3 > $d.$i.txt 2>&1 & ids+=$!; done
   for i in 1 2 3; do wait ${ids[1]} || bad=1; shift ids; sed 's/^FAILED/FAIL/' $d.$i.txt; done
   return $bad
 }
-# the articles about the originals: their drawings, numbers, figures, and the solver against ngspice
+# what a run on GitHub must not leave out is there, or it fails
+skip() { echo "skip $*"; [[ -z ${GITHUB_ACTIONS:-} ]] || { echo "FAIL not on GitHub"; exit 1; }; }
+# the articles about the originals: their drawings, numbers, figures, and the solver against ngspice. All side by side; scripts/articles.py knows which would only repeat themselves
 learn() {
-  command -v node > /dev/null || { echo "skip the articles: brew install node"; return; }
-  local a c on out; export CHECK=1 NODE_NO_WARNINGS=1
-  for a in learn/*/article.html(:h:t); do
-    turn node learn/build.mjs $a || { echo "FAIL $a"; exit 1; }
-    for c in learn/$a/claims.mjs learn/checks/faults.mjs learn/checks/figures.mjs learn/checks/against_ngspice.mjs; do
-      [[ $c != *ngspice* ]] || command -v ngspice > /dev/null || { echo "skip $a against ngspice: brew install ngspice"; continue; }
-      on=($a); [[ $c != *claims* ]] || on=()   # with a name it works out only that number
-      out=$(turn $half node $c ${on[@]} 2>&1) && echo "ok   $a: ${c:t:r}" || { echo "$out"; echo "FAIL $a: ${c:t:r}"; exit 1; }
+  command -v node > /dev/null || { skip "the articles: brew install node"; return; }
+  local a c pid bad=0; local -A parts; export CHECK=1 NODE_NO_WARNINGS=1
+  for a in $articles; do
+    turn node learn/build.mjs $a || { echo "FAIL $a"; bad=1; }
+    for c in $kinds; do
+      [[ $c != *ngspice* ]] || command -v ngspice > /dev/null || { skip "$a against ngspice: brew install ngspice"; continue; }
+      scripts/articles.py asks $a $c || { about $a $c > target/check/jobs/$a-$c.txt 2>&1 & pid=$!; parts[$a-$c]=$pid; }
     done
   done
-  # the guide: a page for each part, and the path through all of them
+  for a in ${(k)parts}; do wait $parts[$a] || bad=1; cat target/check/jobs/$a.txt; done
+  (( ! bad )) || exit 1
+}
+about() {
+  local script=learn/checks/${2%%.*}.mjs on=($1) out n=$a_few; [[ $2 != *.* ]] || on+=${2#*.}; [[ $2 != claims ]] || script=learn/$1/claims.mjs on=()   # with a name it works out only that number
+  # the long ones: with one article each has half the cores, and alone all of them
+  [[ $2 != *(ngspice|figures)* ]] || (( $#articles > 1 || cores < 4 )) || n=$(( $#kinds > 1 ? cores / 2 : cores ))
+  out=$(turn $n env SYNTH_CORES=$n node $script $on 2>&1) && echo "ok   $1: $2" || { echo "$out"; echo "FAIL $1: $2"; return 1; }
+  scripts/articles.py keep $1 $2
+}
+# the guide: a page for each part, and the path through all of them
+guide() {
+  command -v node > /dev/null || { skip "the guide: brew install node"; return; }
+  local a c out; export CHECK=1 NODE_NO_WARNINGS=1
   out=$(turn node learn/checks/path.mjs 2>&1) && echo "ok   the guide's path" || { echo "$out"; echo "FAIL the guide's path"; exit 1; }
   for a in learn/guide/*/article.html(:h:t); do
     turn node learn/build.mjs guide/$a || { echo "FAIL guide/$a"; exit 1; }
@@ -294,29 +311,56 @@ learn() {
         claims) out=$(turn node learn/guide/$a/claims.mjs 2>&1) ;;
         guide) out=$(turn node learn/checks/guide.mjs $a 2>&1) ;;
         faults) [[ -e learn/guide/$a/circuits.js ]] || continue; out=$(turn node learn/checks/faults.mjs guide/$a 2>&1) ;;
-        ngspice) [[ -e learn/guide/$a/ngspice.mjs ]] && command -v ngspice > /dev/null || continue; out=$(turn $half node learn/checks/against_ngspice.mjs guide/$a 2>&1) ;;
+        ngspice) [[ -e learn/guide/$a/ngspice.mjs ]] || continue; command -v ngspice > /dev/null || { skip "guide/$a against ngspice: brew install ngspice"; continue; }
+          out=$(turn $a_few env SYNTH_CORES=$a_few node learn/checks/against_ngspice.mjs guide/$a 2>&1) ;;
       esac && echo "ok   guide/$a: $c" || { echo "$out"; echo "FAIL guide/$a: $c"; exit 1; }
     done
   done
 }
 # a plug-in's own stand beside it: plugins/ID/checks.sh is the job ID, and checks-midi.sh there the job ID-midi. A function above works too, if it is named here
-jobs=(glow effects formats order panels closing app units reads site fxmatch learn)
+nothing_built=(tools site fxmatch parts learn guide)
+jobs=(glow effects formats order panels closing app units reads tools site fxmatch parts learn guide)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
-turns=target/check/turns; rm -f $turns; mkfifo $turns; exec 6<>$turns; put 6 ${SYNTH_CORES:-16}
-export CHECK_TURNS=$PWD/$turns   # scripts/tests.py takes its turns there too
+rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exec 6<>target/check/turns-jobs 5<>target/check/door-jobs; print -nu 5 +; export CHECK_TURNS=$PWD/target/check/turns-jobs   # scripts/tests.py takes its turns there too
 # at the end of a job, also of one that has failed
 collect() {
   local r=$? pid out
   for pid out in $answers; do wait $pid || true; cat $out; grep -q '^ok' $out || r=1; done
+  cost $j
   finish $sysparams[pid]   # a synth that a failed check has left playing
   exit $r
 }
-ids=()
-for j in $jobs; do ( asked=0 answers=(); trap collect EXIT; $j; : > target/check/jobs/$j.done ) > target/check/$j.txt 2>&1 & ids+=$!; done
+start() { local j pid; for j in $@; do ( asked=0 answers=(); trap collect EXIT; $j; : > target/check/jobs/$j.done ) > target/check/$j.txt 2>&1 & pid=$!; ids[$j]=$pid; done; }   # zsh takes $! in ids[$j]=$! for text
+typeset -A ids
+# First everything is compiled: the tests, the plug-ins with the app, and a check for Windows, at the same time. What needs nothing compiled starts beside
+# that, with a quarter of the turns; the rest of them come when the compilers have ended.
+at_once=(${jobs:*nothing_built}); (( $#first && $#at_once )) || early=0
+# cargo takes a turn from this pipe for each job after its first, as from make, so all of them never run more than six between them.
+# A machine that hands out its cores to several such runs says with SYNTH_CORES how many this one has, and may give it a pipe that they share.
+# (make before 4.4, which is the Mac's own, has another sort of pipe: then this run has its own too.)
+cargos=${#${(M)first:#compile_*}}; (( cargos )) || cargos=1
+turns=target/check/turns; : ${MAKEFLAGS:=}; shared=${${(M)MAKEFLAGS:#*jobserver-auth=fifo:*}:+1}; rm -f $turns; mkfifo $turns
+if [[ -n $shared ]]; then   # each cargo has a turn as it is, and this run has one
+  exec 7<>${${MAKEFLAGS##*fifo:}%% *}; (( take = cargos - 1 + early, ${SYNTH_CORES:-0} > take && take )) && read -k $take -u 7 kept
+else
+  exec 7<>$turns; put 7 $(( ${SYNTH_CORES:-6} - cargos - (${SYNTH_CORES:-0} ? early : 0) ))
+  export MAKEFLAGS="-j${SYNTH_CORES:-6} --jobserver-auth=fifo:$PWD/$turns"
+fi
+put 6 $early; start $at_once
+if (( hosts )); then
+clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
+clang -O2 -Wall -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/panels.m -o target/panels
+clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
+fi
+(( ! $#first )) || together $first || { finish $$; costs; exit 1; }
+[[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
+step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }${(M)first:#documents}"
+put 6 $(( cores - early )); start ${jobs:|at_once}
 failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so
-for j in $jobs; do wait ${ids[1]} && [[ -e target/check/jobs/$j.done ]] || failed+=$j; shift ids; done
+for j in $jobs; do wait $ids[$j] && [[ -e target/check/jobs/$j.done ]] || failed+=$j; done
 for j in $jobs; do cat target/check/$j.txt; done
-(( $#failed == 0 )) || { for j in $failed; do grep FAIL target/check/$j.txt || { echo "FAIL $j stopped early:"; tail -3 target/check/$j.txt; }; done; echo "failed: $failed"; exit 1; }
+(( $#failed == 0 )) || { for j in $failed; do grep FAIL target/check/$j.txt || { echo "FAIL $j stopped early:"; tail -3 target/check/$j.txt; }; done; costs; echo "failed: $failed"; exit 1; }
+costs
 (( ! part )) || { step "ONLY A PART was checked, and passed: $*"; print -l "left out:" "  "$^left "scripts/check.sh without a name checks everything"; exit; }
 step "all checks passed"

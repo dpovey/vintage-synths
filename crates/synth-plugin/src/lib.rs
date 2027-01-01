@@ -11,7 +11,7 @@ mod released;
 mod remote;
 #[cfg(doctest)]
 mod mistakes;
-pub mod rates;
+mod rates;
 pub mod settings;
 
 use nih_plug::prelude::*;
@@ -849,6 +849,8 @@ impl<I: Instrument> Synth<I> {
         Self::check_every_key();
         Self::check_reset();
         Self::check_door();
+        Self::check_rates();
+        Self::check_levels();
         Self::default().check_texts();
         // an Audio Unit's places go by this list, so one that isn't there moves the others
         for id in effects::ADDED { assert!(I::ADDED.contains(id), "{id} is missing among the added parameters of {}", I::NAME) }

@@ -111,7 +111,7 @@ export const CLOSING = { id: 'many', title: 'Afterwards: many notes at once', id
 
 /** Real advances: what it solved, who, and how sure we are. */
 export const ADVANCES = [
-  { at: 'intune', what: 'Control by voltage', solved: 'A knob that another circuit can turn', who: 'Robert Moog’s modules, paper of October 1964. He calls “the systematic use of voltage control” their main feature, and names earlier voltage-controlled instruments, among them Theremin’s electronic cello.', state: 'read', twist: 'In this paper the oscillator still follows the voltage in a straight line; equal steps for each octave came from how the keyboard strip was wound. The version printed in July 1965 is said to have an exponential oscillator. We have that only from a search result, and will read it first.', links: [['Preprint 346', 'https://midi.org/wp-content/uploads/2022/12/AES-1964-No0320-Modules.pdf']] },
+  { at: 'intune', what: 'Control by voltage', solved: 'A knob that another circuit can turn', who: 'Robert Moog’s modules, paper of October 1964. He calls “the systematic use of voltage control” their main feature, and names earlier voltage-controlled instruments, among them Theremin’s electronic cello.', state: 'read', twist: 'In this paper the oscillator still follows the voltage in a straight line; equal steps for each octave came from how the playing strip was wound: its resistance doubles every 6½ inches. The version printed in July 1965 is said to have an exponential oscillator. We haven’t read it, so the lesson doesn’t mention it.', links: [['Preprint 346', 'https://midi.org/wp-content/uploads/2022/12/AES-1964-No0320-Modules.pdf']] },
   { at: 'intune', what: 'A pair against heat', solved: 'Oscillators that drift as they warm up', who: 'Not credited yet. How it works is settled: the pair cancels one effect, a resistor that rises by a 300th for each degree the other.', state: 'part', links: [['René Schmitz', 'https://www.schmitzbits.de/expo_tutorial/index.html']] },
   { at: 'resonance', what: 'Filters without coils', solved: 'A sharp filter from resistors, capacitors and one amplifier', who: 'R. P. Sallen and E. L. Key, MIT Lincoln Laboratory, 1955.', state: 'second', links: [['Wikipedia', 'https://en.wikipedia.org/wiki/Sallen%E2%80%93Key_topology']] },
   { at: 'resonance', what: 'Bridged-T drums', solved: 'A drum without an oscillator or an envelope', who: 'Not Roland’s first: Werner, Abel and Smith find it with makers of drum machines as early as 1976, in Korg’s Mini Pops 120. The TR-808 was Roland’s first with it. They write that every one of its sounds uses it; in our drawing the maracas don’t.', state: 'read', links: [['Werner, Abel and Smith, 2014', 'https://www.dafx14.fau.de/papers/dafx14_kurt_james_werner_a_physically_informed,_ci.pdf']] },
@@ -144,11 +144,11 @@ export const NEXT = [
 
 /** The order of building. */
 /** How many of the steps below are built. */
-export const DONE = 2;
+export const DONE = 3;
 export const STAGES = [
   ['1', 'First slice', ['note', 'harmonics', 'volts', 'capacitor', 'startover'], 'The bench, with live sound, a real scope and a spectrum; five lessons, from a note to the TR-808’s six oscillators', 'M', 'The form may not work for somebody who knows no electronics. That is what it tests. It doesn’t test transistors or filters'],
   ['2', 'Volts, complete', ['boxes', 'opamp', 'filter'], 'Three lessons; the first filter', 'S', 'Five wirings of an op-amp may be too many for one lesson'],
-  ['3', 'Silicon', ['diode', 'switch', 'amplifier', 'shapes', 'intune'], 'Five lessons; the first whole drawings of the TB-303 and MS-20', 'M', 'The steepest part. Lessons 10 and 11 are out before the rest, to see whether readers can follow'],
+  ['3', 'Silicon', ['diode', 'switch', 'amplifier', 'shapes', 'intune'], 'Five lessons; the first whole drawings of the TB-303 and MS-20', 'M', 'The steepest part. Lessons 10 and 11 came first, to see whether readers can follow'],
   ['4', 'Colour', ['resonance', 'ladder', 'twoways'], 'Three lessons; four filters switched in step', 'M', 'A simplified Moog ladder has to be checked against ngspice and called simplified'],
   ['5', 'Motion', ['envelope', 'vca', 'slow', 'follow', 'multiply'], 'Five lessons; every drawing of the TB-303 and the MS-20', 'M', 'The pitch converter is the hardest drawing outside the drums'],
   ['6', 'Machines', ['drums', 'hiss', 'metal', 'read'], 'Four lessons, the test, and links back from the articles', 'M', 'The test may show gaps in earlier parts'],

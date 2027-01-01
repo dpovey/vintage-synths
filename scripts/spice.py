@@ -3,7 +3,7 @@ how it is used. Needs `ngspice` on the path (brew install ngspice).
 
 A netlist is a string without a control part. `ours` gets the one that the solver plays from a test, and `compare` puts it beside the one that was typed from the drawing.
 """
-import collections, dataclasses, functools, hashlib, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile
+import collections, dataclasses, functools, hashlib, os, pathlib, re, shutil, signal, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from cores import AT_ONCE   # for those who import this
