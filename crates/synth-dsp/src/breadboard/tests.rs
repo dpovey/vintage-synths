@@ -870,6 +870,32 @@ fn a_reset_begins_with_what_the_project_has() {
         assert!(board.look(&HALF).fell.is_some() && board.changes() == rat_with("C8 = 10n"), "{what}: {:?}", board.changes());
     }
 }
+/// After a reset the knobs go to where they are in 0.2 s. One that is turned meanwhile doesn't jump there, and a new circuit waits for the end of it; before the first sound it needn't.
+#[test]
+fn while_the_knobs_are_on_their_way_nothing_cuts_it_short() {
+    const RATE: f64 = 48e3;
+    let begun = || { let (board, mut player, _) = Board::<1>::new(bias(), vec![], &[0.05], RATE, None, false).unwrap(); player.clear(); player.turn(0, 1.0); (board, player) };
+    let way = (0.2 * RATE) as usize;
+    let ((_one, mut still), (mut board, mut player)) = (begun(), begun());
+    let mut now: *const _ = player.steps();
+    for i in 0..way {
+        // for some steps, between the ones at which the knobs go on
+        if i % 8 == 3 { player.turn(0, 0.05) }
+        if i % 8 == 6 { player.turn(0, 1.0) }
+        if i == 100 { board.turned(&[1.0]); board.set(vec![("C3".into(), Change::Be(Kind::Capacitor(1.1e-9)))]).unwrap(); }
+        player.begin();
+        assert_eq!(player.process([0.0]), still.process([0.0]), "at {i}");
+        assert!(std::ptr::eq(now, player.steps()), "at {i}");
+    }
+    for _ in 0..8 { player.process([0.0]); player.begin(); }
+    assert!(!std::ptr::eq(now, player.steps()));
+    for _ in 0..4800 { player.process([0.0]); }
+    player.clear();
+    now = player.steps();
+    board.set(vec![]).unwrap();
+    player.begin();
+    assert!(!std::ptr::eq(now, player.steps()));
+}
 /// A song with a place that is too loud for the circuit, rendered twice: the same both times. Nobody waits for a file, so there it never falls back either.
 #[test]
 fn a_song_sounds_the_same_twice() {

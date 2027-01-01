@@ -13,6 +13,10 @@ fn wait(bench: &Workbench) -> Shown {
         std::thread::sleep(Duration::from_millis(1));
     }
 }
+fn until(mut is: impl FnMut() -> bool) {
+    let start = Instant::now();
+    while !is() { assert!(start.elapsed().as_secs() < 120); std::thread::sleep(Duration::from_millis(1)) }
+}
 fn begun() -> (Arc<Workbench>, Player<2>) {
     let bench = Workbench::new(rat::parts());
     let player = bench.start(&[0.15; 2], RATE, Some(rat::WRITTEN));
@@ -215,6 +219,11 @@ fn what_cannot_be_played_stays_in_the_project() {
     bench.undo();
     assert_eq!(bench.text(), now);
     bench.stop();
+    // the last of its lines goes, and with it the mark of the later version
+    let (bench, _player) = begun("breadboard 2\nC9 melted\n", [0.15; 2]);
+    bench.change("C9", Change::Out, true);
+    assert_eq!(bench.text(), "breadboard 1\nC9 out\n");
+    bench.stop();
     // nothing of it can be played, and the player can still get rid of it
     let (bench, _player) = begun("breadboard 2\nR5 melted\n", [0.15; 2]);
     assert!(bench.is_changed() && bench.look().changes.is_empty());
@@ -231,10 +240,11 @@ fn what_cannot_be_played_stays_in_the_project() {
     assert!(shown.left.is_empty() && matches!(shown.said, Said::Plays(_)), "{:?}", shown.said);
     bench.stop();
 }
+const SINGS: &str = "breadboard 1\nC1 out\nR5 out\nR4 bridged\nC5 = 10n\nX1 + resistor 10k chip-out coupled\nX2 + resistor 10k coupled half-supply\n";
 /// One that sings is known to at once, and the next one isn't taken for it.
 #[test]
 fn it_is_known_whether_it_sings() {
-    let text = "breadboard 1\nC1 out\nR5 out\nR4 bridged\nC5 = 10n\nX1 + resistor 10k chip-out coupled\nX2 + resistor 10k coupled half-supply\n";
+    let text = SINGS;
     let bench = Workbench::new(rat::parts());
     let start = || bench.start::<2>(&[0.15; 2], 384e3, Some(rat::WRITTEN));
     bench.read(text);
@@ -246,8 +256,61 @@ fn it_is_known_whether_it_sings() {
     wait(&bench);
     assert!(bench.sings());
     bench.read("breadboard 1\nC8 = 10n\n");
-    let _two = start();
+    let mut player = start();
     assert!(!bench.sings());
+    // nor is the one that comes back when it fails
+    bench.set(read_changes(SINGS, bench.stock()).0, true);
+    wait(&bench);
+    assert!(bench.sings());
+    let mut play = |player: &mut Player<2>| for i in 0..20_000 { if i % 512 == 0 { player.begin() } player.process([0.0; 2]); };
+    play(&mut player);
+    player.spoil();
+    play(&mut player);
+    until(|| matches!(bench.look().said, Said::FellBack(_)));
+    assert!(!bench.sings());
+    bench.stop();
+}
+/// A project that comes while a circuit is being made is what is told about, and not that circuit.
+#[test]
+fn what_was_being_made_when_a_project_came_is_forgotten() {
+    let (bench, _player) = begun();
+    let text = "breadboard 1\nC8 = 10n\nR99 = 1k\n";
+    // the thread has taken what it makes them with, and is at it for longer than this takes: if it was done already, once more
+    let mut met = false;
+    for again in 0..20 {
+        bench.change("C8", farads((20 + again) as f64 * 1e-9), true);
+        until(|| { let g = bench.lock(); g.maker.is_none() || !g.busy && !g.wanted });
+        let g = bench.lock();
+        if !g.busy { continue }
+        drop(g);
+        bench.read(text);
+        let g = bench.lock();
+        // it can't have come back before this lock, or there is a maker now, which is the fault
+        met = g.busy || g.maker.is_some();
+        drop(g);
+        if met { break }
+        let _player = bench.start::<2>(&[0.15; 2], RATE, Some(rat::WRITTEN));
+    }
+    assert!(met);
+    let shown = wait(&bench);
+    assert!(shown.said == Said::LeftOut(vec!["R99 = 1k".into()]) && bench.lock().maker.is_none(), "{:?}", shown.said);
+    bench.stop();
+}
+/// With EQUAL LOUDNESS a knob has the circuit made anew. What was left out of the project is still said.
+#[test]
+fn a_knob_leaves_it_said_what_was_left_out() {
+    let bench = Workbench::new(rat::parts());
+    let knob = Arc::new(AtomicU32::new(15));
+    let at = knob.clone();
+    bench.follow(Some(Box::new(move || vec![at.load(Relaxed) as f64 / 100.0, 0.15])));
+    bench.read("breadboard 1 even\nC8 = 10n\nR99 = 1k\n");
+    let mut player = bench.start::<2>(&[0.15; 2], RATE, Some(rat::WRITTEN));
+    let left = Said::LeftOut(vec!["R99 = 1k".into()]);
+    assert_eq!(bench.look().said, left);
+    let was: *const _ = player.steps();
+    knob.store(90, Relaxed);
+    until(|| { bench.open(); player.begin(); player.process([0.0; 2]); !std::ptr::eq(was, player.steps()) });
+    assert_eq!(wait(&bench).said, left);
     bench.stop();
 }
 /// A drag goes through values that can't be, or is for a moment back at the value that it began with. One step undoes it all the same.

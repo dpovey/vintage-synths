@@ -369,13 +369,15 @@ impl<const N: usize> Built<N> {
     ///
     /// What `Steps` keeps of a capacitor is its charge and half a step's current. One that is more than ten times as large gets no more than ten times the charge and current that the one before
     /// had, which makes fewer volts: next to none if that one was out, though a current through next to no farads looks like many volts.
-    pub fn carry(&mut self, old: &Self) {
+    pub fn carry(&mut self, old: &Self, turns: &[f64]) {
         // both with the same knobs, as far as anybody has told: as `Board::look` last worked them out together, or else as the board did for the later one of the two
         let of = |others: &'_ [(u32, Rest)], number: u32| others.iter().position(|o| o.0 == number);
         let (rest, was) = match (&self.here, &old.here) {
             (Some((when, rest)), Some((then, was))) if when == then => (rest, was),
             _ => if let Some(i) = of(&self.others, old.number) { (&self.rest, &self.others[i].1) } else if let Some(i) = of(&old.others, self.number) { (&old.others[i].1, &old.rest) } else { (&self.rest, &old.rest) }
         };
+        // the board may have heard of a turn before the player did. One that rests in the same place at any turn needs only what the old one has beside its own rest
+        let was = if !self.sways && old.rests().turns == turns { old.rests() } else { was };
         // what is held back goes on from where it was too
         let steady = std::array::from_fn(|l| if self.follows == 0.0 { 0.0 } else if old.follows > 0.0 { rest.out + old.steady[l] - was.out } else { rest.out });
         for (i, (name, farads)) in self.capacitors.iter().enumerate() {

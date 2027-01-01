@@ -293,15 +293,25 @@ impl<const N: usize> Player<N> {
             for waste in &mut self.waste { if let Some(free) = done.iter_mut().find(|d| d.is_none()) { *free = waste.take() } }
         }
     }
-    /// Before each block: looks whether there is a new circuit.
+    /// Before each block: looks whether there is a new circuit. While the knobs are on their way after a reset it waits, as it would cut that short: a turn all at once.
     pub fn begin(&mut self) {
         self.exchange();
-        if self.going != Going::Steady || self.waste.iter().any(Option::is_some) { return }
+        if !matches!(self.eased, 0 | EASED) || self.going != Going::Steady || self.waste.iter().any(Option::is_some) { return }
         let post = self.post.clone();
         let Ok(mut waits) = post.new.try_lock() else { return };
         let Some(mut new) = waits.take() else { return };
+        if self.eased == 0 {
+            // nothing has been heard since the reset: it begins with this one, as if the reset had found it
+            self.follow(new);
+            self.put_by();
+            self.tell();
+            drop(waits);
+            self.clear();
+            self.watched = self.watch();
+            return;
+        }
         for (i, share) in self.turns.iter().enumerate() { new.turn(i, *share) }
-        new.carry(&self.now);
+        new.carry(&self.now, &self.turns);
         // before the lock goes: the board counts on it
         self.follow(new);
         (self.going, self.at, self.heard, self.watched) = (Going::Over, 0, 0.0, self.watch());
@@ -422,7 +432,7 @@ impl<const N: usize> Player<N> {
             let Some(last) = &mut self.last else { return };
             // it has stood still since it faded out
             for (i, share) in self.turns.iter().enumerate() { last.turn(i, *share) }
-            last.carry(&self.now);
+            last.carry(&self.now, &self.turns);
         }
         let Some(last) = &self.last else { return };
         (self.going, self.at) = (Going::Back, 0);
