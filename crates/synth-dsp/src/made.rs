@@ -9,8 +9,8 @@ use std::sync::Mutex;
 /// What is kept stays until the program ends: one part for each of the last `RATES` rates, however many copies there are.
 pub struct Made<T>(Mutex<Vec<(u32, T)>>);
 
-/// A host's rate with two sizes of step, and the same for one more rate.
-const RATES: usize = 4;
+/// 48 kHz, at which every synth is made before the host gives it a rate, and one rate more, each with the steps of a drum machine: two, four, and eight for a bounce.
+const RATES: usize = 6;
 
 impl<T: Clone> Made<T> {
     #[allow(clippy::new_without_default)]
