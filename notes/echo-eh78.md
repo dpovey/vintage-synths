@@ -116,7 +116,7 @@ With 280 pF the two chips give 40 to 520 ms. How fast the CD4047's gates are is 
 
 Beside that: noise far too loud stays within 9.7 times full scale at 22 to 192 kHz and leaves nothing behind; the usual rates agree within 0.35 dB; a microvolt at the input changes the output by less than one. The foot switch and the OUTPUTS switch bend a steady tone of 110 Hz up to 5.2 times as sharply as it is bent anyway, BLEND 3.6 times, everything else less than twice.
 
-It takes 2.9 to 3.1 % of one core of an M5 Pro for a guitar or a chord, up to 3.6 % with the shortest delay and FEEDBACK all the way up, 5.8 to 6.7 % for loud noise, and 0.2 % at rest, at 48 kHz, as the plug-in. The effect by itself takes 5.2 to 7 % at 192 kHz.
+It takes 2.9 to 3.1 % of one core of an M5 Pro for a guitar or a chord, up to 3.6 % with the shortest delay and FEEDBACK all the way up, 5.8 to 6.7 % for loud noise, and 0.2 % at rest, at 48 kHz, as the plug-in. The effect by itself takes 5.6 to 8.1 % at 192 kHz.
 
 ## Not done
 
