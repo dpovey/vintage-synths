@@ -327,7 +327,7 @@ impl Window {
                 let load = self.load();
                 let c = if load > 0.85 { RED } else if load > 0.6 { AMBER } else { GREEN };
                 let tip = "How much of each block's time the pedals take: the slowest block of the last second. It crackles near 100 %. Pedals that are off cost nothing.";
-                ui.label(dim(format!("{:.0} %", load * 100.0))).on_hover_text(tip);
+                ui.label(dim(if load > 1.0 { "over 100 %".into() } else { format!("{:.0} %", load * 100.0) })).on_hover_text(tip);
                 let (r, _) = ui.allocate_exact_size(vec2(80.0, 7.0), Sense::hover());
                 ui.painter().rect_filled(r, 4.0, Color32::BLACK);
                 ui.painter().rect_filled(Rect::from_min_size(r.min, vec2(r.width() * load.min(1.0), r.height())), 4.0, c);
@@ -490,7 +490,7 @@ impl Window {
                 }
                 for kind in pedals::ALL {
                     let n = self.rig.order.on.iter().filter(|i| self.rig.item(**i).is_some_and(|i| std::ptr::eq(i.kind, kind))).count();
-                    let text = if n > 0 { format!("{n} on the board. Add another") } else { "Add".into() };
+                    let text = if n > 0 { format!("Add another ({n} on)") } else { "Add".into() };
                     if let Some(c) = self.card(ui, kind, &text, false, Ok(kind)) { clicked = Some(c) }
                 }
             });

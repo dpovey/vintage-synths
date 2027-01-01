@@ -497,11 +497,16 @@ fn a_pedal_that_fails_leaves_the_sound_smoothly_and_says_so() {
         assert!(jump(&x) < jump(&before) + 0.3 / 80.0, "a step of {} where {} is usual", jump(&x), jump(&before));
         let mean = x[4800..].iter().map(|x| x[0]).sum::<f32>() / (x.len() - 4800) as f32;
         assert!(mean.abs() < 0.02, "what it added is gone: {mean}");
-        assert!(b.r().item(id).unwrap().broken && !b.r().item(id).unwrap().is_on());
-        assert!(b.r().news.iter().any(|n| n.contains("Bad-Xx00")), "{:?}", b.r().news);
+        // another with the same settings takes its place. That fails in the same way, and then it stays out
+        let new = b.r().order.on[0];
+        assert!(new != id && !b.r().item(new).unwrap().broken);
+        assert!(b.r().news.iter().any(|n| n == "Bad-Xx00 failed and has started again."), "{:?}", b.r().news);
+        let x = b.play(0.5, tone);
+        assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x[9600..]) > 0.1);
+        assert!(b.r().order.on[0] == new && b.r().item(new).unwrap().broken && !b.r().item(new).unwrap().is_on());
+        assert!(b.r().news.iter().any(|n| n.contains("keeps failing")), "{:?}", b.r().news);
         assert_eq!(ASKED.get(), 0);
-        // stepping on it starts another with the same settings, which fails in the same way, and the board goes on
-        b.r().step_on(id);
+        b.r().step_on(new);
         let x = b.play(0.5, tone);
         assert!(x.iter().flatten().all(|x| x.is_finite()) && peak(&x[9600..]) > 0.1);
         assert_eq!(b.r().order.on.len(), 3);

@@ -179,6 +179,9 @@ impl Stream for Made {
         if by_itself {
             let (world, stop, frames, rate) = (self.world.clone(), self.stop.clone(), self.frames as usize, self.rate);
             self.thread = std::thread::Builder::new().name("made-up-sound".into()).spawn(move || {
+                // before other programs' work, as a real device's thread is: else the load it shows is theirs. Safety: it is about this thread only
+                #[cfg(target_os = "macos")]
+                unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_USER_INTERACTIVE, 0) };
                 let (mut n, step, mut next) = (0, Duration::from_secs_f64(frames as f64 / rate), Instant::now());
                 while !stop.load(Relaxed) {
                     world.play(frames, &mut |c, k| if c == 0 { strum((n + k) as f64 / rate) } else { 0.0 });

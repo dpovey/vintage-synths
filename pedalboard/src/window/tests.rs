@@ -163,7 +163,7 @@ fn from_the_first_start_to_a_board_that_plays() {
     d.wait(30);
     let on = d.order();
     assert_eq!(on.len(), 2);
-    assert!(d.find("1 on the board. Add another").is_some());
+    assert!(d.find("Add another (1 on)").is_some());
     assert_eq!(d.w().board.gallery(&Context::default(), None), true, "a picture for every card");
     // the switch under the chorus, which has none of its own
     d.click_on("On");

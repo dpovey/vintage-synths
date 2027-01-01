@@ -17,6 +17,8 @@ use synth_plugin::outboard::Drawn;
 
 /// The volume at every start, in dB: nobody is to be startled.
 pub const QUIET: f32 = -12.0;
+/// A pedal that fails is started again by itself, but not twice within this time.
+const AGAIN: Duration = Duration::from_secs(10);
 pub const BLOCKS: [u32; 6] = [32, 64, 128, 256, 512, 1024];
 
 /// A pedal, on the board or off it.
@@ -24,8 +26,10 @@ pub struct Item {
     pub id: u32,
     pub kind: &'static Kind,
     pub midi: Option<[u8; 2]>,
-    /// Gave something that isn't a number, and is silent.
+    /// Gave something that isn't a number, and is out of the sound.
     pub broken: bool,
+    /// When it took the place of one that broke, without being asked.
+    renewed: Option<Instant>,
     /// Its panel. Before the plug-in, for that is how they have to go.
     pub drawn: Box<dyn Drawn>,
     pub face: Face,
@@ -188,7 +192,7 @@ impl Rig {
         if let Some(s) = saved && !s.state.is_null() && !face.load(&framed(&s.state)) {
             self.news.push(format!("The settings of {} can't be read, so it has its usual ones.", kind.name()));
         }
-        self.items.push(Item { id: self.last_id, kind, midi: saved.and_then(|s| s.midi), broken: false, drawn, face, on: saved.is_none_or(|s| s.on), home: Some(synth) });
+        self.items.push(Item { id: self.last_id, kind, midi: saved.and_then(|s| s.midi), broken: false, renewed: None, drawn, face, on: saved.is_none_or(|s| s.on), home: Some(synth) });
         self.last_id
     }
 
@@ -289,7 +293,7 @@ impl Rig {
     /// Steps on its footswitch. One that broke is made anew.
     pub fn step_on(&mut self, id: u32) {
         let Some(i) = self.item(id) else { return };
-        if i.broken { return self.renew(id) }
+        if i.broken { self.renew(id); return }
         match i.drawn.get("on") {
             Some(v) => i.drawn.set("on", if v > 0.5 { 0.0 } else { 1.0 }),
             None => {
@@ -302,8 +306,8 @@ impl Rig {
     }
 
     /// Another of its kind with the same settings, in its place.
-    fn renew(&mut self, id: u32) {
-        let Some((kind, saved)) = self.item(id).map(|i| (i.kind, save(i, None))) else { return };
+    fn renew(&mut self, id: u32) -> Option<&mut Item> {
+        let (kind, saved) = self.item(id).map(|i| (i.kind, save(i, None)))?;
         let new = self.make(kind, Some(&saved));
         let swap = |i: &mut u32| if *i == id { *i = new };
         for o in [&mut self.order].into_iter().chain(&mut self.past).chain(&mut self.next) {
@@ -311,6 +315,7 @@ impl Rig {
             o.hidden.iter_mut().for_each(|h| swap(&mut h.0));
         }
         self.follow();
+        self.item_mut(new)
     }
 
     fn send(&mut self, o: Order) {
@@ -367,8 +372,13 @@ impl Rig {
         while let Some(id) = self.link.broken.pop() {
             let Some(i) = self.item_mut(id) else { continue };
             i.broken = true;
-            let name = i.kind.name();
-            self.news.push(format!("{name} has failed and is out of the sound. Step on it to start it again."));
+            let (name, again) = (i.kind.name(), i.renewed.is_some_and(|t| t.elapsed() < AGAIN));
+            if again {
+                self.news.push(format!("{name} keeps failing and is out of the sound. Step on it to start it again."));
+            } else {
+                self.news.push(format!("{name} failed and has started again."));
+                if let Some(i) = self.renew(id) { i.renewed = Some(Instant::now()) }
+            }
         }
         if came { self.follow() }
         let (order, past, next, sent, hand) = (&self.order, &self.past, &self.next, &self.sent, self.hand);
