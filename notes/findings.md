@@ -2202,6 +2202,18 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Evidence: `scripts/octave_circuit.py neck doubts_low`. Affects: Fuzz-Ty75, whose BOOST starts at 20 %.
 - **F-1628** (2027-01-01, measured) What the Octavia's transformer was isn't known, and its inductance decides how clear the octave is for all but soft notes. At BOOST 20 %, 330 Hz and 0.1 V the octave against the note is −12 dB with 0.1 H, −4 with 0.3, +3 with 1, +6 with 3 and +3 with 10. Nothing on the maker's drawing favours one. Its turns only change the loudness.
   Evidence: `scripts/octave_circuit.py doubts doubts_low`. Affects: Fuzz-Ty75, which has 1 H, a guess; a meter on an original would settle it.
+- **F-1630** (2027-01-01, measured) Fuzz-Se73 plays from the Shin-ei FY-2's circuit, by two redraws that agree on every value. ngspice is within 0.1 dB for small sounds to 8 kHz and within 0.2 % for the strongest harmonic of 13 tones.
+  Not heard, not compared with a real one, and not tried in Logic. Evidence: `crates/synth-dsp/src/fx/scoop_tests.rs`, `scripts/scoop_circuit.py`, `notes/fuzz-se73.md`. Affects: Fuzz-Se73.
+  Its "two redraws that agree" is superseded by F-1634 (2027-01-01): they are one source.
+- **F-1631** (2027-01-01, measured) The FY-2's filter is why it is quieter on than off: a tone of 0.1 V leaves it with 0.02 to 0.04 V in its strongest harmonic. It takes out the middle round 1.3 kHz, and putting 5 k under its capacitor, as builders do, gives back 16 dB at 1 kHz for small sounds.
+  Evidence: `scripts/scoop_circuit.py doubts scooped`. Affects: Fuzz-Se73, which comes out 10 dB louder than its circuit.
+- **F-1632** (2027-01-01, measured) The volts that General Guitar Gadgets publishes for its FY-2 copy are those of transistors with a gain of about 40. The originals' type and rank have 160 to 320, and then the collectors rest at 3.4 and 0.9 V, not 6.6 and 2.0. Loud tones keep their loudness within 1.5 dB from a gain of 40 to 400; small sounds move by up to 9 dB.
+  Evidence: `scripts/scoop_circuit.py rest doubts`. Affects: Fuzz-Se73, which has 200; anyone who checks an original by that chart.
+- **F-1633** (2027-01-01, measured) A pickup's coil loses 10 dB at 1 kHz and 30 at 3 kHz into the FY-2, for small sounds, as its first transistor takes so much current. So a simulation fed from a line is far too bright.
+  Evidence: `scripts/scoop_circuit.py doubts`. Affects: Fuzz-Se73, whose switch says PICKUP to begin with; other pedals with one transistor and no resistor at the input.
+
+- **F-1634** (2027-01-01, sourced) The two redraws of the FY-2 that agree on every value, Castledine's of 2002 and General Guitar Gadgets' of 2008, have the same layout down to the wires. They are one source, and F-1630's "two redraws that agree" is no check of the values.
+  Evidence: `notes/fuzz-se73.md` (Sources). Affects: Fuzz-Se73; whoever finds a maker's drawing or opens an original should compare it.
 
 ## Vocoder
 
