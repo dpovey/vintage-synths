@@ -40,8 +40,8 @@ A note too many takes the place of the oldest.
 
 ![Hybrid-R87 with its editor open: both partials of the upper tone, their envelopes drawn, and the tone's and patch's settings](../../demo/hybridr87-editor.png)
 
-**In the drawer:** EDITOR opens it under the keys, with every value of one tone and of the patch. UPPER and LOWER change the tone. Drag a box up or
-down; double-click it for its default.
+**In the drawer:** EDITOR opens it under the keys, with every value of one tone and of the patch that the stick and the panel's fader and switches don't
+set. UPPER and LOWER change the tone. Drag a box up or down; double-click it for its default.
 
 **On the panel**, as on the original:
 
