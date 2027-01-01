@@ -208,6 +208,31 @@ impl<U: Unit> Outboard<U> {
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
         U::check(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) });
         Self::check_door();
+        Self::check_reset();
+    }
+
+    /// After a host's reset it is as a new one, whatever was played and however the knobs were.
+    fn check_reset() {
+        let s = Self::default();
+        let shared = Shared::default();
+        let play = |sound: &mut U::Sound, moved: bool, n: usize| {
+            let read = |i: usize| unsafe {
+                let (p, at) = (&s.ptrs[i], s.ptrs[i].default_normalized_value());
+                // a switch might turn all of it off
+                p.preview_plain(if !moved || p.step_count() == Some(1) { at } else if at < 0.5 { at + 0.5 } else { at - 0.5 })
+            };
+            let mut x: Vec<f32> = (0..n).map(|i| 0.3 * (i as f32 * 0.05).sin()).collect();
+            let mut y = x.clone();
+            for (l, r) in x.chunks_mut(100).zip(y.chunks_mut(100)) { U::run(sound, &read, &Song { playing: false, beat: 0.0, tempo: 120.0, beats_in_bar: 4.0 }, &shared, l, r) }
+            [x, y].concat()
+        };
+        let first = play(&mut U::make(48000.0), false, 9600);
+        let mut sound = U::make(48000.0);
+        play(&mut sound, true, 7000);
+        play(&mut sound, false, 1000);
+        U::clear(&mut sound);
+        let off = play(&mut sound, false, 9600).iter().zip(&first).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        assert!(off < 1e-6, "{}: after a reset it is {off:e} off a new one", U::NAME);
     }
 
     /// Whatever another plug-in or the host sends, it goes on as if that had been silence.

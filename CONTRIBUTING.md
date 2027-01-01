@@ -86,6 +86,8 @@ MIDI reaches the voice directly. A bound CC changes the sound at once; the open 
 host, which moves the panel and records automation. A new synth
 implements `Instrument` (parameters, panel, patch) and `Engine` (the sound) from `synth-plugin`, and exports itself with
 `synth_plugin::export!`, which needs the `plugin` feature in its `Cargo.toml` (copy an existing synth's).
+An engine has to have a `reset`: after it the next note is a new engine's first, and nothing is heard of what came before. Switches the player set, such as RECORD, stay.
+What isn't a number is kept out by `crates/synth-dsp/src/door.rs`, so an engine or an effect needs no guard against it. `check_panel_and_presets` tests both.
 
 Parameters are declared once, in a `settings!` table with types for pitches, times and tunings: [how to add a parameter](notes/typed-blocks.md#to-add-a-parameter),
 [add a filter](notes/typed-blocks.md#to-add-a-filter) or [convert a synth](notes/typed-blocks.md#to-convert-a-synth). Desk-E71, Hybrid-R87 and Sample-F83 have
