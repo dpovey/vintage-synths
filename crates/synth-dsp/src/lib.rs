@@ -31,6 +31,7 @@ pub mod matrix_ring;
 pub mod matrix_tone;
 pub mod notes;
 pub mod measure;
+pub mod modal;
 pub mod multimode;
 pub mod osc;
 pub mod oversample;

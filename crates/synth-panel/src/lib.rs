@@ -175,6 +175,7 @@ enum Look {
     Outboard,
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
+    Sheet,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
@@ -356,6 +357,11 @@ pub const OUTBOARD: Style = Style { look: Look::Outboard, ..BANDED };
 /// controls, which it knows by their kind: `Knob`, `Silver` for the large one, `Tuning` for the small one and a `Switch`.
 pub const BENCH: Style = Style {
     top: Color32::from_rgb(0xda, 0xda, 0xda), bottom: Color32::from_rgb(0xb4, 0xb4, 0xb4), ink: Color32::from_rgb(0x16, 0x18, 0x1e), look: Look::Bench,
+};
+/// Grey enamel with black print, for the plate reverb's own plug-in, of 640 by 340. Its window at the left shows the plate from the edge, and the damper as near as its
+/// one `Dial` says; the section's accent is that one's colour. Also `Knob`, and a `Switch` that is a row of keys.
+pub const SHEET: Style = Style {
+    top: Color32::from_rgb(0xa9, 0xb1, 0xac), bottom: Color32::from_rgb(0x8c, 0x95, 0x90), ink: Color32::from_rgb(0x14, 0x18, 0x17), look: Look::Sheet,
 };
 /// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
@@ -783,7 +789,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -793,7 +799,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

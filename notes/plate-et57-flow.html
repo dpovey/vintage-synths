@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plate-Et57: one plate, one damper</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span><i style="color:var(--unk)"></i>No change of sound</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 356" role="group" aria-label="The sound goes through a pre-delay, a bass cut and an amplifier into the plate, from there to two pickups and the mix. The decay knob moves a damper, which with the steel's own loss sets how fast each resonance dies away. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Wah-Du82, inputs, outputs, decision, check
+const N=[
+["in",0,0,"Sound in","left and right as one","unk","One line from the mixing desk.","Both sides added and halved.","The track or send","Pre-delay, Mix","One coil, as on the original, so one sound goes in","mono and stereo tracks in the test host"],
+["before",1,0,"Pre-delay","up to 250 ms","split","None. Studios put a tape machine in front.","A delay that crossfades over 10 ms when it is moved.","Sound in","Bass cut","Ours, because the song needs it","arrives later by that much; no clicks"],
+["cut",2,0,"Bass cut","a capacitor into 50 k","ok","A switch in the amplifier with four positions.","The same corners: 91, 177 and 318 Hz, or none.","Pre-delay","Way in","The parts on the drawing. EMT prints 4, 10 and 16 dB at 50 Hz; its parts give 6, 11 and 16","6.3, 11.3 and 16.2 dB at 50 Hz"],
+["amp",3,0,"Way in","valve amplifier, coil","split","One E 81 L lifts the treble by 17 dB and drives a coil fixed to the plate.","Its curve from the drawing's parts, and a coil of 0.19 g, which is fitted. Both are in the level of each resonance.","Bass cut","The plate","The valve amplifier V 54, whose drawing is complete; not the later transistor one","within 0.3 dB of ngspice, 50 Hz to 15 kHz"],
+["plate",3,1,"The plate","26,548 resonances","ok","Two square metres of steel, half a millimetre thick, in springs.","Every resonance up to 20 kHz. They are worked out in bands 500 Hz apart, once in 32 samples; a short filter puts the first 8 ms right.","Way in, loss of each resonance","Two pickups","Bands, because every resonance at every sample costs 95 % of a core and this costs 3","53 to 84 dB below the exact sum; 1.3 to 1.4 resonances in each hertz at every pitch"],
+["pick",2,1,"Two pickups","and the way out","split","Ceramic pickups at unequal distances from the coil, and two valve amplifiers that lift the bass.","The places are read off EMT's photo. The pickup's resonance, 494 Hz, is fitted. The amplifier's curve is from the drawing.","The plate","Mix","Fitted to the middle of the field that EMT allows","the whole unit lies in that field on both sides; the way out within 0.6 dB of ngspice"],
+["out",1,1,"Mix","and sound out","unk","The mixing desk's business.","From the sound as it came to the plate alone.","Two pickups, sound in","The host","100 % has none of the dry sound, for a send","unchanged at 0 %; the same to the last bit each time"],
+["decay",0,2,"DECAY","seconds at 500 Hz","unk","A hand wheel or a motor, and a meter that shows the seconds.","A knob with the scale in seconds, or the host's automation.","The player, the song","Damper","0.8 to 4.5 s; EMT's scale has 1 to 4","2.0 on the knob rings for 2.0 s at 500 Hz"],
+["sheet",1,2,"Damper","a porous sheet, 3.5 to 105 mm","split","A sheet as large as the plate moves nearer. The plate pushes air through it.","The same, as two layers of air and a thin porous one. Its resistance and its distances are fitted.","DECAY","Loss of each resonance","The distance that gives the decay at 500 Hz that the knob says","EMT's three printed curves: 4 to 7 % off on average"],
+["loss",2,2,"Loss of each resonance","moves over 30 ms","ok","What rings dies away faster from the moment the damper moves.","The sum of both losses, new every 32 samples, for what rings already too.","Damper, the steel's own loss","The plate","Eight neighbours share one loss","a tail of 17 dB a second falls at 46 after a move, without a jump"],
+["which",0,3,"PLATE","BRIGHT or DARK","unk","Each unit sounded a little different.","Two values for one number, the steel's own loss.","The player","The steel's own loss","EMT's printed curves and the recorded unit disagree above 500 Hz","both against their source"],
+["own",1,3,"The steel's own loss","heat, air, the rest","split","Heat flows through the steel, the plate gives off sound, and the steel rubs.","Known formulas for the first two, slightly fitted, and one fitted number for the rest.","PLATE","Loss of each resonance","One number and not a curve, so that the physics keeps the shape","without damper 4 % off EMT's curve on average"],
+];
+const E=[["in","before"],["before","cut"],["cut","amp"],["amp","plate"],["plate","pick"],["pick","out"],["in","out"],["decay","sheet"],["sheet","loss"],["loss","plate"],["which","own"],["own","loss"]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Plate-Et57",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("plate");
+</script>
+</body>
+</html>
