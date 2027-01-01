@@ -1,7 +1,7 @@
 # How each synth works: the articles
 
 One article for each original that a synth here is based on: how its circuits work, what makes it special, its history, with sources. The trial is the
-TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); the second is the TR-808, in [`learn/drumr80`](../learn/drumr80/article.html); the third is the MS-20, in [`learn/monok78`](../learn/monok78/article.html); the fourth is the Solina, in [`learn/stringa74`](../learn/stringa74/article.html); the fifth is the KR-55, in [`learn/drumk79`](../learn/drumk79/article.html); the sixth is the VCS3 with the Synthi A, in [`learn/gride71`](../learn/gride71/article.html). `node learn/build.mjs bassr81` makes the page, and the checks take the same name. The steps as a diagram:
+TB-303, in [`learn/bassr81`](../learn/bassr81/article.html); the second is the TR-808, in [`learn/drumr80`](../learn/drumr80/article.html); the third is the MS-20, in [`learn/monok78`](../learn/monok78/article.html); the fourth is the Solina, in [`learn/stringa74`](../learn/stringa74/article.html); the fifth is the KR-55, in [`learn/drumk79`](../learn/drumk79/article.html); the sixth is the VCS3 with the Synthi A, in [`learn/gride71`](../learn/gride71/article.html); the seventh is the Synthi 100, in [`learn/deske71`](../learn/deske71/article.html). `node learn/build.mjs bassr81` makes the page, and the checks take the same name. The steps as a diagram:
 [how-it-works-flow.html](how-it-works-flow.html) (download it and open it in a browser).
 
 ## What an article has
@@ -44,7 +44,7 @@ The names are our plug-ins'; [names.md](names.md) has the originals.
 
 | Kind | What the circuit part shows | Which |
 |---|---|---|
-| **Drawn** | every block that makes the sound, from its parts | Bass-R81, Drum-R80, Mono-K78, String-A74, Drum-K79 and Grid-E71 (done), Desk-E71, Mono-M70, Phase-Se68, Phase-Cm74, Chorus-R82 |
+| **Drawn** | every block that makes the sound, from its parts | Bass-R81, Drum-R80, Mono-K78, String-A74, Drum-K79, Grid-E71 and Desk-E71 (done), Mono-M70, Phase-Se68, Phase-Cm74, Chorus-R82 |
 | **Chips in the middle** | one voice from its parts; a filter or oscillator chip is drawn from its data sheet, or as what is published of it, and marked so | Duo-A78, Quad-R78, Octa-R81, Octa-Ob80, Mono-R82, Poly-R82, Poly-S78, Twin-Y77, Table-P82 |
 | **Digital** | the algorithm as a diagram that runs, sample by sample; then the converters and filters from their parts | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80 |
 
@@ -58,7 +58,7 @@ Sizes are relative to the trial, which was an L because it included the engine: 
 |---|---|---|---|---|
 | 1 | TR-808 (done) | the service notes describe the circuits, and our plug-in already sounds from its parts. Ten small circuits, so good for learning | M | many short drawings; noise sources need a random input |
 | 2 | MS-20, Solina and KR-55 (done) | schematics are among our sources; much is already read | M | each hides something: the MS-20's early filter was on a chip that the manual doesn't draw |
-| 3 | Synthi A (done) and Synthi 100 | one article for the shared modules, one for the desk | L | the Synthi 100's drawings are incomplete |
+| 3 | Synthi A and Synthi 100 (done) | one article for the shared modules, one for the desk | L | the Synthi 100's drawings are incomplete |
 | 4 | Jupiter-4, Jupiter-8, OB-Xa, Odyssey | one voice each, chips as blocks | M | potted modules in the Odyssey |
 | 5 | Minimoog, Prophet-5, Juno-60, SH-101 | the best known, so worth waiting for good scans: find and check those first | M | [circuit-solver.md](circuit-solver.md) lists no schematic for them among our sources |
 | 6 | DX7, D-50, LinnDrum, DMX, Fairlight CMI, PPG Wave | needs a second kind of figure: an algorithm that runs | L for the first, then M | custom chips known only from outside |
