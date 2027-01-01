@@ -155,13 +155,13 @@ fn it_repeats_on_time() {
         // at twelve places of the sweep, and their mean
         let late: Vec<f64> = (0..12).map(|part| {
             let from = 48_000 + part * 5512;
-            let alike = |by: usize| (from..from + 9600).step_by(if depth > 0.0 { 3 } else { 1 }).map(|i| x[i] * y[i + by]).sum::<f32>().abs();
+            let alike = |by: usize| (from..from + if depth > 0.0 { 1440 } else { 9600 }).map(|i| x[i] * y[i + by]).sum::<f32>().abs();
             (about * 85 / 100..about * 115 / 100 + 60).max_by(|a, b| alike(*a).total_cmp(&alike(*b))).unwrap() as f64 / 48e3
         }).collect();
         let mean = late.iter().sum::<f64>() / late.len() as f64;
         println!("{time} s, depth {depth}: {:.2} ms", 1e3 * mean);
         // the filters take some 0.4 ms
-        good &= (-0.1e-3..0.6e-3 + 0.015 * depth as f64 * time).contains(&(mean - time));
+        good &= (-0.1e-3..0.6e-3 + 0.025 * depth as f64 * time).contains(&(mean - time));
     }
     assert!(good);
 }

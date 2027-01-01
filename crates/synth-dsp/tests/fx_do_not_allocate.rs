@@ -58,6 +58,23 @@ fn the_tape_machine_neither_allocates_nor_frees_while_it_runs() {
 }
 
 #[test]
+fn the_chip_echo_neither_allocates_nor_frees_while_it_runs() {
+    use synth_dsp::chip_echo::{ChipEcho, Settings};
+    let mut e = ChipEcho::new(48000.0);
+    let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
+    let before = COUNT.get();
+    for i in 0..1000 {
+        let odd = i / 7 % 2 == 1;
+        e.process(&Settings { level: if odd { 4.0 } else { 1.0 }, time: if odd { 0.05 } else { 0.5 }, feedback: if i < 300 { 1.0 } else { 0.2 }, depth: odd as u8 as f32, vibrato: odd, on: !odd, split: odd, ..Settings::default() }, &mut l, &mut r);
+        std::hint::black_box((e.reading(), e.tail_s()));
+        if i == 450 { e.clear() }
+        // long enough in silence to rest
+        (l, r) = ([if i < 500 { 0.1 } else { 0.0 }; 512], [0.0; 512]);
+    }
+    assert_eq!(COUNT.get(), before);
+}
+
+#[test]
 fn the_pitch_shifter_neither_allocates_nor_frees_while_it_runs() {
     let mut s = Shifter::new(48000.0);
     let side = |i: usize| Side { level: 1.0, feedback: 0.9, cents: [14.0, -1200.0, 1200.0][i % 3], wander: 5.0, delay_s: [0.0, 0.065, 0.12][i % 3] };
