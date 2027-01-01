@@ -16,12 +16,12 @@ synth_plugin::settings! {
     pub struct Patch {
         feet16: usize = pick("16'", 8, PLACES),
         feet8: usize = pick("8'", 8, PLACES),
-        feet4: usize = pick("4'", 0, PLACES),
+        feet4: usize = pick("4'", 8, PLACES),
         mixture: usize = pick("Mixture IV", 0, PLACES),
         flutes: usize = pick("Flutes", 8, PLACES),
-        reeds: usize = pick("Reeds", 4, PLACES),
+        reeds: usize = pick("Reeds", 8, PLACES),
         vibrato: bool = button("Vibrato", false),
-        volume: f32 = amount("Swell", 0.8),
+        volume: f32 = amount("Swell", 1.0),
         /// The three that the original has inside.
         speed: f32 = amount("Vibrato Speed", 0.37),
         gain: f32 = amount("Preamp Gain", 0.2),
@@ -49,15 +49,15 @@ impl Instrument for OrganVo66 {
         let ink = Color32::from_rgb(0xf0, 0xee, 0xe6);
         const fn bar(r: u8, g: u8, b: u8) -> Kind { Kind::Paddle(Color32::from_rgb(r, g, b), false) }
         const BLACK: Kind = bar(0x34, 0x34, 0x38);
-        const Y: f32 = 194.0;
-        const KNOB: f32 = 184.0;
+        const Y: f32 = 216.0;
+        const KNOB: f32 = 206.0;
         Panel {
             name: "Organ-Vo66",
             tagline: "Transistor organ",
-            size: (1360, 476),
+            size: (1360, 520),
             style: DRAWBARS,
             rows: vec![vec![
-                Section::new("", ink, vec![]).at(40.0, 126.0, 1280.0, 124.0)
+                Section::new("", ink, vec![]).at(40.0, 126.0, 1280.0, 168.0)
                     .place(92.0, Y, c(Ix::feet16, "16'", BLACK)).place(144.0, Y, c(Ix::feet8, "8'", BLACK))
                     .place(196.0, Y, c(Ix::feet4, "4'", BLACK)).place(248.0, Y, c(Ix::mixture, "IV", BLACK))
                     .place(340.0, Y, c(Ix::flutes, "Flutes", bar(0xec, 0xea, 0xe0))).place(392.0, Y, c(Ix::reeds, "Reeds", bar(0xc4, 0x22, 0x18)))
@@ -65,7 +65,7 @@ impl Instrument for OrganVo66 {
                     .place(760.0, KNOB, c(Ix::volume, "Swell pedal", Kind::Tuning))
                     .place(1010.0, KNOB, c(Ix::speed, "Vibrato speed", Kind::Tuning)).place(1110.0, KNOB, c(Ix::gain, "Preamp gain", Kind::Tuning))
                     .place(1210.0, KNOB, c(Ix::tune, "Tuning", Kind::Tuning))
-                    .rule(296.0, 140.0, 296.0, 238.0).rule(446.0, 140.0, 446.0, 238.0)
+                    .rule(296.0, 140.0, 296.0, 282.0).rule(446.0, 140.0, 446.0, 282.0)
                     .print(1110.0, 142.0, "Inside the original"),
             ]],
         }

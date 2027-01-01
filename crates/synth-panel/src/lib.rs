@@ -481,7 +481,7 @@ pub const SUITCASE: Style = Style {
 pub const TABLE: Style = Style {
     top: Color32::from_rgb(0xec, 0xe4, 0xcc), bottom: Color32::from_rgb(0xd6, 0xca, 0xaa), ink: Color32::from_rgb(0x2a, 0x1c, 0x12), look: Look::Table,
 };
-/// A dark strip with white print between a leathercloth lid and the keys, for a panel of 1360 by 476. Every control has a place of its own around y 192, where
+/// A dark strip with white print between a leathercloth lid and the keys, for a panel of 1360 by 520. Every control has a place of its own around y 216, where
 /// `Paddle`s are drawbars with a tip of that colour, a `Cap` is a rocker switch, and a `Tuning` a small knob.
 pub const DRAWBARS: Style = Style {
     top: Color32::from_rgb(0x2e, 0x2f, 0x33), bottom: Color32::from_rgb(0x1e, 0x1f, 0x22), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Drawbars,

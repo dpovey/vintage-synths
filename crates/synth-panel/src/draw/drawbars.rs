@@ -6,11 +6,11 @@ use super::*;
 const SIDE: f32 = 40.0;
 /// The feet of the lid and of the strip, and the front.
 const LID: f32 = 126.0;
-const STRIP: f32 = 250.0;
-const FRONT: f32 = 446.0;
+const STRIP: f32 = 294.0;
+const FRONT: f32 = 490.0;
 
 /// How far a drawbar comes out, and where its slot is above its middle.
-pub const THROW: f32 = 56.0;
+pub const THROW: f32 = 96.0;
 const SHAFT: f32 = 15.0;
 const TIP: Vec2 = vec2(27.0, 17.0);
 const KNOB: f32 = 12.0;
@@ -29,7 +29,8 @@ pub(crate) fn frame(w: f32, _h: f32) -> Frame {
         pads: Vec::new(),
         display: Rect::from_min_size(pos2(w - 372.0, 38.0), vec2(204.0, 28.0)),
         effects: Rect::from_min_size(pos2(w - 312.0, 82.0), vec2(86.0, 24.0)),
-        list: Rect::from_min_max(pos2(SIDE + 6.0, LID + 4.0), pos2(w - SIDE - 6.0, STRIP - 4.0)),
+        // the effects' pedals need 184
+        list: Rect::from_min_max(pos2(SIDE + 6.0, LID - 17.0), pos2(w - SIDE - 6.0, STRIP - 1.0)),
     }
 }
 /// The room a control takes for the mouse, about its middle.

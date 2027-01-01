@@ -4,7 +4,7 @@ A transistor organ on which every key can sound at once, with drawbars for its f
 
 ![Organ-Vo66's panel: a red-orange top, drawbars with black, white and red tips, and a keyboard with black naturals and white sharps](../../demo/organvo66.png)
 
-[Hear every patch](../../demo/organvo66-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/organvo66/), or [hear every patch](../../demo/organvo66-presets.m4a). Bindings, wheels, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Playing
 
