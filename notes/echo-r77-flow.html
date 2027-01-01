@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo-R77: a loop of tape, and what goes round it</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span><i style="color:var(--unk)"></i>No change of sound</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 756 372" role="group" aria-label="The sound goes through a mixer to the recording amplifier, the tape and its heads. INTENSITY sends what they play back to be recorded again. The direct sound, the echoes, a chorus and a spring meet at the outputs. A motor moves the tape. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Echo-R77, inputs, outputs, decision, check
+const N=[
+["in",0,0,"Sound in","left and right","split","Microphone, guitar or organ, one channel.","Both sides added together, as there is one tape.","The track","Mixer","One machine and not two: two would cost double","mono and stereo tracks in the test host"],
+["mix",1,0,"Mixer and meter","LEVEL","ok","An input amplifier for three sensitivities, a mixer, a VU meter with a peak lamp.","The mixer's gain and the supply's limits. One knob in dB for all sensitivities.","Sound in","DIRECT, recording amplifier, chorus","0 VU is a sine with its peaks at \u221211 dBFS: ours to choose","the levels in the service notes"],
+["direct",2,0,"DIRECT","a button","ok","The sound itself, past the tone controls.","The same.","Mixer","Tone and outputs","Nothing","0.00 dB"],
+["rec",1,1,"Recording amplifier","IC5b and IC7","ok","Lifts the treble, more as the tape slows down, and bends when it is driven too hard.","The circuit, solved at each step, with the chip's curve and the supply's limits.","Mixer, INTENSITY","Tape","VR11 at its end stop: nearest to what the notes ask","ngspice: curves, and harmonics when it is driven"],
+["tape",2,1,"Tape","4.5 m in a loop","split","Keeps the sound, bends it when it is loud, and is erased before it is recorded on again. SOUND ON SOUND plays it once more just before that.","Every sample, and beside it how far the tape had gone by then. A curve for what is too loud.","Recording amplifier, motor","Heads","1 % of third harmonic at 0 VU is assumed, and adjustment 2-8 supports it; WEAR adds hiss and a splice","pitch during a slide; the same each time to the last bit"],
+["heads",3,1,"Three heads","MODE","ok","16, 32 and 85 mm from the recording head. Each loses treble by the wavelength on the tape, and has ripples in the bass.","The same laws, played by filters for 24 speeds. Distance, gap and edges are fitted.","Tape","The knobs","Fitted to one measured RE-201, which has the same heads","0.31 dB rms from that measurement, 70 Hz to 12 kHz; worst 1.6, near 12 kHz"],
+["time",1,2,"REPEAT TIME","or SYNC","split","A knob without a scale.","Milliseconds at head 3, or a note of the song at the last head that plays.","The knob, the song's tempo","Motor","A song's echo is known in seconds","one repeat at 317 ms, six at 288"],
+["motor",2,2,"Motor","210 to 720 ms","split","Held to its speed by a generator. It takes seconds to change, and always wavers a little.","A lag and a limit to how fast it speeds up and slows down. Slow waves for the unevenness, from the same start each time.","REPEAT TIME","Tape","Fitted to times measured on an RE-201. How much it wavers is assumed","3.9 s and 2.2 s from end to end; measured 3.8 and 2.1"],
+["pots",3,2,"The knobs","INTENSITY, VOLUME","ok","Pots on one wire. INTENSITY sends the echoes back to the recording amplifier, VOLUME to the output and the spring.","One circuit, as they load each other.","Heads","Recording amplifier; tone and outputs; spring","VR18 is set as the notes say","at 74 % it oscillates 0.1 dB below the direct sound; the notes ask for as loud, at 7.4 of 10"],
+["clock",0,3,"Chorus clock","its INTENSITY","ok","A triangle of 1.3 to 30 s moves a clock of 25 to 125 kHz.","Formulas for the parts: 27 to 113 kHz.","The knob","Chorus","The delay of its gates is assumed","ngspice, a netlist of the clock"],
+["chorus",1,3,"Chorus","limiter and MN3004","split","A limiter with a lamp and a light sensor, filters, and a chip that hands the sound from capacitor to capacitor.","The filters are the circuit. The chip takes its samples at the clock's own pace.","Mixer, clock","Tone and outputs; spring","The light sensor is a common one's; the chip is like its sister, the MN3007","\u22122.71 dB against the direct sound; the notes have \u22122.63, and nothing was set for it"],
+["spring",2,3,"Spring","REVERB VOLUME","split","A tank with two springs between two amplifiers.","The amplifiers are the circuit, the springs a model that other synths here have.","Chorus, the echoes","Tone and outputs","The tank's times are assumed","the level in the notes"],
+["out",3,3,"Tone and outputs","BASS, TREBLE","ok","Two sums, each with a tone control, and noise gates that shut in silence. The chorus is turned over on one.","The circuit, and formulas for the gates. A+B is both sockets joined, A / B each by itself.","All of them","The host","A+B at first, as most use the machine","ngspice, at five places of the knobs"],
+];
+const V=[["direct","out","M546 43H748V319H734"],["pots","rec","M600 200V181H277V162"],["mix","chorus","M196 55H183V307H196"],["chorus","out","M277 346V362H653V346"],["pots","spring","M572 235H559V273H465V292"]];
+const E=[["in","mix"],["mix","direct"],["mix","rec"],["rec","tape"],["tape","heads"],["heads","pots"],["time","motor"],["motor","tape"],["pots","out"],["clock","chorus"],["chorus","spring"],["spring","out"],...V];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b,way])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(way)d=way;
+ else if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Echo-R77",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("tape");
+</script>
+</body>
+</html>

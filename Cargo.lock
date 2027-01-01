@@ -367,6 +367,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "chorusbo85"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "chorusr79"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "chorusr82"
 version = "0.4.0"
 dependencies = [
@@ -881,6 +903,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "echor77"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "ecolor"
 version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1075,6 +1109,18 @@ dependencies = [
 
 [[package]]
 name = "filterma74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
+name = "filtermu72"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -1859,6 +1905,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "monoob74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "review-host",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "monor82"
 version = "0.4.0"
 dependencies = [
@@ -2493,6 +2551,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phaseeh74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "phasemx74"
 version = "0.4.0"
 dependencies = [
@@ -2575,6 +2644,17 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "plateet57"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "png"
@@ -3086,6 +3166,7 @@ dependencies = [
  "midir",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
@@ -3112,6 +3193,9 @@ dependencies = [
 [[package]]
 name = "synth-dsp"
 version = "0.4.0"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "synth-host"
@@ -3689,6 +3773,7 @@ dependencies = [
  "hybridr87",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "octaob80",
  "octar81",
@@ -3725,6 +3810,7 @@ dependencies = [
  "js-sys",
  "monok78",
  "monom70",
+ "monoob74",
  "monor82",
  "nih_plug_egui",
  "octaob80",

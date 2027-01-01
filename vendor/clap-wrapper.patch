@@ -140,3 +140,66 @@
      if cfg!(feature = "vst3") {
          build_vst3(&os, debug, &clap_wrapper_dir);
      }
+--- wrapasauv2.cpp.orig
++++ wrapasauv2.cpp
+@@ -1485,7 +1485,9 @@
+ 
+ void WrapAsAUV2::tail_changed()
+ {
+-  PropertyChanged(kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0);
++  // vintage-synths patch: CLAP has this call on the audio thread, and PropertyChanged() runs the host's listeners where it is
++  // called, so it only sets a flag. onIdle() tells the host.
++  _tailChanged = true;
+ }
+ 
+ void WrapAsAUV2::addAudioBusFrom(int bus, const clap_audio_port_info_t *info, bool is_input)
+@@ -2194,6 +2196,19 @@
+     PropertyChanged(kAudioUnitProperty_PresentPreset, kAudioUnitScope_Global, 0);
+   }
+ 
++  // vintage-synths patch: at most ten times a second, however fast a knob turns. The flag stays until it has been told, so the host
++  // always hears of the last value, which it then reads itself.
++  if (_tailChanged)
++  {
++    const auto now = std::chrono::steady_clock::now();
++    if (!_tailToldAt || now - *_tailToldAt >= kMinTailPause)
++    {
++      _tailToldAt = now;
++      _tailChanged = false;
++      PropertyChanged(kAudioUnitProperty_TailTime, kAudioUnitScope_Global, 0);
++    }
++  }
++
+   if (_requestUICallback)
+   {
+     _requestUICallback = false;
+--- detail/auv2/auv2_base_classes.h.orig
++++ detail/auv2/auv2_base_classes.h
+@@ -1078,6 +1078,10 @@
+   // main thread: when onIdle() first held the pending mark_dirty() back
+   std::optional<std::chrono::steady_clock::time_point> _markDirtyHeldSince;
+   std::atomic_bool _requestRestart = false;
++  // vintage-synths patch: set by tail_changed() on the audio thread, serviced in onIdle(), which alone touches the time
++  std::atomic_bool _tailChanged = false;
++  std::optional<std::chrono::steady_clock::time_point> _tailToldAt;
++  static constexpr std::chrono::milliseconds kMinTailPause{100};
+   // set by request_process(), serviced in onIdle()
+   std::atomic_bool _requestProcess = false;
+   // "there are parameter events to move": set by param_request_flush() for the
+--- wrapasvst3.cpp.orig
++++ wrapasvst3.cpp
+@@ -1855,11 +1855,9 @@
+ 
+ void ClapAsVst3::tail_changed()
+ {
+-  // TODO: this could also be kIoChanged, we have to check this
+-  // a plugin can report a tail change from within state load(), which a host may
+-  // call before it hands us the component handler - as param_rescan guards for
+-  if (this->componentHandler)
+-    this->componentHandler->restartComponent(Vst::RestartFlags::kLatencyChanged);
++  // vintage-synths patch: nothing. VST3 has no message for another tail: a host asks getTailSamples() when it needs it. Upstream sent
++  // kLatencyChanged, for which a host has to deactivate and reactivate the plugin, and that cuts what sounds. It also did so on
++  // this thread, the audio thread, and restartComponent() belongs on the UI thread.
+ }
+ 
+ void ClapAsVst3::mark_dirty()

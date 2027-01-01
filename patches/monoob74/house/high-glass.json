@@ -1,0 +1,8 @@
+{
+  "name": "High Glass",
+  "demo": "72:.4:.1 79:.4:.1 84:.4:.1 91:1.2:1",
+  "values": {
+    "mix1": -0.7, "mix2": 0.7, "freq2": 12, "mode": 1, "cutoff": 0.6, "resonance": 0.35, "filter_mod": 0.2,
+    "filter_from": 2, "d2": 0.4, "s2": 0.2, "d1": 0.5, "s1": 0.2, "follow": 1, "volume": 0.92
+  }
+}

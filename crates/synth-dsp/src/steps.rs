@@ -369,6 +369,8 @@ pub struct Steps<const N: usize> {
     /// Rounds in the last sample; and samples of a voice that needed the slow way, or didn't settle at all.
     pub rounds: usize,
     pub strayed: usize,
+    /// Rounds of the slow way, over all voices: see `slow_sums`.
+    pub slow_rounds: usize,
     pub missed: usize,
 }
 
@@ -577,7 +579,7 @@ impl<const N: usize> Steps<N> {
         let it = Self {
             most, side, moved, sample, round, end, r, parts, bunches, kinds, sizes, inputs: xs, states, rate, outputs, forgets, first, spare, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], gone: vec![[0.0; N]; bends], more: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
-            dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
+            dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, slow_rounds: 0, missed: 0,
         };
         #[cfg(debug_assertions)]
         it.clone().each_is_its_kind();
@@ -595,6 +597,10 @@ impl<const N: usize> Steps<N> {
                 assert!((slope - right).abs() <= 1e-9 * (right.abs() + size.abs() / p.curve.volts()), "{:?} is worked out as another kind of part: a slope of {slope} for {right}", p.curve);
             }
         }
+    }
+    /// Sums of `count` that take as long as one of the `slow_rounds`: `examples/breadboard.rs` measures it, with 9 to 33 bending parts.
+    pub fn slow_sums(&self) -> usize {
+        4 * self.slow.bending.len().pow(2)
     }
     /// How many steps: when a resistor moved, in a sample, in every round, and when all is settled.
     pub fn count(&self) -> [usize; 4] {
@@ -703,6 +709,11 @@ impl<const N: usize> Steps<N> {
     /// Charges capacitor `i` of one voice to these volts, with nothing flowing into it.
     pub fn charge(&mut self, i: usize, voice: usize, volts: f64) {
         self.r[self.states[i].0 as usize][voice] = self.rate[i] * volts;
+    }
+    /// The volts of capacitor `i` of one voice, as `charge` takes them: where they will be half a sample from now, if it goes on as it did. To carry them to a circuit
+    /// whose capacitors are others, or in another order; `take_over` is for the same ones.
+    pub fn charged(&self, i: usize, voice: usize) -> f64 {
+        self.r[self.states[i].0 as usize][voice] / self.rate[i]
     }
     /// The first voice as it is now is how every voice starts from now on: for a circuit whose supply charges it.
     pub fn begins_here(&mut self) {
@@ -906,6 +917,7 @@ impl<const N: usize> Steps<N> {
         let most = self.breath[voice].rounds();
         let whole = self.slow.fold(self.states.iter().map(|s| at(s.0)), self.inputs.iter().map(|x| at(*x)), at);
         let found = if whole { self.slow.solve(at, most) } else { None };
+        self.slow_rounds += found.unwrap_or(most);
         // the quick rounds before are not counted while there is little left, or it would never get more
         self.breath[voice].spent(if most <= PATIENT { PATIENT } else { PATIENT + found.unwrap_or(most) });
         for (at, found) in self.slow.slots.iter().zip(&self.slow.v) { self.v[*at][voice] = *found }
