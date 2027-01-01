@@ -47,9 +47,9 @@ The chip block has the MN3205 at 5 V. Its sheet also has curves over the supply,
 
 | | 5 V | 9 V | Ours at 9 V |
 |---|---|---|---|
-| Input at 2.5 % of distortion | 0.5 V rms | 1.0 V | 4.0 % at 1.0 V, as it takes exactly twice the level |
-| 3 dB down with a clock of 40 kHz | 8.3 kHz | 11.2 kHz | 11.2 kHz |
-| Gain | 0 dB | 1.0 dB | 0.9 dB |
+| Input at 2.5 % of distortion | 0.5 V rms | 1.0 V | 4.0 % at 1.0 V: its clipping is moved to twice the level, but not what makes its even harmonics, and so the whole fits the sheet's curve over the supply best |
+| 3 dB down with a clock of 40 kHz | 8.3 kHz | 11.2 kHz, drawn on from where the curve ends, at 8.3 V and 10.9 kHz | 11.2 kHz |
+| Gain | 0 dB by the table; the curve over the supply reads 0.6 dB | 1.0 dB | 0.9 dB |
 
 ## Assumed
 
