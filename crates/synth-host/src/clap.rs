@@ -1,10 +1,10 @@
 //! Runs one linked synth through its CLAP interface, as a DAW would: the smallest host that gives it audio, MIDI, a
-//! panel and saved settings. CLAP is the only public way to set nih-plug's parameters, so nothing here reaches past it.
+//! panel and saved settings, or an effect, which also gets sound to change. CLAP is the only public way to set nih-plug's parameters, so nothing here reaches past it.
 
 use crate::embed::Panel;
 use clap_sys::audio_buffer::clap_audio_buffer;
 use clap_sys::events::*;
-use clap_sys::ext::{gui::*, latency::*, params::*, state::*, thread_check::*};
+use clap_sys::ext::{audio_ports::*, gui::*, latency::*, params::*, state::*, thread_check::*};
 use clap_sys::host::clap_host;
 use clap_sys::plugin::clap_plugin;
 use clap_sys::process::clap_process;
@@ -40,6 +40,10 @@ pub struct Synth {
     host: *mut Host,
     rate: Option<f64>,
     events: Box<Events>,
+    /// It has an input: an effect.
+    hears: bool,
+    /// For `flush`, which may not look for it.
+    params: *const clap_plugin_params,
 }
 
 // Safety: the callbacks made on the audio thread touch only atomics. The app moves a synth between threads, never shares it;
@@ -91,7 +95,17 @@ impl Synth {
             port_index: 0,
             data: [0; 3],
         };
-        Self { plugin, host, rate: None, events: Box::new(Events { list: [empty; MAX_EVENTS], len: 0 }) }
+        let mut s = Self { plugin, host, rate: None, events: Box::new(Events { list: [empty; MAX_EVENTS], len: 0 }), hears: false, params: null() };
+        let face = s.face();
+        // Safety: the plug-in is there
+        s.hears = unsafe { face.extension::<clap_plugin_audio_ports>(CLAP_EXT_AUDIO_PORTS).count.expect("CLAP requires it")(plugin, true) > 0 };
+        s.params = face.extension::<clap_plugin_params>(CLAP_EXT_PARAMS);
+        s
+    }
+
+    /// For a program that draws the panel itself: `synth_plugin::outboard::Fitted`.
+    pub fn plugin(&self) -> *const clap_plugin {
+        self.plugin
     }
 
     /// Use only while this `Synth` exists, wherever it is.
@@ -116,7 +130,8 @@ impl Synth {
         self.rate
     }
 
-    fn deactivate(&mut self) {
+    /// Main thread, after `stop`.
+    pub fn deactivate(&mut self) {
         if self.rate.take().is_some() { call!(self.plugin, deactivate) }
     }
 
@@ -129,7 +144,14 @@ impl Synth {
         call!(self.plugin, stop_processing);
     }
 
-    /// Plays these MIDI messages and fills both channels, which are of one length.
+    /// Gives it what was set at its panel while it doesn't play. `process` does so too.
+    pub fn flush(&mut self) {
+        let output = clap_output_events { ctx: null_mut(), try_push: Some(events_ignore) };
+        // Safety: `params` is the plug-in's, which lives as long as this
+        unsafe { (*self.params).flush.expect("CLAP requires it")(self.plugin, null(), &output) };
+    }
+
+    /// Plays these MIDI messages and fills both channels, which are of one length. An effect changes the sound that is in them.
     pub fn process(&mut self, midi: &[[u8; 3]], left: &mut [f32], right: &mut [f32]) {
         debug_assert!(left.len() == right.len() && left.len() <= MAX_FRAMES && midi.len() <= MAX_EVENTS);
         self.events.len = midi.len();
@@ -137,10 +159,11 @@ impl Synth {
         let input = clap_input_events { ctx: &raw mut *self.events as *mut c_void, size: Some(events_len), get: Some(events_get) };
         let output = clap_output_events { ctx: null_mut(), try_push: Some(events_ignore) };
         let mut channels = [left.as_mut_ptr(), right.as_mut_ptr()];
-        let mut out = clap_audio_buffer { data32: channels.as_mut_ptr(), data64: null_mut(), channel_count: 2, latency: 0, constant_mask: 0 };
+        let mut buffer = || clap_audio_buffer { data32: channels.as_mut_ptr(), data64: null_mut(), channel_count: 2, latency: 0, constant_mask: 0 };
+        let (into, mut out) = (buffer(), buffer());
         call!(self.plugin, process, &clap_process {
-            steady_time: -1, frames_count: left.len() as u32, transport: null(), audio_inputs: null(), audio_outputs: &mut out,
-            audio_inputs_count: 0, audio_outputs_count: 1, in_events: &input, out_events: &output,
+            steady_time: -1, frames_count: left.len() as u32, transport: null(), audio_inputs: if self.hears { &into } else { null() }, audio_outputs: &mut out,
+            audio_inputs_count: self.hears as u32, audio_outputs_count: 1, in_events: &input, out_events: &output,
         });
     }
 }

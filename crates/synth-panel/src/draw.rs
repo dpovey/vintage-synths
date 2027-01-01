@@ -2,6 +2,7 @@
 pub mod banded;
 pub mod bench;
 pub mod sheet;
+mod louvred;
 pub mod cabinet;
 mod cables;
 pub mod compact;
@@ -16,6 +17,7 @@ pub mod fascia;
 pub mod figure;
 pub mod glow;
 pub mod boxed;
+pub mod slabs;
 pub mod buttoned;
 pub mod gridded;
 pub mod keyed;
@@ -86,7 +88,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Sheet | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -102,6 +104,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Monitor(_) => monitor::TRAVEL,
         Look::Machines(_) => machines::travel(r),
         Look::Boxed(_) => boxed::TRAVEL,
+        Look::Slabs(_) => slabs::TRAVEL,
         // these have no faders
         Look::Pinstripe(_) | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Patchbay | Look::Keyed(_) | Look::Suitcase | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined => 180.0,
     }
@@ -113,6 +116,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
         Look::Sheet => sheet::reach(k),
+        Look::Louvred => louvred::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
@@ -137,6 +141,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Gridded(_) => gridded::reach(k),
         Look::Buttoned(_) => buttoned::reach(k),
         Look::Boxed(_) => boxed::reach(k),
+        Look::Slabs(_) => slabs::reach(k),
         Look::Machines(_) => machines::reach(k),
         Look::Patchbay => patchbay::reach(k),
         Look::Suitcase => suitcase::reach(k),
@@ -175,6 +180,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
         (Look::Sheet, _) => sheet::pointed(c, at),
+        (Look::Louvred, _) => louvred::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
         (Look::Sloped, _) => sloped::pointed(c, at),
@@ -197,6 +203,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Gridded(_), _) => gridded::pointed(c, now, q.steps(), at, dragging),
         (Look::Buttoned(_), _) => buttoned::pointed(c, now, q.steps(), at, dragging),
         (Look::Boxed(_), _) => boxed::pointed(c, now, q.steps(), at, dragging),
+        (Look::Slabs(_), _) => slabs::pointed(c, now, q.steps(), at, dragging),
         (Look::Machines(_), _) => machines::pointed(c, now, q.steps(), at, dragging),
         (Look::Keyed(_), _) => keyed::pointed(c, at, dragging),
         (Look::Table, _) => table::pointed(c, at),
@@ -516,6 +523,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
         Look::Sheet => sheet::panel(&p, def, l, ps, v),
+        Look::Louvred => louvred::panel(&p, def, l, ps, sh, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, sh, v),
@@ -540,6 +548,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Gridded(g) => gridded::panel(&p, g, def, l, ps, sh, v, preset),
         Look::Buttoned(b) => buttoned::panel(&p, b, def, l, ps, sh, v, preset),
         Look::Boxed(b) => boxed::panel(&p, b, def, l, ps, sh, v, preset),
+        Look::Slabs(b) => slabs::panel(&p, b, def, l, ps, sh, v, preset),
         Look::Machines(m) => machines::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Patchbay => patchbay::panel(&p, def, l, ps, sh, v, preset, cables),
         Look::Suitcase => suitcase::panel(&p, def, l, ps, sh, v, preset, cables),

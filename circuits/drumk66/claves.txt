@@ -1,0 +1,19 @@
+# The claves (CL): a struck coil
+# From Korg's MP-7 over-all circuit diagram, one sheet. The sheet numbers no part: the names are ours. How to read this: circuits/README.md
+input trigger CL
+output bus PRE-IN
+
+# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
+CCL1 capacitor 3.3n trigger ground
+RCL1 resistor 10k trigger pulled
+RCL2 resistor 470k pulled ground
+DCL1 diode SG9150 struck pulled
+CCL2 capacitor 6.8n struck ground
+RCL3 resistor 1M struck ground
+CCL3 capacitor 4.7n struck tank
+LCL1 coil 100m tank wire
+RLCL1 resistor 10 wire ground printed nothing
+CCL4 capacitor 47n tank ground
+CCL5 capacitor 4.7n tank through
+CCL6 capacitor 4.7n through ground
+RCL4 resistor 33k through bus

@@ -87,17 +87,17 @@ fn turn(share: f64) -> f32 { ((1.0 + share * 31.1).ln() / 32.1f64.ln()) as f32 }
 fn its_repeats_are_the_circuits() {
     let mut good = true;
     for (back, theirs) in [
-        (0.2, [0.16346, 0.04191, 0.01093, 0.00351, 0.00063, 0.00008, 0.00003, 0.00002]),
-        (0.45, [0.16424, 0.09742, 0.05867, 0.03956, 0.02489, 0.01392, 0.00682, 0.00294]),
-        (0.65, [0.16423, 0.14219, 0.12524, 0.11855, 0.10938, 0.09794, 0.08578, 0.07417]),
-        (1.0, [0.16287, 0.22077, 0.30269, 0.42470, 0.56355, 0.68746, 0.77386, 0.82980]),
+        (0.2, [0.15908, 0.04067, 0.01060, 0.00339, 0.00060, 0.00007, 0.00003, 0.00002]),
+        (0.45, [0.15981, 0.09461, 0.05689, 0.03836, 0.02409, 0.01339, 0.00652, 0.00279]),
+        (0.65, [0.15983, 0.13818, 0.12153, 0.11502, 0.10607, 0.09495, 0.08313, 0.07174]),
+        (1.0, [0.15849, 0.21464, 0.29435, 0.41422, 0.55167, 0.67419, 0.75989, 0.81545]),
     ] {
         let mut play = inside(Settings { feedback: turn(back), time: 0.06, ..Settings::default() });
         let y: Vec<f32> = (0..(0.56 * RATE) as usize).map(|i| { let t = i as f64 / RATE; play(if t < 0.02 { 0.4 * (TAU * 410.0 * t).sin() } else { 0.0 })[6] as f32 }).collect();
         let ours: [f64; 8] = std::array::from_fn(|k| quick(&y[((k + 1) as f64 * 0.06 * RATE) as usize..][..(0.06 * RATE) as usize]));
         let off: [f64; 8] = std::array::from_fn(|k| db(ours[k] / theirs[k]));
         println!("{back}: {ours:.4?} V, off by {off:+.1?} dB");
-        good &= off.iter().zip(theirs).all(|(o, v)| v < 3e-3 || o.abs() < 2.0);
+        good &= off.iter().zip(theirs).all(|(o, v)| v < 1e-3 || o.abs() < 1.5);
     }
     assert!(good);
 }
@@ -298,6 +298,42 @@ fn it_runs_away_where_it_says() {
     }
     println!("from {lowest:.3} to {highest:.3}; the host is told {ONSET}");
     assert!(lowest > ONSET as f64 && highest < ONSET as f64 + 0.08);
+}
+/// FEEDBACK all the way up, in silence: nothing comes, new, after a clear, or once it rests. A soft noise makes it run away.
+#[test]
+fn silence_stays_silent_and_a_sound_starts_it() {
+    for time in [0.045, 0.15, 0.52] {
+        let (up, silence) = (Settings { feedback: 1.0, time, blend: 1.0, ..Settings::default() }, vec![0.0; 10 * 48_000]);
+        let none = |it: &mut ChipEcho| most(&through(it, &up, &silence)[0]);
+        let mut it = ChipEcho::new(48e3);
+        let new = none(&mut it);
+        through(&mut it, &up, &sine(48e3, 900.0, 0.3, 0.5));
+        it.clear();
+        let cleared = none(&mut it);
+        let low = Settings { feedback: 0.0, ..up };
+        through(&mut it, &low, &sine(48e3, 900.0, 0.3, 0.5));
+        through(&mut it, &low, &silence);
+        assert!(it.resting);
+        assert_eq!([new, cleared, none(&mut it)], [0.0; 3], "{time} s");
+
+        let mut noise = crate::Noise::new(5);
+        let [y, _] = through(&mut it, &up, &(0..960_000).map(|_| 1e-4 * noise.next()).collect::<Vec<_>>());
+        let by = y.iter().position(|y| y.abs() > 0.1).map(|i| i as f64 / 48e3);
+        println!("{time} s: noise of 1e-4 starts it after {by:.1?} s");
+        // at the longest delays so soft a noise takes longer than these 20 s; a note does it
+        if time < 0.5 { assert!(by.is_some()) } else {
+            through(&mut it, &up, &sine(48e3, 900.0, 0.3, 0.5));
+            assert!(level(&through(&mut it, &up, &silence)[0][432_000..]) > 0.3);
+        }
+    }
+    // awake but with nothing to hear, its volts are at rest: whatever wakes it starts nothing but itself
+    let mut it = ChipEcho::new(48e3);
+    it.settings = Settings { feedback: 0.0, blend: 1.0, ..Settings::default() };
+    it.begin();
+    let goal = it.goal();
+    let top = (0..480_000).fold(0.0f32, |m, _| m.max(it.step(0.0, &goal, 1.0, 1.0)[1].abs()));
+    println!("{top:.1e}, the compressor at {:.2e} V", it.rest[1]);
+    assert!(top < 1e-7);
 }
 /// The host is told when nothing more comes, and then the machine rests.
 #[test]

@@ -76,7 +76,7 @@ SPEED goes from 0.095 to 8.15 turns a second. At the fastest the wide sweep goes
 ### What the sources leave open
 
 - **How far an op-amp goes.** Both lists of figures have +5 dB as the most that may go in. Read as dBV that is 2.5 V at the peak, and behind the first op-amp 3.8 V, 0.7 V short of its supply's ends. Ours stops 2 V short, from 1.7 V at the jack, 3.4 dB less. Dunlop's manual doesn't say which dB; as dBu it would be 1.95 V, 1.2 dB above ours.
-  The TL022's sheet has only ±15 V, where it comes to 2 V from the ends with 10 k on it, and says nothing of 9 V; and neither list says how bent a sound may be there. So ours may bend loud sounds too early.
+  The TL022's sheet has only ±15 V, where it comes to 2 V from the ends with 10 k on it, and says nothing of 9 V. A TL072 comes closer to its ends on 9 V than on 30, [1 V against 1.5](phase-mx75.md#what-the-sources-leave-open), so a TL022 may too. And neither list says how bent a sound may be there. So ours may bend loud sounds too early.
 - **Where CENTER stands.** Effects Database has 1.6 mA for the whole pedal. By ngspice, with 0.13 mA for each op-amp package, ours takes 2.1 mA with the trimmer at 0.3, 1.8 at 0.5 and 1.7 at 0.7. That is weak evidence for a dimmer light: at 0.5 a stage would turn by a quarter at about 190 to 740 Hz, not 268 to 1206. One figure that doesn't say how it was measured doesn't decide it.
 - **Feedback that sings.** The building instructions say that in some cases the pedal oscillates in the places with feedback, and give a 29.4 k for the 15 k (R1) as the cure. Ours has 15 k and never does: by the values on the drawing what goes round comes back at two thirds.
 

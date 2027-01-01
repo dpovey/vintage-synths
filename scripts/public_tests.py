@@ -68,7 +68,8 @@ class Public(unittest.TestCase):
     def test_a_websites_page_called_home(self):
         self.commit("a source", {"notes/b.md": "[a page](https://sites.example.com/site/someone/home/trouble/a-pedal), https://example.com/home/x\n"})
         self.assertEqual(self.look()[0], 0, self.look()[1])
-        for n, text in enumerate(["see /ho" "me/me/x", "cc -I/ho" "me/me/x", "file:///ho" "me/me/x", "https://example.com/?file=/ho" "me/me/x", "https://example.com/home/x, then /ho" "me/me/x"]):
+        for n, text in enumerate(["see /ho" "me/me/x", "cc -I/ho" "me/me/x", "file:///ho" "me/me/x", "https://example.com/?file=/ho" "me/me/x", "https://example.com/home/x, then /ho" "me/me/x",
+                                  *(f"http://{host}/ho" "me/me/x" for host in ("a-mac.local", "a.b.lan", "box.home", "box.internal", "10.0.0.7", "127.0.0.1", "localhost"))]):
             bad = self.commit("a path", {f"notes/c{n}.md": text + "\n"})
             self.finds(f"{bad}  notes/c{n}.md:1: a path")
 

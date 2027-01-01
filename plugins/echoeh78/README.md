@@ -32,7 +32,7 @@ Nobody has compared it by ear with a real one, and it hasn't been tried in Logic
 
 ## Things to know
 
-- **A runaway is loud:** with BLEND all the way up its peaks reach +4 dBFS. Keep BLEND or your track's fader down. **It also starts by itself:** with FEEDBACK at 100 % a stopped song, or one just loaded, begins to howl again within a second or two, without any sound going in.
+- **A runaway is loud:** with BLEND all the way up its peaks reach +4 dBFS. Keep BLEND or your track's fader down. **It needs a sound to start:** in silence it stays silent, even with FEEDBACK at 100 %; any note starts it, and at short delays so does a track's faint noise. A real one starts from its own hiss, which ours doesn't have.
 - **It is one machine with one input, so left and right are added together.** To keep a stereo track wide, put it on a send with BLEND at 100 %.
 - **Longer delays sound darker,** as the chips then take fewer samples of the sound. At 520 ms nothing above 3.9 kHz gets through cleanly.
 - **The first note after a silence** comes back with a harder attack: the chip that keeps the noise down needs a moment to follow, as in the original.

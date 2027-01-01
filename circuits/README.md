@@ -22,6 +22,8 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 | `transformer` | type | the first coil's two ends, the second's first end, tap and last end |
 | `diode` | type | anode, cathode |
 | `npn`, `pnp` | type | base, collector, emitter |
+| `triode` | type: one half, where a bottle has two | grid, plate, cathode |
+| `pentode` | type | grid, screen, plate, cathode |
 | `n-channel`, `p-channel` | type | gate, drain, source |
 | `op-amp` | hertz at which it amplifies once | + input, − input, output |
 | `chip` | type: an op-amp with its limits | + input, − input, output, supply; its other supply is ground |

@@ -297,7 +297,7 @@ fn it_rests_where_it_comes_to_rest() {
     println!("{top:.1e}, the compressor at {:.2e} V", it.rests[2]);
     assert!(top < 1e-7 && (it.rests[2] + 31.3e-6).abs() < 1e-6);
 }
-/// INTENSITY and ECHO all the way up: how high it gets, in dB over full scale, for the figures that the manual quotes. Of ten delays, six pitches from 60 Hz to 1 kHz and notes of 50 and 300 ms,
+/// INTENSITY and ECHO all the way up: how high it gets, in dB over full scale, for the figures in `notes/echo-bo81.md`. The manual's are up to 1 dB higher, from low notes that are held longer. Of ten delays, six pitches from 60 Hz to 1 kHz and notes of 50 and 300 ms,
 /// square and sine, these were the loudest.
 #[test]
 fn it_gets_as_loud_as_the_manual_says() {

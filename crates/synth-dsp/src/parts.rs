@@ -4,7 +4,7 @@
 use crate::{
     board::{Board, END, VT},
     circuit::Node,
-    solver::Which,
+    solver::{Pentode, Triode, Which},
 };
 use std::{cell::RefCell, collections::HashSet};
 
@@ -71,8 +71,8 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         // wired as a resistor, or with its wiper
         "pot" => 2..=3,
         "transformer" => 5..=5,
-        "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" => 3..=3,
-        "ota" | "chip" => 4..=4,
+        "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" | "triode" => 3..=3,
+        "ota" | "chip" | "pentode" => 4..=4,
         "delay-line" => 4..=5,
         "compander" => 7..=7,
         _ => panic!("{kind} is no kind of part"),
@@ -84,6 +84,15 @@ pub type LeftOut = (&'static str, &'static str);
 
 /// What a version hasn't got.
 const NONE: &str = "none";
+
+/// Stops a node inside a chip's model `low` and `high` volts from ground, as sharply as a real chip does, where `amperes` is the most that anything drives it with. A `Curve::Limit` of
+/// that size gives way over the last fiftieth of its volts, which lets an oscillator turn round early. With a hundred times the current it is a tenth of that, just above the fiftieth.
+/// `supply`: a node, and how many volts it is held at.
+pub(crate) fn sharp_stops(c: &mut crate::circuit::Circuit, node: Node, (low, high): (f64, f64), supply: (Node, f64), amperes: f64) {
+    const SHARPER: f64 = 100.0;
+    let ends = |volts: f64| volts / (1.0 - 0.95 / 50.0);
+    c.limited_between(node, supply.1 - ends(supply.1 - low), ends(high), supply, SHARPER * amperes);
+}
 
 /// Every part of a list ends up in the sound in one of three ways: taken by its name (`knob`, `follower`, `take` and so on), left out for a reason, or put on the board as it is
 /// drawn by `place`, which comes last. So none is forgotten, and no value is typed.
@@ -291,16 +300,13 @@ impl Parts {
     /// An op-amp by its data sheet: its speed, how quickly its output goes at most, the same up as down, how near its supply's ends it stops, and the ohms of its output. Its supply is one of the list's.
     pub fn chip(&self, b: &mut Board, name: &str) {
         const INSIDE: f64 = 30e-12;
-        // a `Curve::Limit` gives way over the last fiftieth of its volts, which lets an oscillator turn round early. With a hundred times the current it is a tenth of that, just above the fiftieth
-        const SHARPER: f64 = 100.0;
-        let ends = |volts: f64| volts / (1.0 - 0.95 / 50.0);
         let (p, [plus, minus, out, supply]) = self.taken(b, name, &["chip"]);
         let volts = self.supplies.iter().find(|s| s.0 == p.ends[3]).unwrap_or_else(|| panic!("{name} has no supply")).1;
         let (inside, driven, slew) = (b.c.node(), b.c.node(), p.of_type("rising"));
         assert_eq!(slew, p.of_type("falling"), "{name} goes up as quickly as down");
         b.c.capacitor(inside, crate::circuit::GROUND, INSIDE);
         b.c.pair(plus, minus, &[(crate::circuit::GROUND, inside, 1.0)], slew * INSIDE, slew / (std::f64::consts::TAU * p.of_type("hertz")));
-        b.c.limited_between(inside, volts - ends(volts - p.of_type("bottom")), ends(volts - p.of_type("top")), (supply, volts), SHARPER * slew * INSIDE);
+        sharp_stops(&mut b.c, inside, (p.of_type("bottom"), volts - p.of_type("top")), (supply, volts), slew * INSIDE);
         b.c.amplifier(inside, driven, driven);
         b.c.resistor(driven, out, p.of_type("output"));
     }
@@ -340,6 +346,10 @@ impl Parts {
         drop(taken);
         for e in self.all.iter_mut().flat_map(|p| &mut p.ends).chain(self.edges.iter_mut().map(|e| &mut e.1)) { if *e == goes { *e = stays } }
     }
+    /// Puts these on the board as they are drawn, in this order, for a circuit that is to be the same to the last bit as it was before it had a list. `place` puts the others.
+    pub fn first(&self, b: &mut Board, names: &str) {
+        for name in names.split_whitespace() { self.put(b, self.take(name)) }
+    }
     /// Every part is taken: for a sound that has formulas for all of its circuit, and no board.
     pub fn spent(self) {
         let left: Vec<_> = { let taken = self.taken.borrow(); self.all.iter().filter(|p| p.value != NONE && !taken.contains(p.name)).map(|p| p.name).collect() };
@@ -347,7 +357,7 @@ impl Parts {
     }
     /// Puts every part on the board as it is drawn that wasn't taken before and isn't left out.
     pub fn place(self, b: &mut Board, left_out: &[LeftOut]) {
-        let mut done = self.taken.into_inner();
+        let mut done = self.taken.borrow().clone();
         for (names, why) in left_out {
             assert!(!why.is_empty(), "why is {names} left out?");
             for name in names.split_whitespace() {
@@ -355,36 +365,47 @@ impl Parts {
                 assert!(done.insert(name), "{name} is left out, and taken too");
             }
         }
-        for p in self.all.iter().filter(|p| !done.contains(p.name) && p.value != NONE) {
-            for n in &p.ends { assert!(self.supplies.iter().all(|s| s.0 != *n) || b.drives(n), "{}: the board has no supply {n}", p.name) }
-            match (p.kind, &p.ends[..]) {
-                ("resistor", &[x, y]) => b.r(x, y, p.number()),
-                ("capacitor", &[x, y]) => { b.c(x, y, p.number()); }
-                // a trimmer stays where it stands
-                ("pot", ends) if p.at.is_some() && p.taper().starts_with('B') => {
-                    let (ohms, at) = (p.number(), p.at.unwrap());
-                    match *ends {
-                        [x, y] => b.r(x, y, ohms * if p.falls { 1.0 - at } else { at } + END),
-                        [top, wiper, bottom] => { b.r(top, wiper, ohms * (1.0 - at) + END); b.r(wiper, bottom, ohms * at + END) }
-                        _ => unreachable!(),
-                    }
+        for p in self.all.iter().filter(|p| !done.contains(p.name) && p.value != NONE) { self.put(b, p) }
+    }
+    fn put(&self, b: &mut Board, p: &Part) {
+        for n in &p.ends { assert!(self.supplies.iter().all(|s| s.0 != *n) || b.drives(n), "{}: the board has no supply {n}", p.name) }
+        match (p.kind, &p.ends[..]) {
+            ("resistor", &[x, y]) => b.r(x, y, p.number()),
+            ("capacitor", &[x, y]) => { b.c(x, y, p.number()); }
+            // a trimmer stays where it stands
+            ("pot", ends) if p.at.is_some() && p.taper().starts_with('B') => {
+                let (ohms, at) = (p.number(), p.at.unwrap());
+                match *ends {
+                    [x, y] => b.r(x, y, ohms * if p.falls { 1.0 - at } else { at } + END),
+                    [top, wiper, bottom] => { b.r(top, wiper, ohms * (1.0 - at) + END); b.r(wiper, bottom, ohms * at + END) }
+                    _ => unreachable!(),
                 }
-                ("coil", &[x, y]) => { let (x, y) = (b.at(x), b.at(y)); b.c.inductor(x, y, p.number()) }
-                ("diode", &[anode, cathode]) => { let (a, k) = (b.at(anode), b.at(cathode)); b.c.diode(a, k, p.of_type("is"), p.of_type("slope") * VT); }
-                ("npn" | "pnp", &[base, collector, emitter]) => {
-                    let [n, k, e] = [base, collector, emitter].map(|n| b.at(n));
-                    let (amperes, gain, reverse) = (p.of_type("is"), p.of_type("gain"), p.of_type("reverse"));
-                    if p.kind == "npn" { b.c.npn(n, k, e, amperes, gain, reverse) } else { b.c.pnp(n, k, e, amperes, gain, reverse) };
-                }
-                ("n-channel" | "p-channel", &[gate, drain, source]) => {
-                    let [g, d, s] = [gate, drain, source].map(|n| b.at(n));
-                    let (amperes, shut) = (p.of_type("amperes"), p.of_type("shut"));
-                    if p.kind == "n-channel" { b.c.n_channel(g, d, s, amperes, shut) } else { b.c.p_channel(g, d, s, amperes, shut) };
-                }
-                _ => panic!("{}, {} {}, can't be placed as it is drawn: say how it is taken", p.name, p.kind, p.value),
             }
+            ("coil", &[x, y]) => { let (x, y) = (b.at(x), b.at(y)); b.c.inductor(x, y, p.number()) }
+            ("diode", &[anode, cathode]) => { let (a, k) = (b.at(anode), b.at(cathode)); b.c.diode(a, k, p.of_type("is"), p.of_type("slope") * VT); }
+            ("npn" | "pnp", &[base, collector, emitter]) => {
+                let [n, k, e] = [base, collector, emitter].map(|n| b.at(n));
+                let (amperes, gain, reverse) = (p.of_type("is"), p.of_type("gain"), p.of_type("reverse"));
+                if p.kind == "npn" { b.c.npn(n, k, e, amperes, gain, reverse) } else { b.c.pnp(n, k, e, amperes, gain, reverse) };
+            }
+            ("n-channel" | "p-channel", &[gate, drain, source]) => {
+                let [g, d, s] = [gate, drain, source].map(|n| b.at(n));
+                let (amperes, shut) = (p.of_type("amperes"), p.of_type("shut"));
+                if p.kind == "n-channel" { b.c.n_channel(g, d, s, amperes, shut) } else { b.c.p_channel(g, d, s, amperes, shut) };
+            }
+            ("triode", &[grid, plate, cathode]) => { let [g, a, k] = [grid, plate, cathode].map(|n| b.at(n)); b.c.triode(g, a, k, valve(p), 1.0); }
+            ("pentode", &[grid, screen, plate, cathode]) => {
+                let [g, s, a, k] = [grid, screen, plate, cathode].map(|n| b.at(n));
+                b.c.pentode(g, s, a, k, Pentode { cathode: valve(p), share: p.of_type("share"), slope: p.of_type("slope"), knee: p.of_type("knee") });
+            }
+            _ => panic!("{}, {} {}, can't be placed as it is drawn: say how it is taken", p.name, p.kind, p.value),
         }
     }
+}
+/// What a triode is, or a pentode without its plate.
+fn valve(p: &Part) -> Triode {
+    let [amperes, gain, soft, early, power, grid] = ["amperes", "gain", "soft", "early", "power", "grid"].map(|what| p.of_type(what));
+    Triode { amperes, gain, soft, early, power, grid }
 }
 fn earth(net: &'static str) -> &'static str {
     if net == "ground" { "gnd" } else { net }
@@ -477,9 +498,21 @@ mod tests {
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
             let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
-            let needs = if w[0] == "transformer" { &["turns", "henries", "first", "second"] } else { needs };
+            let needs: &[&str] = match w[0] {
+                "transformer" if of_type(w[0], w[1], "half").is_some() => &["turns", "half", "shared", "wire", "load"],
+                "transformer" => &["turns", "henries", "first", "second"],
+                "triode" => &["amperes", "gain", "soft", "power", "grid"],
+                "pentode" => &["amperes", "gain", "soft", "power", "grid", "share", "slope", "knee"],
+                _ => needs,
+            };
             for what in needs { assert!(of_type(w[0], w[1], what).is_some_and(|x| x > 0.0), "{} {} has no {what}", w[0], w[1]) }
         }
+        // the valves that `valves` holds against their sheets
+        for (kind, name, t) in [("triode", "12AU7", Triode::AU7), ("pentode", "6550", Pentode::K6550.cathode)] {
+            assert_eq!(["amperes", "gain", "soft", "early", "power", "grid"].map(|w| of_type(kind, name, w)), [t.amperes, t.gain, t.soft, t.early, t.power, t.grid].map(Some));
+        }
+        let p = Pentode::K6550;
+        assert_eq!(["share", "slope", "knee"].map(|w| of_type("pentode", "6550", w)), [p.share, p.slope, p.knee].map(Some));
         // the one that `board` has too
         let (npn, d) = (crate::board::TRANSISTOR, crate::board::DIODE);
         for kind in ["npn", "pnp"] { assert_eq!(["is", "gain", "reverse"].map(|w| of_type(kind, "small", w)), [npn.0, npn.1, npn.2].map(Some)) }
