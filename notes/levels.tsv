@@ -13,6 +13,7 @@ frankensynth26		init		-17.3	-5.6	-0.4
 gride71		init		-29.6	-22.1	-26.0
 hybridr87		init		-23.0	-10.2	-2.2
 monom70		init		-15.4	-8.7	-8.9
+monoob74		init		-17.7	-10.8	-11.7
 monok78		init		-21.0	-9.4	-12.8
 monor82		init		-18.5	-10.0	-10.3
 octaob80		init		-18.1	-6.3	-3.0
@@ -310,6 +311,18 @@ monom70	songs	Long Road Bass	1	-15.5	-4.5	-4.7
 monom70	songs	Motorway Riff	0.38	-15.5	-10.2	-10.7
 monom70	songs	Flash Fun Bass	0.8	-16.1	-5.5	-5.5
 monom70	songs	Crazy Shine Lead	0.64	-15.4	-8.0	-9.9
+monoob74	house	Band Clav	1	-18.0	-1.8	-3.6
+monoob74	house	Breathing Width	0.24	-17.8	-6.0	-9.1
+monoob74	house	Edge of Sync	0.45	-17.8	-13.5	-13.2
+monoob74	house	Four Brothers	0.31	-18.1	-7.6	-6.0
+monoob74	house	High Glass	0.92	-18.0	-8.9	-9.3
+monoob74	house	Ivory Bass	0.43	-18.2	-7.7	-10.0
+monoob74	house	Notch Lead	0.58	-18.1	-10.2	-11.3
+monoob74	house	Peak Pluck	0.46	-18.0	-6.9	-7.5
+monoob74	house	Reed Pipe	0.39	-18.2	-14.3	-13.7
+monoob74	house	Ring of Steel	0.55	-18.0	-8.9	-8.9
+monoob74	house	Storm Window	0.85	-18.0	-7.9	-2.6
+monoob74	house	Under Floor	0.5	-18.1	-4.5	-7.1
 monok78	house	Bitten Fence	0.71	-9.4	-5.1	-5.2
 monok78	house	Cellar Kick	0.93	-22.0	-7.2	-9.1
 monok78	house	Clockwork Thrush	0.69	-15.5	-10.0	-10.3

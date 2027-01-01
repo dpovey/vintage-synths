@@ -1,0 +1,9 @@
+{
+  "name": "Four Brothers",
+  "demo": "53+57+60+64:1.6:.3 55+58+62+65:2.4:.8",
+  "values": {
+    "many": 1, "mix1": -0.9, "mix2": -0.9, "fine2": 7, "cutoff": 0.4, "resonance": 0.12, "filter_mod": 0.4,
+    "filter_from": 2, "a2": 0.3, "d2": 0.5, "s2": 0.55, "a1": 0.24, "d1": 0.42, "s1": 0.9, "follow": 0.5, "drift":
+    0.4, "volume": 0.31
+  }
+}

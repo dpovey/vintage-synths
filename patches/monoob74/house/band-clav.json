@@ -1,0 +1,8 @@
+{
+  "name": "Band Clav",
+  "demo": "48:.15:.1 51:.12:.1 55:.12:.1 58:.2:.15 48:.15:.1 60:.3:.4",
+  "values": {
+    "mix1": 1, "width1": 0.28, "band": 1, "cutoff": 0.62, "resonance": 0.45, "filter_mod": 0.28, "filter_from": 2,
+    "a2": 0, "d2": 0.3, "s2": 0, "d1": 0.32, "s1": 0.3, "follow": 0.8, "velocity": 0.6, "volume": 1
+  }
+}
