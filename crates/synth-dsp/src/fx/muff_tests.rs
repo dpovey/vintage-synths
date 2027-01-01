@@ -67,10 +67,10 @@ fn it_is_the_circuit_that_ngspice_has() {
         (3, 0.5, 0.5, [33.28, 46.58, 47.17, 38.58, 24.67, 6.14]),
         (3, 1.0, 0.0, [43.11, 60.45, 63.05, 56.81, 38.04, 11.75]),
     ] {
-        for (hz, theirs) in [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0].into_iter().zip(theirs) {
-            let mut path = Path::new(i, RATE);
-            path.turn([sustain, tone]);
-            let [first] = bench::harmonics(RATE, hz, 1e-6, 1.0, |x| path.process([x; 2])[0]);
+        let (mut path, tones) = (Path::new(i, RATE), [30.0, 100.0, 300.0, 1000.0, 3000.0, 8000.0]);
+        path.turn([sustain, tone]);
+        let all = bench::answers(RATE, tones, 1e-6, 1.0, |x| path.process([x; 2])[0]);
+        for ((hz, first), theirs) in tones.into_iter().zip(all).zip(theirs) {
             let ours = db(first * 1e6);
             println!("{}, {sustain} {tone}, {hz} Hz: {ours:.2} dB, ngspice {theirs}", NAMES[i]);
             // four steps a sample bend the highest treble a little
@@ -309,13 +309,11 @@ fn clipping_folds_little_back() {
             for loud in [0.1, 1.0] {
                 let y = through(&mut Muff::finer(sr as f32, finer), [1.0, 1.0, 1.0, version as f32], &sine(sr, hz, loud, 1.5));
                 let y = &y[24_000..72_000];
-                let level = |f: f64| {
-                    let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, x)| { let w = 0.5 - 0.5 * (TAU * i as f64 / 48e3).cos(); let (s, c) = (TAU * f * i as f64 / sr).sin_cos(); (a + *x as f64 * w * s, b + *x as f64 * w * c) });
-                    db(a.hypot(b).max(1e-9))
-                };
                 // where the harmonics up to the second image of the circuit's own rate would land
                 let folded = (1..(800e3 / hz) as usize).map(|n| hz * n as f64).filter(|x| *x > 0.5 * sr).map(|x| (x - sr * (x / sr).round()).abs()).filter(|x| *x > 20.0 && *x < 20e3 && (x % hz).min(hz - x % hz) > 20.0);
-                let (first, folded) = (level(hz), folded.map(|f| (level(f), f)).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
+                let tones: Vec<f64> = std::iter::once(hz).chain(folded).collect();
+                let heard: Vec<f64> = bench::heard(y, sr, &tones).into_iter().map(|x| db(x.max(1e-9))).collect();
+                let (first, folded) = (heard[0], heard.into_iter().zip(tones).skip(1).fold((f64::MIN, 0.0), |a, b| if b.0 > a.0 { b } else { a }));
                 println!("{}, {hz} Hz at {loud}: folded {:.1} dB at {:.0} Hz", NAMES[version], folded.0 - first, folded.1);
                 far |= folded.0 - first > limit;
             }
