@@ -12,8 +12,8 @@ pub struct Kind {
     pub law: f32,
 }
 
-/// Two sensors beside one LED. Where they rest, from 1 mA up, is the middle of two old Vactec ones with both their sensors, measured at modularsynthesis.com/vactrols. Below that nobody has
-/// measured one: it goes on as the data sheet's curve for one sensor does, kept in the dark before. The sheet warns that at 1 mA and less a unit may conduct far less than that.
+/// Two sensors beside one LED. Where they rest, from 1 mA up, is the middle of two old Vactec ones with both their sensors, measured at modularsynthesis.com/vactrols. Below that we found
+/// no measurement: it goes on as the data sheet's curve for one sensor does, kept in the dark before. The sheet warns that at 1 mA and less a unit may conduct far less than that.
 /// How fast it answers is fitted to the same sheet's curves for light that goes on and off at 10 and 40 mA, by `scripts/led_cell_fit.py`: it conducts 0.64 to 2.1 times what they say, and mostly within
 /// a third.
 pub const VTL5C3_2: Kind = Kind {

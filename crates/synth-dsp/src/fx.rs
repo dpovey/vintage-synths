@@ -104,6 +104,12 @@ pub trait Effect: Send {
     }
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
+    /// It is switched off and has faded out: as `clear`, but for what the original's foot switch leaves running.
+    fn off(&mut self) { self.clear() }
+    /// It is off, and this goes past it. For what goes on following in the original; the sound hasn't been through the door.
+    fn pass(&mut self, _values: &[f32], _left: &[f32], _right: &[f32]) {}
+    /// Whether `pass` listens. Switched on in the middle of a sound, such an effect gets all of it at once, or what it follows would sink while the sound fades in; what is heard of it still fades.
+    fn follows(&self) -> bool { false }
     /// As a new one, for a host's reset: also what goes on when there is no sound, such as a sweep. As cheap.
     fn renew(&mut self) { self.clear() }
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
@@ -138,15 +144,15 @@ const RUN: usize = 32;
 /// -120 dB.
 const HUSH: f32 = 1e-6;
 
-/// One effect in a chain. Off, it passes the sound unchanged, to the bit, and costs nothing. On, it rests once its input and its
+/// One effect in a chain. Off, it passes the sound unchanged, to the bit, and costs nothing, unless it goes on following (`Effect::pass`). On, it rests once its input and its
 /// tail are over. Switching it off fades it out within 0.1 s, tail and all.
 pub struct Slot {
     effect: Box<dyn Effect>,
     knobs: usize,
-    /// The knobs when it was last on, for the fade.
+    /// The knobs, but while it fades out those when it was last on.
     values: [f32; MAX_KNOBS],
     now: [f32; 2],
-    /// How much of the input reaches the effect: rises from 0 when it is switched on in the middle of a sound.
+    /// How much of the input reaches the effect: rises from 0 when it is switched on in the middle of a sound, unless it has been following it.
     feed: f32,
     /// Smoothing per sample: 10 ms.
     k: f32,
@@ -168,7 +174,7 @@ impl Slot {
     pub fn with(info: &Info, effect: Box<dyn Effect>, sample_rate: f32) -> Self {
         assert!(info.knobs.len() <= MAX_KNOBS);
         Self {
-            effect, knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0], feed: 0.0,
+            feed: if effect.follows() { 1.0 } else { 0.0 }, effect, knobs: info.knobs.len(), values: [0.0; MAX_KNOBS], now: [1.0, 0.0],
             k: 1.0 - (-1.0 / (0.01 * sample_rate)).exp(), sr: sample_rate, quiet: 0, running: false, cut: false, fresh: true,
         }
     }
@@ -202,8 +208,8 @@ impl Slot {
         self.fresh = true;
     }
     fn stop(&mut self) {
-        self.effect.clear();
-        (self.now, self.feed, self.quiet, self.running, self.cut) = ([1.0, 0.0], 0.0, 0, false, false);
+        self.effect.off();
+        (self.now, self.feed, self.quiet, self.running, self.cut) = ([1.0, 0.0], if self.effect.follows() { 1.0 } else { 0.0 }, 0, false, false);
     }
     /// Ends the tail as switching it off does, for a panic button. If it is on it then starts afresh.
     pub fn cut(&mut self) {
@@ -212,7 +218,7 @@ impl Slot {
 
     /// `values` has the knobs' values, even when it is off.
     pub fn process(&mut self, on: bool, values: &[f32], left: &mut [f32], right: &mut [f32]) {
-        if on { self.values[..self.knobs].copy_from_slice(&values[..self.knobs]) }
+        if on || !self.running { self.values[..self.knobs].copy_from_slice(&values[..self.knobs]) }
         for (l, r) in left.chunks_mut(RUN).zip(right.chunks_mut(RUN)) {
             self.run(on, l, r);
         }
@@ -226,6 +232,7 @@ impl Slot {
         if !on && self.now[1] == 0.0 && self.now[0] == 1.0 {
             // it may have been on, with a mix of 0
             if self.running { self.stop() }
+            self.effect.pass(&self.values[..self.knobs], left, right);
             return;
         }
         for x in [&mut *left, &mut *right] { door::let_in(x) }

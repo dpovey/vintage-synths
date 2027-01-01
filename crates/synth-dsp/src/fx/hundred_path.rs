@@ -218,10 +218,11 @@ impl Path {
         }
         (x, ends)
     }
-    /// The volts of the last op-amp.
+    /// How far the op-amp that is furthest out is on its way to its end, which is at 1.
     #[cfg(test)]
-    pub(super) fn wet(&self) -> f64 {
-        self.sides[0].out[STAGES - 1].volts
+    pub(super) fn furthest(&self) -> f64 {
+        let s = &self.sides[0];
+        s.out.iter().chain([&s.first]).fold(0.0f64, |m, o| m.max(o.volts.abs())) / self.chip.most
     }
     /// All capacitors empty, as it rests.
     pub(super) fn clear(&mut self) {

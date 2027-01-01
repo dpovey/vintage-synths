@@ -14,7 +14,7 @@ Audio Units in Logic Pro and MainStage, as VST® 3 and CLAP plug-ins in [other m
 An independent project, not made or endorsed by the makers of the originals. Read [how close the synths come to them](#how-close-to-the-originals),
 or [get them](#download).
 
-In the order of the originals' years, which end each name. Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth, of Talk-E76 or of Talk-E77, or a demo of the effect.
+In the order of the originals' years, which end each name. (Sources differ on the Phase 100, 1975 or 1976; as Phase-Mx75 is the Phase 45, it is Phase-Mx76.) Click a name for its manual, with a large picture. Each has something to listen to: every patch of a synth, of Talk-E76 or of Talk-E77, or a demo of the effect.
 
 | | Synth | Based on | What it is |
 |---|---|---|---|
