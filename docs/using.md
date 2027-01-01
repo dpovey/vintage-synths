@@ -46,7 +46,7 @@ lists its options for testing.
     the app that turns the synth's volume, from any keyboard (except on channel 16); Desk-E71 and Grid-E71 have none, so there it moves what the manual
     gives the ninth fader. In a host it isn't bound, because a fade in a song would turn the synth down with it: right-click a
     control and move the fader.
-  - **The MK2's transport buttons,** which act when you press them. PLAY and STOP start and stop what a synth runs by itself: the pattern of Drum-K66, Drum-K79, Drum-L82, Drum-Ob80, Drum-R78, Drum-R80, Drum-R83, Bass-R81 and Sample-F83,
+  - **The MK2's transport buttons,** which act when you press them. PLAY and STOP start and stop what a synth runs by itself: the pattern of Drum-K66, Drum-K79, Drum-L82, Drum-Ob80, Drum-R78, Drum-R80, Drum-R81, Drum-R83, Bass-R81 and Sample-F83,
     the arpeggio of Table-P82 and the sequencer of Desk-E71 (forward). If your host uses the two buttons for its own transport, they start the song instead and the synth may not see them;
     a drum machine with START BY at SONG then runs with it. Not on the MK3 or MK4 yet, whose buttons nobody has tried.
   - **On the five drum machines** its loop button also asks for a fill, and REWIND and FAST FORWARD load the patch before and the next, while the window is open. A
@@ -105,7 +105,7 @@ note lasts at the song's tempo.
 - **A song too slow:** the longest echo is 4 seconds. A note that would last longer is halved until it fits, so the echoes stay in time: 1/1 at 40
   beats a minute repeats every 3 seconds, as 1/2 would.
 - **A stopped song** keeps its tempo. If the host gives none, the last one it gave counts, and 120 if it never gave one.
-- **Bass-R81, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-Ob80, Drum-L82 and Drum-R83** go by their TEMPO knob from when the pattern runs by itself until the song plays.
+- **Bass-R81, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-R81, Drum-Ob80, Drum-L82 and Drum-R83** go by their TEMPO knob from when the pattern runs by itself until the song plays.
 
 ## Live control
 

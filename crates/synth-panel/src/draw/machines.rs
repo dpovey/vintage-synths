@@ -1,11 +1,13 @@
-//! The machines look: a drum machine in one of three cases of one size. `one` is a black case with blue lines
+//! The machines look: a drum machine in one of four cases of one size. `one` is a black case with blue lines
 //! between dark wooden ends, with a fader and two trimmers for each voice card over columns of buttons; `two` is a brown one between pale ends, with
 //! its buttons at the left and a mixer at the right, all in salmon print; `three` is a pale grey one
-//! with a section of knobs for each drum over its buttons. All have the pattern's sixteen lamps along the front and the drawer below.
+//! with a section of knobs for each drum over its buttons; `four` is a silver one with a knob for each drum's level on a dark plate and
+//! sixteen large buttons along the front. All have the pattern's sixteen lamps and the drawer below.
 use super::*;
 use crate::grid::STEPS;
 use crate::machines::{Case, Machine, PADS, Part, UPPER};
 
+mod four;
 mod one;
 mod three;
 mod two;
@@ -44,13 +46,17 @@ const GREY: Colours = Colours {
     print: Color32::from_rgb(0xe9, 0xe8, 0xe2), box_: Color32::from_rgb(0x3b, 0x3d, 0x40), cell: Color32::from_rgb(0x45, 0x47, 0x4a), ground: Color32::from_rgb(0x2a, 0x2c, 0x2e),
     stroke: [Color32::from_rgb(0xf0, 0x74, 0x2a), Color32::from_rgb(0xe9, 0xe8, 0xe2)],
 };
+const SILVER: Colours = Colours {
+    print: Color32::from_rgb(0xe6, 0xe8, 0xea), box_: Color32::from_rgb(0x2c, 0x2e, 0x33), cell: Color32::from_rgb(0x3c, 0x3f, 0x45), ground: Color32::from_rgb(0x1e, 0x20, 0x24),
+    stroke: [Color32::from_rgb(0xe2, 0x3a, 0x30), Color32::from_rgb(0xe6, 0xe8, 0xea)],
+};
 const fn ink(m: &Machine) -> &'static Colours {
-    match m.case { Case::Cards => &BLACK, Case::Mixer => &BROWN, Case::Desk => &GREY }
+    match m.case { Case::Cards => &BLACK, Case::Mixer => &BROWN, Case::Desk => &GREY, Case::Silver => &SILVER }
 }
 
 /// Laid out for a panel of 1240 by 690. Every control has a place of its own: in the black case `Fader`s,
 /// `Tuning` for its trimmers, `Value`s as buttons with the value on them; in the brown one `Slider`s for volumes, `Centred` ones for pans, `Knob`s,
-/// `Silver` for tempo and volume, `Choice`s as rows of lamps; in the grey one `Knob`s, `Silver`s and `Value`s. In all a `Cap` that starts and stops, a `Pad`,
+/// `Silver` for tempo and volume, `Choice`s as rows of lamps; in the grey and the silver one `Knob`s, `Silver`s and `Value`s. In all a `Cap` that starts and stops, a `Pad`,
 /// and in the drawer `Steps`. The buttons that play and write are not parameters; what they do is in the `Machine`. `Section::light` is lit while the
 /// pattern runs, and the engine's first reading is the pattern that plays, from 0.
 pub(crate) const fn style(m: &'static Machine) -> Style {
@@ -96,6 +102,7 @@ pub fn travel(r: Rect) -> f32 {
 
 /// Where a button is that isn't a parameter, if this machine has it.
 pub fn place(part: Part, m: &Machine) -> Option<Rect> {
+    if m.case == Case::Silver && matches!(part, Part::Drawer | Part::Step(_)) { return four::place(part) }
     let at = |x: f32, y: f32, w: f32, h: f32| Some(Rect::from_center_size(pos2(x, y), vec2(w, h)));
     match part {
         Part::Clear => at(1122.0, m.open as f32 - 36.0, 92.0, 26.0),
@@ -103,7 +110,7 @@ pub fn place(part: Part, m: &Machine) -> Option<Rect> {
         Part::Step(n) => at(STEP_X.0 + STEP_X.1 * n as f32, LAMP_Y, 34.0, 28.0),
         Part::Row(n) if (n as usize) < m.rows.len() => at(86.0, ROW_Y + ROW_H * (n as f32 + 0.5), 122.0, ROW_H - 2.0),
         Part::Row(_) => None,
-        _ => match m.case { Case::Cards => one::place(part), Case::Mixer => two::place(part), Case::Desk => three::place(part) },
+        _ => match m.case { Case::Cards => one::place(part), Case::Mixer => two::place(part), Case::Desk => three::place(part), Case::Silver => four::place(part) },
     }
 }
 
@@ -286,15 +293,15 @@ fn drawer(p: &Pen, m: &Machine, l: &Layout, ps: &[P1], sh: &Shared, v: &View) {
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn panel(p: &Pen, m: &Machine, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View, preset: &str, library: &Library) {
-    match m.case { Case::Cards => one::case(p, def, l), Case::Mixer => two::case(p, def, l), Case::Desk => three::case(p, def, l) }
+    match m.case { Case::Cards => one::case(p, def, l), Case::Mixer => two::case(p, def, l), Case::Desk => three::case(p, def, l), Case::Silver => four::case(p, def, l) }
     for c in l.controls.iter().filter(|c| c.rect.min.y < CASE) {
         let _own = p.own(c);
         if sh.learning() == Some(c.index) { p.fill(c.rect.shrink(1.0), 6.0, AMBER.gamma_multiply(0.6)) }
         let (at, ghost, hot) = (ps[c.index].value(), sh.ghost(c.index), v.hover == Some(Hit::Control(c.index)));
-        (match m.case { Case::Cards => one::control, Case::Mixer => two::control, Case::Desk => three::control })(p, c, &ps[c.index], at, ghost, hot, sh);
+        (match m.case { Case::Cards => one::control, Case::Mixer => two::control, Case::Desk => three::control, Case::Silver => four::control })(p, c, &ps[c.index], at, ghost, hot, sh);
     }
-    match m.case { Case::Cards => one::buttons(p, m, sh, v), Case::Mixer => two::buttons(p, m, ps, sh, v), Case::Desk => three::buttons(p, m, sh, v) }
+    match m.case { Case::Cards => one::buttons(p, m, sh, v), Case::Mixer => two::buttons(p, m, ps, sh, v), Case::Desk => three::buttons(p, m, sh, v), Case::Silver => four::buttons(p, m, sh, v) }
     says(p, m, l, ps, sh, v, preset, library);
-    front(p, m, l, ps, sh, v);
+    if m.case == Case::Silver { four::front(p, m, l, ps, sh, v) } else { front(p, m, l, ps, sh, v) }
     if l.size.y > CASE { drawer(p, m, l, ps, sh, v) }
 }

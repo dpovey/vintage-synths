@@ -2,16 +2,16 @@
 use synth_dsp::steps::{Shape, Side, Written, sums::*};
 
 pub const WRITTEN: Written<1> = Written {
-    mark: 0x11906fa17cea2fbc,
+    mark: 0x2d79c08dacad2da3,
     order: &[(7, 7), (3, 3), (22, 22), (21, 21), (18, 18), (15, 15), (19, 19), (0, 0), (16, 16), (1, 1), (2, 2), (5, 5), (6, 6), (8, 8), (10, 10), (20, 20), (14, 14), (12, 12), (9, 9), (13, 13), (11, 11), (17, 17), (4, 4)],
     lists: [sample, round, end, moved],
     shape: SHAPE,
     play: |s| s.play(SHAPE, sample, round, end),
 };
-const SHAPE: Shape = Shape { registers: 411, bunches: 3, kinds: [3, 3, 3, 3, 3], side: Side { slope: 12, rest: 24, solved: 36, now: 48, next: 57, divisors: 66, end: 78 }, outputs: 2 };
+const SHAPE: Shape = Shape { registers: 410, bunches: 3, kinds: [3, 3, 3, 3, 3], side: Side { slope: 12, rest: 24, solved: 36, now: 48, next: 57, divisors: 66, end: 78 }, outputs: 2 };
 
 fn sample(r: &mut [[f64; 1]]) {
-    let r: &mut [[f64; 1]; 411] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 1]; 410] = r.first_chunk_mut().unwrap();
     let x171 = more(r[55], r[170], r[56]);
     let x173 = more(r[52], r[172], r[169]);
     let x177 = mul(r[176], x171);
@@ -50,7 +50,7 @@ fn sample(r: &mut [[f64; 1]]) {
 }
 
 fn round(r: &mut [[f64; 1]]) {
-    let r: &mut [[f64; 1]; 411] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 1]; 410] = r.first_chunk_mut().unwrap();
     let x66 = add(r[78], r[12]);
     let x67 = add(r[79], r[13]);
     let x84 = mul(r[14], r[83]);
@@ -272,7 +272,7 @@ fn round(r: &mut [[f64; 1]]) {
 }
 
 fn end(r: &mut [[f64; 1]]) {
-    let r: &mut [[f64; 1]; 411] = r.first_chunk_mut().unwrap();
+    let r: &mut [[f64; 1]; 410] = r.first_chunk_mut().unwrap();
     let x346 = more(r[209], r[345], r[322]);
     let x348 = more(x346, r[347], r[332]);
     let x350 = more(x348, r[349], r[45]);
@@ -294,25 +294,24 @@ fn end(r: &mut [[f64; 1]]) {
     let x384 = mul(x382, r[383]);
     let x391 = mul(r[327], r[390]);
     let x57 = sub(x391, r[48]);
-    let x393 = mul(r[315], r[392]);
-    let x58 = sub(x393, r[49]);
-    let x395 = mul(x364, r[394]);
-    let x59 = sub(x395, r[50]);
-    let x397 = mul(r[338], r[396]);
-    let x60 = sub(x397, r[51]);
-    let x398 = add(r[322], x370);
-    let x400 = mul(x398, r[399]);
-    let x61 = sub(x400, r[52]);
-    let x401 = add(x358, x352);
-    let x403 = mul(x401, r[402]);
-    let x62 = sub(x403, r[53]);
-    let x405 = mul(x376, r[404]);
-    let x63 = sub(x405, r[54]);
-    let x406 = add(r[334], x380);
-    let x408 = mul(x406, r[407]);
-    let x64 = sub(x408, r[55]);
-    let x410 = mul(x384, r[409]);
-    let x65 = sub(x410, r[56]);
+    let x58 = mul(r[315], r[392]);
+    let x394 = mul(x364, r[393]);
+    let x59 = sub(x394, r[50]);
+    let x396 = mul(r[338], r[395]);
+    let x60 = sub(x396, r[51]);
+    let x397 = add(r[322], x370);
+    let x399 = mul(x397, r[398]);
+    let x61 = sub(x399, r[52]);
+    let x400 = add(x358, x352);
+    let x402 = mul(x400, r[401]);
+    let x62 = sub(x402, r[53]);
+    let x404 = mul(x376, r[403]);
+    let x63 = sub(x404, r[54]);
+    let x405 = add(r[334], x380);
+    let x407 = mul(x405, r[406]);
+    let x64 = sub(x407, r[55]);
+    let x409 = mul(x384, r[408]);
+    let x65 = sub(x409, r[56]);
     r[57] = x57;
     r[58] = x58;
     r[59] = x59;

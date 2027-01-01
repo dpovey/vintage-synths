@@ -62,6 +62,9 @@ pub fn swell(sr: f64) -> Drawn<0> {
     }
     b.r(list.edge("ROOM"), "gnd", toms.part("R349").number());
     list.real_follower(&mut b, "Q309");
+    // Q306 fills C303 within a sample
+    let filled = b.at(list.edge("SWELL"));
+    b.c.emptied(filled, synth_dsp::circuit::GROUND);
     list.place(&mut b, &[]);
     Drawn::new(b, code::swell::WRITTEN, &inputs, &["swell", "room"], [], sr)
 }

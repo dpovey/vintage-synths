@@ -27,8 +27,6 @@ pub fn listed(name: &str) -> Parts {
     })
 }
 
-/// What a small transistor has between its collector and its base, for nodes that hang on nothing else while it is shut.
-pub const WITHIN: f64 = 3e-12;
 /// Where the output of an op-amp stops on its single supply: an LM2904's comes nearly to ground, and to 1.5 V under the supply.
 const STOPS: [f64; 2] = [0.02, 13.5];
 /// An op-amp that is as fast as its list says and stops where its supply ends.
