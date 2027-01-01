@@ -1,0 +1,54 @@
+# How the Solina's bass finds the lowest key that is down, with three of its twenty keys: the bass circuit of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+article-only the plug-in takes the lowest key from its list of keys that are down
+input tone-1 TONE-1
+input tone-2 TONE-2
+input tone-3 TONE-3
+output tone LOW-TONE
+output off BASS-OFF
+
+# the lowest key
+D64 diode small row-1 mix-1
+R69 resistor 47k mix-1 tone-1
+R67 resistor 100k mix-1 memory-1
+R66 resistor 1k memory-1 contact-1
+C63 capacitor 15u memory-1 ground
+BASS-KEY-1 contact BASS-KEY-1=down contact-1 rail
+R68 resistor 1.5k contact-1 r68
+D70 diode small empty r68
+# the next one
+D81 diode small row-2 mix-2
+R89 resistor 47k mix-2 tone-2
+R85 resistor 100k mix-2 memory-2
+R84 resistor 1k memory-2 contact-2
+C80 capacitor 15u memory-2 ground
+BASS-KEY-2 contact BASS-KEY-2=down contact-2 rail
+R86 resistor 1.5k contact-2 r86
+D90 diode small empty r86
+# the highest of the twenty. The seventeen between are left out, as on the sheet
+D62 diode small row-3 mix-3
+R55 resistor 47k mix-3 tone-3
+R58 resistor 100k mix-3 memory-3
+R60 resistor 1k memory-3 contact-3
+C56 capacitor 15u memory-3 ground
+BASS-KEY-3 contact BASS-KEY-3=down contact-3 rail
+R57 resistor 1.5k contact-3 r57
+D54 diode small empty r57
+# the row of transistors: each key shuts the way for all above it
+R47 resistor 10k ground c7
+C12 capacitor 1u c7 tone
+TR7 npn BC172C b7 c7 row-1
+R65 resistor 220k b7 -5
+TR9 npn BC172C b9 row-1 row-2
+R82 resistor 220k b9 -5
+D83 diode small b9 memory-1
+TR6 npn BC172C b6 row-2 row-3
+R59 resistor 220k b6 -5
+D61 diode small b6 memory-2
+# whether any of the twenty is down: a 709 whose bandwidth is an estimate
+D53 diode small rail -18
+R52 resistor 10k rail -18
+R49 resistor 47k plus rail
+R51 resistor 47k minus -18
+R40 resistor 1M -25 rail
+IC43 op-amp 3M plus minus off
+R50 resistor 47 off empty

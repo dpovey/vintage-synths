@@ -1,0 +1,44 @@
+# The TR-808's mixer: page 13 of Roland's service notes, on the voicing board, and the resistors at the sockets, on the jack board. How to read this: circuits/README.md
+input bass BD-OUT
+input snare SD-OUT
+input low-tom LT-OUT
+input mid-tom MT-OUT
+input high-tom HT-OUT
+input rim RS-OUT
+input clap CP-OUT
+input bell CB-OUT
+input cymbal CY-OUT
+input open OH-OUT
+input closed CH-OUT
+output master MASTER-HIGH
+output tenth MASTER-LOW
+
+R5 resistor 22k bass sum
+R4 resistor 33k snare sum
+R2 resistor 33k low-tom sum
+R1 resistor 33k mid-tom sum
+R3 resistor 33k high-tom sum
+R6 resistor 33k rim sum
+R7 resistor 33k clap sum
+R8 resistor 47k bell sum
+R9 resistor 47k cymbal sum
+R10 resistor 56k open sum
+R11 resistor 47k closed sum
+C17 capacitor 1u sum minus
+IC4a op-amp 3M ground minus mixed
+R75 resistor 33k minus mixed
+C18 capacitor 220p minus mixed
+C19 capacitor 1u mixed vr1
+VR1 pot 50kA vr1 wiper ground
+C23 capacitor 1u wiper c23
+R77 resistor 22k c23 minus2
+IC4b op-amp 3M ground minus2 out
+R76 resistor 33k minus2 out
+C22 capacitor 220p minus2 out
+C21 capacitor 33u minus2 c21
+R74 resistor 330k c21 out
+# the sockets
+C1 capacitor 10u out jack
+R14 resistor 1k jack master
+R13 resistor 27k jack tenth
+R12 resistor 3.3k tenth ground

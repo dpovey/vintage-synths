@@ -16,7 +16,7 @@ The name: Eh for Electro-Harmonix, 70 for the year. Its maker says [1969](https:
 
 ## The circuit
 
-The whole sound path is solved part by part: [`muff_circuit.rs`](../crates/synth-dsp/src/fx/muff_circuit.rs), by [the circuit solver](circuit-solver.md). The four versions are one circuit with other values, 4 transistors and 4 diodes each:
+The whole sound path is solved part by part: [`muff_circuit.rs`](../crates/synth-dsp/src/fx/muff_circuit.rs), by [the circuit solver](circuit-solver.md). Its parts are [one list](../circuits/fuzzeh70/sound.txt) with a column for each version. The four versions are one circuit with other values, 4 transistors and 4 diodes each:
 
 | Part | Triangle | Ram's Head | Late 1970s | Green Russian |
 |---|---|---|---|---|

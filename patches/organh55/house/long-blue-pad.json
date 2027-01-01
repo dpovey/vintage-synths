@@ -1,0 +1,23 @@
+{
+  "name": "Long Blue Pad",
+  "basis": "our own",
+  "notes": "Low and plain, for chords that are held long. The rotor turns slowly.",
+  "demo": "43+55+58+62:2.6 43+53+58+62:2.6 43+55+58+65:3",
+  "values": {
+    "feet16": 8,
+    "feet513": 0,
+    "feet8": 7,
+    "feet4": 4,
+    "feet223": 0,
+    "feet2": 0,
+    "feet135": 0,
+    "feet113": 0,
+    "feet1": 0,
+    "rotor": 1,
+    "shake": 1,
+    "kind": 3,
+    "drive": 0.5,
+    "volume": 0.8,
+    "level": 0.538
+  }
+}

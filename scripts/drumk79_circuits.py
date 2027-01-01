@@ -10,7 +10,11 @@ their supplies. Second-order backward differences at 1 us, Newton at every step.
 
 PRINTED=1 takes the oscillators' pitches from the drawing instead of from the recorded unit; PLUGIN=1 takes those of the plug-in, and with them the
 values it doesn't have from the drawing, as they are set to the recording (notes/drumk79.md). STROKES=16 writes that many strokes one after the other,
-0.7 s apart, as scripts/drumk79_compare.py reads them.
+0.7 s apart, as scripts/drumk79_compare.py reads them. STEP=0.25 solves in steps of 0.25 us, or of another whole part of 1.
+
+SPICE=1 has ngspice solve the hi-hats and the cymbal, whose transistors switch too fast for 1 us: there the hi-hats are 3 dB too quiet above 6 kHz in
+their first 10 ms, at 1/16 us within 0.3 dB of ngspice. About a minute for each 0.15 s of a stroke; AT=5 with STROKES=16 calculates the sixth stroke
+only and keeps it beside the wav, so that several can run at once, and once all are there the same without AT puts them together.
 """
 import os, sys
 import numpy as np, numba as nb, soundfile as sf
@@ -32,7 +36,26 @@ class Net:
     GBW=1e6
     def amp(s,p,m,o,lo=1.3,hi=13.7): s.A.append((s.n(p),s.n(m),s.n(o),lo,hi,2*np.pi*s.GBW))
     def pot(s,top,wiper,bottom,ohms,at): s.r(top,wiper,ohms*(1-at)+1); s.r(wiper,bottom,ohms*at+1)
+    def spice(s, seconds, probes, h):
+        """The same by ngspice. A source is a line from each of its steps of `h` to the next, where it changes."""
+        import spice
+        node=lambda i: '0' if i<0 else f'n{int(i)}'; t=np.arange(int(seconds/h))*h; L=['drum','.options temp=26.85 tnom=26.85 reltol=1e-5 abstol=1e-14 vntol=1e-8 method=gear']
+        for i,(a,b,g) in enumerate(s.R): L.append(f'R{i} {node(a)} {node(b)} {1/g:.9g}')
+        for i,(a,b,c) in enumerate(s.C): L.append(f'C{i} {node(a)} {node(b)} {c:.9g}')
+        for i,(a,k,sat,n) in enumerate(s.D): L+=[f'D{i} {node(a)} {node(k)} D{i}M',f'.model D{i}M D(IS={sat} N={n})']
+        for i,(c,b,e,sign,bf,br,sat,_) in enumerate(s.Q): L+=[f'Q{i} {node(c)} {node(b)} {node(e)} Q{i}M',f".model Q{i}M {'NPN' if sign>0 else 'PNP'}(IS={sat} BF={bf} BR={br})"]
+        # one pole and no supply to stop at, which no metal drum gets near
+        for i,(p,m,o,_,_,w) in enumerate(s.A): L+=[f'B{i} 0 x{i} I={w*1e-9:.9g}*(V({node(p)})-V({node(m)}))',f'CX{i} x{i} 0 1e-9',f'RX{i} x{i} 0 {1e14/w:.9g}',f'E{i} {node(o)} 0 x{i} 0 1']
+        for i,(a,w) in enumerate(s.V):
+            y=w(t) if callable(w) else np.array(w[:len(t)]) if hasattr(w,'__len__') else np.full(len(t),w)
+            if hasattr(w,'__len__'): y[0]=y.mean()
+            k=np.nonzero(np.diff(y))[0]; k=np.unique(np.r_[0,k,k+1])
+            L.append(f'V{i} {node(a)} 0 PWL('+'\n+ '.join(f'{t[j]:.10g} {y[j]:.8g}' for j in k)+')')
+        z=spice.run('\n'.join(L),f'tran 2.5e-7 {seconds} 0 1e-7\nlinearize '+(v:=' '.join(f'v({node(s.n(p))})' for p in probes)),v)
+        if z[-1,0]<.999*seconds: sys.exit(f'ngspice stopped at {z[-1,0]} s')
+        return resample_poly(z[:,1:].T-(rest:=z[:1,1:].T),1,4,axis=1)+rest
     def run(s, seconds, probes, h=1e-6, settle=5.0):
+        if SPICE: return s.spice(seconds,probes,h)
         N=len(s.names)-1; steps=int(seconds/h); f=lambda x,w: np.array(x,dtype=np.float64).reshape(-1,w)
         W=np.zeros((len(s.V),steps)); W0=np.zeros(len(s.V))
         for i,(a,w) in enumerate(s.V): W[i]=w(np.arange(steps)*h) if callable(w) else (w[:steps] if hasattr(w,'__len__') else w); W0[i]=W[i].mean() if hasattr(w,'__len__') else W[i,0]
@@ -183,7 +206,7 @@ def solve(N,R,C,va,W,W0,D,Q,A,pr,h,settle):
     info[0]=bad
     return Y,info
 
-H=1e-6
+SPICE=bool(os.environ.get('SPICE')); PARTS=16 if SPICE else round(1/float(os.environ.get('STEP',1))); H=1e-6/PARTS
 AGAIN,BACK=None,1.5e-3
 def step(low=0.06,at=0.001):
     """A ROM output: 5 V, low for a while. With AGAIN it falls a second time that much later, and has risen until then in the time BACK."""
@@ -337,7 +360,7 @@ def lines(x, sr, a, b, n=6):
     return [(round(float(f[i]),1), round(float(db(s[i]/s.max())),1)) for i in p]
 
 def to48(x):
-    y=x[-1].astype(np.float64); y=y-y[:900].mean(); return resample_poly(decimate(y,5,ftype='fir'),6,25)
+    k=1 if SPICE else PARTS; y=x[-1].astype(np.float64); y=y-y[:900*k].mean(); y=resample_poly(y,1,k) if k>1 else y; return resample_poly(decimate(y,5,ftype='fir'),6,25)
 # Choices that the drawing leaves open; notes/drumk79.md says where they come from.
 WHITE,CLAVES=.6,1.05
 # What the plug-in has otherwise than drawn.
@@ -348,14 +371,22 @@ def drums(hz,seed,ours=False):
         'tom_low':lambda:drum(trim=TRIMS[0]),'tom_high':lambda:drum(high=True,trim=TRIMS[1]),
         'conga_low':lambda:drum(trim=TRIMS[0],**g),'conga_high':lambda:drum(high=True,trim=TRIMS[1],**g),
         'conga_dry':lambda:drum(trim=TRIMS[0],**{**g,'hiss':0}),
-        'hat':lambda:hat(**c),'hat_open':lambda:hat(shut=False,open_=True,secs=.5,**c),'cymbal':lambda:cymbal(secs=.5,**c,**y),'bell':lambda:bell(**c)}
+        'hat':lambda:hat(secs=.2 if SPICE else .4,**c),'hat_open':lambda:hat(shut=False,open_=True,secs=.35 if SPICE else .5,**c),'cymbal':lambda:cymbal(secs=.5,**c,**y),'bell':lambda:bell(**c)}
 # Those that are different at every stroke.
 DICE=('snare','conga_low','conga_high','hat','hat_open','cymbal','bell')
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
     to=sys.argv[1]; os.makedirs(to,exist_ok=True); ours=bool(os.environ.get('PLUGIN')); hz=OURS['hz'] if ours else PRINTED if os.environ.get('PRINTED') else UNIT; strokes=int(os.environ.get('STROKES',1))
-    for name in sys.argv[2:] or drums(hz,1):
-        rows=[to48(drums(hz,i+1,ours)[name]()) for i in range(strokes if name in DICE else 1)]
+    at=os.environ.get('AT')
+    for name in sys.argv[2:] or [n for n in drums(hz,1) if not SPICE or n in ('hat','hat_open','cymbal')]:
+        rows=[]
+        for i in range(strokes if name in DICE else 1):
+            kept=f'{to}/{name}-{i}.npy'
+            if SPICE and os.path.exists(kept): rows.append(np.load(kept))
+            elif at is None or int(at)==i:
+                rows.append(to48(drums(hz,i+1,ours)[name]()))
+                if SPICE: np.save(kept,rows[-1])
+        if at is not None: continue
         # one after the other, 0.7 s each, from the moment of the stroke
         y=np.concatenate([np.pad(r[48:],(0,33600))[:33600] for r in rows]) if strokes>1 else rows[0]
         sf.write(f'{to}/{name}.wav',y.astype(np.float32),48000,subtype='FLOAT')

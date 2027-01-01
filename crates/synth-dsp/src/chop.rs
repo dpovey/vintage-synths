@@ -2,7 +2,9 @@
 //! base allows. So the envelope is how loud it is, and the sound its timbre.
 
 use crate::{
+    board::Board,
     circuit::{Circuit, GROUND, Node},
+    parts::Parts,
     solver::{In, Module},
 };
 
@@ -47,9 +49,24 @@ impl Chop {
         c.diode(x, collector, Self::DIODE[0], Self::DIODE[1]);
         [In::Volts(sound), In::Volts(supply)]
     }
+    /// The diode and the transistor of a circuit that has a list: on the board between the nets that the list has, and with the numbers of this module.
+    pub fn take(list: &Parts, b: &mut Board, diode: &str, transistor: &str) {
+        let (d, q) = (list.take(diode), list.take(transistor));
+        assert!((d.kind, q.kind) == ("diode", "npn"), "{diode} and {transistor} are no chopper");
+        let ([x, k], [base, collector, emitter]) = ([0, 1].map(|i| b.at(d.ends[i])), [0, 1, 2].map(|i| b.at(q.ends[i])));
+        b.stray(q.ends[1], q.ends[0], Self::WITHIN);
+        b.c.emptied(collector, base);
+        let [amperes, gain, reverse] = Self::TRANSISTOR;
+        b.c.npn(base, collector, emitter, amperes, gain, reverse);
+        b.c.diode(x, k, Self::DIODE[0], Self::DIODE[1]);
+    }
     /// `m`, whose capacitor `i` is the one before the base, as it is when the machine has been on for a while.
-    pub fn charged<const S: usize, const B: usize, const E: usize, const O: usize>(self, mut m: Module<S, B, E, 0, O>, i: usize, sample_rate: f32) -> Module<S, B, E, 0, O> {
-        m.charge(i, 2.0 * self.farads * sample_rate as f64 * Self::REST);
+    pub fn charged<const S: usize, const B: usize, const E: usize, const O: usize>(self, m: Module<S, B, E, 0, O>, i: usize, sample_rate: f32) -> Module<S, B, E, 0, O> {
+        Self::rested(m, self.farads, i, sample_rate)
+    }
+    /// The same for a capacitor of so many farads.
+    pub fn rested<const S: usize, const B: usize, const E: usize, const O: usize>(mut m: Module<S, B, E, 0, O>, farads: f64, i: usize, sample_rate: f32) -> Module<S, B, E, 0, O> {
+        m.charge(i, 2.0 * farads * sample_rate as f64 * Self::REST);
         m
     }
 }

@@ -1,0 +1,57 @@
+# Drive-Ib79's sound path, after the Ibanez TS808 and TS9. Numbers and values are those of kanengomibako's trace of a TS9; the TS808 differs in R14 and R15. notes/drive-ib79.md says what
+# decided where sources differ. The footswitch's circuit, and the way past it all that it opens, aren't here.
+versions ts808 ts9
+input input IN
+output output OUT
+supply supply 9
+
+# half the supply, which the sound swings about
+R33 resistor 10k supply half-supply
+R32 resistor 10k half-supply ground
+C16 capacitor 47u half-supply ground
+
+# the input's follower. KTC3198 on the trace
+C1 capacitor 22n input coupled1
+R1 resistor 1k coupled1 base1
+R2 resistor 510k base1 half-supply
+Q1 npn 2SC1815 base1 supply emitter1 printed KTC3198-BL
+R3 resistor 10k emitter1 ground
+
+# the clipper: a chip with two diodes from its output to its input. 1N4148 on the trace, MA150 on Ibanez's diagram; their usual models are all but the same
+C2 capacitor 1u emitter1 chip1-plus
+R5 resistor 10k chip1-plus half-supply
+IC1A op-amp 3M chip1-plus chip1-minus chip1-out
+R4 resistor 4.7k half-supply chip1-foot
+C3 capacitor 47n chip1-foot chip1-minus
+R6 resistor 51k chip1-minus drive
+DRIVE pot 500kA drive chip1-out
+# the trace couldn't read it, and measured 49. 51 is Ibanez's diagram's
+C4 capacitor 51p chip1-minus chip1-out
+D1 diode 1N914 chip1-out chip1-minus printed 1N4148
+D2 diode 1N914 chip1-minus chip1-out printed 1N4148
+
+# a low-pass, and TONE round the second chip
+R7 resistor 1k chip1-out chip2-plus
+C5 capacitor 0.22u chip2-plus ground
+R9 resistor 10k chip2-plus half-supply
+# slow at both ends, W, for which lists have no letter. The plug-in has two audio tapers back to back
+TONE pot 20k chip2-minus tone-wiper chip2-plus printed 20kW
+C6 capacitor 0.22u tone-wiper tone-foot
+R8 resistor 220 tone-foot ground
+R10 resistor 1k chip2-minus chip2-out
+IC1B op-amp 3M chip2-plus chip2-minus chip2-out
+
+# LEVEL, the transistor that the footswitch shuts, and the follower
+C7 capacitor 1u chip2-out coupled-level
+R11 resistor 1k coupled-level level-top
+LEVEL pot 100kB level-top level-wiper half-supply
+# a 2SK2881, as the ohms that it has when it is on: a usual figure
+Q2 switch 100 level-wiper switched effect-on printed 2SK2881-D
+R17 resistor 510k switched half-supply
+C8 capacitor 100n switched base2
+R12 resistor 510k base2 half-supply
+Q3 npn 2SC1815 base2 supply emitter2 printed KTC3198-BL
+R13 resistor 10k emitter2 ground
+R14 resistor 100/470 emitter2 coupled-out
+C9 capacitor 10u coupled-out output
+R15 resistor 10k/100k output ground

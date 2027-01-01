@@ -1,0 +1,64 @@
+# The Solina's way out, with its ensemble or without, HIGH and LOW: the register circuit of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+article-only the plug-in's LOW output has filters that were fitted to this drawing
+input dry DRY
+input wet WET
+output high HIGH
+output low LOW
+
+# the plain sound or the three lines
+C4 capacitor 100n dry c4
+R2 resistor 100k c4 ground
+R1 resistor 470k c4 plain
+MODa contact MODULATION=off plain chosen
+C131 capacitor 1u wet ensemble
+R133 resistor 47k ensemble ground
+MODb contact MODULATION=on ensemble chosen
+R130 resistor 15k chosen ground
+# the amplifier, a 741
+R120 resistor 56k chosen r120
+C126 capacitor 47u r120 plus
+R127 resistor 100k plus ground
+IC129 op-amp 1M plus minus out
+R132 resistor 68k minus out
+R128 resistor 10k minus ground
+R137 resistor 100 out r137
+C146 capacitor 100u r137 vol
+# the sheet gives no taper. Ours is logarithmic, as CRESCENDO has
+VOL pot 5kA vol high ground
+# the soft output: the very top
+C195 capacitor 220p high c195
+R179 resistor 27k c195 e8
+C180 capacitor 220p c195 c180
+R169 resistor 120k +13 c180
+R181 resistor 120k c180 ground
+R170 resistor 1k c180 b8
+TR8 npn BC172C b8 +13 e8
+R178 resistor 2.2k e8 ground
+C177 capacitor 1u e8 c177
+R192 resistor 10k c177 low
+# its bottom
+C188 capacitor 1u high c188
+R191 resistor 47k +13 c188
+R187 resistor 47k c188 ground
+R172 resistor 22k c188 r172
+C162 capacitor 27n r172 e7
+R163 resistor 22k r172 r163
+C134 capacitor 1.5n r163 ground
+R161 resistor 1k r163 b7
+TR7 npn BC172C b7 +13 e7
+R135 resistor 10k e7 ground
+R160 resistor 22k e7 r160
+R182 resistor 22k r160 r182
+C186 capacitor 6.8n r182 ground
+C171 capacitor 12n r160 e11
+R185 resistor 1k r182 b11
+TR11 npn BC172C b11 +13 e11
+R184 resistor 2.2k e11 ground
+C183 capacitor 1u e11 c183
+R193 resistor 10k c183 low
+# and a little of everything
+C196 capacitor 100n high c196
+R189 resistor 56k c196 r189
+C190 capacitor 820p c196 r189
+R197 resistor 33k r189 low
+R194 resistor 10k low ground

@@ -24,6 +24,11 @@ pub trait ClapPlugin: Plugin {
     /// all others, which it lists by number, so that the places of the old ones stay.
     const ADDED_PARAMETERS: &'static [&'static str] = &[];
 
+    /// Patch (vintage-synths): how many samples it goes on after its input ends, at its present settings; `u32::MAX` if that has no end.
+    /// It is asked on the audio thread after each block, and once the plugin is initialized. `process()` must return
+    /// the status that says the same. The host is told when it changes. A plugin without one tells the host nothing, as upstream.
+    fn tail(&self) -> Option<u32> { None }
+
     /// This function can be implemented to define plugin-specific [remote control
     /// pages](https://github.com/free-audio/clap/blob/main/include/clap/ext/draft/remote-controls.h)
     /// that the host can use to provide better hardware mapping for a plugin. See the linked

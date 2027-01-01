@@ -1,5 +1,5 @@
 //! Every part there is. To add one, add its line at the end of its list, and its id to the test that holds them: patches save a part
-//! by its place here.
+//! by its place here. Frankensynth-26 is released with these lists, and one more line moves the others for its hosts' automation: see "To add a part" in notes/modular.md.
 use super::*;
 use synth_dsp::osc::Sub::{Oct1, Oct2, Oct2Pulse};
 

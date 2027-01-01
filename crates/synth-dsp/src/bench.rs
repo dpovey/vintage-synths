@@ -43,6 +43,28 @@ pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mu
     sums.map(|[a, b]| 2.0 * a.hypot(b) / (to - from) as f64)
 }
 
+/// How the gain of a compressor moves, in dB for each whole turn of a tone that jumps from one level to another: `volts` and `seconds` are of both. What `harmonics`
+/// gives at several levels is its static curve, and its distortion at each depth; this is its attack and its release, with `reached`.
+pub fn jump(rate: f64, hz: f64, volts: [f64; 2], seconds: [f64; 2], mut next: impl FnMut(f64) -> f64) -> [Vec<f64>; 2] {
+    let turn = (rate / hz).round() as usize;
+    let w = std::f64::consts::TAU / turn as f64;
+    [0, 1].map(|part| {
+        (0..(seconds[part] * rate) as usize / turn).map(|_| {
+            let (a, b) = (0..turn).fold((0.0, 0.0), |(a, b), i| {
+                let (s, c) = (w * i as f64).sin_cos();
+                let y = next(volts[part] * s);
+                (a + y * s, b + y * c)
+            });
+            20.0 * (2.0 * a.hypot(b) / (turn as f64 * volts[part])).log10()
+        }).collect()
+    })
+}
+/// After how many of its steps a curve has gone this share of the way from `from` to where it ends.
+pub fn reached(curve: &[f64], from: f64, share: f64) -> usize {
+    let to = *curve.last().unwrap();
+    curve.iter().position(|y| (y - from) / (to - from) >= share).unwrap()
+}
+
 /// For a table of `folded`: where the wave `y` folds within `near`, as a height, and both of its sides at the table's heights, each going on past the fold. `y` has `fine` places
 /// for the ramp's height, and the ramp starts at `below`. The fold itself is a little soft in a circuit, where a transistor runs out of volts, and sharp in the table.
 pub fn folded(y: &[f64], near: std::ops::Range<usize>, below: usize, fine: usize) -> (f64, [[f64; POINTS]; 2]) {
@@ -227,6 +249,19 @@ mod tests {
         let [first, second, third] = harmonics(48_000.0, 1000.0, 0.5, 0.1, |x| x + x * x * x);
         // sin^3 = (3 sin - sin 3) / 4
         assert!((first - (0.5 + 0.125 * 0.75)).abs() < 1e-9 && second < 1e-9 && (third - 0.125 * 0.25).abs() < 1e-9);
+    }
+    /// A gain that goes from 1 to a half in 10 ms, as a capacitor does.
+    #[test]
+    fn a_jump_shows_how_the_gain_moves() {
+        let (mut gain, mut loud) = (1.0f64, 0.0f64);
+        let [before, after] = jump(48_000.0, 4000.0, [0.1, 1.0], [0.05, 0.1], |x| {
+            loud = loud.max(x.abs());
+            if loud > 0.5 { gain += (0.5 - gain) / 480.0 }
+            x * gain
+        });
+        assert!(before.iter().all(|g| g.abs() < 1e-9) && (after.last().unwrap() + 6.02).abs() < 0.01);
+        // 63 % of the way in dB is 71 % of the way in volts, which takes 1.24 times as long as 63 %
+        assert!((reached(&after, 0.0, 0.632) as i32 - 49).abs() <= 2, "{}", reached(&after, 0.0, 0.632));
     }
     #[test]
     fn it_plays_what_was_asked_for() {

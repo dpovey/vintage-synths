@@ -72,6 +72,10 @@ impl Sensor {
     pub fn steady(cell: Cell, light: f32) -> Self {
         Self { cell, lit: (cell.gain * light / cell.loss).powf(1.0 / LAW) }
     }
+    /// The light in which a cell with `gain` equal to `loss` comes to conduct so many microsiemens: for one whose data sheet says what it comes to.
+    pub fn light_for(microsiemens: f32) -> f32 {
+        microsiemens.powf(LAW)
+    }
     pub fn step(&mut self, light: f32, seconds: f32) {
         let c = &self.cell;
         self.lit = (self.lit + seconds * c.gain * light) / (1.0 + seconds * c.loss * self.lit.powf(LAW - 1.0));

@@ -1,0 +1,41 @@
+# The Solina's pre-amplifier for the brass, and the amplifier whose gain is the crescendo: the register circuit of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+input strings STRINGS
+input brass BRASS
+input fade FADE
+output dry DRY
+
+# what the tabs work into
+R58 resistor 5.6k strings ground
+C49 capacitor 47u strings plus
+R59 resistor 2.2k plus ground
+C50 capacitor 1n plus ground
+# a 709, whose bandwidth is an estimate, and TR3 as a resistor that the crescendo sets. R61, C63 and C64, which keep the 709 steady, are in that bandwidth
+IC60 op-amp 3M plus minus out
+R65 resistor 68k minus out
+C67 capacitor 1u minus e3
+TR3 npn BC173B:select b3 ground e3
+R145 resistor 220k e3 ground
+C66 capacitor 68n out c66
+R68 pot 1MB b3 c66 at 0.5
+R73 resistor 220k b3 c74
+C74 capacitor 10n c74 ground
+R72 resistor 220k c74 fade
+# the filter in front of the delay lines
+R55 resistor 22k out r55
+R56 resistor 22k r55 r56
+R71 resistor 1k r56 b2
+C75 capacitor 220p r56 ground
+C54 capacitor 1.5n r55 dry
+TR2 npn BC172C b2 +25 dry
+R53 resistor 10k dry -15
+# the brass comes in past the crescendo
+R156 resistor 100k brass ground
+C153 capacitor 1u brass b6
+R154 resistor 100k +13 b6
+R142 resistor 8.2k b6 ground
+TR6 npn BC172C b6 c6 e6
+R155 resistor 10k +13 c6
+R143 resistor 470 e6 ground
+C145 capacitor 47u c6 preamp
+R144 resistor 100k preamp ground
+R76 resistor 22k minus preamp

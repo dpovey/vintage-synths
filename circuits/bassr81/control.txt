@@ -1,0 +1,66 @@
+# The TB-303's gate, envelope and accent, and what sets the filter's cutoff: page 5 of Roland's service notes of 19 February 1982. How to read this: circuits/README.md
+input key KEY
+input accent ACCENT
+output gate GATE
+output trig TRIG
+output env ENV
+output push PUSH
+output tail TAIL
+supply +5.3 5.333333333333333
+
+# the gate, a few milliseconds late
+R146 resistor 22k key b37
+R144 resistor 10k b37 ground
+Q37 npn small b37 c37 ground
+R143 resistor 10k b36 c37
+R142 resistor 10k +12 b36
+C72 capacitor 10u +12 b36
+R147 resistor 22 +12 e36
+Q36 pnp small b36 gate e36
+R145 resistor 10k gate ground
+# a short trigger from its edge
+C54 capacitor 47n c37 c54
+R148 resistor 10k c54 b38
+R149 resistor 10k +12 b38
+Q38 pnp small b38 trig e38
+R150 resistor 22 +12 e38
+C55 capacitor 47u e38 ground
+R151 resistor 22k trig ground
+# the filter's envelope
+D37 diode small trig d37
+R152 resistor 100 d37 c62
+# with the printed 1u the shortest decay takes 168 ms to a tenth, where the same service notes say 200, and a recorded accent falls more slowly still (F-684)
+C62 capacitor 1.2u c62 ground printed 1u
+R138 resistor 68k c62 r138
+VR6 pot 1MA r138 vr6
+IC12c switch 100 r138 vr6 accent
+D28 diode small vr6 d28
+D27 diode small d28 d27
+D26 diode small d27 ground
+R117 resistor 22k +5.3 d27
+Q41 npn small c62 +12 e41
+Q40 npn small e41 +12 env
+Q39 n-channel 2SK30A-Y ground env ground
+# the envelope's share, the accent's, which C13 remembers, and the knob's, in the transistor that draws the ladder's current
+VR5 pot 50kA env vr5 r61
+R61 resistor 10k r61 ref
+R63 resistor 220k vr5 b10
+IC12d switch 100 env vr7 accent
+VR7 pot 50kB vr7 push ground
+D24 diode small push d24
+R46 resistor 47k d24 sweep
+VR4b pot 50kB c13 vr4 sweep
+C13 capacitor 1u c13 ground
+R72 resistor 100k vr4 b10
+R71 resistor 2.2k b10 ref
+VR3 pot 50kA +12 vr3 r47
+R47 resistor 10k r47 ref
+# sets 500 Hz with CUT OFF FREQ in the middle
+TM3 pot 470kB vr3 tm3 at 0.2
+R73 resistor 100k tm3 e10
+Q10 pnp small b10 ref e10
+Q11 npn small e10 tail ref
+# the reference, about 3.3 V
+Q9 pnp small b9 ground ref
+R65 resistor 10k +5.3 b9
+R64 resistor 10k b9 ground

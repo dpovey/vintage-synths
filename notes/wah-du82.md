@@ -17,7 +17,7 @@ The paper's measurements were read off the drawing in its file, where each cross
 
 ## The circuit
 
-The whole sound path is solved part by part at each step: [`wah_circuit.rs`](../crates/synth-dsp/src/fx/wah_circuit.rs), by [the circuit solver](circuit-solver.md), at double the host's rate.
+The whole sound path is solved part by part at each step: [`wah_circuit.rs`](../crates/synth-dsp/src/fx/wah_circuit.rs), by [the circuit solver](circuit-solver.md), at double the host's rate. Its parts are in [one list](../circuits/wahdu82/sound.txt).
 
 | Part | Values | Ours |
 |---|---|---|

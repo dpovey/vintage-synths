@@ -1,0 +1,46 @@
+# The Solina's trumpet and horn: the formant circuit of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+input low 8-LOW
+input high 8-HIGH
+output brass BRASS
+
+# both halves of the keys, and what makes them louder
+R90 resistor 120k low sum
+R89 resistor 120k high sum
+C91 capacitor 220n sum b4
+R113 resistor 100k +13 b4
+R92 resistor 8.2k b4 ground
+TR4 npn BC169B b4 c4 e4
+R114 resistor 10k +13 c4
+R93 resistor 470 e4 ground
+C115 capacitor 220n c4 r94
+# the resonance. Its nets h5, h8, h9 and h12 are the connectors H5, H8, H9 and H12 of the sheet
+R94 resistor 10k r94 b5
+R116 resistor 27k +13 b5
+C96 capacitor 10n b5 ground
+R95 resistor 5.6k b5 ground
+R117 resistor 47k b5 c5
+TR5 npn BC169B b5 c5 e5
+R139 resistor 470 e5 ground
+R147 resistor 1k load c5
+R151 resistor 1k +13 load
+C138 capacitor 470n load e5
+C148 capacitor 47n c5 h8
+C118 capacitor 120n c5 h12
+# the way out
+C150 capacitor 100n c5 c150
+R140 resistor 100k c150 ground
+R152 resistor 22k c150 out
+TRUMPET contact BRASS=trumpet out brass
+HORNa contact BRASS=horn out brass
+# what HORN adds. The three resistors beside its contacts keep the capacitors at rest while it is off; R0, R1 and R2 have no number on the sheet
+R140a resistor 100k h8 h12
+C149 capacitor 47n h8 +13
+R141 resistor 220 h8 e5
+HORNb contact BRASS=horn h8 h12
+HORNc contact BRASS=horn h8 h9
+R0 resistor 100k h8 h9
+C157 capacitor 120n h9 +13
+HORNd contact BRASS=horn b5 r2
+R1 resistor 100k b5 r2
+R2 resistor 2.2k r2 h5
+C158 capacitor 12n h5 ground

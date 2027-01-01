@@ -143,7 +143,7 @@ To add a slider to Twin-Y77's layers, in place of the steps above:
    ringing by itself, and at `cutoff`. Four equal poles do that from a loop gain of 4, or about 4.2 if the loop clips. Other circuits need another factor, and some a
    corrected cutoff.
 
-3. **Add its line at the end of `FILTERS`** in `crates/synth-parts/src/lists.rs`, and its id at the end of the list in the test `numbers_never_change` (`crates/synth-parts/src/tests.rs`):
+3. **Add its line at the end of `FILTERS`,** [which a release has closed for now](modular.md#to-add-a-part), in `crates/synth-parts/src/lists.rs`, and its id at the end of the list in the test `numbers_never_change` (`crates/synth-parts/src/tests.rs`):
 
    ```rust
    Info { id: "steep", from: "Steep", make: filter::made::<filter::Steep>, has: () },

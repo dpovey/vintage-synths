@@ -1,7 +1,7 @@
 # The delay chip
 
 For whoever builds a flanger, a chorus or an echo with a bucket-brigade chip: [`bucket.rs`](../crates/synth-dsp/src/bucket.rs) in `synth-dsp`, what it does and doesn't do, and which units it is enough for.
-[Flange-Eh78](flange-eh78.md) is the first to use it.
+[Flange-Eh78](flange-eh78.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md) and [Echo-Eh78](echo-eh78.md) use it.
 
 A bucket-brigade chip is a row of capacitors. At each tick of a clock every second one hands its charge to the next, so a sound comes out after half as many clock periods as there are stages. The clock sets the delay, and it also decides how high the chip can hear.
 
@@ -18,7 +18,7 @@ chip.put(volts);                                         // then: what goes in
 - **Run it at 84 kHz or more:** it passes what is below 0.21 of its rate. The clock may be far faster or slower than that, and may move at every sample.
 - **The shortest delay is 12.5 samples,** 130 µs at 96 kHz. A faster clock counts as that one.
 - **A clock that moves is heard 6 samples late,** 63 µs at 96 kHz. A steady delay is exact.
-- **Filters, a compander, the feedback and the clock's oscillator are the pedal's,** each as a circuit or a formula of its own.
+- **Filters, the feedback and the clock's oscillator are the pedal's,** each as a circuit or a formula of its own. For a compander round the chip there is [`compander.rs`](compander.md).
 
 ## What it does
 
@@ -50,7 +50,7 @@ Another chip needs seven numbers from its sheet.
 
 ## What other units need
 
-Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. None is built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
+Everything here is a chip that the block has, a circuit that is linear or that [the solver](circuit-solver.md) knows, and a slow oscillator. The DC-2, the Dimension D and the Deluxe Memory Man are built. "Seen" is what the drawing shows; [the list of effects](next-effects.md) has the drawings.
 
 | Unit | Chip | What else | Only values and wiring? |
 |---|---|---|---|
@@ -59,12 +59,20 @@ Everything here is a chip that the block has, a circuit that is linear or that [
 | Ibanez CS-9 | seen: MN3207 | followers, op-amps, two outputs, and a gate that a level detector closes | yes, and the gate |
 | Boss BF-2 | MN3207 in the clone | feedback, a triangle | yes |
 | Boss CE-3 | MN3207 | two outputs | yes |
-| Boss DC-2 | seen: two MN3207, their clocks moved in opposite directions | two halves of an NE570 before the chips and two after | needs the compander |
-| Roland Dimension D | two MN3007 | an NE570 for each side | needs the compander |
+| Boss DC-2 | seen: two MN3207, their clocks moved in opposite directions | half an NE570 before the chips, and one half after each | built: [Chorus-Bo85](chorus-bo85.md) |
+| Roland Dimension D | seen: two MN3007, their clocks moved in opposite directions | an NE570 for each side | built: [Chorus-R79](chorus-r79.md) |
 | MXR 117 | SAD1024; the clone has an MN3007 | feedback, a wider sweep | yes |
 | A/DA Flanger | SAD1024 | feedback, a very wide sweep, a threshold | probably; its shortest delay isn't checked against the block's |
 | Boss CE-1 | MN3002 | a preamplifier | needs the MN3002's numbers |
-| Boss DM-2 | not checked | feedback and, from memory, a compander | needs the compander |
-| Electro-Harmonix Deluxe Memory Man | two MN3005 in a row | feedback, an NE570 | needs the compander |
+| Boss DM-2 | MN3005, from serial number 182000 an MN3205 | feedback, an NE570 | [nearly](#the-echo-that-is-left) |
+| Electro-Harmonix Deluxe Memory Man | seen: two MN3005 in a row | feedback, an NE570, a chorus | built: [Echo-Eh78](echo-eh78.md) |
 
-**So a compander is the next part to share:** four of these twelve have one.
+### The echo that is left
+
+The Boss DM-2 ([service notes](https://archive.org/details/lost_manuals_Boss--DM-2--service--ID10964), both editions) can take the order of things, the feedback and its tests from [Echo-Eh78](echo-eh78.md). It still needs:
+
+- the chip's window at 8 V, where our MN3005 is one at 15 V, or the MN3205's numbers from its sheet;
+- its clock, which the notes set to 6.8 kHz at its slowest. That is 300 ms, and the chip then hears nothing above 3.4 kHz;
+- a look at whether its feedback can run away: the notes have clipping in that loop.
+
+An echo goes round and round through the compander, so its errors add up. In Echo-Eh78 eight repeats stay within 2 dB of ngspice's. Two chips in a row on one clock, with nothing between them, are one chip with twice the stages and the spill of both.

@@ -11,6 +11,16 @@ fn the_code_is_that_of_the_circuit() {
     for i in 0..BOOSTER { bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/face_written.rs"), "face_circuit.rs", |rate| Path::new(i, rate).steps) }
     bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/booster_written.rs"), "face_circuit.rs", |rate| Path::new(BOOSTER, rate).steps);
 }
+/// Of an AC128 as one picks it, the gain the wrong way round follows from what leaks from collector to emitter with the base open.
+#[test]
+fn the_reverse_gain_is_that_of_the_leakage() {
+    let list = super::circuit::parts(0);
+    for name in ["Q1", "Q2"] {
+        let q = |number| list.part(name).of_type(number);
+        let reverse = (q("gain") + 1.0) / (q("leak") / q("is") - 1.0);
+        assert!((q("reverse") / reverse - 1.0).abs() < 1e-12, "{name}: {reverse}");
+    }
+}
 /// `scripts/face_circuit.py wiring` asks for them, and compares them with its own.
 #[test]
 fn netlist_0() { bench::hand_over(&Path::netlist(0)) }
@@ -100,7 +110,7 @@ fn it_is_the_circuit_that_ngspice_has() {
 #[test]
 fn an_open_jack_gives_back_what_came_in() {
     for hz in [30.0, 1000.0, 3000.0, 4000.0, 5000.0, 8000.0, 12_000.0] {
-        let [first] = bench::harmonics(RATE, hz, 1.0, 0.1, Path::open_jack(1.0, RATE));
+        let [first] = bench::harmonics(RATE, hz, 1.0, 0.1, guitar::open_jack(1.0, None, RATE));
         println!("{hz} Hz: {:+.4} dB", db(first));
         assert!(db(first).abs() < 0.01);
     }

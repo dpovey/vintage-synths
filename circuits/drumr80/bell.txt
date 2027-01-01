@@ -1,0 +1,48 @@
+# The TR-808's cow bell: page 13 of Roland's service notes, on the voicing board. How to read this: circuits/README.md
+input pulse T
+input osc1 OSC-1
+input osc2 OSC-2
+output socket CB-OUT
+
+# the envelope: C9 empties quickly into C34, then both together slowly
+R122 resistor 1k pulse d2
+D2 diode small d2 envelope
+C9 capacitor 470n envelope ground
+R82 resistor 33k envelope slow
+C34 capacitor 1u slow ground
+# the first oscillator chops it
+R28 resistor 100k envelope chopped1
+R62 resistor 33k osc1 c32
+R63 resistor 2.2k c32 ground
+D3 diode small chopped1 c15
+Q15 npn small b15 c15 e15
+R31 resistor 100 e15 ground
+R30 resistor 470k +15 b15
+C32 capacitor 10u c32 b15
+R26 resistor 10k chopped1 c30
+C30 capacitor 2.2n c30 mid
+# and the second
+R29 resistor 100k envelope chopped2
+R64 resistor 33k osc2 c33
+R65 resistor 2.2k c33 ground
+D4 diode small chopped2 c14
+Q14 npn small b14 c14 e14
+R33 resistor 100 e14 ground
+R32 resistor 470k +15 b14
+C33 capacitor 10u c33 b14
+R27 resistor 10k chopped2 c31
+C31 capacitor 2.2n c31 mid
+# the band-pass
+IC2b op-amp 3M ground minus out
+R25 resistor 470k minus out
+C28 capacitor 10n minus mid
+C29 capacitor 3.3n mid out
+R24 resistor 2.2k mid ground
+# the level
+C75 capacitor 1u out r116
+R116 resistor 8.2k r116 vr5
+VR5 pot 5kA vr5 wiper ground
+C76 capacitor 22n wiper plus
+R117 resistor 22k plus ground
+IC6a op-amp 3M plus jack jack
+R163 resistor 1k jack socket

@@ -14,6 +14,8 @@ The [diagram](circuit-solver-flow.html) shows the filter in pieces (download it 
 
 ## From the key to the socket
 
+The parts, their values and how they are joined are in [`circuits/bassr81`](../circuits/README.md), one list for each of the article's five drawings. The files below read them.
+
 | Piece | Original | File in `plugins/bassr81/src/circuits/` | Solved at |
 |---|---|---|---|
 | Gate, trigger, envelope, accent, cutoff, volume's envelope | Q31, Q32, Q36 to Q41, Q9 to Q11 | `control.rs`: one circuit | the host's rate |

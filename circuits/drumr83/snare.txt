@@ -1,0 +1,156 @@
+# The TR-909's snare drum: page 11 of Roland's service notes of 15 June 1984. How to read this: circuits/README.md
+input trig TRIG
+input accent ACCENT
+input noise NOISE
+output out OUT
+
+# the accent, a converter's volts, made larger; and a little of it below ground, for TONE
+IC34b op-amp 7M accent m34b height
+R240 resistor 4.7k m34b ground
+R241 resistor 10k m34b height
+IC34a op-amp 7M ground m34a under
+R255 resistor 100k height m34a
+R243 resistor 10k m34a under
+# the trigger turned over, and a pulse from it that is as high as the supply
+R239 resistor 22k trig b39
+R242 resistor 10k b39 ground
+Q39 npn small b39 low ground
+R246 resistor 22k low b40
+R244 resistor 10k +15 b40
+R245 resistor 100 +15 e40
+Q40 pnp small b40 pulse e40
+# the envelope of the pitch, and TUNE
+D56 diode small pulse d56
+R247 resistor 47k d56 env1
+C66 capacitor 10n env1 ground
+R248 resistor 470k env1 pitch
+R287 resistor 100k +15 r287
+VR6 pot 10kB r287 wiper r284
+R284 resistor 10k r284 ground
+R249 resistor 100k wiper pitch
+# which make the two supplies of the inverters in IC36, as far above ground as below: the 4069 has high at its pin 14 and deep at pin 7
+IC35a op-amp 7M pitch high o35a
+R250 resistor 1k o35a high
+IC35b op-amp 7M ground m35b o35b
+R251 resistor 100k high m35b
+R252 resistor 100k deep m35b
+R253 resistor 1k o35b deep
+D57 diode RD18JB2 deep high
+# the first oscillator: a Schmitt trigger, three inverters side by side, and an integrator that the pulse holds
+D62 diode small pulse d62
+R275 resistor 10k d62 p37a
+R262 resistor 100k p37a ground
+R260 resistor 100k p37a square1
+R269 resistor 100k triangle1 m37a
+IC37a op-amp 7M p37a m37a square1
+R259 resistor 100k square1 gates1
+IC36d inverter 4069UBP gates1 slope1
+IC36e inverter 4069UBP gates1 slope1
+IC36f inverter 4069UBP gates1 slope1
+R261 resistor 47k slope1 m37b
+C69 capacitor 10n m37b triangle1
+IC37b op-amp 7M ground m37b triangle1
+# drawn without a value. Its twin in the second oscillator, R267, has this one
+R258 resistor 1M pulse b44 printed nothing
+Q44 npn small b44 c44 m37b
+R263 resistor 10k c44 triangle1
+# the second
+D63 diode small pulse d63
+R274 resistor 10k d63 p38a
+R271 resistor 100k p38a ground
+R272 resistor 100k p38a square2
+R273 resistor 100k triangle2 m38a
+IC38a op-amp 7M p38a m38a square2
+R270 resistor 100k square2 gates2
+IC36a inverter 4069UBP gates2 slope2
+IC36b inverter 4069UBP gates2 slope2
+IC36c inverter 4069UBP gates2 slope2
+R264 resistor 47k slope2 m38b
+C71 capacitor 6.8n m38b triangle2
+IC38b op-amp 7M ground m38b triangle2
+R267 resistor 1M pulse b45
+Q45 npn small b45 c45 m38b
+R268 resistor 10k c45 triangle2
+# the envelope of the noise's low band, and TONE
+R256 resistor 1M b42 c68
+C68 capacitor 6.8n height c68
+D61 diode small c68 low
+Q42 pnp small b42 c42 height
+D60 diode small c42 env4
+C67 capacitor 470n env4 ground
+D59 diode small ground env4
+VR7 pot 500kB env4 r254
+R254 resistor 100k r254 under
+R297 resistor 220k env4 b48
+# the other three, which start together
+R257 resistor 100k b41 d58
+D58 diode small d58 low
+Q41 pnp small b41 charge height
+D64 diode small charge env5
+C73 capacitor 470p env5 ground
+R280 resistor 220k env5 b47
+D68 diode small charge env3
+C83 capacitor 100n env3 ground
+R291 resistor 220k env3 late3
+C70 capacitor 4.7n late3 ground
+R290 resistor 22k late3 b50
+D67 diode small charge env2
+C82 capacitor 47n env2 ground
+R295 resistor 220k env2 late2
+C79 capacitor 10n late2 ground
+R293 resistor 220k late2 b51
+# while the pulse lasts they are held down
+R266 resistor 100k pulse b43
+R265 resistor 22k b43 ground
+Q43 npn small b43 b47 ground
+R281 resistor 100k pulse b46
+R282 resistor 22k b46 ground
+Q46 npn small b46 late3 ground
+R292 resistor 100k pulse b49
+R296 resistor 22k b49 ground
+Q49 npn small b49 late2 ground
+# the two triangles, each with two diodes round it and a transistor that turns it down
+R283 resistor 10k triangle1 round1
+D65 diode small ground round1
+D66 diode small round1 ground
+R288 resistor 1.5k round1 body1
+R289 resistor 47 body1 ground
+Q50 npn 2SD1469 b50 body1 sum
+R305 resistor 10k triangle2 round2
+D69 diode small ground round2
+D70 diode small round2 ground
+R304 resistor 2.2k round2 body2
+R303 resistor 47 body2 ground
+Q51 npn 2SD1469 b51 body2 sum
+# the noise through a low-pass
+R286 resistor 10k noise r286
+R285 resistor 3.3k r286 ground
+C85 capacitor 15n r286 c85
+R302 resistor 220k c85 ground
+R301 resistor 22k c85 r301
+R300 resistor 22k r301 p40a
+C84 capacitor 220p p40a ground
+IC40a op-amp 7M p40a dull dull
+C81 capacitor 3.3n r301 dull
+# its low band
+C80 capacitor 22n dull c80
+R299 resistor 4.7k c80 snares4
+R298 resistor 47 snares4 ground
+Q48 npn 2SD1469:Q48 b48 snares4 m39b
+# and its high one, through a high-pass
+C76 capacitor 2.2n dull c76
+C75 capacitor 2.2n c76 p39a
+R277 resistor 47k p39a ground
+IC39a op-amp 7M p39a bright bright
+R276 resistor 6.8k c76 bright
+R278 resistor 2.2k bright snares5
+R279 resistor 47 snares5 ground
+Q47 npn 2SD1469:Q47 b47 snares5 m39b
+# the amplifier with SNAPPY, and the one with LEVEL
+IC39b op-amp 7M ground m39b snares
+VR9 pot 10kB m39b snares
+C77 capacitor 10p m39b snares
+C78 capacitor 470n snares c78
+R294 resistor 47k c78 sum
+IC40b op-amp 7M ground sum out
+VR8 pot 50kB sum out

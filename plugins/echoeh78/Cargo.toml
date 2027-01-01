@@ -1,0 +1,23 @@
+[package]
+name = "echoeh78"
+description = "Echo-Eh78: an echo from two delay chips with a chorus and vibrato, based on the Electro-Harmonix Deluxe Memory Man."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "../../crates/synth-plugin/plugin_build.rs"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# the plug-in's entry points; `scripts/bundle.sh` turns it on
+plugin = ["dep:clap-wrapper"]
+
+[dependencies]
+synth-dsp.workspace = true
+synth-panel.workspace = true
+synth-plugin.workspace = true
+synth-surface.workspace = true
+nih_plug.workspace = true
+clap-wrapper = { workspace = true, optional = true }

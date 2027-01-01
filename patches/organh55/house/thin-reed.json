@@ -1,0 +1,21 @@
+{
+  "name": "Thin Reed",
+  "basis": "our own",
+  "notes": "Only drawbars from the middle, with the second vibrato, V-2.",
+  "demo": "67:.35 69:.35 71:.35 72:.7 71:.35 69:.35 67+71+74:1.4",
+  "values": {
+    "feet16": 0,
+    "feet513": 0,
+    "feet8": 4,
+    "feet4": 5,
+    "feet223": 4,
+    "feet2": 5,
+    "feet135": 4,
+    "feet113": 4,
+    "feet1": 0,
+    "shake": 1,
+    "kind": 1,
+    "rotor": 1,
+    "level": 0.408
+  }
+}
