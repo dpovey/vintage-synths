@@ -25,7 +25,7 @@ OURS = {}
 MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor time, and GitHub's Linux takes longer",
              "synth-host": "its window library compiles on Linux only together with the app's"}
 # What a run on Macs with Intel leaves out: a part, or a crate. The run on Apple silicon has them
-NOT_ON_INTEL = {"numbers": "some numbers of three articles come out different there", "synth-samples": MAC_TESTS["synth-samples"].replace("Linux takes", "Intel Macs take")}
+NOT_ON_INTEL = {"numbers": "some numbers of three articles come out different there. The guide, which is in this part too, has nothing of a plug-in", "synth-samples": MAC_TESTS["synth-samples"].replace("Linux takes", "Intel Macs take")}
 KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
 # These give the last digits only on a Mac: C's mathematics is another on Linux
 MAC_KINDS = ["claims"]
@@ -52,6 +52,11 @@ def needs_a_mac(folder):
     return any(re.search(r'#!\[cfg\(target_os = "macos"\)\]|#\[cfg\(target_os = "macos"\)\]\s*#\[test\]|#\[test\]\s*#\[cfg\(target_os = "macos"\)\]', f.read_text()) for f in files)
 
 
+def solves(folder):
+    """Whether a crate calls the circuits' solver, whose sums are others on ARM than on Intel and Windows (`plus` in synth-dsp): then it is tested on both."""
+    return any(re.search(r"\bsolver\b", f.read_text()) for f in Path(folder).glob("src/**/*.rs"))
+
+
 def crates():
     """Every crate of the workspace, with its folder."""
     t = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]
@@ -67,7 +72,8 @@ def parts():
     empty = dict(first=[], P=[], crates=[], chosen=[], app=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
     out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "tools"])}
     for i, some in enumerate(spread(set(all_crates) - mac_tests, LINUX, lambda c: COST.get(c, 5))):
-        out[f"tests-{i + 1}"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
+        out[f"tests-{i + 1}"] = empty | dict(on=ARM, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
+    out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests if solves(all_crates[c])), chosen=["units"])
     out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, whole=1)
     out["fxmatch"] = empty | dict(on=X64, chosen=["fxmatch"])
     for a in articles:

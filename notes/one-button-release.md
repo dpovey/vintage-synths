@@ -95,7 +95,8 @@ Tests, which run now, then all three installers unsigned, which are still to be 
 | Part | Checks | Computer |
 |---|---|---|
 | `documents` | documents, the website's sources, the tools' own tests | Linux |
-| `tests-1` to `tests-3` | the crates' tests | Linux |
+| `tests-1` to `tests-3` | the crates' tests | Linux, ARM: the processor of our Mac |
+| `tests-x64` | again those of the crates that use the circuits' solver, which adds differently for Intel and Windows | Linux, x64 |
 | `windows` | everything compiles for Windows; no GPL code | Linux |
 | `fxmatch` | the tool that compares effects with their circuits | Linux |
 | `learn-NAME`, one for each article | its drawings, figures, and the solver against ngspice. The TR-808's figures have three parts of their own | Linux, ARM |
@@ -112,8 +113,10 @@ Nothing in `scripts/check.sh` needs our Mac any more: `scripts/check.sh --mac` s
 | | Apple silicon | Intel |
 |---|---|---|
 | The plug-ins' own checks, the app, the crates that need a Mac | on each run | when asked: start the workflow with "The Mac parts on Macs with Intel" |
+| The crates' tests | on each run | on each run for those with the circuits' solver, on Linux. The others' not at all; the Mac-only ones when asked |
 | A sound made within 60 ms of processor time | on each run | no: those Macs are too slow for the limit |
 | The articles' numbers, to the last digit | on each run | no: some of three articles' come out different. Nothing of them is in a plug-in |
+| The guide's pages | on each run | no: they are in the same part as the numbers |
 | How a panel looks with a graphics processor | no: GitHub's Macs have none, so Apple's software draws | no, for the same reason |
 | Logic and MainStage: loading, automation, an old project | no: they aren't there | no |
 | Real MIDI keyboards and controllers, sound devices, how it sounds | no | no |

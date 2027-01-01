@@ -83,7 +83,8 @@ class Public(unittest.TestCase):
     def test_keys_and_passwords(self):
         # put together here, or this file would be stopped itself
         bad = ["gh" "p_" + "a1B2" * 9, "github" "_pat_" + "a1B2" * 9, "-----BEGIN OPENSSH PRIV" "ATE KEY-----", "-----BEGIN PRIV" "ATE KEY-----", "AKI" "A" + "ABCD2345" * 2, "otp" "auth://totp/x?secret=ABC", "CERTUM_OTP" "AUTH=otp" "auth://totp",
-               "pass" "word=hunter", "pass" "word: hunter2hunter", 'API_' 'KEY = "abcdefgh"', "SIGN_TO" "KEN='abcdefgh'", '"client_sec' 'ret": "abcdefgh"', "export APP_PASS" "WORD=correcthorse"]
+               "pass" "word=hunter", "pass" "word: hunter2hunter", 'API_' 'KEY = "abcdefgh"', "SIGN_TO" "KEN='abcdefgh'", '"client_sec' 'ret": "abcdefgh"', "export APP_PASS" "WORD=correcthorse",
+               "pass" "word: Tr0ub4dor&3!x", 'pass' 'word = "correct horse battery"', "DB_PA" "SS=s3cr3t-db", "tool --pass" "word hunter22", "tool --tok" "en=ab12cd34ef", "gl" "pat-" + "a1B2" * 5, "h" "f_" + "aBcD" * 9, "np" "m_" + "a1B2" * 9, "sk_" "live_" + "a1B2" * 6]
         commit = self.commit("keys", {"notes/b.md": "".join(f"{b}\n" for b in bad)})
         out = self.look()[1]
         for n in range(1, len(bad) + 1):
@@ -92,7 +93,7 @@ class Public(unittest.TestCase):
 
     def test_naming_a_secret_is_no_secret(self):
         self.commit("workflow", {"notes/b.md": "password: ${{ secrets.CERTUM_PASSWORD }}\nGH_TOKEN: ${{ github.token }}\ngh secret set CERTUM_EMAIL --env windows-signing\nlet token = tokens.next();\n"
-                                 "PASSWORD=$1\nPASSWORD=\"$PASSWORD\"\nthe password: ask for it\ntoken=<yours>\ncode(f\"otpauth://totp/x?secret={secret}\")\npublicKeyToken=\"6595b64144ccf1df\"\npersist-credentials: false\n"})
+                                 "PASSWORD=$1\nPASSWORD=\"$PASSWORD\"\nthe password: ask for it\ntoken=<yours>\ncode(f\"otpauth://totp/x?secret={secret}\")\npublicKeyToken=\"6595b64144ccf1df\"\npersist-credentials: false\ntool --password \"$PASSWORD\" --token $TOKEN\nlet pass = first_pass(2);\n--password FILE reads it\n"})
         self.assertEqual(self.look()[0], 0, self.look()[1])
 
     def test_files_that_hold_keys(self):

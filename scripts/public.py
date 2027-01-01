@@ -18,9 +18,11 @@ from pathlib import Path
 PATHS = re.compile(rb"/Users/(?!Shared\b)\w|/home/(?!(?:runner|linuxbrew)\b)\w|/Volumes/\w|/private/(?:tmp|var)/|[A-Z]:\\Users\\\w|~/(?:src|\.claude|\.t3|\.codex)\b|\b192\.168\.\d+\.\d+\b", re.I)
 EMAIL = re.compile(rb"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 NOBODY = re.compile(rb"no-?reply@|@users\.noreply\.|@(?:[\w-]+\.)*example\.\w+$|^git@|@[23]x\.", re.I)
-KEYS = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY|\bgh[pousr]_\w{20}|\bgithub_pat_\w{20}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\botpauth(?:-migration)?://[^\s\x22'`{}]*[?&](?:secret|data)=\w|=\s*[\x22']?otpauth(?:-migration)?://\w|\bsk-[\w-]{20}|\bxox[abprs]-\w{8}|\bAIza[\w-]{35}|\beyJ[\w-]{10,}\.eyJ[\w-]{10}")
+KEYS = re.compile(rb"-----BEGIN [A-Z0-9 ]*PRIVATE KEY|\bgh[pousr]_\w{20}|\bgithub_pat_\w{20}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\botpauth(?:-migration)?://[^\s\x22'`{}]*[?&](?:secret|data)=\w|=\s*[\x22']?otpauth(?:-migration)?://\w|\bsk-[\w-]{20}|\bxox[abprs]-\w{8}|\bAIza[\w-]{35}|\bglpat-[\w-]{20}|\bhf_[A-Za-z]{30}|\bnpm_\w{36}|\b[sr]k_(?:live|test)_\w{16}|\beyJ[\w-]{10,}\.eyJ[\w-]{10}")
 # a name for a secret with a value: in quotes, or as in a shell or a settings file. What only names one ($SECRET, ${{ secrets.X }}, <yours>) has none
 GIVEN = re.compile(rb"""(?:passw(?:or)?d|passphrase|secret|(?<!publickey)token|api[_-]?key|private[_-]?key|credentials?)[\w-]*["']?\s*(?::|=|=>)\s*(?:"(?![$<{(%])[^"\s]{6,}"|'(?![$<{(%])[^'\s]{6,}'|(?=[\w+/=.-]*\d)[\w+/=-][\w+/=.-]{7,}(?=\s|$))|\b[\w-]*(?:passw(?:or)?d|passphrase|secret|token|api[_-]?key)[\w-]*=[\w+/-]{6,}(?=\s|$)""", re.I)
+# a password may have any sign and spaces; here the name says more surely that one follows
+WORDS = re.compile(rb"""(?:passw(?:or)?d|passphrase)["']?\s*(?::|=|=>)\s*(?:"(?![$<{(%])[^"]{6,}"|'(?![$<{(%])[^']{6,}'|(?![$<{(%"'\[])(?=\S*\d)[^\s(){};,]{8,}(?=\s|$))|(?-i:\b[A-Z][A-Z0-9_]*_PASS)=["']?(?![$<{(%"'])[^\s(){};]{6,}|--(?:password|passphrase|token|secret|api-key)[ =](?![$<{(%"'\[\\-])(?=\S*[\d\W])\S{6,}|--(?:password|passphrase)[ =]["'](?![$<{(%])[^"']{6,}["']""", re.I)
 KEY_FILES = re.compile(r"(?:.*/)?(?:\.env[^/]*|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]*\.(?:p12|pfx|p8|pem|key|jks|keychain(?:-db)?|ppk))", re.I)
 # (a file's path, its largest size) for kinds that main hasn't got in such a folder yet
 KINDS = []
@@ -95,7 +97,7 @@ class Look:
         low = data.lower()
         if hit := [n for n, w in self.words if w in low]:
             yield f"a private word (line {hit[0]} of the list)"
-        elif KEYS.search(data) or self.is_text(data) and GIVEN.search(data):
+        elif KEYS.search(data) or self.is_text(data) and (GIVEN.search(data) or WORDS.search(data)):
             yield "a key or a password"
         elif PATHS.search(data):
             yield "a path or address of somebody's computer"

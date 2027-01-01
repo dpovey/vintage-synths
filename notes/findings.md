@@ -2004,7 +2004,8 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 - **F-1405** (2027-01-01, measured) cargo 1.100 puts what it makes for each crate into a folder of its own, `build/CRATE/HASH`. `scripts/choose.py --audit` looked in the old places, read no file, and passed. It knows both now, and fails if it has read nothing.
   Affects: the Mac, as soon as its Rust is newer than 1.99.
 - **F-1403** (2027-01-01, measured) A fault planted in each of the 21 parts turned that part and "Tests passed" red, by its own message: runs 53059972991 (documents, tests, Windows, `fxmatch`, app, `mac-1`, `mac-3`, `mac-tests`, four articles), 53065256859 (`numbers`, the KR-55 article, the three parts with the
-  TR-808's figures), 53068195079 (`mac-2`) and 53068226461 (`together`). A run that a new push ends isn't green either. On Macs with Intel all parts for Macs pass, with what `NOT_ON_INTEL` in `scripts/parts.py` leaves out (53068165592). Evidence: the commits named PLANTED, each taken out
+  TR-808's figures), 53068195079 (`mac-2`) and 53068226461 (`together`). A run that a new push ends isn't green either. On Macs with Intel all parts for Macs passed, with what `NOT_ON_INTEL` in `scripts/parts.py` leaves out (53068165592); that run was red in `tests-1`, on Linux, where `synth-host` doesn't
+  compile without the app. It is tested in `mac-tests` since, and hasn't run on a Mac with Intel yet. Evidence: the commits named PLANTED, each taken out
   by the next. Affects: trust in a green run.
 - **F-1404** (2027-01-01, measured) One full run of 9,490 s of processor time on GitHub's computers (run 53062081495) went to:
 

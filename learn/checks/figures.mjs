@@ -5,6 +5,7 @@ const [on, ...more_words] = process.argv.slice(2), share = /^(\d+)of(\d+)$/.exec
 const { more = {} } = await import(`../${on}/start.js`);
 const JOBS = +(process.env.SYNTH_CORES ?? 8), turned = x => ({ ...START, at: Object.fromEntries(Object.keys(START.at).map(n => [n, x])) });
 const all = Object.keys(figures).flatMap(k => [[k, START], [k, turned(0)], [k, turned(1)], ...(more[k] ?? []).map(s => [k, { ...START, ...s }]), ...(c[k] ? [...new Set(c[k].lineNets)].map(net => [k, START, net]) : [])]).filter((_, i) => !share || i % share[2] === share[1] - 1);
+if (!all.length || (share && (+share[1] < 1 || +share[1] > +share[2]))) { console.log(`FAIL no such share of the figures: ${process.argv.slice(3).join(' ')}`); process.exit(1); }
 if (mine) {
   let bad = 0;
   all.forEach(([k, s, net], i) => { if (i % JOBS !== +mine) return; const what = `${k} ${net ?? `with the knobs at ${Object.values(s.at)[0]}`}`; try { const r = figures[k](s, net), ys = [...(r.sound ? [r.sound] : []), ...(r.lines ?? []).map(l => l.y)]; if (r.trouble || (!ys.length && r.sound !== null) || ys.some(y => !y.length || y.some(v => !Number.isFinite(v)))) { bad++; console.log('FAIL', what, r.trouble); } } catch (e) { bad++; console.log('FAIL', what, e.message); } });
