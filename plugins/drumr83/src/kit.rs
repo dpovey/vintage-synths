@@ -12,6 +12,7 @@ mod toms;
 
 use drawn::{Bits, SWING};
 use metal::{Cymbal, Metal};
+use std::sync::LazyLock;
 use synth_dsp::taper::audio_taper;
 
 pub const CHANNELS: usize = 10;
@@ -61,10 +62,22 @@ const TRIGGER: (f64, f64) = (5.0, 2e-3);
 const PLAIN: f64 = 1.65;
 const PLAIN_METAL: f64 = 4.04;
 const FULL: f64 = 5.0;
-/// Hand clap, three toms and the others have an amplifier for the accent, 1 + 10 / 4.7, with some volts more for the first two.
+/// Each analogue drum has an amplifier for the accent: how many times larger it makes that, and how many volts more the hand clap and the toms get.
+static LIFTS: LazyLock<[(f64, f64); CHANNELS]> = LazyLock::new(|| Channel::ALL.map(|c| {
+    let (list, [ground, back], below) = match c {
+        Channel::Bass => (bass::list(), ["R38", "R37"], None),
+        Channel::Snare => (snare::list(), ["R240", "R241"], None),
+        Channel::LowTom | Channel::MidTom | Channel::HighTom => (toms::list(c as usize - Channel::LowTom as usize), ["R120", "R119"], Some("R118")),
+        Channel::Rim => (rim::list(), ["R397", "R406"], None),
+        Channel::Clap => (clap::list(), ["R206", "R212"], Some("R496")),
+        Channel::Hat | Channel::Crash | Channel::Ride => return (1.0, 0.0),
+    };
+    let of = |name: &str| list.part(name).number();
+    (1.0 + of(back) / of(ground), below.map_or(0.0, |r| 15.0 * of(back) / of(r)))
+}));
 fn lifted(c: Channel, volts: f64) -> f64 {
-    let more = match c { Channel::Clap => 1.5, Channel::LowTom | Channel::MidTom | Channel::HighTom => 15.0 * 10.0 / 220.0, _ => 0.0 };
-    (volts * (1.0 + 10.0 / 4.7) + more).min(SWING)
+    let (times, more) = LIFTS[c as usize];
+    (volts * times + more).min(SWING)
 }
 
 #[derive(Clone)]
@@ -85,6 +98,8 @@ pub struct Kit {
 impl Kit {
     pub fn new(sr: f32) -> Self {
         let sr = sr as f64;
+        // `hit` needs it, and reads no list
+        LazyLock::force(&LIFTS);
         Self {
             dt: 1.0 / sr, noise: Bits::new(sr), bass: bass::Bass::new(sr), snare: snare::Snare::new(sr), toms: std::array::from_fn(|i| toms::Tom::new(sr, i)), hiss: toms::Hiss::new(sr),
             rim: rim::Rim::new(sr), clap: clap::Clap::new(sr), metal: [Metal::Hat, Metal::Crash, Metal::Ride].map(|m| Cymbal::new(sr, m)),

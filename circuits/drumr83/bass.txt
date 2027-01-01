@@ -1,0 +1,121 @@
+# The TR-909's bass drum: page 11 of Roland's service notes of 15 June 1984, with C9 as it is from serial number 381500 on. How to read this: circuits/README.md
+input trig TRIG
+input accent ACCENT
+input noise NOISE
+output out OUT
+
+# the accent, a converter's volts, made larger
+IC11b op-amp 7M accent m11b height
+R38 resistor 4.7k m11b ground
+R37 resistor 10k m11b height
+# the trigger turned over, and a pulse from it that is as high as the supply
+R1 resistor 22k trig b1
+R2 resistor 10k b1 ground
+Q1 npn small b1 low ground
+D4 diode small d4 low
+R3 resistor 100k b2 d4
+R4 resistor 47k +15 b2
+R11 resistor 4.7k d4 c6
+C6 capacitor 2.2n c6 ground
+Q2 pnp small b2 pulse +15
+R19 resistor 2.2k pulse ground
+# what holds the oscillator while it starts afresh
+C1 capacitor 68n low c1
+R12 resistor 100k c1 b7
+R13 resistor 47k +15 b7
+Q7 pnp small b7 hold +15
+R47 resistor 330k hold b11
+Q11 npn small b11 c11 m13a
+R51 resistor 2.2k c11 triangle
+R48 resistor 22k hold d12
+D12 diode small d12 p13b
+R49 resistor 100k square p13b
+R50 resistor 47k p13b ground
+# the envelope of the pitch
+D7 diode small pulse d7
+R21 resistor 2.2k d7 env3
+C9 capacitor 330n env3 ground
+R57 resistor 22k env3 r57
+VR2 pot 100kA r57 ground
+R26 resistor 330k env3 m12a
+R27 resistor 1.5M +15 m12a
+R28 resistor 150k m12a bend
+R25 resistor 100k p12a ground
+IC12a op-amp 7M p12a m12a bend
+# turned over or not, as the square says, and summed up: a triangle and a square
+R29 resistor 100k bend m12b
+R31 resistor 100k bend p12b
+R30 resistor 100k m12b slope
+R23 resistor 100k square b10
+R24 resistor 22k b10 ground
+Q10 pnp small b10 p12b ground
+IC12b op-amp 7M p12b m12b slope
+R59 resistor 47k slope m13a
+C14 capacitor 33n m13a triangle
+IC13a op-amp 7M ground m13a triangle
+IC13b op-amp 7M p13b triangle square
+# the envelope of the body
+D6 diode small pulse d6
+R20 resistor 6.8k d6 c7
+C7 capacitor 33n c7 ground
+R18 resistor 470k c7 b3
+R17 resistor 470k b3 ground
+Q3 npn small b3 c3 ground
+R32 resistor 47k c3 b4
+R33 resistor 1M height b4
+Q4 pnp small b4 c4 height
+R35 resistor 1.8k c4 r35
+D8 diode small r35 d8
+R36 resistor 47k +15 d8
+R22 resistor 10k d8 ground
+D9 diode small r35 env1
+C8 capacitor 330n env1 ground
+VR5 pot 1MA env1 r58
+R58 resistor 47k r58 ground
+# the envelope of the attack
+D5 diode small d5 low
+R34 resistor 100k b5 d5
+R39 resistor 1M height b5
+Q5 pnp small b5 c5 height
+R41 resistor 22k c5 env2
+C12 capacitor 33n env2 ground
+# two diodes round the triangle, and Q12 turns it down
+R52 resistor 10k triangle round
+D10 diode small ground round
+D11 diode small round ground
+R53 resistor 2.2k round body
+R43 resistor 47 body ground
+R54 resistor 470k env1 b12
+Q12 npn 2SD1469 b12 body sum
+# the attack: the pulse through a band-pass
+R5 resistor 100k pulse b8
+R6 resistor 22k +15 b8
+Q8 npn small b8 +15 e8
+C5 capacitor 6.8n e8 ground
+R14 resistor 22k e8 ground
+C2 capacitor 3.3n e8 c2
+R7 resistor 100k c2 click
+R15 resistor 100k click ground
+R16 resistor 39k click b9
+C4 capacitor 100p b9 ground
+C3 capacitor 4.7n click e9
+Q9 npn small b9 +15 e9
+R8 resistor 10k e9 -15
+C11 capacitor 470n e9 c11plus
+R44 resistor 22k c11plus mix
+# and noise through a low-pass
+R10 resistor 12k noise r10
+R9 resistor 4.7k r10 ground
+C15 capacitor 470n r10 c15
+R46 resistor 4.7k c15 c13
+C13 capacitor 100n c13 ground
+R45 resistor 4.7k c13 mix
+R56 resistor 330 mix ground
+VR3 pot 500B mix attack falls
+R55 resistor 47 attack ground
+R42 resistor 470k env2 b6
+R495 resistor 150k b6 ground
+Q6 npn 2SD1469 b6 attack sum
+# the amplifier with LEVEL
+IC11a op-amp 7M ground sum out
+VR4 pot 100kB sum out

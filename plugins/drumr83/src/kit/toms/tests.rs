@@ -4,11 +4,11 @@ use synth_dsp::bench::code_is_current;
 const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/kit/toms/");
 #[test]
 fn the_code_is_that_of_the_circuits() {
-    code_is_current(&format!("{FOLDER}control_code.rs"), "toms.rs", |sr| control(sr, &TOMS[0]).steps);
+    code_is_current(&format!("{FOLDER}control_code.rs"), "toms.rs", |sr| control(sr, 0).steps);
     code_is_current(&format!("{FOLDER}body_code.rs"), "toms.rs", |sr| body(sr).steps);
     code_is_current(&format!("{FOLDER}hiss_code.rs"), "toms.rs", |sr| Hiss::new(sr).circuit.steps);
     // one code for all three
-    for p in &TOMS { for sr in [12e3, 192e3] { assert!(control(sr, p).steps.is_written()); } }
+    for tom in 0..3 { for sr in [12e3, 192e3] { assert!(control(sr, tom).steps.is_written()); } }
 }
 #[test]
 #[ignore = "a tool"]

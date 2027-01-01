@@ -1,0 +1,52 @@
+# The TR-909's crash and ride, one drawing with one other resistor: the clock of their memory, and all that comes behind its converters. Page 11 of Roland's service notes of 15 June 1984, with R442 as it is
+# from serial number 392600 on. The names are the crash's. What is left out, and the 5k at DAC, ACCENT and FALL: see hats.txt. How to read this: circuits/README.md
+versions crash ride
+input run RUN
+input dac DAC
+input fall FALL
+input accent ACCENT
+output clock CLOCK
+output out OUT
+
+# the clock, with TUNE
+R442 resistor 10k r443 gate
+IC59c nand 4011UBP gate gate turned-over
+VR25 pot 10kB turned-over r25 falls
+R443 resistor 6.8k r25 r443
+IC59b nand 4011UBP run turned-over clock
+C131 capacitor 470p r443 clock
+# the staircase, and Q71 turns it down
+C127 capacitor 10u dac stairs
+R431 resistor 22 stairs ground
+Q71 npn 2SD1469 b71 stairs m51b
+IC51b op-amp 7M ground m51b turned
+R425 resistor 47k m51b turned
+# the envelope, which falls in steps with the memory's address: its current, times what the accent makes of it
+R432 resistor 270k/470k fall m52b
+IC52b op-amp 7M +5 m52b o52b
+C126 capacitor 1n m52b o52b
+R430 resistor 2.2k o52b pair
+Q70a pnp 2SA798 b70a m52b pair
+Q70b pnp 2SA798 b70b b71 pair
+R429 resistor 100 +5 b70b
+R428 resistor 220 +5 b70a
+R426 resistor 4.7k accent b70a
+R427 resistor 2.2k run b70a
+# two low-passes
+R456 resistor 5.6k turned r456
+R457 resistor 5.6k r456 b75
+C137 capacitor 1n b75 ground
+Q75 npn small b75 +15 e75
+C136 capacitor 1.2n r456 e75
+R458 resistor 10k e75 -15
+R459 resistor 5.6k e75 r459
+R461 resistor 5.6k r459 b76
+C139 capacitor 390p b76 ground
+Q76 npn small b76 +15 e76
+C138 capacitor 2.7n r459 e76
+R460 resistor 10k e76 -15
+# the amplifier with LEVEL
+C132 capacitor 10u e76 c132
+R445 resistor 22k c132 sum
+IC65a op-amp 7M ground sum out
+VR24 pot 50kB sum out

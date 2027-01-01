@@ -102,13 +102,6 @@ typed plugins/drumr78/src/kit/scrape.rs 18
 typed plugins/drumr78/src/kit/struck.rs 47
 typed plugins/drumr78/src/kit/swell.rs 13
 typed plugins/drumr78/src/kit/tones.rs 21
-typed plugins/drumr83/src/kit/bass.rs 84
-typed plugins/drumr83/src/kit/clap.rs 17
-typed plugins/drumr83/src/kit/drawn.rs 7
-typed plugins/drumr83/src/kit/metal.rs 7
-typed plugins/drumr83/src/kit/rim.rs 33
-typed plugins/drumr83/src/kit/snare.rs 68
-typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/organh55/src/circuits.rs 7
 typed plugins/organh55/src/circuits/mixer.rs 34
 typed plugins/organh55/src/circuits/output.rs 26
@@ -124,6 +117,7 @@ kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
+kept plugins/drumr83/src/kit/snare.rs 1 what three transistors' bases are to the line of the pulse, as one resistor made of the list's six (F-1710)
 kept crates/synth-dsp/src/chop.rs 9 it wires a chopper whose values its caller takes from a list, with the transistor and the diode that all of them share
 kept plugins/drumr80/src/kit.rs 6 LEVEL's amplifier as 100 kΩ, which `Level` counts in, turned over by two of 10 kΩ, and a mix of two tones as a source with the resistance that it has
 kept plugins/drumr80/src/kit/drawn.rs 2 LEVEL's amplifier as 100 kΩ, which `Level` counts in
