@@ -72,8 +72,7 @@ fn waves(sample_rate: f64) -> (Steps<1>, [Which; 2], usize) {
     let c33 = b.source(list.part("Q28").ends[0]);
     // the WAVEFORM switch
     let ways = [b.moving(saw, wave), b.moving(square, wave)];
-    let coupling = list.take("C17");
-    let c17 = b.c(coupling.ends[0], coupling.ends[1], coupling.number());
+    let c17 = list.numbered(&mut b, "C17");
     let r70 = list.take("R70");
     b.r(r70.ends[0], "gnd", r70.number());
     list.place(&mut b, &[]);

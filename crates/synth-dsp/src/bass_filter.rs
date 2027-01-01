@@ -9,7 +9,7 @@ mod loaded_code;
 use crate::{
     board::{Board, halves},
     circuit::{GROUND, Node},
-    parts::{Part, Parts as List},
+    parts::Parts as List,
     solver::{In, Link, Links, Module, Out},
     steps::Steps,
 };
@@ -70,25 +70,11 @@ impl Parts {
 /// Across the ladder, from the input pair up: the nets on one side, and the capacitors.
 const LADDER: [(&str, &str); 4] = [("rung1a", "C18"), ("rung2a", "C19"), ("rung3a", "C24"), ("rung4a", "C26")];
 
-/// A part that the other side has too.
-fn both<'a>(list: &'a List, name: &str, other: &str) -> &'a Part {
-    let (p, q) = (list.take(name), list.take(other));
-    assert!((p.kind, p.value) == (q.kind, q.value), "{name} and {other} differ, and here the two sides are the same");
-    p
-}
-/// From a supply, which doesn't move: so that end is as good as at ground.
-fn from_supply(b: &mut Board, list: &List, name: &str) {
-    let p = list.take(name);
-    let &[supply, net] = &p.ends[..] else { panic!("{name} hasn't two ends") };
-    assert!(supply.starts_with('+'), "{name} doesn't come from a supply");
-    b.r(net, "gnd", p.number());
-}
-
 /// The ladder: in through the pair Q12, up through three pairs of diodes, to the pair Q22 at the top.
 fn ladder(b: &mut Board, list: List, plus: Node, minus: Node) -> Node {
     let rungs = LADDER.map(|(net, _)| b.at(net));
     for (n, (_, name)) in rungs.iter().zip(LADDER) { b.c.capacitor(*n, GROUND, 2.0 * list.take(name).number()) }
-    for (one, other) in [("Q12a", "Q12b"), ("Q13", "Q15"), ("Q14", "Q17"), ("Q16", "Q23"), ("Q22a", "Q22b")] { both(&list, one, other); }
+    for (one, other) in [("Q12a", "Q12b"), ("Q13", "Q15"), ("Q14", "Q17"), ("Q16", "Q23"), ("Q22a", "Q22b")] { list.both(one, other); }
     b.c.pair(plus, minus, &[(rungs[0], GROUND, 1.0)], 0.0, PAIR); // inverts, as Q21 does
     for (below, above) in [(0, rungs[1]), (1, rungs[2]), (2, rungs[3]), (3, GROUND)] {
         b.c.pair(above, rungs[below], &[(above, rungs[below], 1.0)], 0.0, PAIR);
@@ -101,10 +87,10 @@ const LADDER_PAIRS: usize = 5;
 /// The amplifier's pair, Q21, which loads the ladder's top.
 fn amplifier(b: &mut Board, list: List, parts: &Parts, top: Node, collector: Node) {
     let base = b.at("b21b");
-    b.c.capacitor(top, base, both(&list, "C25", "C27").number());
-    b.c.resistor(base, GROUND, both(&list, "R114", "R113").number());
+    b.c.capacitor(top, base, list.both("C25", "C27").number());
+    b.c.resistor(base, GROUND, list.both("R114", "R113").number());
     // the output is taken from one side, so it has half the difference
-    let gain = both(&list, "Q21b", "Q21a").of_type("gain");
+    let gain = list.both("Q21b", "Q21a").of_type("gain");
     b.c.pair(base, GROUND, &[(base, GROUND, 1.0 / gain), (collector, GROUND, 0.5)], parts.tail, PAIR);
     list.place(b, &[]);
 }
@@ -130,9 +116,8 @@ fn way_back(b: &mut Board, list: List, parts: &Parts, supplied: &[&str]) -> Back
         b.c.resistor(emitter, GROUND, parts.early / amperes);
     }
     list.divider(b, "VR4a", "B");
-    for name in supplied { from_supply(b, &list, name) }
-    let c17 = list.take("C17");
-    let c17 = b.c(c17.ends[0], c17.ends[1], c17.number());
+    for name in supplied { list.from_supply(b, name) }
+    let c17 = list.numbered(b, "C17");
     list.place(b, &[]);
     Back { plus: b.at("in"), minus: b.at("back"), c17 }
 }

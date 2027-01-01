@@ -209,10 +209,43 @@ impl Parts {
         assert_eq!(p.taper(), taper, "the taper of {name}");
         ([b.c.swept(top, wiper, 1e4), b.c.swept(wiper, bottom, 1e4)], p.number())
     }
-    /// An op-amp without limits.
+    /// An op-amp or a buffer without limits.
     pub fn ideal(&self, b: &mut Board, name: &str) {
+        if self.part(name).kind == "buffer" {
+            let (_, [input, out]) = self.taken(b, name, &["buffer"]);
+            return b.c.amplifier(input, out, out);
+        }
         let (_, [plus, minus, out]) = self.taken(b, name, &["op-amp"]);
         b.c.amplifier(plus, minus, out);
+    }
+    /// An analogue switch, for the caller to open and close; and its ohms when it is on. Nothing of it goes to its control.
+    pub fn switch(&self, b: &mut Board, name: &str) -> (Which, f64) {
+        let (p, [x, y, _]) = self.taken(b, name, &["switch"]);
+        (b.c.swept(x, y, 1e4), p.number())
+    }
+    /// A capacitor placed as it is drawn, and its number, for `Steps::charge`.
+    pub fn numbered(&self, b: &mut Board, name: &str) -> usize {
+        let (p, [x, y]) = self.taken(b, name, &["capacitor"]);
+        b.c.capacitor(x, y, p.number());
+        b.c.capacitors() - 1
+    }
+    /// A resistor from a supply, in a calculation of only what moves: a supply doesn't, so that end is at ground.
+    pub fn from_supply(&self, b: &mut Board, name: &str) {
+        let p = self.take(name);
+        assert!(p.kind == "resistor", "{name} is no resistor, but a {}", p.kind);
+        let supply = |n: &str| self.supplies.iter().any(|s| s.0 == n);
+        let net = match p.ends[..] {
+            [x, y] if supply(x) && !supply(y) => y,
+            [x, y] if supply(y) && !supply(x) => x,
+            _ => panic!("{name} doesn't go from a supply to a net"),
+        };
+        b.r(net, "gnd", p.number());
+    }
+    /// A part whose like is on the other side of a circuit that is calculated as the difference of its two sides. Takes both, which have to have one value.
+    pub fn both(&self, name: &str, other: &str) -> &Part {
+        let (p, q) = (self.take(name), self.take(other));
+        assert!((p.kind, p.value) == (q.kind, q.value), "{name} and {other} differ, and the two sides are to be the same");
+        p
     }
     /// An op-amp that is as fast as the list says. Gives the node inside, which `Circuit::limited` can stop where its supply ends.
     pub fn slow(&self, b: &mut Board, name: &str) -> Node {
@@ -370,6 +403,37 @@ mod tests {
         for _ in 0..50 { s.process() }
         let volts = [0, 1, 2].map(|i| s.output(i)[0]);
         for (is, to) in volts.iter().zip([2510.0 / 10020.0, 1000.0 / 1260.0, 1000.0 / 1760.0]) { assert!((is - 10.0 * to).abs() < 1e-6, "{volts:?}") }
+    }
+    #[test]
+    fn what_a_caller_takes_is_checked() {
+        let text = "supply half 4.5\nU1 buffer BA662 a b\nS1 switch 100 a b gate\nC1 capacitor 1n a b\nR1 resistor 1k half a\nR2 resistor 1k b half\nR3 resistor 1k a b\nR4 resistor 2k a b\nR5 resistor 1k a ground";
+        let with = |f: fn(&Parts, &mut Board)| { let l = Parts::read(text); let mut b = l.board(); f(&l, &mut b); (b, l) };
+        let (b, l) = with(|l, b| {
+            l.ideal(b, "U1");
+            assert_eq!((l.switch(b, "S1").1, l.numbered(b, "C1")), (100.0, 0));
+            for r in ["R1", "R2"] { l.from_supply(b, r) }
+            assert_eq!(l.both("R3", "R5").number(), 1e3);
+        });
+        assert_eq!((b.c.capacitors(), l.taken.borrow().len()), (1, 7));
+        for (f, what) in [
+            ((|l, b| l.from_supply(b, "R3")) as fn(&Parts, &mut Board), "no supply"), (|l, b| l.from_supply(b, "C1"), "no resistor"), (|l, _| { l.both("R3", "R4"); }, "two values"),
+            (|l, _| { l.both("R3", "R3"); }, "one part as two"), (|l, b| { l.switch(b, "U1"); }, "no switch"), (|l, b| { l.numbered(b, "R1"); }, "no capacitor"), (|l, b| l.ideal(b, "S1"), "no amplifier"),
+        ] { assert!(fails(|| { with(f); }), "{what}") }
+    }
+    /// A buffer and resistors from a supply in volts, as an amplifier and ground would give.
+    #[test]
+    fn a_buffer_follows_and_a_supply_stands_still() {
+        let l = Parts::read("supply half 4.5\ninput in IN\nR1 resistor 1k in a\nR2 resistor 3k half a\nU1 buffer BA662 a b\nR3 resistor 1k b ground");
+        let mut b = l.board();
+        let input = b.source(l.edge("IN"));
+        l.ideal(&mut b, "U1");
+        l.from_supply(&mut b, "R2");
+        l.place(&mut b, &[]);
+        let out = [b.volts("a"), b.volts("b")];
+        let mut s = crate::steps::Steps::<1>::new(&b.c, &[In::Volts(input)], &out, 48e3).unwrap();
+        s.input(0, 0, 1.0);
+        for _ in 0..50 { s.process() }
+        for i in [0, 1] { assert!((s.output(i)[0] - 0.75).abs() < 1e-6, "{}", s.output(i)[0]) }
     }
     #[test]
     fn two_lists_meet_only_where_they_say_so() {

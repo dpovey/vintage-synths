@@ -21,9 +21,8 @@ impl Amplifier {
     pub fn new(sample_rate: f64) -> Self {
         let [_, list] = amplifier_s();
         let mut b = list.board();
-        let chip = list.take("IC15b").ends.clone();
-        let [out, buffer] = [chip[0], chip[1]].map(|n| b.at(n));
-        b.c.amplifier(out, buffer, buffer);
+        let out = b.at(list.part("IC15b").ends[0]);
+        list.ideal(&mut b, "IC15b");
         let (volume, ohms) = list.divider(&mut b, "VR8", "A");
         b.leak("vr8", "gnd", 1e10);
         // without it nothing slows the loop of the two; the smallest that their junctions have

@@ -152,7 +152,7 @@ fn its_pitch_is_the_same_at_every_rate() {
             assert!(ups.len() > 100, "{hz} at {sr} doesn't ring");
             sr * (ups.len() - 1) as f64 / (ups[ups.len() - 1] - ups[0])
         });
-        assert!((low / high - 1.0).abs() < 0.005 && (high / hz - 1.0).abs() < 0.05, "{hz}: {low} and {high}");
+        assert!((low / high - 1.0).abs() < 0.005 && (high / hz - 1.0).abs() < 0.03, "{hz}: {low} and {high}");
     }
 }
 

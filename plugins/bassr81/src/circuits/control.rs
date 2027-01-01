@@ -2,7 +2,6 @@
 
 use super::{amplifier_s, control_code, END, SATURATION, VT, halves};
 use synth_dsp::{
-    board::Board,
     circuit::GROUND,
     parts::Parts,
     solver::{In, Out, Which},
@@ -90,19 +89,14 @@ impl Control {
         let list = Parts::read(include_str!("../../../../circuits/bassr81/control.txt")).with(volume);
         let mut b = list.board();
         let (key, tail) = (b.source(list.edge("KEY")), b.source(list.edge("TAIL")));
-        let coupling = list.take("C54");
-        let edge = b.c(coupling.ends[0], coupling.ends[1], coupling.number());
+        let coupling = list.part("C54");
+        let edge = list.numbered(&mut b, "C54");
         for name in ["Q41", "Q40"] { list.real_follower(&mut b, name); }
         // the knobs, and the two switches that an accent works
         let (decay, all_decay) = list.track(&mut b, "VR6", "A");
         let [(env_mod, all_env_mod), (accent, all_accent), (resonance, all_resonance), (cutoff, all_cutoff)] =
             [("VR5", "A"), ("VR7", "B"), ("VR4b", "B"), ("VR3", "A")].map(|(name, taper)| list.divider(&mut b, name, taper));
-        let switch = |b: &mut Board, name: &str| {
-            let it = list.take(name);
-            let [from, to] = [0, 1].map(|i| b.at(it.ends[i]));
-            (b.c.swept(from, to, it.number()), it.number())
-        };
-        let ((short, on), (accented, also)) = (switch(&mut b, "IC12c"), switch(&mut b, "IC12d"));
+        let ((short, on), (accented, also)) = (list.switch(&mut b, "IC12c"), list.switch(&mut b, "IC12d"));
         assert!(on == also, "two switches of one chip");
         // the trimmer and the resistor after it
         let (trimmer, after) = (list.take("TM3"), list.take("R73"));
