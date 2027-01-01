@@ -35,6 +35,11 @@ const LATE: f64 = 2.15e-12;
 /// A CA3080 gets no more than this: where the transistor that feeds both has run out of volts, 14.3 V over 15 k.
 pub const MOST: f64 = 0.95e-3;
 
+/// Between which hertz it goes, by the SEM 1A's own controls.
+const HZ: [f64; 2] = [7.0, 21e3];
+/// The most that `next` stretches a current by: tan(1.4) / 1.4.
+const STRETCH: f64 = 4.15;
+
 /// What comes out, in volts.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Volts {
@@ -56,7 +61,10 @@ fn drawn() -> Drawn {
     let (n2, inside, hp, a, am, g1, s1, bp) = (n(), n(), n(), n(), n(), n(), n(), n());
     let (b, bm, g2, s2, lp, w, q, d, v) = (n(), n(), n(), n(), n(), n(), n(), n(), n());
     // the two CA3080s, whose sizes are their currents
-    for (p, m, g) in [(a, am, g1), (b, bm, g2)] { c.pair(p, m, &[(GROUND, g, 1.0)], 1e-4, 2.0 * VT); }
+    for (p, m, g) in [(a, am, g1), (b, bm, g2)] {
+        let chip = c.pair(p, m, &[(GROUND, g, 1.0)], 1e-4, 2.0 * VT);
+        c.goes(chip, [HZ[0], STRETCH * HZ[1]].map(StateFilter::amperes));
+    }
     // the knob: from the band-pass, and to ground
     c.swept(bp, w, 25e3);
     c.swept(w, GROUND, 25e3);

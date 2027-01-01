@@ -861,7 +861,14 @@ impl<const N: usize> Steps<N> {
     pub fn size(&mut self, which: usize, voice: usize, size: f64) {
         let (r, swept) = self.sizes[which];
         #[cfg(debug_assertions)]
-        if let Some([from, to]) = ends(&self.from.0.bends[which]) { assert!((0.999 * from..=1.001 * to).contains(&size), "a part of the size {size} that is said to go from {from} to {to}: `Circuit::goes`") }
+        {
+            let bend = &self.from.0.bends[which];
+            match ends(bend) {
+                // one that bends and is at 0 is flat, as in one of the trials
+                Some([from, to]) => assert!((0.999 * from..=1.001 * to).contains(&size) || !swept && size == 0.0, "a part of the size {size} that is said to go from {from} to {to}: `Circuit::goes`"),
+                None => assert!(self.written.is_none() || size == bend.size, "part {which} goes from {} to {size}, and the test of its circuit's code doesn't know how far it may: `Circuit::goes`", bend.size),
+            }
+        }
         let old = &mut self.r[r as usize][voice];
         if *old == size { return }
         *old = size;

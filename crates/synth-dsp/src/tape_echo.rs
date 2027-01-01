@@ -229,7 +229,7 @@ impl Slow {
         let generator = 2.0 + 5.5 * (speed - PATH.slowest) / (PATH.fastest - PATH.slowest);
         let goal = (-150.0 / 56.0 * generator).max(-RAIL as f64);
         self.equal += (goal - self.equal) * (1.0 - (-seconds / 0.15).exp());
-        (self.equal + 13.8).max(0.0) / 10e3
+        circuits::treble_amperes(self.equal)
     }
 }
 /// How unevenly the tape runs past the heads, as a share of its speed, whatever the motor is asked: a shaft and a roller that aren't quite round, and the tape's own drag.

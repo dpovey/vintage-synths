@@ -69,7 +69,9 @@ fn sound_path() -> (Circuit, [In; 1], [Out; 4], Moved) {
     };
     let (one, two) = (integrator(high, band), integrator(band, low));
     let outputs = [high, band, low, first].map(|n| Out::Volts(n, GROUND));
-    (c, [In::Volts(input)], outputs, Moved { gain, peak, range: [one.1, two.1], cells: [one.0, two.0], chips: [adder, one.2, two.2] })
+    let chips = [adder, one.2, two.2];
+    for which in chips { c.goes(which, [CHARGES, FASTEST * CHARGES]) }
+    (c, [In::Volts(input)], outputs, Moved { gain, peak, range: [one.1, two.1], cells: [one.0, two.0], chips })
 }
 const GIVEN: [f64; 1] = [0.0];
 
