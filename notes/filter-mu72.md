@@ -36,10 +36,10 @@ The sound path is solved part by part at double the host's rate: [`touch_circuit
 **What makes it sound as it does:**
 
 - **It is a filter with three outputs,** of 12 dB an octave in LP and HP and 6 in BP, whose place is set by two resistances that change together.
-- **PEAK adds as much as it narrows.** With GAIN full up in BP, the peak is 39 dB high with PEAK at 0, 46 at a tenth of the pot, and 62 to 64 at the end, by ngspice.
+- **PEAK adds as much as it narrows.** With GAIN full up in BP, the peak is 39 dB high with PEAK at 0, 46 with 15 k of its 150 k, and 62 to 64 with all of it, by ngspice.
 - **GAIN amplifies up to 36 times,** by 34 dB at low notes in LP. So a loud note clips the amplifier before the filter, which then has more harmonics to sweep over.
 - **The lamp's top is fixed.** However hard you play, the chip runs out of supply at about 1.6 mA in the lamp, and the filter stops at the same place.
-- **It doesn't let go at once.** The 4.7 µF empties through 47 k to the lower battery, in about an eighth of a second from full. The sensors get dark more slowly the darker they are. And very loud notes leave a charge on the 2.2 µF, which holds the lamp lit for about a second more.
+- **It doesn't let go at once.** The 4.7 µF empties through 47 k to the lower battery, in about an eighth of a second from full. The sensors get dark more slowly the darker they are. And very loud notes leave a charge on the 2.2 µF, which holds the lamp lit for up to 1.2 s more.
 - **Where it rests** is at about 400 Hz with RANGE at HIGH and 185 Hz at LOW: that is the 220 k beside each sensor.
 
 ### Where the sources differ, and what decided
@@ -50,7 +50,7 @@ The sound path is solved part by part at double the host's rate: [`touch_circuit
 | The amplifier's first capacitor | the drawing: 4.7 µF. Lumitron: 1 µF | 4.7 µF | the drawing. With 1 µF, 40 Hz is 3.6 dB softer at full GAIN |
 | PEAK | the drawing: 150 k. Lumitron: 250 k with 390 k beside it, which comes to about the same | 150 k | the drawing |
 | RANGE | the drawing: two places. Lumitron: a third, with 1 nF | two | the drawing |
-| The chips | the drawing: 4558. The copies: TL072 | 4558 | the drawing. The peak is 1 dB apart between them, with PEAK full up |
+| The chips | the drawing: 4558. The copies: TL072 | 4558 | the drawing. With PEAK full up, the peak is half a decibel lower with a TL072 |
 | The supply | the drawing: two batteries. The copies: one, and a chip that makes −9 V | ±9 V | the drawing |
 | The sensors | the drawing's 0805. Lumitron: two VTL5C3s | the 0805 | the drawing. The VTL5C3 has its own curve |
 
@@ -60,7 +60,7 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 
 - **How fast the sensors are.** No measurement of this pedal's was found. The data sheet, as read by others, has 4 ms to get light and 6 ms to get dark at 20 mA, far brighter than here. Ours follow the law that fits Phase-Se68's sensors, with one speed for both ways between those times: slower in less light, as such sensors are. After a note that lit the lamp fully has stopped, the filter has come down one octave in 0.1 s, two and a half in 0.3 s, 3.4 in 0.9 s, of four; the last semitone takes ten seconds.
 - **The lamp's resistor.** With 3.9 k the filter gets to about 7 kHz at HIGH and 3.2 kHz at LOW. It is within what the copies name; nothing shows what the maker put in.
-- **Both sensors alike.** In a real one they differ, which makes the peak a little lower and wider.
+- **Both sensors alike.** In a real one they may differ; a tenth more in one of the two integrators puts the peak 0.8 of a semitone lower, and as high.
 - **The lamp:** a red LED with 1.8 V at 10 mA.
 - **The 4558:** 3 MHz, 1 V a microsecond, and it stops at 8 V. Its input current is left out.
 
@@ -72,7 +72,7 @@ The drawing is for later units. What the first 2050 had may differ, and no drawi
 |---|---|---|
 | Mono or stereo? | two sound paths, moved by one lamp | with a lamp each, the picture would lean to and fro. The original is mono |
 | What does the envelope hear? | the mean of both sides | as if they had been mixed into the original. What is opposite on the two sides cancels |
-| One circuit or two? | the amplifier by itself, then the filter | nothing after the chip's output changes it, so the numbers are the same, for less work |
+| One circuit or two? | one | the amplifier could be solved by itself, as nothing after its chip changes what it gives. It was tried: the same numbers, but a fifth slower |
 | How often is what moves the filter worked out? | once a sample; the filter glides from one to the next | against four times as often, it is at most 20 cents apart for tones of 110 and 440 Hz, and 39 cents for 3 kHz |
 | LEVEL | ours, −36 to +12 dB | the filter's output goes up to 8 V |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions): what a loud pickup gives at its peaks |
@@ -95,7 +95,7 @@ By the tests in `crates/synth-dsp/src/fx/touch_tests.rs`, `scripts/touch_circuit
 - **What could throw it off:** noise ten times over full scale with all knobs jumping, and input that is no number. Every sample was solved, and it came back to rest.
 - **A microvolt** more or less at the input changes a loud tone by less than a tenth of a millivolt at full GAIN.
 - **Loudness** with pink noise and the knobs where they start: within 1 dB of what goes in, in BP and HP, and 2 dB louder in LP.
-- **Cost:** COSTLINE
+- **Cost:** for a chord in stereo, 5.5 to 6 % of one core of an M5 Pro with the knobs where they start, and 10 % at full scale with GAIN full up. For white noise, 6.5 to 7.5 %, and 18 % at the loudest. In the ten seconds before it rests 3 %, and then nothing.
 - **Tail:** 2 s, by when it has long been silent.
 
 **Not done:** no recording of a real one with its dry sound was found, so nothing here says how near it is to one. Nobody has heard it, or tried it in Logic.

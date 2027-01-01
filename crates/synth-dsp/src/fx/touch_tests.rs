@@ -2,11 +2,10 @@ use super::{*, circuit::peak_hz};
 use crate::bench;
 use std::f64::consts::TAU;
 
-/// `touch_written.rs` and `touch_first_written.rs` are the circuits' lists of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp touch::tests::the_code_is`.
+/// `touch_written.rs` is the circuit's list of sums as code. After a change to the circuit or to `steps`: `WRITE=1 cargo test -p synth-dsp touch::tests::the_code_is`.
 #[test]
 fn the_code_is_that_of_the_circuit() {
-    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/touch_written.rs"), "touch_circuit.rs", |rate| Path::new(rate).filter);
-    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/touch_first_written.rs"), "touch_circuit.rs", |rate| Path::new(rate).first)
+    bench::code_is_current(concat!(env!("CARGO_MANIFEST_DIR"), "/src/fx/touch_written.rs"), "touch_circuit.rs", |rate| Path::new(rate).steps)
 }
 /// `scripts/touch_circuit.py wiring` asks for it, and compares it with its own.
 #[test]
@@ -154,9 +153,9 @@ fn it_starts_at_rest() {
 /// The code and the lists say the same to the last bit, while the filter is swept and both sides hear something else.
 #[test]
 fn code_and_lists_agree() {
-    let play = |change: fn(&mut Path)| {
+    let play = |change: fn(&mut crate::steps::Steps<2>)| {
         let mut path = still(1e4, 3e4, 1e5, false);
-        change(&mut path);
+        change(&mut path.steps);
         let mut noise = crate::Noise::new(5);
         let y: Vec<_> = (0..48_000).map(|i| {
             path.light(1e-6 * 200f64.powf(0.5 - 0.5 * (TAU * 5.0 * i as f64 / RATE).cos()), false);
@@ -165,7 +164,7 @@ fn code_and_lists_agree() {
         (y, path.troubles()[1])
     };
     let code = play(|_| ());
-    assert!(code.1 == 0 && code == play(|p| { p.first.by_lists(); p.filter.by_lists() }));
+    assert!(code.1 == 0 && code == play(|s| s.by_lists()));
 }
 #[test]
 #[ignore = "prints how long it takes"]
@@ -184,7 +183,7 @@ fn what_it_costs() {
             println!("{name} {loud}, GAIN {}: {:.1} % of a core at a quarter of the blocks, {:.1} at half; {:?}", v[0], 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2], r.path.troubles());
         }
     }
-    println!("sums {:?}, {:?}", Path::new(RATE).first.count(), Path::new(RATE).filter.count());
+    println!("sums {:?}", Path::new(RATE).steps.count());
 }
 #[test]
 fn a_microvolt_is_not_heard() {
