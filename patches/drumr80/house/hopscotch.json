@@ -2,7 +2,7 @@
   "name": "Hopscotch",
   "demo": "24:9.55:.05",
   "values": {
-    "cp_level": 0.67, "volume": 1, "bd_decay": 0.5, "ch_level": 0.6, "cb_level": 0.5, "oh_decay": 0.3, "oh_level": 0.6,
+    "cp_level": 0.67, "volume": 1, "bd_level": 0.85, "bd_decay": 0.5, "ch_level": 0.54, "cb_level": 0.53, "oh_decay": 0.3, "oh_level": 0.56,
     "ht_tuning": 0.8, "mt_tuning": 0.8, "tempo": 100, "every": 4, "vary": 1, "ac_1": 257, "bd_1": 1157, "cp_1": 4112,
     "ch_1": 23901, "ht_1": 64, "mt_1": 128, "ac_2": 257, "bd_2": 9349, "cp_2": 36880, "ch_2": 7517, "oh_2": 16384,
     "cb_2": 36, "ac_3": 257, "bd_3": 133, "cp_3": 54544, "ht_3": 192, "mt_3": 2560, "lt_3": 8192

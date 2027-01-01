@@ -18,8 +18,11 @@ impl Resample {
     /// Delay in input samples.
     pub const DELAY: f32 = TAPS as f32 / 2.0;
 
-    pub fn new(from: f64, to: f64) -> Self {
-        let cut = (to / from).min(1.0) * 0.92;
+    pub fn new(from: f64, to: f64) -> Self { Self::cut(from, to, (to / from).min(1.0) * 0.92) }
+    /// For a sound that already has nothing above half of either rate, as after a filter of its own: all of it passes, up to a quarter of `from` without a loss.
+    pub fn filtered(from: f64, to: f64) -> Self { Self::cut(from, to, 0.92) }
+
+    fn cut(from: f64, to: f64, cut: f64) -> Self {
         let mid = TAPS as f64 / 2.0;
         let h = (0..=PHASES).map(|p| {
             let mut f = [0.0f32; TAPS];
@@ -101,6 +104,21 @@ mod tests {
             let image = at(&x, (49096.0 - 5000.0) % to, to);
             assert!(20.0 * (image / all).log10() < -66.0, "{to}: {image}");
         }
+    }
+
+    /// To a rate far below its own, where `new` would begin to take it off at 17 kHz.
+    #[test]
+    fn a_filtered_sound_keeps_its_top() {
+        let level = |mut r: Resample| {
+            let mut n = 0.0;
+            let x: Vec<f64> = (0..44100).map(|_| {
+                for _ in 0..r.wants() { n += 1.0; r.push((std::f64::consts::TAU * 17000.0 * n / 80000.0).sin() as f32) }
+                r.read() as f64
+            }).collect();
+            20.0 * at(&x, 17000.0, 44100.0).log10()
+        };
+        let (all, narrow) = (level(Resample::filtered(80000.0, 44100.0)), level(Resample::new(80000.0, 44100.0)));
+        assert!(all.abs() < 0.1 && narrow < all, "{all} dB, {narrow} dB");
     }
 
     #[test]
