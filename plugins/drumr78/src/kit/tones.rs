@@ -89,6 +89,8 @@ impl Sounds {
         self.g = g;
         y * self.per_volt
     }
+    /// Volts at its emitter, which the guiro's scrape moves.
+    pub fn stand(&mut self, foot: f64) { self.foot = foot }
     pub fn goes(&self) -> f64 { self.g }
     /// Whether its transistor conducts so much that it can be heard.
     pub fn open(&self) -> bool { self.g > self.foot + SHUT }

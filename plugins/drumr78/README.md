@@ -30,7 +30,7 @@ What you change counts from the next measure, as on the original. CANCEL VOICE w
 | OUTPUT | which of the two jacks you hear, see below |
 | QUALITY | FINE calculates the circuits in steps half as long, for up to twice the processor time. A bounce always uses the finest |
 
-**Tempo changes the sound a little:** a voice's trigger lasts as long as the clock's pulse, so slow rhythms have longer cymbals and scrapes.
+**The guiro follows the tempo:** it scrapes for as long as its trigger lasts, which is a number of the clock's pulses. The other voices take only a trigger's start, so they sound the same at any tempo.
 
 ## Write a program
 

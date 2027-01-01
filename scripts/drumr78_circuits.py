@@ -564,12 +564,12 @@ Vfade fade_in 0 0
 Vacc ic_acc 0 {f'PULSE(0 4.5 {T0} 1u 1u {length})' if accent else 0}
 {BLOCKS['fade']}
 Vfc pin32 fc 0
-.options method=gear rshunt=1e12 {'reltol=1e-3 abstol=1e-10 vntol=1e-5' if block == 'gu' else 'reltol=1e-4 abstol=1e-12 vntol=1e-6'}
+.options method=trap rshunt=1e12 {'reltol=1e-3 abstol=1e-10 vntol=1e-5' if block == 'gu' else 'reltol=1e-4 abstol=1e-12 vntol=1e-6'}
 """
 def drawn(voice, ms, **how):
-    """Volts at the amplifier's output, pin 34, from the trigger on, at RATE."""
+    """Volts at the amplifier's output, pin 34, from the trigger on, at RATE. With the gear rule and steps of 5 us the claves came out 15 dB off and the guiro 14; with these, 54 dB or better against steps a quarter as long."""
     end = T0 + ms / 1e3
-    x = spice.run(net(voice, **how), f"tran 5u {end} 0 5u", "v(pin34)")
+    x = spice.run(net(voice, **how), f"tran 1u {end} 0 1u", "v(pin34)")
     if x[-1, 0] < .999 * end: sys.exit(f"ngspice stopped at {x[-1, 0]:.4f} s of {end} ({voice})")
     t = T0 + np.arange(int(ms * RATE / 1e3)) / RATE
     y = np.interp(t, x[:, 0], x[:, 1]); return y - np.interp(T0 - 1e-4, x[:, 0], x[:, 1])

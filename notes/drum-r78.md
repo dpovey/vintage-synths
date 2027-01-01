@@ -26,7 +26,7 @@ A voice is split where the original has a point that hardly feels what comes aft
 | Bells | cow bell | two transistors that oscillate all the time |
 | Amplifier | all | the two stages; the amplifier between them, whose current is the accent and the fade, is a formula |
 
-**Triggers last as long as the clock's pulse,** so their length follows the tempo.
+**Triggers last as long as the clock's pulse,** so their length follows the tempo. Only the guiro hears it: every other voice is struck by the trigger's first edge, and from 40 to 300 beats a minute changes by less than 0.1 dB.
 
 ## What is checked
 

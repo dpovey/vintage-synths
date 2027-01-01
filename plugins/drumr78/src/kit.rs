@@ -215,7 +215,8 @@ impl Kit {
             sounds[JINGLES] = self.jingles.open();
         }
         if awake[GUIRO] {
-            let opens = self.scrape.next(pins[Drum::Guiro as usize], self.fast);
+            let [opens, foot] = self.scrape.next(pins[Drum::Guiro as usize], self.fast);
+            self.guiro.stand(foot);
             bus[GUIRO] = share(guiro) * of(Drum::Guiro) * self.guiro.next(opens, hiss[3]);
             sounds[GUIRO] = self.guiro.open();
         }

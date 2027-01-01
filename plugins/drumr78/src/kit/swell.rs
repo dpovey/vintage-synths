@@ -87,8 +87,7 @@ impl Swell {
     /// IC117B adds the accent, the fade and VR103; Q534 turns its volts into a current.
     #[inline]
     fn current(&mut self, e10: f64) -> f64 {
-        let half = SUPPLY / 2.0;
-        let fc = (half - 68e3 * ((e10 - half) / 120e3 + (self.held - JUNCTION - half) / 470e3 + (VR103 - half) / 470e3)).clamp(0.1, 13.7);
+        let fc = sum(self.held - JUNCTION, e10);
         // R661 and R662 as one source; R660 at the base
         let (volts, ohms) = (SUPPLY * 150.0 / 189.0, 150e3 * 39e3 / 189e3);
         let all = ohms * (1.0 + 1.0 / PNP) + 100e3 / PNP;
@@ -101,8 +100,11 @@ impl Swell {
         }
         1e-14 * (self.junction / VT).exp()
     }
-    /// It has faded so far that nothing is heard.
-    pub fn silent(&self) -> bool { self.gain < SILENT_A }
+    /// It has faded so far that not even an accent is heard; those come through for longer than the rest, because they are added before the gain's bend.
+    pub fn silent(&self) -> bool {
+        let after = self.held - JUNCTION;
+        SUPPLY * 150.0 / 189.0 - sum(after, REST.max(0.68 * (after - 1.9))) < VT * (SILENT_A / 1e-14f64).ln()
+    }
     /// Empty, as after a stop, or full.
     pub fn set(&mut self, full: bool) { self.held = if full { FULL } else { JUNCTION } }
     pub fn settle(&mut self) {
@@ -113,5 +115,11 @@ impl Swell {
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.accent.missed() }
 }
+/// IC117B's volts from Q7's and Q10's emitters, and Q10's at rest.
+fn sum(after: f64, e10: f64) -> f64 {
+    let half = SUPPLY / 2.0;
+    (half - 68e3 * ((e10 - half) / 120e3 + (after - half) / 470e3 + (VR103 - half) / 470e3)).clamp(0.1, 13.7)
+}
+const REST: f64 = 0.58;
 /// 2SA1015-Y.
 const PNP: f64 = 180.0;

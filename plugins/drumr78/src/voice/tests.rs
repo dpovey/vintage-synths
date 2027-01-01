@@ -160,7 +160,9 @@ fn the_metallic_beat_follows_cymbal_and_hi_hat_or_goes_its_own_way_without_them(
     (both.sort(), both.dedup());
     assert_eq!(of(&h, Drum::Metal), both);
     // and a key does, with the slider up
-    assert_eq!(of(&stroke(42, 0.8, &p, 0.1), Drum::Metal).len(), 1);
+    let mut v = Voice::new(SR);
+    v.note_on(42, 0.8, &p);
+    assert_eq!(v.struck(), 1 << 42 | 1 << 53);
 }
 
 #[test]

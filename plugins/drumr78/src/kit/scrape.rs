@@ -3,15 +3,18 @@
 use super::{code, drawn::*};
 use synth_dsp::{board::Board, solver::In};
 
-/// Volts at the emitters that the scrape and its tone share (R549, R550, C507).
-pub const FOOT: f64 = 1.14;
+/// Volts at the emitters that the scrape and its tone share, at rest: what flows through Q521 lifts them from the 1.14 that R549 and R550 would give.
+pub const FOOT: f64 = 2.15;
 /// VR59, which sets both speeds.
 const SPEED: f64 = 40e3;
 /// Behind R671 and R677: volts while it rests and while it scrapes. Behind R670: slow and fast.
 const HELD: (f64, f64) = (DOWN * 0.18, SUPPLY * 18.0 / 110.0);
 pub(super) fn scrape(sr: f64) -> Drawn<0> {
-    let mut b = Board::new(&[("+15", SUPPLY), ("foot", FOOT)]);
+    let mut b = Board::new(&[("+15", SUPPLY)]);
     let [scrapes, fast] = ["scrapes", "fast"].map(|n| In::Volts(b.source(n)));
+    b.r("+15", "foot", 10e3); // R549
+    b.r("foot", "gnd", 820.0); // R550
+    b.c("foot", "gnd", 100e-6); // C507
     b.r("scrapes", "s", 14.9e3); // R669, R671, R677
     b.d("b1", "s"); // D519
     b.r("fast", "f", 10e3); // R670
@@ -29,7 +32,7 @@ pub(super) fn scrape(sr: f64) -> Drawn<0> {
     b.c("k1", "b2", 68e-9); // C529
     b.c("d", "b1", 68e-9); // C530
     b.d("d", "k2"); // D520
-    Drawn::new(b, code::scrape::WRITTEN, 2, &[(scrapes, HELD.0), (fast, DOWN)], &["k2"], [], sr)
+    Drawn::new(b, code::scrape::WRITTEN, 1, &[(scrapes, HELD.0), (fast, DOWN)], &["k2", "foot"], [], sr)
 }
 #[derive(Clone)]
 pub struct Scrape {
@@ -40,20 +43,20 @@ pub struct Scrape {
 const FINER: usize = 16;
 impl Scrape {
     pub fn new(sr: f64) -> Self { Self { circuit: scrape(sr), fine: scrape(FINER as f64 * sr) } }
-    /// Volts that open its tone.
+    /// Volts that open its tone, and those at its foot.
     #[inline]
-    pub fn next(&mut self, scrapes: bool, fast: bool) -> f64 {
+    pub fn next(&mut self, scrapes: bool, fast: bool) -> [f64; 2] {
         let x = [if scrapes { HELD.1 } else { HELD.0 }, if fast { SUPPLY } else { DOWN }];
         let was = self.circuit.steps.missed;
-        let [y] = self.circuit.next(x);
+        let y = self.circuit.next(x);
         if self.circuit.steps.missed == was { return y }
         // the capacitors still have what they had before it
         self.circuit.steps.missed = was;
         self.fine.steps.take_over(&self.circuit.steps);
-        let mut y = [0.0];
+        let mut y = y;
         for _ in 0..FINER { y = self.fine.next(x) }
         self.circuit.steps.take_over(&self.fine.steps);
-        y[0]
+        y
     }
     pub fn settle(&mut self) { self.circuit.settle() }
     #[cfg(test)]
