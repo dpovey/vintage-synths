@@ -18,7 +18,7 @@ const SKINS: [Skin; 4] = [
     Skin { into: 150e3, c: [82e-9, 82e-9, 68e-9, 68e-9], pitch: 10e3 + 6406.0, decay: 100.0 + 304.0, out: 27e-9, load: 7.56e3 },
     Skin { into: 390e3, c: [8.2e-9, 8.2e-9, 6.8e-9, 6.8e-9], pitch: 10e3 + 5469.0, decay: 100.0 + 242.0, out: 2.2e-9, load: 1.5e6 + BUS },
     Skin { into: 390e3, c: [18e-9, 12e-9, 12e-9, 10e-9], pitch: 10e3 + 470.0, decay: 100.0 + 242.0, out: 8.2e-9, load: 680e3 + BUS },
-    Skin { into: 390e3, c: [27e-9, 22e-9, 22e-9, 22e-9], pitch: 10e3 + 1719.0, decay: 100.0 + 211.0, out: 10e-9, load: 560e3 + BUS },
+    Skin { into: 390e3, c: [27e-9, 22e-9, 22e-9, 22e-9], pitch: 10e3 + 1719.0, decay: 100.0 + 205.5, out: 10e-9, load: 560e3 + BUS },
 ];
 pub(super) fn skin(sr: f64, which: usize) -> Drawn<0> {
     let s = &SKINS[which];

@@ -312,6 +312,13 @@ mod tests {
         assert_eq!((x.clocks, x.rows[0], x.rows[7], y.rows[0], y.rows[7], y.rows[ACCENT]), (48, 5, 0, 2, 8, 1));
     }
     #[test]
+    fn a_waltz_has_added_voices_of_its_own() {
+        let (b, waltz) = (book(), Score { rhythm: 6, ..PLAIN }.measure(0, false));
+        let rows = [Drum::Tambourine as usize, Drum::Guiro as usize, SOFT, FAST];
+        assert_eq!((waltz.clocks, rows.map(|r| waltz.rows[r])), (WALTZ, rows.map(|r| b.added[1].rows[r])));
+        assert!(rows.iter().any(|r| b.added[0].rows[*r] & ((1 << WALTZ) - 1) != waltz.rows[*r]));
+    }
+    #[test]
     fn a_scrape_lasts() {
         let m = PLAIN.measure(0, false);
         let g = m.rows[Drum::Guiro as usize];

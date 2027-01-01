@@ -504,7 +504,7 @@ REAL = """.model q2sc900 npn(IS=1e-14 BF=400 VAF=100 CJE=8p CJC=3p TF=0.5n)
 RUST = "Bass Snare Rim Hat Cymbal Maracas Claves Bell HighBongo LowBongo Conga Tambourine Guiro Metal".split()
 VOICES = {
     "bass": ("Bass", "bd", ["pin3"], {"RVR57": 6406, "RVR58": 304}, None), "high": ("HighBongo", "hb", ["pin6"], {"RVR51": 5469, "RVR52": 242}, None),
-    "low": ("LowBongo", "lb", ["pin4"], {"RVR53": 470, "RVR54": 242}, None), "conga": ("Conga", "lc", ["pin5"], {"RVR55": 1719, "RVR56": 211}, None),
+    "low": ("LowBongo", "lb", ["pin4"], {"RVR53": 470, "RVR54": 242}, None), "conga": ("Conga", "lc", ["pin5"], {"RVR55": 1719, "RVR56": 205.5}, None),
     "claves": ("Claves", "claves", ["pin2"], {}, None), "rim": ("Rim", "rs", ["pin1"], {}, None), "snare": ("Snare", "sd", ["pin7"], {}, "vr61_w"),
     "hat": ("Hat", "hh", ["pin9"], {}, "vr60_w"), "cymbal": ("Cymbal", "cy", ["pin8"], {}, "vr60_w"), "maracas": ("Maracas", "m", ["pin10"], {}, "vr60_w"),
     "tambourine": ("Tambourine", "tb", ["pin20"], {}, "vr62_w"), "soft": ("Tambourine", "tb", ["pin19"], {}, "vr62_w"),
@@ -603,13 +603,12 @@ def real(names, ms=150):
     for (v, a), x, y in zip(todo, both[::2], both[1::2]):
         d, louder = far(x, y); print(f"{v + ' accented' * a:16} with them it differs by {d:6.1f} dB, louder by {louder:+.2f} dB", flush=True)
 def numbers():
-    """A tenth of a second of each at every 23rd part of a millisecond would be much: 400 numbers, where most of them have something to say."""
-    ms, todo = 120, cases([])
+    """What the tests compare with: how long, and every n-th sample. The short ones and the cymbal, whose end counts, have their own; 187 keeps clear of its tone."""
+    todo = cases([]); how = [{"rim": (10, 1), "claves": (30, 4), "cymbal": (350, 187)}.get(v, (120, 64)) for v, _ in todo]
     with open(spice.ROOT / "plugins/drumr78/src/kit/ngspice.txt", "w") as f:
-        for (v, a), x in zip(todo, spice.together(lambda v, a: drawn(v, ms, accent=a), todo)):
+        for (v, a), (_, each), x in zip(todo, how, spice.together(lambda v, a, ms: drawn(v, ms, accent=a), [(*c, h[0]) for c, h in zip(todo, how)])):
             size, hz = TONE.get(VOICES[v][4], (0, 0))
-            f.write(f"{v} {RUST.index(VOICES[v][0])} {int(v in ('soft', 'scratch'))} {int(a)} {size} {hz}: " + " ".join(f"{y:.4g}" for y in x[::EACH]) + "\n")
-EACH = 64   # every third of a millisecond
+            f.write(f"{v} {RUST.index(VOICES[v][0])} {int(v in ('soft', 'scratch'))} {int(a)} {size} {hz} {each}: " + " ".join(f"{y:.4g}" for y in x[::each]) + "\n")
 
 SHEET = {"bass": (62.5, 100, .4), "high": (600, 40, .15), "low": (400, 40, .15), "conga": (208, 150, .3), "claves": (2630, 18, .15), "rim": (1480, 5, .8), "snare": (340, 60, .7), "hat": (None, 60, .4),
          "cymbal": (None, 350, .4), "maracas": (None, 20, .4), "tambourine": (None, 220, .25), "scrape": (125, None, .3), "metal": (None, 50, .35), "bell": (None, 60, .2)}

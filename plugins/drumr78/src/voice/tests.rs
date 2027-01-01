@@ -142,6 +142,132 @@ fn cancel_takes_voices_out_at_once_and_leaves_the_rest() {
     p.cancel = [true, false, true, false];
     let h = run(&mut v, &p, 1.0);
     assert_eq!((of(&h, Drum::Hat).len(), of(&h, Drum::Bass).len(), of(&h, Drum::Snare).len()), (0, 2, 0), "{:?}", h.strokes);
+    // each of them its own, and both where it has two
+    use Drum::*;
+    for (i, its) in [vec![Cymbal, Hat], vec![Bass], vec![Snare], vec![Bell, Claves]].into_iter().enumerate() {
+        for all in [[Cymbal, Hat, Bass, Snare], [Bell, Claves, Rim, Conga]] {
+            p.cancel = std::array::from_fn(|c| c == i);
+            p.score.program = Some(Program { rows: all.map(|d| (d as usize, [1; 2])) });
+            let h = run(&mut Voice::new(SR), &p, 0.1);
+            for d in all { assert_eq!(of(&h, d).is_empty(), its.contains(&d), "{d:?} with CANCEL {i}") }
+        }
+    }
+}
+
+/// The two scrapes that a rhythm has are those of the two keys, and a slider moves only its own voice.
+#[test]
+fn a_rhythm_s_scrapes_are_the_keys_and_each_slider_has_its_voice() {
+    let p = all_up();
+    for (key, row, clocks) in [(74, Drum::Guiro as usize, 11), (73, beat::FAST, 5)] {
+        let program = Program { rows: [(row, [(1 << clocks) - 1, 0]), (0, [0; 2]), (0, [0; 2]), (0, [0; 2])] };
+        let beat = run(&mut Voice::new(SR), &Patch { run: true, score: Score { program: Some(program), ..p.score }, panel: Panel { tambourine: 0.0, metal: 0.0, ..p.panel }, ..p }, 0.4);
+        let keyed = stroke(key, PLAIN, &p, 0.4);
+        let far: Vec<f32> = beat.jacks[0].iter().zip(&keyed.jacks[0]).map(|(a, b)| a - b).collect();
+        println!("key {key}: {:.4} V, the rhythm's differs by {:.5}", loud(&keyed.jacks[0]), loud(&far));
+        assert!(loud(&far) < 0.05 * loud(&keyed.jacks[0]), "{key}");
+    }
+    for key in [54, 74, 53] {
+        let heard = [54, 74, 53].map(|up| {
+            let at = |k| (k == up) as u8 as f32;
+            loud(&stroke(key, PLAIN, &Patch { panel: Panel { tambourine: at(54), guiro: at(74), metal: at(53), ..p.panel }, ..p }, 0.1).jacks[0])
+        });
+        for (up, x) in [54, 74, 53].into_iter().zip(heard) { assert!(if up == key { x > 0.003 } else { x < 1e-4 }, "key {key} with {up} up: {x} V") }
+    }
+}
+
+#[test]
+fn a_key_struck_again_soon_sounds_again_at_any_tempo() {
+    let mut wrong = vec![];
+    for tempo in [40.0, 120.0, 300.0] {
+        for d in [Drum::Snare, Drum::Bass, Drum::Hat, Drum::Claves, Drum::Bell] {
+            let p = Patch { tempo, ..patch() };
+            let play = |strokes: &[bool]| {
+                let mut v = Voice::new(SR);
+                let mut all = vec![];
+                for on in strokes { if *on { v.note_on(key_of(d), PLAIN, &p) }; all.extend(run(&mut v, &p, 0.012).jacks[0].iter()) }
+                all
+            };
+            let (one, two) = (play(&[true, false, false]), play(&[true, true, false]));
+            let added: Vec<f32> = one.iter().zip(&two).map(|(a, b)| b - a).collect();
+            println!("{d:?} at {tempo}: {:.3} V, and a second stroke after 12 ms adds {:.3}", peak(&one), peak(&added));
+            if peak(&added) < 0.15 * peak(&one) { wrong.push((d, tempo)) }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
+fn all_notes_off_silences_the_voices_and_the_rhythm_runs_on() {
+    let mut p = patch();
+    (p.run, p.score) = (true, only(Drum::Cymbal, 1 | 1 << 24));
+    let mut v = Voice::new(SR);
+    let before = run(&mut v, &p, 0.1);
+    v.all_off();
+    let after = run(&mut v, &p, 0.1);
+    println!("a cymbal of {:.3} V is at {:.6} 20 ms after all notes off", peak(&before.jacks[0]), peak(ms(&after.jacks[0], 20.0, 100.0)));
+    assert!(peak(ms(&after.jacks[0], 20.0, 100.0)) < 1e-3 * peak(&before.jacks[0]) && v.light());
+    let h = run(&mut v, &p, 1.0);
+    assert!(of(&h, Drum::Cymbal).len() == 1 && peak(&h.jacks[0]) > 0.5 * peak(&before.jacks[0]), "{:?}", h.strokes);
+    // also one that runs by the song, and one that fades; a rhythm that hangs on a key ends with it
+    (p.run, p.with_song) = (false, true);
+    let mut v = Voice::new(SR);
+    render(&mut v, &p, 4800, 32, song(1.4));
+    v.all_off();
+    assert_eq!(of(&render(&mut v, &p, 24000, 32, song(1.6)), Drum::Cymbal).len(), 1);
+    let mut v = Voice::new(SR);
+    v.note_on(RUN_KEY, 0.8, &patch());
+    run(&mut v, &patch(), 0.1);
+    v.all_off();
+    run(&mut v, &patch(), 0.1);
+    assert!(!v.light());
+}
+
+/// One gate fades all in the original. Keys, which it hasn't got, go past it.
+#[test]
+fn keys_sound_while_the_rhythm_fades_and_neither_cuts_the_other_off() {
+    let plain = stroke(49, PLAIN, &patch(), 0.2).jacks[0].clone();
+    for fades in [[1, 1], [2, 2]] {
+        let p = Patch { run: true, fades, ..patch() };
+        // the same twice, once with a key in the fade
+        let play = |key: bool| {
+            let mut v = Voice::new(SR);
+            run(&mut v, &p, 12.0);
+            let stopped = Patch { run: false, ..p };
+            run(&mut v, &stopped, 1.1);
+            if key { v.note_on(49, PLAIN, &stopped) }
+            let now = run(&mut v, &stopped, 0.2);
+            let gate = v.gate;
+            (now, gate, run(&mut v, &stopped, 1.0), v.light())
+        };
+        let ((a, ..), (b, gate, later, lit)) = (play(false), play(true));
+        let added: Vec<f32> = a.jacks[0].iter().zip(&b.jacks[0]).map(|(a, b)| b - a).collect();
+        println!("FADE {fades:?}: a key adds {:.3} V where it has {:.3} alone", loud(&added), loud(&plain));
+        assert!((loud(&added) / loud(&plain) - 1.0).abs() < 0.15 && gate == Gate::Closing && lit && !later.strokes.is_empty());
+        // a cymbal that rings as START fades a rhythm in rings on, and to the same samples
+        let silent = Patch { score: only(Drum::Bass, 0), ..p };
+        let mut v = Voice::new(SR);
+        v.note_on(49, PLAIN, &patch());
+        let before = run(&mut v, &Patch { run: false, ..silent }, 0.05).jacks[0].clone();
+        let after = run(&mut v, &silent, 0.15).jacks[0].clone();
+        let far = peak(&[before, after].concat().iter().zip(&plain).map(|(a, b)| a - b).collect::<Vec<_>>());
+        println!("FADE {fades:?}: START moves a ringing cymbal by {far:.6} V of {:.3}", peak(&plain));
+        assert!(far < 1e-3 * peak(&plain));
+    }
+}
+
+#[test]
+fn output_goes_from_one_jack_to_the_other_without_a_step() {
+    let bend = |y: &[f32]| y.windows(3).map(|w| (w[2] - 2.0 * w[1] + w[0]).abs()).fold(0.0, f32::max);
+    let play = |to: Outputs| {
+        let p = Patch { outputs: Outputs::Low, ..patch() };
+        let mut v = Voice::new(SR);
+        v.note_on(36, PLAIN, &p);
+        run(&mut v, &p, 0.03);
+        let h = run(&mut v, &Patch { outputs: to, ..p }, 0.03);
+        (peak(&h.mix), bend(&h.mix), bend(&h.jacks[0]) / FULL)
+    };
+    for to in [Outputs::Low, Outputs::High, Outputs::Apart] { println!("OUTPUT from LOW to {to:?}: of {:?}", play(to)) }
+    for to in [Outputs::High, Outputs::Apart] { let (top, mix, part) = play(to); assert!(mix < 0.01 * top && part < 0.01 * top, "{to:?}") }
 }
 
 #[test]

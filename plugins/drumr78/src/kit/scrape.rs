@@ -3,8 +3,6 @@
 use super::{code, drawn::*};
 use synth_dsp::{board::Board, solver::In};
 
-/// Volts at the emitters that the scrape and its tone share, at rest: what flows through Q521 lifts them from the 1.14 that R549 and R550 would give.
-pub const FOOT: f64 = 2.15;
 /// VR59, which sets both speeds.
 const SPEED: f64 = 40e3;
 /// Behind R671 and R677: volts while it rests and while it scrapes. Behind R670: slow and fast.
@@ -34,6 +32,8 @@ pub(super) fn scrape(sr: f64) -> Drawn<0> {
     b.d("d", "k2"); // D520
     Drawn::new(b, code::scrape::WRITTEN, 1, &[(scrapes, HELD.0), (fast, DOWN)], &["k2", "foot"], [], sr)
 }
+/// Volts that it gives its tone while it rests: what opens that, and the foot that they share. What flows through Q521 lifts the foot from the 1.14 that R549 and R550 would give.
+pub(super) fn rests(sr: f64) -> [f64; 2] { scrape(sr).next([HELD.0, DOWN]) }
 #[derive(Clone)]
 pub struct Scrape {
     circuit: Drawn<0>,

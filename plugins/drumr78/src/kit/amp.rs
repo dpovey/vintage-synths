@@ -53,9 +53,9 @@ pub fn volume(at: f64) -> [f64; 2] {
     let all = 10e3 * (1.0 - at) + under;
     [1.0 / all, under / all]
 }
-/// The way to HIGH lets more of the treble through than of the rest: C700 beside R751.
+/// `half`: what C700 holds half a sample on. The way to HIGH lets more of the treble through than of the rest: C700 beside R751.
 #[derive(Clone)]
-struct High { takes: f64, held: f64 }
+struct High { takes: f64, half: f64 }
 /// R752 and R753, as volts and as what they have behind them; R751 into the load; C700.
 const HIGH: (f64, f64, f64, f64) = (22.0 / 32.0, 6.875e3, 220e3, 250e-12);
 
@@ -68,7 +68,8 @@ pub struct Amp { input: Drawn<1>, output: Drawn<1>, high: High }
 impl Amp {
     pub fn new(sr: f64) -> Self {
         let ohms = 1.0 / (1.0 / HIGH.2 + 1.0 / (HIGH.1 + INTO[1]));
-        Self { input: input(sr), output: output(sr), high: High { takes: 1.0 - (-1.0 / (ohms * HIGH.3 * sr)).exp(), held: 0.0 } }
+        let half = 0.5 / (ohms * HIGH.3 * sr);
+        Self { input: input(sr), output: output(sr), high: High { takes: half / (1.0 + half), half: 0.0 } }
     }
     /// Volts at the jacks LOW and HIGH. `bass`: volts behind its resistor; `bus`: amperes of all others; `gain`: amperes from the accent and the fade; `volume`: as `volume` gives it.
     #[inline]
@@ -80,13 +81,15 @@ impl Amp {
         let wiper = y * volume[1];
         // what the capacitor holds: all that the resistor would take at rest
         let (open, rest) = (wiper * HIGH.0, HIGH.2 / (HIGH.2 + HIGH.1 + INTO[1]));
-        self.high.held += (open * rest - self.high.held) * self.high.takes;
-        [wiper * 0.5, (open - self.high.held) * INTO[1] / (INTO[1] + HIGH.1)]
+        let goes = (open * rest - self.high.half) * self.high.takes;
+        let held = self.high.half + goes;
+        self.high.half = held + goes;
+        [wiper * 0.5, (open - held) * INTO[1] / (INTO[1] + HIGH.1)]
     }
     pub fn settle(&mut self) {
         self.input.settle();
         self.output.settle();
-        self.high.held = 0.0;
+        self.high.half = 0.0;
     }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.input.steps.missed + self.output.steps.missed }

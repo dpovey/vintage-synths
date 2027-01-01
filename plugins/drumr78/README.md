@@ -1,7 +1,7 @@
 # Drum-R78
 
 A drum machine with 34 rhythms and four programs, based on the Roland CR-78 of 1978. All fourteen voices play from the original's circuits, calculated part by part.
-**The rhythms are our own,** written in the styles that its buttons name, because the original's are in its memory chips. Nobody has compared the two by ear.
+**The rhythms are our own,** written in the styles that its buttons name, and not read from its memory chips or from Roland's printed patterns. Nobody has compared the two.
 
 ![A black panel in a dark wooden box: knobs for variations at the left, five sliders, four program buttons, a large tempo knob, a START button at the right, and two rows of coloured rhythm buttons below](../../demo/drumr78.png)
 
@@ -25,7 +25,7 @@ What you change counts from the next measure, as on the original. CANCEL VOICE w
 | TAMBOURINE, GUIRO | add a part of their own to any rhythm |
 | CANCEL VOICE | takes out cymbal and hi-hat, bass drum, snare drum, or cow bell and claves |
 | ACCENT | how much louder the accented beats are |
-| FADE IN, FADE OUT | START and STOP fade, short or long; the rhythm goes on until nothing is left of it |
+| FADE IN, FADE OUT | START and STOP fade, short or long; the rhythm goes on until nothing is left of it. Keys play at their full loudness meanwhile |
 | START BY | SONG: it also runs whenever the song plays |
 | OUTPUT | which of the two jacks you hear, see below |
 | QUALITY | FINE calculates the circuits in steps half as long, for up to twice the processor time. A bounce always uses the finest |
@@ -84,8 +84,8 @@ The MK2's PLAY and STOP turn START/STOP on and off; REWIND and FAST FORWARD load
 - **Rhythms and fills** are ours, as above, and so are the parts that TAMBOURINE and GUIRO add.
 - **Added:** keys and pads, softer strokes, START BY, seeing a program as you write it, and the effects.
 - **Left out:** writing a program by tapping along, the trigger output, the sockets for a pedal and for WS-1, the original's writing switch, and the thump when its power goes off.
-- **The tambourine's pitch is a guess,** because no page of Roland's gives its coil a value.
-- **Some voices miss Roland's own test figures,** because the values that Roland printed do. The claves ring at 2366 Hz and not 2630, the rim shot is shorter and louder, the low conga is shorter, and the cow bell is quieter. [The figures](../../notes/drum-r78.md#against-rolands-test-figures).
+- **The tambourine's pitch is a guess,** because no page of Roland's gives its coil a value. Its parts list makes it a coil of another kind than the one we use.
+- **Some voices miss Roland's own test figures,** because the values that Roland printed do. The claves ring at 2366 Hz and not 2630, the rim shot is shorter and louder, and the cow bell is quieter. [The figures](../../notes/drum-r78.md#against-rolands-test-figures).
 - Pitch wheel and mod wheel do nothing.
 
 How it works, with the measurements: [design](../../notes/drum-r78.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r78-based-on-the-roland-cr-78).

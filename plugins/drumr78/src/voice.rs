@@ -68,6 +68,8 @@ pub const fn key_of(d: Drum) -> u8 {
 }
 /// A trigger lasts for the high part of the clock. The service notes draw it a little longer than the low part, at 58 to 67 %.
 const DUTY: f64 = 0.6;
+/// How long a key's trigger lasts. The voices take only its start, and can be struck again once it is over.
+const KEY_S: f64 = 0.005;
 /// How many clocks a key's scrape lasts, slow and fast.
 const SCRAPES: [f64; 2] = [11.0, 5.0];
 /// From this velocity up, a key also triggers the accent; from here down it turns its voice down, which the original can't do.
@@ -80,6 +82,8 @@ const SWING: usize = 9;
 pub const FULL: f32 = 2.5;
 /// The two outputs of their own go without this, which makes a rhythm about as loud as the other synths.
 const MAKE_UP: f32 = 3.5;
+/// How long OUTPUT takes from one jack to the other.
+const CROSS_S: f32 = 0.005;
 /// How long a voice's light stays on.
 const LIGHT_S: f32 = 0.09;
 
@@ -115,14 +119,16 @@ pub struct Voice {
     on: bool,
     manual_was: bool,
     smooth: Smooth<KNOBS>,
+    /// How much of each jack is in the mix, once anything has played.
+    mixed: Option<[f32; 2]>,
     parts: [[f32; BLOCK]; 2],
 }
 
 impl Voice {
-    fn strike(&mut self, d: Drum, second: bool, seconds: f64, loud: f32, hard: bool) {
+    fn strike(&mut self, d: Drum, second: bool, seconds: f64, loud: f32, hard: bool, past: bool) {
         (self.since[d as usize], self.hard[d as usize]) = (0, hard);
         self.fresh_keys |= 1 << key_of(d);
-        self.kit.machine().hit(d, second, seconds, loud);
+        self.kit.machine().hit(d, second, seconds, loud, past);
     }
     fn clock(&mut self, rows: &Rows, at: usize, p: &Patch) {
         let clock = self.leader.clock_seconds();
@@ -141,16 +147,16 @@ impl Voice {
         for d in Drum::ALL {
             if begins(d as usize) && !silent(d) {
                 let clocks = if d == Drum::Guiro { beat::lasts(rows[d as usize], at) as f64 } else { DUTY };
-                self.strike(d, false, clocks * clock, 1.0, hard);
+                self.strike(d, false, clocks * clock, 1.0, hard, false);
             }
         }
-        if begins(SOFT) && !silent(Drum::Tambourine) { self.strike(Drum::Tambourine, true, DUTY * clock, 1.0, hard) }
-        if begins(FAST) && !silent(Drum::Guiro) { self.strike(Drum::Guiro, true, beat::lasts(rows[FAST], at) as f64 * clock, 1.0, hard) }
+        if begins(SOFT) && !silent(Drum::Tambourine) { self.strike(Drum::Tambourine, true, DUTY * clock, 1.0, hard, false) }
+        if begins(FAST) && !silent(Drum::Guiro) { self.strike(Drum::Guiro, true, beat::lasts(rows[FAST], at) as f64 * clock, 1.0, hard, false) }
         // it has no trigger of its own: it hangs on cymbal's and hi-hat's, or on the tambourine's when those are cancelled
         let jingles = begins(SOFT) || begins(Drum::Tambourine as usize);
         let metal = if cymbals { jingles } else { begins(Drum::Cymbal as usize) || begins(Drum::Hat as usize) || p.score.rhythm == SWING && begins(Drum::Maracas as usize) };
-        if metal && p.panel.metal > 0.0 { self.strike(Drum::Metal, false, DUTY * clock, 1.0, hard) }
-        if hard { self.kit.machine().accent(DUTY * clock) }
+        if metal && p.panel.metal > 0.0 { self.strike(Drum::Metal, false, DUTY * clock, 1.0, hard, false) }
+        if hard { self.kit.machine().accent(DUTY * clock, false) }
     }
     /// Takes up what the song, the keys and the switches say about whether the rhythm runs.
     fn settle(&mut self, p: &Patch) {
@@ -166,7 +172,7 @@ impl Voice {
         if on == std::mem::replace(&mut self.on, on) { return }
         if on {
             // the gate comes up from where it is: shut, unless it was still closing
-            if self.gate == Gate::Up && p.fades[0] > 0 { self.kit.machine().open(false) }
+            if self.gate == Gate::Up && p.fades[0] > 0 { self.kit.machine().shut() }
             self.gate = Gate::Up;
             self.leader.start();
         } else {
@@ -174,11 +180,11 @@ impl Voice {
             if p.fades[1] == 0 { self.leader.stop() }
         }
     }
-    /// It is silent after a stop: open again for the keys.
+    /// It is silent after a stop: open again.
     fn reopen(&mut self) {
         self.leader.stop();
         self.gate = Gate::Up;
-        self.kit.machine().open(true);
+        self.kit.machine().open();
     }
 }
 
@@ -187,7 +193,7 @@ impl Engine for Voice {
     fn new(sr: f32) -> Self {
         Self {
             sr, kit: Stepped::new(sr), leader: Leader::default(), gate: Gate::Up, since: [u32::MAX; Drum::ALL.len()], hard: [false; Drum::ALL.len()], fresh_keys: 0, news: None, playing: false, own: false,
-            run_key: false, on: false, manual_was: false, smooth: Smooth::new(sr), parts: [[0.0; BLOCK]; 2],
+            run_key: false, on: false, manual_was: false, smooth: Smooth::new(sr), mixed: None, parts: [[0.0; BLOCK]; 2],
         }
     }
 
@@ -198,14 +204,14 @@ impl Engine for Voice {
             RUN_KEY => self.run_key = true,
             VARY_KEY => self.leader.vary(),
             _ => if let Some((d, second)) = struck(note) {
-                if self.gate == Gate::Closing && !self.on { self.reopen() }
-                let clock = self.leader.clock_seconds();
+                // a key is as loud while the rhythm fades as at any other time
+                let past = self.gate == Gate::Closing || !self.kit.machine().full();
                 let hard = velocity >= HARD;
-                let clocks = if d == Drum::Guiro { SCRAPES[second as usize] } else { DUTY };
+                let seconds = if d == Drum::Guiro { SCRAPES[second as usize] * self.leader.clock_seconds() } else { KEY_S };
                 let loud = (velocity / PLAIN).min(1.0).powi(2);
-                self.strike(d, second, clocks * clock, loud, hard);
-                if matches!(d, Drum::Hat | Drum::Cymbal) && p.panel.metal > 0.0 { self.strike(Drum::Metal, false, DUTY * clock, loud, hard) }
-                if hard { self.kit.machine().accent(DUTY * clock) }
+                self.strike(d, second, seconds, loud, hard, past);
+                if matches!(d, Drum::Hat | Drum::Cymbal) && p.panel.metal > 0.0 { self.strike(Drum::Metal, false, KEY_S, loud, hard, past) }
+                if hard { self.kit.machine().accent(KEY_S, past) }
             },
         }
         self.settle(p);
@@ -220,15 +226,16 @@ impl Engine for Voice {
     fn bend(&mut self, _: f32) {}
     fn wheel(&mut self, _: f32) {}
     fn press(&mut self, _: u8, _: f32) {}
+    // the rhythm runs on, as it does not hang on a note
     fn all_off(&mut self) {
         self.run_key = false;
-        self.gate = Gate::Closing;
+        self.kit.machine().silence();
     }
     fn reset(&mut self) {
         self.kit.settle();
         (self.leader, self.news, self.playing, self.own, self.gate) = (Leader::default(), None, false, false, Gate::Up);
         (self.run_key, self.on, self.manual_was, self.fresh_keys, self.smooth) = (false, false, false, 0, Smooth::new(self.sr));
-        (self.since, self.hard) = ([u32::MAX; Drum::ALL.len()], [false; Drum::ALL.len()]);
+        (self.since, self.hard, self.mixed) = ([u32::MAX; Drum::ALL.len()], [false; Drum::ALL.len()], None);
     }
     fn ahead(&mut self, on: bool) { self.kit.ahead(on) }
     fn transport(&mut self, t: &Transport) { self.news = Some(*t) }
@@ -260,6 +267,8 @@ impl Engine for Voice {
         self.kit.fine(p.fine);
         self.settle(p);
         let goal = p.panel.knobs();
+        let jacks = match p.outputs { Outputs::Low => [1.0, 0.0], Outputs::High => [0.0, 1.0], Outputs::Apart => [0.0; 2] };
+        let (mut mixed, step) = (self.mixed.unwrap_or(jacks), 1.0 / (CROSS_S * self.sr));
         for (i, (l, r)) in out.iter_mut().zip(right.iter_mut()).enumerate() {
             if let Some((rows, at)) = self.leader.next(&p.score, self.sr) { let rows = *rows; self.clock(&rows, at, p) }
             let knobs = self.smooth.next(&goal);
@@ -267,12 +276,13 @@ impl Engine for Voice {
             let y = self.kit.next(&[true; 2], |kit| kit.next(&knobs, fades)).map(|y| y / FULL);
             if self.gate == Gate::Closing && self.kit.machine().faded() { self.reopen() }
             for s in &mut self.since { *s = s.saturating_add(1) }
-            let apart = p.outputs == Outputs::Apart;
-            for (part, y) in self.parts.iter_mut().zip(y) { part[i] = if apart { y } else { 0.0 } }
-            let y = match p.outputs { Outputs::Low => y[0], Outputs::High => y[1], Outputs::Apart => 0.0 };
-            let y = overload(MAKE_UP * y);
+            for (m, to) in mixed.iter_mut().zip(jacks) { *m += (to - *m).clamp(-step, step) }
+            let apart = (1.0 - mixed[0] - mixed[1]).max(0.0);
+            for (part, y) in self.parts.iter_mut().zip(y) { part[i] = apart * y }
+            let y = overload(MAKE_UP * (mixed[0] * y[0] + mixed[1] * y[1]));
             (*l, *r) = (y, y);
         }
+        self.mixed = Some(mixed);
     }
 }
 

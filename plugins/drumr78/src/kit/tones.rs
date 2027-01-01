@@ -49,8 +49,8 @@ pub(super) fn tone(sr: f64, kind: Kind) -> Drawn<0> {
     coil(&mut b, "+15", "w", "kk", [henries, ohms, c + t.out.0], sr);
     b.c("kk", "out", t.out.0);
     b.r("out", "gnd", t.out.1);
-    let foot_volts = if kind == Kind::Scrape { super::scrape::FOOT } else { 0.0 };
-    Drawn::new(b, code::tone::WRITTEN, 1, &[(opens, 0.0), (sounds, 0.0), (foot, foot_volts)], &["out", "g"], [], sr)
+    let [opened, stands] = if kind == Kind::Scrape { super::scrape::rests(sr) } else { [0.0; 2] };
+    Drawn::new(b, code::tone::WRITTEN, 1, &[(opens, opened), (sounds, 0.0), (foot, stands)], &["out", "g"], [], sr)
 }
 /// Hi-hat, cymbal and maracas have one between them, which goes to BALANCE: their charges come together through all four of their resistors.
 const HATS: f64 = 1.0 / (1.0 / 1.5e6 + 1.0 / 470e3 + 1.0 / 4.7e6 + 1.0 / 1e6);
@@ -77,11 +77,19 @@ pub(super) fn hats(sr: f64) -> Drawn<1> {
 const SHUT: f64 = 0.3;
 
 #[derive(Clone)]
-pub struct Sounds { circuit: Drawn<0>, per_volt: f64, rests: f64, foot: f64, g: f64 }
+pub struct Sounds { circuit: Drawn<0>, per_volt: f64, rests: [f64; 2], foot: f64, g: f64 }
 impl Sounds {
     pub fn new(sr: f64, kind: Kind) -> Self {
-        let foot = if kind == Kind::Scrape { super::scrape::FOOT } else { 0.0 };
-        Self { circuit: tone(sr, kind), per_volt: 1.0 / values(kind).out.1, rests: foot, foot, g: foot }
+        let mut circuit = tone(sr, kind);
+        let [foot, g] = if kind == Kind::Scrape {
+            let [opens, foot] = super::scrape::rests(sr);
+            let [_, g] = circuit.next([opens, 0.0, foot]);
+            circuit.settle();
+            [foot, g]
+        } else {
+            [0.0; 2]
+        };
+        Self { circuit, per_volt: 1.0 / values(kind).out.1, rests: [foot, g], foot, g }
     }
     /// The current into what follows, for the volts that open it and that sound. `goes`: where the gate's charge runs to.
     #[inline]
@@ -95,7 +103,7 @@ impl Sounds {
     pub fn goes(&self) -> f64 { self.g }
     /// Whether its transistor conducts so much that it can be heard.
     pub fn open(&self) -> bool { self.g > self.foot + SHUT }
-    pub fn settle(&mut self) { self.circuit.settle(); (self.foot, self.g) = (self.rests, self.rests) }
+    pub fn settle(&mut self) { self.circuit.settle(); [self.foot, self.g] = self.rests }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.circuit.steps.missed }
 }

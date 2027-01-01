@@ -51,6 +51,9 @@ pub struct Swell {
     /// Of Q534: volts from its base to its emitter.
     junction: f64,
     gain: f64,
+    /// What `gain` changes by with each sample until it is worked out again, and for how many samples after an accent's start that is each time.
+    slope: f64,
+    quick: u32,
     each: u32,
     at: u32,
     dt: f64,
@@ -61,11 +64,13 @@ pub struct Swell {
     /// `gain` wasn't worked out, because nobody heard it.
     stale: bool,
 }
+/// How long its start takes.
+const QUICK_S: f64 = 0.003;
 /// How long an accent can still be told from none.
 const GONE_S: f64 = 3.0;
 impl Swell {
     pub fn new(sr: f64) -> Self {
-        let mut s = Self { accent: Paced::new(accent, sr), held: FULL, junction: 0.0, gain: 0.0, each: (sr / 12e3).round().max(1.0) as u32, at: 0, dt: 0.0, was: false, since: 0, settled: (GONE_S * sr) as u32, stale: false };
+        let mut s = Self { accent: Paced::new(accent, sr), held: FULL, junction: 0.0, gain: 0.0, slope: 0.0, quick: 0, each: (sr / 12e3).round().max(1.0) as u32, at: 0, dt: 0.0, was: false, since: 0, settled: (GONE_S * sr) as u32, stale: false };
         s.since = s.settled;
         s.dt = s.each as f64 / sr;
         s.rest();
@@ -75,12 +80,16 @@ impl Swell {
     fn rest(&mut self) {
         self.junction = 0.55;
         for _ in 0..64 { self.gain = self.current(0.6) }
+        (self.slope, self.quick) = (0.0, 0);
         self.stale = false;
     }
     /// Amperes. `struck`: the accent's trigger is on; `knob`: ACCENT; `up`: not stopped; `fades`: ohms of both switches; `heard`: whether anybody asks for it. If not, it gives what it gave before.
     #[inline]
     pub fn next(&mut self, struck: bool, knob: f64, up: bool, fades: [f64; 2], heard: bool) -> f64 {
-        if struck && !self.was { self.accent.strike() }
+        if struck && !self.was {
+            self.accent.strike();
+            self.quick = (QUICK_S / self.dt) as u32 * self.each;
+        }
         self.was = struck;
         self.since = if struck { 0 } else { self.since.saturating_add(1) };
         if !heard && self.since > self.settled {
@@ -91,10 +100,21 @@ impl Swell {
         }
         let [above, below] = halves(10e3, knob);
         let [e10] = self.accent.next([self.held - JUNCTION], [if struck { LETS_GO } else { SHUT }, above, below]);
-        if self.at == 0 { self.charge(up, fades) }
+        let due = self.at == 0;
+        if due { self.charge(up, fades) }
         self.at = (self.at + 1) % self.each;
-        if std::mem::take(&mut self.stale) { for _ in 0..64 { self.current(e10); } }
-        self.gain = self.current(e10);
+        if std::mem::take(&mut self.stale) {
+            for _ in 0..64 { self.gain = self.current(e10) }
+            self.slope = 0.0;
+        }
+        // three exponentials, so as rarely as the capacitor: what moves the gain is slow, but for an accent's start
+        if self.quick > 0 {
+            self.quick -= 1;
+            (self.gain, self.slope) = (self.current(e10), 0.0);
+        } else if due {
+            self.slope = (self.current(e10) - self.gain) / self.each as f64;
+        }
+        self.gain += self.slope;
         self.gain
     }
     /// C118 over `each` samples, towards where its diodes let it go.
@@ -127,6 +147,8 @@ impl Swell {
         let after = self.held - JUNCTION;
         SUPPLY * 150.0 / 189.0 - sum(after, REST.max(0.68 * (after - 1.9))) < VT * (SILENT_A / 1e-14f64).ln()
     }
+    /// The capacitor is so full that nothing is missing from the sound.
+    pub fn full(&self) -> bool { self.held > FULL - 0.02 }
     /// Empty, as after a stop, or full.
     pub fn set(&mut self, full: bool) { self.held = if full { FULL } else { JUNCTION } }
     pub fn settle(&mut self) {
