@@ -38,6 +38,5 @@ R351 resistor 10k +15 c318
 C318 capacitor 47u c318 ground
 C316 capacitor 47n c310 c316
 R340 resistor 22k c316 ground
-R348 resistor 10k c316 c317
-C317 capacitor 10n c317 ground
-R349 resistor 100k c317 room
+R348 resistor 10k c316 room
+C317 capacitor 10n room ground

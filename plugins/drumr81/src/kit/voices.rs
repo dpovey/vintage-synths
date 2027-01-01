@@ -1,0 +1,105 @@
+//! The voices as Roland drew them: bass drum, snare drum, the two toms with what they share, cymbal and hi-hats, and the trigger that strikes them all.
+
+use super::{code, drawn::*};
+use synth_dsp::{board::Board, parts::{LeftOut, Parts}, solver::In};
+
+/// A data line's volts while a step has its drum.
+pub const DATA: f64 = 5.0;
+
+/// Nets that come in from elsewhere, with what they have at rest.
+fn given(list: &Parts, b: &mut Board, edges: &[(&str, f64)]) -> Vec<(In, f64)> { edges.iter().map(|(e, rest)| (In::Volts(b.source(list.edge(e))), *rest)).collect() }
+
+/// The common trigger's volts: inputs PI2 and AC, and ACCENT.
+pub fn trigger(sr: f64) -> Drawn<1> {
+    let list = listed("trigger");
+    let mut b = list.board();
+    let inputs = given(&list, &mut b, &[("PI2", 0.0), ("AC", 0.0)]);
+    let (accent, ohms) = list.track(&mut b, "VR2", "B falls");
+    assert!(ohms == ACCENT);
+    b.c.goes(accent, [track(ohms, 0.0), track(ohms, 1.0)]);
+    list.place(&mut b, &[]);
+    Drawn::new(b, code::trigger::WRITTEN, &inputs, &["trigger"], [(accent, track(ohms, 0.5))], sr)
+}
+pub const ACCENT: f64 = 10e3;
+
+pub fn bass(sr: f64) -> Drawn<2> {
+    let list = listed("bass");
+    let mut b = list.board();
+    let inputs = given(&list, &mut b, &[("BD", 0.0), ("TRIG", 0.0)]);
+    for ic in ["IC5a", "IC5b"] { amplifier(&list, &mut b, ic) }
+    let level = knob(&list, &mut b, "VR3");
+    sends(&list, &mut b, "R57");
+    list.place(&mut b, &[]);
+    Drawn::new(b, code::bass::WRITTEN, &inputs, &["wiper"], level, sr)
+}
+pub fn snare(sr: f64) -> Drawn<2> {
+    let list = listed("snare");
+    let mut b = list.board();
+    let inputs = given(&list, &mut b, &[("SD", 0.0), ("TRIG", 0.0), ("WN", 0.0)]);
+    amplifier(&list, &mut b, "IC10a");
+    let chopper = [chopped(&list, &mut b, "D27")];
+    list.real_follower(&mut b, "Q32");
+    let level = knob(&list, &mut b, "VR4");
+    sends(&list, &mut b, "R102");
+    list.place(&mut b, &[]);
+    shorted(&mut b, chopper);
+    Drawn::new(b, code::snare::WRITTEN, &inputs, &["wiper"], level, sr)
+}
+/// What makes both toms sharp at first, and the room's noise. What C303 runs down through is the toms', so it is here too, as far as their transistors' bases.
+pub fn swell(sr: f64) -> Drawn<0> {
+    let list = listed("swell");
+    let mut b = list.board();
+    let inputs = given(&list, &mut b, &[("LT-STRUCK", 0.0), ("HT-STRUCK", 0.0), ("WN", 0.0)]);
+    let toms = listed("toms");
+    for (q, from, across, base) in [("Q307", "R317", "R319", "low-base"), ("Q308", "R331", "R332", "high-base")] {
+        b.r(list.edge("SWELL"), base, toms.part(from).number());
+        b.r(base, "gnd", toms.part(across).number());
+        let (q, n) = (toms.part(q), b.at(base));
+        b.c.diode(n, synth_dsp::circuit::GROUND, q.of_type("is"), synth_dsp::board::VT);
+    }
+    b.r(list.edge("ROOM"), "gnd", toms.part("R349").number());
+    list.real_follower(&mut b, "Q309");
+    list.place(&mut b, &[]);
+    Drawn::new(b, code::swell::WRITTEN, &inputs, &["swell", "room"], [], sr)
+}
+pub fn toms(sr: f64) -> Drawn<2> {
+    let list = listed("toms");
+    let mut b = list.board();
+    let inputs = given(&list, &mut b, &[("LT", 0.0), ("HT", 0.0), ("TRIG", 0.0), ("SWELL", 0.0), ("ROOM", 0.0)]);
+    for ic in ["IC9a", "IC9b"] { amplifier(&list, &mut b, ic) }
+    let level = knob(&list, &mut b, "VR5");
+    sends(&list, &mut b, "R108");
+    list.place(&mut b, &[]);
+    Drawn::new(b, code::toms::WRITTEN, &inputs, &["wiper", "low-struck", "high-struck"], level, sr)
+}
+pub fn cymbal(sr: f64) -> Drawn<2> {
+    let list = listed("cymbal");
+    let mut b = list.board();
+    let inputs = given(&list, &mut b, &[("CY", 0.0), ("TRIG", 0.0), ("HIGH", 0.0), ("LOW", 0.0)]);
+    // while neither diode conducts nothing else holds it
+    b.leak("fills", "gnd", 1e9);
+    let choppers = ["D35", "D34"].map(|d| chopped(&list, &mut b, d));
+    for q in ["Q35", "Q40"] { list.real_follower(&mut b, q); }
+    amplifier(&list, &mut b, "IC12b");
+    let level = knob(&list, &mut b, "VR6");
+    sends(&list, &mut b, "R109");
+    list.place(&mut b, &[]);
+    shorted(&mut b, choppers);
+    Drawn::new(b, code::cymbal::WRITTEN, &inputs, &["wiper"], level, sr)
+}
+pub const CLOCK: LeftOut = ("D1 R6", "a tick of the clock is far shorter than a sample: `Ticks` has the charge that they pass");
+pub fn hats(sr: f64) -> Drawn<2> {
+    let list = listed("hats");
+    let mut b = list.board();
+    let mut inputs = given(&list, &mut b, &[("OH", 0.0), ("CH", 0.0), ("TRIG", 0.0), ("HIGH", 0.0)]);
+    inputs.push((In::Amps(b.at("ticks")), 0.0));
+    for d in ["D33", "D32"] { let [_, _] = chopped(&list, &mut b, d); }
+    let chopper = [b.at("chopped"), synth_dsp::circuit::GROUND];
+    list.real_follower(&mut b, "Q36");
+    amplifier(&list, &mut b, "IC12a");
+    let level = knob(&list, &mut b, "VR7");
+    sends(&list, &mut b, "R149");
+    list.place(&mut b, &[CLOCK]);
+    for n in [chopper[0], b.at("ticks")] { b.c.emptied(n, synth_dsp::circuit::GROUND) }
+    Drawn::new(b, code::hats::WRITTEN, &inputs, &["wiper", "ticks"], level, sr)
+}
