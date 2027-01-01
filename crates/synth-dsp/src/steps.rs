@@ -1039,6 +1039,8 @@ impl<const N: usize> Steps<N> {
     /// start, and the capacitors and outputs get the mean. So an edge counts for as long as it lasts, though the parts that it switches bend: at one voltage in
     /// the middle they would do something else. A share of 0 costs nothing.
     pub fn shared<const K: usize, const W: usize>(&mut self, which: [usize; K], ways: [([f64; K], f64); W]) {
+        // it would have to go back to where they stood two samples ago, for each way
+        assert!(self.damped.is_empty(), "`shared` has no `damped` capacitors");
         if let Some((x, _)) = ways.iter().find(|w| w.1 == 1.0) {
             for (i, x) in which.iter().zip(x) { for l in 0..N { self.input(*i, l, *x) } }
             return self.process();

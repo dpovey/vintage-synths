@@ -912,3 +912,14 @@ fn a_damped_capacitor_neither_swings_nor_stops_what_rings() {
     assert!(left[0] > 0.5 && left[1] < 1e-3 && left[2] < 1e-3, "{left:?}");
     assert!(rings[0] < 1.0 && rings[1] > 30.0 && rings[2] < 0.1 * rings[1], "{rings:?}");
 }
+/// `shared` begins each of its ways where the sample began, and knows nothing of where a `damped` capacitor stood the sample before.
+#[test]
+#[should_panic(expected = "no `damped` capacitors")]
+fn a_shared_sample_has_no_damped_capacitors() {
+    let mut c = Circuit::default();
+    let (source, a) = (c.source(), c.node());
+    c.resistor(source, a, 1e3);
+    c.capacitor(a, GROUND, 10e-9);
+    c.damped(a, GROUND);
+    Steps::<1>::new(&c, &[In::Volts(source)], &[Out::Volts(a, GROUND)], SR).unwrap().shared([0], [([5.0], 1.0)]);
+}
