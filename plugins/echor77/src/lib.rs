@@ -92,10 +92,9 @@ impl Unit for EchoR77 {
         let echo = box_("ECHO", green, 232.0, 452.0)
             .place(292.0, top, c(Ix::mode, "MODE", Kind::Rotary(&["1", "2", "3", "4", "5", "6"])))
             .place(412.0, top, c(Ix::volume, "VOLUME", Kind::Knob)).place(518.0, top, c(Ix::time, "REPEAT TIME", Kind::Knob)).place(624.0, top, c(Ix::intensity, "INTENSITY", Kind::Knob))
-            .place(292.0, low, c(Ix::echo, "ECHO", Kind::Button)).place(412.0, low, c(Ix::again, "SOUND\nON SOUND", Kind::Button))
-            .place(518.0, low, c(Ix::sync, "SYNC", Kind::Knob)).place(624.0, low, c(Ix::single, "SINGLE\nDELAY", Kind::Button));
-        let reverb = box_("REVERB", green, 692.0, 86.0)
-            .place(735.0, top, c(Ix::reverb, "VOLUME", Kind::Knob)).place(735.0, low, c(Ix::wear, "WEAR", Kind::Knob));
+            .place(292.0, low, c(Ix::echo, "ECHO", Kind::Button)).place(375.0, low, c(Ix::again, "SOUND\nON SOUND", Kind::Button))
+            .place(458.0, low, c(Ix::sync, "SYNC", Kind::Knob)).place(541.0, low, c(Ix::single, "SINGLE\nDELAY", Kind::Button)).place(624.0, low, c(Ix::wear, "WEAR", Kind::Knob));
+        let reverb = box_("REVERB", green, 692.0, 86.0).place(735.0, top, c(Ix::reverb, "VOLUME", Kind::Knob));
         let tone = box_("TONE", grey, 786.0, 180.0)
             .place(832.0, top, c(Ix::bass, "BASS", Kind::Knob)).place(920.0, top, c(Ix::treble, "TREBLE", Kind::Knob))
             .place(876.0, low, c(Ix::split, "OUTPUTS", Kind::Choice(&[("A+B", 0), ("A / B", 1)])));

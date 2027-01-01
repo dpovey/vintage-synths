@@ -2,7 +2,7 @@
 //! tape as it runs past its heads, with a lamp at each that plays and its time under it. The arrangement and the lettering are ours.
 use super::*;
 
-const PLATE: Rect = Rect { min: pos2(18.0, 146.0), max: pos2(982.0, 424.0) };
+const PLATE: Rect = Rect { min: pos2(10.0, 146.0), max: pos2(990.0, 424.0) };
 const METER: Rect = Rect { min: pos2(34.0, 24.0), max: pos2(176.0, 124.0) };
 const WINDOW: Rect = Rect { min: pos2(200.0, 24.0), max: pos2(742.0, 124.0) };
 const KNOB: f32 = 23.0;
@@ -87,7 +87,7 @@ fn meter(p: &Pen, volts: f32) {
         clip.line(foot + d * far, foot + d * (far + 6.0), 1.3, ink);
         clip.bold(foot + d * (far + 13.0), Align2::CENTER_CENTER, name, 9.0, ink);
     }
-    clip.bold(pos2(r.center().x, r.max.y - 32.0), Align2::CENTER_CENTER, "VU", 13.0, black);
+    clip.bold(pos2(r.min.x + 20.0, r.max.y - 24.0), Align2::CENTER_CENTER, "VU", 13.0, black);
     let d = to(volts * 0.71);
     clip.line(foot + vec2(1.5, 2.0), foot + d * (far + 2.0) + vec2(1.5, 2.0), 1.4, shade(50));
     clip.line(foot, foot + d * (far + 2.0), 1.4, Color32::BLACK);
@@ -139,7 +139,7 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     for _ in 0..1500 {
         let (x, y, long) = (rnd() * PLATE.width(), rnd() * PLATE.height(), 30.0 + 160.0 * rnd());
         let r = Rect::from_min_size(PLATE.min + vec2(x, y), vec2(long.min(PLATE.width() - x), 0.7));
-        m.add_colored_rect(p.r(r), if rnd() > 0.5 { shine(8) } else { shade(12) });
+        m.add_colored_rect(p.r(r), if rnd() > 0.5 { shine(3) } else { shade(7) });
     }
     p.p.add(Shape::mesh(m));
     p.edge(PLATE, 3.0, 1.0, shine(46));
