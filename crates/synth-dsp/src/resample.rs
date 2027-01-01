@@ -1,12 +1,18 @@
 //! From a sample rate that belongs to the sound to the host's, by a windowed sinc.
 
+use std::sync::{Arc, Mutex, Weak};
+
 const TAPS: usize = 24;
 const PHASES: usize = 256;
+/// `PHASES` + 1 filters, one after the other.
+type Filters = [[f32; TAPS]];
+
+/// Those worked out so far, by where they cut. Every voice of a synth needs the same, and working them out is most of what it takes to make one.
+static WORKED_OUT: Mutex<Vec<(u64, Weak<Filters>)>> = Mutex::new(Vec::new());
 
 #[derive(Clone)]
 pub struct Resample {
-    /// `PHASES` + 1 filters, one after the other.
-    h: Box<[[f32; TAPS]]>,
+    h: Arc<Filters>,
     z: [f32; TAPS],
     at: usize,
     /// Input samples per output sample, and how far past the newest input sample the next output lies.
@@ -23,8 +29,19 @@ impl Resample {
     pub fn filtered(from: f64, to: f64) -> Self { Self::cut(from, to, 0.92) }
 
     fn cut(from: f64, to: f64, cut: f64) -> Self {
+        // the filters go by `cut` alone; should a panic have spoilt the list, what is in it is still whole
+        let mut all = WORKED_OUT.lock().unwrap_or_else(|e| e.into_inner());
+        all.retain(|(_, h)| h.strong_count() > 0);
+        let h = all.iter().find(|(c, _)| *c == cut.to_bits()).and_then(|(_, h)| h.upgrade()).unwrap_or_else(|| {
+            let h = Self::filters(cut);
+            all.push((cut.to_bits(), Arc::downgrade(&h)));
+            h
+        });
+        Self { h, z: [0.0; TAPS], at: 0, ratio: from / to, phase: 0.0 }
+    }
+    fn filters(cut: f64) -> Arc<Filters> {
         let mid = TAPS as f64 / 2.0;
-        let h = (0..=PHASES).map(|p| {
+        (0..=PHASES).map(|p| {
             let mut f = [0.0f32; TAPS];
             let mut sum = 0.0;
             let taps = f.each_ref().iter().enumerate().map(|(i, _)| {
@@ -37,8 +54,7 @@ impl Resample {
             }).collect::<Vec<_>>();
             f.iter_mut().zip(taps).for_each(|(f, t)| *f = (t / sum) as f32);
             f
-        }).collect();
-        Self { h, z: [0.0; TAPS], at: 0, ratio: from / to, phase: 0.0 }
+        }).collect()
     }
 
     /// How many samples to `push` before the next `read`.

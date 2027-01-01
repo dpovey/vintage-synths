@@ -26,6 +26,9 @@ export const turn = p => p.down ? 1 - place(p) : place(p);
 /** A resistor's ohms; with a knob (`at`), those between its end and its wiper. */
 export const ohms = p => p.t === 'W' ? (p.closed ? 1 : 1e10) : p.at === undefined ? p.v : p.v * turn(p) + POT_END;
 
+// the slopes of a transistor's currents, worked out anew in every round: arrays of their own would keep the garbage collector busy
+const C = new Float64Array(3), B = new Float64Array(3), D = new Float64Array(3), STRAIGHT = [0, 1, 2], TURNED = [2, 1, 0];
+
 const safeExp = x => x < 40 ? Math.exp(x) : Math.exp(40) * (x - 39);
 const safeSlope = x => Math.exp(Math.min(x, 40));
 function limited(now, old, vt, crit) {
@@ -189,7 +192,7 @@ export class Solver {
           if (e.aa >= 0) M[e.aa] += g; if (e.bb >= 0) M[e.bb] += g; if (e.ab >= 0) { M[e.ab] -= g; M[e.ba] -= g; }
           if (e.a >= 0) b[e.a] -= i - (e.b < 0 ? g * src[-1 - e.b] : 0); if (e.b >= 0) b[e.b] += i + (e.a < 0 ? g * src[-1 - e.a] : 0);
         } else if (e.k === 'Q') {
-          const s = e.p.pnp ? -1 : 1, [c, bs, em] = e.n, { is, early } = BJT, beta = e.p.beta ?? BJT.beta, br = e.p.br ?? BJT.br;
+          const s = e.p.pnp ? -1 : 1, c = e.n[0], bs = e.n[1], em = e.n[2], { is, early } = BJT, beta = e.p.beta ?? BJT.beta, br = e.p.br ?? BJT.br;
           const vb = vOf(bs), nbe = s * (vb - vOf(em)), nbc = s * (vb - vOf(c));
           const be = limited(nbe, e.be, VT, 0.65), bc = limited(nbc, e.bc, VT, 0.65);
           if (Math.abs(be - nbe) > 1e-6 || Math.abs(bc - nbc) > 1e-6) held = true; e.be = be; e.bc = bc;
@@ -198,30 +201,30 @@ export class Solver {
           const ic = (ef - er) * q - er / br - GMIN * bc, ib = ef / beta + er / br + GMIN * (be + bc);
           const cbe = gf * q, cbc = -gr * q + (ef - er) * qd - gr / br - GMIN, bbe = gf / beta + GMIN, bbc = gr / br + GMIN;
           // currents into collector and base, for the voltages of collector, base, emitter; polarity cancels in the slopes
-          const I = [s * (ic - cbe * be - cbc * bc), s * (ib - bbe * be - bbc * bc)];
-          const C = [-cbc, cbe + cbc, -cbe], B = [-bbc, bbe + bbc, -bbe];
+          const I0 = s * (ic - cbe * be - cbc * bc), I1 = s * (ib - bbe * be - bbc * bc);
+          C[0] = -cbc; C[1] = cbe + cbc; C[2] = -cbe; B[0] = -bbc; B[1] = bbe + bbc; B[2] = -bbe;
           for (let j = 0; j < 3; j++) {
             const E = -(C[j] + B[j]), nj = e.n[j], v = nj < 0 ? src[-1 - nj] : 0;
             if (c >= 0) { if (nj >= 0) M[e.s[0][j]] += C[j]; else b[c] -= C[j] * v; }
             if (bs >= 0) { if (nj >= 0) M[e.s[1][j]] += B[j]; else b[bs] -= B[j] * v; }
             if (em >= 0) { if (nj >= 0) M[e.s[2][j]] += E; else b[em] -= E * v; }
           }
-          if (c >= 0) b[c] -= I[0]; if (bs >= 0) b[bs] -= I[1]; if (em >= 0) b[em] += I[0] + I[1];
+          if (c >= 0) b[c] -= I0; if (bs >= 0) b[bs] -= I1; if (em >= 0) b[em] += I0 + I1;
         } else if (e.k === 'J') {
           // the lower of its two ends is the source, whichever that is
-          const way = e.p.pch ? -1 : 1, turned = way * vOf(e.n[0]) < way * vOf(e.n[2]), o = turned ? [2, 1, 0] : [0, 1, 2], [d, g, s] = o.map(i => e.n[i]), { idss, vp } = e.p, k2 = idss / (vp * vp), vgs = way * (vOf(g) - vOf(s)), vds = way * (vOf(d) - vOf(s)), on = vgs - vp;
+          const way = e.p.pch ? -1 : 1, turned = way * vOf(e.n[0]) < way * vOf(e.n[2]), o = turned ? TURNED : STRAIGHT, d = e.n[o[0]], g = e.n[1], s = e.n[o[2]], { idss, vp } = e.p, k2 = idss / (vp * vp), vgs = way * (vOf(g) - vOf(s)), vds = way * (vOf(d) - vOf(s)), on = vgs - vp;
           let i = 0, gm = 0, gd = GMIN;
           if (on > 0) { if (vds < on) { i = k2 * vds * (2 * on - vds); gm = 2 * k2 * vds; gd += 2 * k2 * (on - vds); } else { i = k2 * on * on * (1 + 0.01 * (vds - on)); gm = 2 * k2 * on; gd += 0.01 * k2 * on * on; } }
-          const D = [gd, gm, -gd - gm], I = way * (i - gm * vgs - gd * vds + GMIN * vds);
+          D[0] = gd; D[1] = gm; D[2] = -gd - gm; const I = way * (i - gm * vgs - gd * vds + GMIN * vds);
           for (let j = 0; j < 3; j++) {
-            const nj = [d, g, s][j], v = nj < 0 ? src[-1 - nj] : 0;
+            const nj = j === 0 ? d : j === 1 ? g : s, v = nj < 0 ? src[-1 - nj] : 0;
             if (d >= 0) { if (nj >= 0) M[e.s[o[0]][o[j]]] += D[j]; else b[d] -= D[j] * v; }
             if (s >= 0) { if (nj >= 0) M[e.s[o[2]][o[j]]] -= D[j]; else b[s] += D[j] * v; }
           }
           if (d >= 0) b[d] -= I; if (s >= 0) b[s] += I;
         } else {
           // BA662: a pair whose current is what flows into the control pin, a mirror's junctions there
-          const [p, m, q, o] = e.n, vt2 = 2 * VT, now = vOf(q) - (e.p.ee ?? 0), v = limited(now, e.v, vt2, 1.2); if (Math.abs(v - now) > 1e-6) held = true; e.v = v;
+          const p = e.n[0], m = e.n[1], q = e.n[2], o = e.n[3], vt2 = 2 * VT, now = vOf(q) - (e.p.ee ?? 0), v = limited(now, e.v, vt2, 1.2); if (Math.abs(v - now) > 1e-6) held = true; e.v = v;
           const is = 1e-14, a = is * (safeExp(v / vt2) - 1), ga = is / vt2 * safeSlope(v / vt2), vd = vOf(p) - vOf(m), th = Math.tanh(vd / vt2), gd = a * (1 - th * th) / vt2;
           if (q >= 0) { M[e.s[0][2]] += ga; b[q] -= a - ga * (v + (e.p.ee ?? 0)); }
           if (o >= 0) {   // a current a * th out of the pin
@@ -250,14 +253,22 @@ export class Solver {
   }
   /** A step from `t - h` to `t`, in smaller ones if it doesn't settle, or if a source or a comparator that has `edges` jumps: the second-order step overshoots after a jump, and a capacitor behind a diode would keep that. */
   advance(t, h = this.h, deep = 0) {
-    const x = this.keepX ??= [], v = this.keepV ??= [];
-    (x[deep] ??= new Float64Array(this.N)).set(this.x); const kv = v[deep] ??= new Float64Array(2 * this.caps.length), kb = [];
-    this.caps.forEach((c, i) => { kv[2 * i] = c.v1; kv[2 * i + 1] = c.v2; }); for (const e of this.bends) kb.push(e.v, e.be, e.bc); const kf = this.flips.map(f => f.high), kl = this.lines.map(l => [l.up, l.tick, l.out]);
-    const was = this.missed, jump = deep === 0 && (this.sources.some(({ v }, i) => v.edges && Math.abs(v(t) - this.src[i + 1]) > 0.1) || this.moves.some(m => m.p.edges && m.g && Math.abs(Math.log(m.on(i => i >= 0 ? this.x[i] : this.src[-1 - i]) / m.g)) > 2));
-    if (!jump) { this.step(t, deep < 6 ? 25 : 60); if (this.missed === was || deep === 6) return; }
-    this.missed = was; this.flips.forEach((f, i) => { f.high = kf[i]; }); this.lines.forEach((l, i) => { [l.up, l.tick, l.out] = kl[i]; }); this.x.set(x[deep]); this.caps.forEach((c, i) => { c.v1 = kv[2 * i]; c.v2 = kv[2 * i + 1]; }); this.bends.forEach((e, i) => { [e.v, e.be, e.bc] = kb.slice(3 * i, 3 * i + 3); });
+    const { caps, bends, flips, lines } = this, kept = (this.kept ??= [])[deep] ??= { x: new Float64Array(this.N), v: new Float64Array(2 * caps.length), b: new Float64Array(2 * bends.length), high: [], lines: lines.map(() => [false, 0, 0]) };
+    kept.x.set(this.x); for (let i = 0; i < caps.length; i++) { const c = caps[i]; kept.v[2 * i] = c.v1; kept.v[2 * i + 1] = c.v2; } for (let i = 0; i < flips.length; i++) kept.high[i] = flips[i].high;
+    for (let i = 0; i < bends.length; i++) { const e = bends[i]; if (e.k === 'Q') { kept.b[2 * i] = e.be; kept.b[2 * i + 1] = e.bc; } else if (e.k !== 'J') kept.b[2 * i] = e.v; }
+    for (let i = 0; i < lines.length; i++) { const l = lines[i], k = kept.lines[i]; k[0] = l.up; k[1] = l.tick; k[2] = l.out; }
+    const was = this.missed;
+    if (deep || !this.jumps(t)) { this.step(t, deep < 6 ? 25 : 60); if (this.missed === was || deep === 6) return; }
+    this.missed = was; this.x.set(kept.x); flips.forEach((f, i) => { f.high = kept.high[i]; }); lines.forEach((l, i) => { [l.up, l.tick, l.out] = kept.lines[i]; }); caps.forEach((c, i) => { c.v1 = kept.v[2 * i]; c.v2 = kept.v[2 * i + 1]; }); bends.forEach((e, i) => { if (e.k === 'Q') { e.be = kept.b[2 * i]; e.bc = kept.b[2 * i + 1]; } else if (e.k !== 'J') e.v = kept.b[2 * i]; });
     for (let i = 1; i <= 8; i++) { this.order2 = false; this.rebuild(h / 8, true); this.advance(t - h + i * h / 8, h / 8, deep + 1); }
     this.order2 = false; this.rebuild(h, true);
+  }
+  /** Whether a source or a comparator that has `edges` jumps on the way to `t`. */
+  jumps(t) {
+    const { sources, moves, src, x } = this;
+    for (let i = 0; i < sources.length; i++) { const { v } = sources[i]; if (v.edges && Math.abs(v(t) - src[i + 1]) > 0.1) return true; }
+    for (const m of moves) if (m.p.edges && m.g && Math.abs(Math.log(m.on(i => i >= 0 ? x[i] : src[-1 - i]) / m.g)) > 2) return true;
+    return false;
   }
   /** Lets every capacitor find its rest: steps of growing length, with the sources as at time `t`. */
   settle(t = 0, most = 100) {

@@ -4,7 +4,7 @@
 //! in at first, sinks all the way, until the filter sings from about 6.
 
 use crate::filter_code;
-use synth_dsp::matrix_filter::{MatrixFilter, Parts};
+use synth_dsp::{made::Made, matrix_filter::{MatrixFilter, Parts}};
 
 static PARTS: Parts = Parts {
     minus: 9.0,
@@ -36,7 +36,8 @@ impl Filter {
     pub const PIN: f32 = 10.2 / 12.9;
 
     pub fn new(sample_rate: f32) -> Self {
-        Self(MatrixFilter::new(&PARTS, sample_rate))
+        static MADE: Made<MatrixFilter> = Made::new();
+        Self(MADE.at(sample_rate, |rate| MatrixFilter::new(&PARTS, rate)))
     }
     /// As it is after it has been left alone with these settings.
     pub fn settle(&mut self, hz: f32, knob: f32) {
@@ -57,6 +58,31 @@ mod tests {
     use std::f64::consts::TAU;
     const SR: f32 = 96000.0;
 
+    /// After a reset a copy is as a new one after its own, and it is as one that came to rest by itself at odd rates too.
+    #[test]
+    fn copies_start_anew_and_at_odd_rates() {
+        let alone = |sr: f32| Filter(MatrixFilter::new(&PARTS, sr));
+        let play = |f: &mut Filter| -> Vec<f32> {
+            let mut noise = synth_dsp::Noise::new(7);
+            f.settle(300.0, 0.6);
+            (0..3000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        };
+        for sr in [2e3, 22.05e3, 96001.5, 1.536e6] {
+            let (mut a, mut b) = (alone(sr), Filter::new(sr));
+            assert!(play(&mut a) == play(&mut b), "{sr}");
+            a.renew();
+            b.renew();
+            assert!(play(&mut a) == play(&mut b) && play(&mut Filter::new(sr)) == play(&mut alone(sr)), "{sr} after a reset");
+        }
+    }
+    /// A copy is as one that came to rest by itself.
+    #[test]
+    fn copies_are_fresh() {
+        synth_dsp::bench::copies_are_fresh(&[88.2e3, 96e3, 192e3], |sr| Filter(MatrixFilter::new(&PARTS, sr)), Filter::new, |f| {
+            let mut noise = synth_dsp::Noise::new(7);
+            (0..5000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        });
+    }
     /// `WRITE=1` writes it anew.
     #[test]
     fn the_code_is_the_circuits() {
