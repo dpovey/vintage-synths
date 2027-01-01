@@ -24,7 +24,8 @@ const CHANGES: [(&str, &str); 9] = [
 ];
 
 fn board(steps: usize, by_code: bool) -> (Board<2>, Player<2>) {
-    Board::new(rat::parts(), &HALF, HOST * steps as f64, by_code.then_some(rat::WRITTEN), false).unwrap()
+    let (board, player, _) = Board::new(rat::parts(), vec![], &HALF, HOST * steps as f64, by_code.then_some(rat::WRITTEN), false).unwrap();
+    (board, player)
 }
 /// Shares of a core: a quarter of the blocks take less, half do, and nearly all. The machine does other work too, so each block's own time counts.
 fn cost(player: &mut Player<2>, steps: usize, x: &[f64]) -> [f64; 3] {
@@ -66,7 +67,7 @@ fn main() {
         let mut times: Vec<f64> = (0..9).map(|_| { let start = Instant::now(); black_box(board.set(changes.clone())).unwrap(); 1e3 * start.elapsed().as_secs_f64() }).collect();
         times.sort_by(f64::total_cmp);
         // at so low a rate the trial is next to nothing: what is left are the lists and the resting point
-        let (mut slow, _player) = Board::<2>::new(rat::parts(), &HALF, 4000.0, Some(rat::WRITTEN), false).unwrap();
+        let (mut slow, _player, _) = Board::<2>::new(rat::parts(), vec![], &HALF, 4000.0, Some(rat::WRITTEN), false).unwrap();
         let start = Instant::now();
         for _ in 0..9 { black_box(slow.set(changes.clone())).ok(); }
         println!("{what:18} {:.1}, at most {:.1}; without the trial {:.1}", times[4], times[8], 1e3 * start.elapsed().as_secs_f64() / 9.0);

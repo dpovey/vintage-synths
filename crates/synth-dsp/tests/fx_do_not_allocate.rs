@@ -74,7 +74,7 @@ fn the_pitch_shifter_neither_allocates_nor_frees_while_it_runs() {
 #[test]
 fn a_circuit_changes_without_the_player_allocating_or_freeing() {
     let rate = 192e3;
-    let (mut board, mut player) = Board::<2>::new(rat::parts(), &[0.15; 2], rate, Some(rat::WRITTEN), false).unwrap();
+    let (mut board, mut player, _) = Board::<2>::new(rat::parts(), vec![], &[0.15; 2], rate, Some(rat::WRITTEN), false).unwrap();
     for changes in ["", "C8 = 10n", "D1 out", "X1 + capacitor 47n clipped ground", "C7.2 > nowhere", ""] {
         board.set(read_changes(changes, board.stock()).0).unwrap();
         let before = COUNT.get();

@@ -36,15 +36,12 @@ pub extern "C" fn wave() -> *mut f64 {
 pub extern "C" fn make(length: usize, rate: f64, by_code: bool) -> f64 {
     page(|p| {
         let (playing, report) = if length == 0 {
-            let (mut board, player) = Board::new(rat::parts(), &[0.15; 2], rate, by_code.then_some(rat::WRITTEN), false).ok()?;
+            let (mut board, player, _) = Board::new(rat::parts(), vec![], &[0.15; 2], rate, by_code.then_some(rat::WRITTEN), false).ok()?;
             let report = board.set(vec![]).ok()?;
             (Playing::Stereo(board, player), report)
         } else {
-            let mut list = List { parts: vec![], input: "in".into(), output: "out".into() };
-            let (parts, lost) = read_changes(std::str::from_utf8(&p.text[..length]).ok()?, &list);
-            if !lost.is_empty() { return None }
-            list.parts = List::of(parts);
-            let (mut board, player) = Board::new(list, &[], rate, None, false).ok()?;
+            let list = List::read(std::str::from_utf8(&p.text[..length]).ok()?, "in", "out")?;
+            let (mut board, player, _) = Board::new(list, vec![], &[], rate, None, false).ok()?;
             let report = board.set(vec![]).ok()?;
             (Playing::Mono(board, player), report)
         };

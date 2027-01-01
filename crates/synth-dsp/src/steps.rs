@@ -233,6 +233,8 @@ pub struct Steps<const N: usize> {
     /// Rounds in the last sample; and samples of a voice that needed the slow way, or didn't settle at all.
     pub rounds: usize,
     pub strayed: usize,
+    /// Rounds of the slow way, over all voices: see `slow_sums`.
+    pub slow_rounds: usize,
     pub missed: usize,
 }
 
@@ -395,8 +397,12 @@ impl<const N: usize> Steps<N> {
         Some(Self {
             moved, sample, round, end, r, parts, sizes, inputs: xs, states, rate, outputs, forgets, first, slow, divisors, odd: [false; N],
             v: vec![[0.0; N]; bends], before: vec![[0.0; N]; bends], told: vec![[0.0; N]; outs],
-            dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, missed: 0,
+            dirty: true, written: None, order, breath: [Breath::default(); N], silent: [0; N], rounds: 0, strayed: 0, slow_rounds: 0, missed: 0,
         })
+    }
+    /// Sums of `count` that take as long as one of the `slow_rounds`: measured with about 10, 18 and 38 bending parts.
+    pub fn slow_sums(&self) -> usize {
+        3 * self.slow.bending.len().pow(2)
     }
     /// How many steps: when a resistor moved, in a sample, in every round, and when all is settled.
     pub fn count(&self) -> [usize; 4] {
@@ -632,6 +638,7 @@ impl<const N: usize> Steps<N> {
         let most = self.breath[voice].rounds();
         let whole = self.slow.fold(self.states.iter().map(|s| at(s.0)), self.inputs.iter().map(|x| at(*x)), at);
         let found = if whole { self.slow.solve(at, most) } else { None };
+        self.slow_rounds += found.unwrap_or(most);
         // the quick rounds before are not counted while there is little left, or it would never get more
         self.breath[voice].spent(if most <= PATIENT { PATIENT } else { PATIENT + found.unwrap_or(most) });
         for (v, found) in self.v.iter_mut().zip(&self.slow.v) { v[voice] = *found }

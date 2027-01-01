@@ -1,4 +1,4 @@
-use super::{build::{Built, build}, *};
+use super::{build::{Built, build}, list::is_name, *};
 use crate::{Noise, bench, fx::rat, oversample::Decimate};
 use std::f64::consts::TAU;
 
@@ -34,7 +34,7 @@ fn every_sort() -> Vec<(&'static str, Vec<(String, Change)>, bool)> {
         ("a resistor bridged", vec![does("R8", Change::Bridged)], true),
         ("a pot bridged", vec![does("FILTER", Change::Bridged)], true),
         ("an added capacitor", vec![add("X1", "capacitor", "47n", "clipped ground")], false),
-        ("an added diode", vec![does("D1", Change::Move(1, "x".into())), add("X1", "diode", "1N914", "x ground")], false),
+        ("an added diode", vec![does("D1", Change::Move(1, "x".into())), add("X2", "diode", "1N914", "x ground")], false),
         ("a net cut off", vec![does("C7", Change::Move(1, "nowhere".into()))], false),
     ]
 }
@@ -42,7 +42,8 @@ fn made(changes: &[(String, Change)]) -> Built<2> {
     build(&rat::parts(), changes, &HALF, RATE, Some(rat::WRITTEN), FREE).unwrap_or_else(|f| panic!("{f}"))
 }
 fn board(even: bool) -> (Board<2>, Player<2>) {
-    Board::new(rat::parts(), &HALF, RATE, Some(rat::WRITTEN), even).unwrap()
+    let (board, player, _) = Board::new(rat::parts(), vec![], &HALF, RATE, Some(rat::WRITTEN), even).unwrap();
+    (board, player)
 }
 /// A guitar's string, near enough: harmonics that die away, the high ones sooner. `loud`: volts at its peak.
 fn string(hz: f64, loud: f64, i: usize) -> f64 {
@@ -142,7 +143,7 @@ fn a_change_makes_no_click() {
             let (mut stock, mut always) = (build::<2>(&rat::parts(), &[], &turns, RATE, Some(rat::WRITTEN), FREE).unwrap(), new());
             let before = heard(hz, loud, |_, x| stock.process(x)[0]);
             let after = heard(hz, loud, |_, x| always.process(x)[0]);
-            let (mut board, mut player) = Board::<2>::new(rat::parts(), &turns, RATE, Some(rat::WRITTEN), false).unwrap();
+            let (mut board, mut player, _) = Board::<2>::new(rat::parts(), vec![], &turns, RATE, Some(rat::WRITTEN), false).unwrap();
             let changed = heard(hz, loud, |i, x| {
                 if i == CHANGE { board.set(changes.clone()).unwrap(); player.begin() }
                 player.process(x)[0]
@@ -151,8 +152,8 @@ fn a_change_makes_no_click() {
             let at_once = heard(hz, loud, |i, x| {
                 if i < CHANGE { return old.process(x)[0] }
                 if i == CHANGE {
-                    for (k, (cap, _)) in other.capacitors.clone().into_iter().enumerate() {
-                        if let Some(j) = old.capacitors.iter().position(|c| c.0 == cap) { for l in 0..2 { other.steps.charge(k, l, old.steps.charged(j, l)) } }
+                    for (k, cap) in other.names().into_iter().enumerate() {
+                        if let Some(j) = old.names().iter().position(|c| *c == cap) { for l in 0..2 { other.steps.charge(k, l, old.steps.charged(j, l)) } }
                     }
                 }
                 other.process(x)[0]
@@ -186,20 +187,21 @@ fn nonsense_is_refused_and_the_sound_goes_on() {
         ("R1", Change::Be(Kind::Resistor(0.0)), Why::Value),
         ("R1", Change::Be(Kind::Resistor(f64::NAN)), Why::Value),
         ("C1", Change::Be(Kind::Capacitor(-1e-9)), Why::Value),
-        ("D1", Change::Be(Kind::read("npn", "silicon").unwrap()), Why::Ends),
+        ("D1", Change::Be(Kind::read("npn", "silicon").unwrap()), Why::Kind),
         ("U1", Change::Bridged, Why::Bridge),
         ("SUPPLY", Change::Out, Why::Supply),
         ("SUPPLY", Change::Bridged, Why::Supply),
-        ("U1", Change::Move(3, "out".into()), Why::NoSupply),
-        ("R1", Change::Move(5, "out".into()), Why::Ends),
+        ("U1", Change::Move(3, "chip-out".into()), Why::NoSupply),
+        ("R1", Change::Move(5, "chip-out".into()), Why::Ends),
         ("R1", Change::Move(1, "".into()), Why::Ends),
-        ("R1", Change::Add(Kind::Wire, vec!["a".into(), "b".into()]), Why::Name),
+        ("R1", Change::Add(Kind::Wire, vec!["coupled".into(), "driven".into()]), Why::Name),
+        ("R99", Change::Add(Kind::Wire, vec!["coupled".into(), "driven".into()]), Why::Name),
         ("X1", Change::Add(Kind::Wire, vec!["supply".into(), "ground".into()]), Why::Shorts("supply".into(), "ground".into())),
         ("X1", Change::Add(Kind::Coil(1.0), vec!["supply".into(), "ground".into()]), Why::Shorts("supply".into(), "ground".into())),
         ("X1", Change::Add(Kind::read("diode", "red-LED").unwrap(), vec!["supply".into(), "ground".into()]), Why::Burns(9.0)),
-        ("X1", Change::Add(Kind::read("npn", "silicon").unwrap(), vec!["half".into(), "clipped".into(), "ground".into()]), Why::Burns(4.5)),
+        ("X1", Change::Add(Kind::read("npn", "silicon").unwrap(), vec!["half-supply".into(), "clipped".into(), "ground".into()]), Why::Burns(4.5)),
         // this can be connected, but the solver can't follow it
-        ("X1", Change::Add(Kind::read("pnp", "germanium").unwrap(), ["input", "out", "ground"].map(String::from).to_vec()), Why::Unsteady),
+        ("X1", Change::Add(Kind::read("pnp", "germanium").unwrap(), ["input", "chip-out", "ground"].map(String::from).to_vec()), Why::Unsteady),
         ("X1", Change::Add(Kind::Supply(5.0), vec!["supply".into(), "ground".into()]), Why::Shorts("supply".into(), "X1".into())),
     ];
     for (part, change, why) in refused {
@@ -299,7 +301,7 @@ fn one_that_fails_later_gives_way_to_the_last_good_one() {
 #[test]
 fn knobs_turn_what_is_there() {
     let loud = |changes: &[(String, Change)], turned: f64| {
-        let (mut board, mut player) = Board::<2>::new(rat::parts(), &[0.15, 1.0], RATE, Some(rat::WRITTEN), false).unwrap();
+        let (mut board, mut player, _) = Board::<2>::new(rat::parts(), vec![], &[0.15, 1.0], RATE, Some(rat::WRITTEN), false).unwrap();
         board.set(changes.to_vec()).unwrap();
         player.begin();
         player.turn(1, turned);
@@ -335,14 +337,14 @@ fn it_can_stay_as_loud() {
 #[test]
 fn transistors_and_coils_can_be_exchanged_too() {
     let list = List {
-        input: "in".into(), output: "out".into(),
+        input: "in".into(), output: "out".into(), old: &[],
         parts: vec![
             part("B1", Kind::Supply(9.0), "nine ground"), part("C1", Kind::Capacitor(100e-9), "in base"), part("R1", Kind::Resistor(1e6), "base collector"),
             part("Q1", Kind::read("npn", "silicon").unwrap(), "base collector ground"), part("R2", Kind::Resistor(10e3), "nine collector"),
             part("C2", Kind::Capacitor(100e-9), "collector mid"), part("L1", Kind::Coil(0.5), "mid out"), part("R3", Kind::Resistor(47e3), "out ground"),
         ],
     };
-    let (mut board, mut player) = Board::<1>::new(list, &[], RATE, None, false).unwrap();
+    let (mut board, mut player, _) = Board::<1>::new(list, vec![], &[], RATE, None, false).unwrap();
     let level = |player: &mut Player<1>| { player.begin(); bench::harmonics::<1>(RATE, 440.0, 1e-3, 0.1, |x| player.process([x])[0])[0] * 1e3 };
     let first = level(&mut player);
     let mut gains = vec![first];
@@ -404,7 +406,7 @@ fn changed_circuits_are_those_that_ngspice_has() {
 /// Two resistors and a small capacitor turn the pedal into an oscillator. That is an answer, not a fault: it plays, and the report says so, with its pitch.
 #[test]
 fn one_that_sings_is_told() {
-    let changes = read_changes("C1 out\nR5 out\nR4 bridged\nC5 = 10n\nX1 + resistor 10k out a\nX2 + resistor 10k a half", &rat::parts()).0;
+    let changes = read_changes("C1 out\nR5 out\nR4 bridged\nC5 = 10n\nX1 + resistor 10k chip-out coupled\nX2 + resistor 10k coupled half-supply", &rat::parts()).0;
     let it = made(&changes);
     // the capacitor goes up and down between a quarter and three quarters of what the chip's output swings, through what is left of DISTORTION
     let hz = 1.0 / (2.0 * HALF[0] * 100e3 * 10e-9 * 3f64.ln());
@@ -416,7 +418,238 @@ fn one_that_sings_is_told() {
 #[test]
 fn the_part_at_fault_is_found() {
     let fault = |text: &str| build::<1>(&rat::parts(), &read_changes(text, &rat::parts()).0, &HALF, RATE, None, FREE).err().unwrap();
-    for text in ["X1 + pnp germanium input out ground\nC8 = 10n", "C8 = 10n\nX1 + pnp germanium input out ground", "D1 out\nX1 + pnp germanium input out ground\nR5 out"] {
+    for text in ["X1 + pnp germanium input chip-out ground\nC8 = 10n", "C8 = 10n\nX1 + pnp germanium input chip-out ground", "D1 out\nX1 + pnp germanium input chip-out ground\nR5 out"] {
         assert_eq!(fault(text), Fault { part: "X1".into(), why: Why::Unsteady }, "{text}");
     }
+}
+
+fn rms(y: &[f64]) -> f64 {
+    let mean = y.iter().sum::<f64>() / y.len() as f64;
+    (y.iter().map(|y| (y - mean).powi(2)).sum::<f64>() / y.len() as f64).sqrt()
+}
+fn rat_with(text: &str) -> Vec<(String, Change)> {
+    let (changes, lost) = read_changes(&text.replace(", ", "\n"), &rat::parts());
+    assert!(lost.is_empty(), "{lost:?}");
+    changes
+}
+
+/// One transistor whose bias a pot sets, so that its capacitors rest elsewhere for each turn of it.
+fn bias() -> List {
+    List::read("B + supply 9 nine ground\nC1 + capacitor 1u in base\nBIAS + pot 1M base mid\nR1 + resistor 47k mid collector\nQ1 + npn silicon base collector ground\nR2 + resistor 4.7k nine collector
+        R0 + resistor 100k base ground\nC2 + capacitor 10u collector out\nR3 + resistor 100k out ground\nC3 + capacitor 1n out ground", "in", "out").unwrap()
+}
+/// A knob moves the resting point, and later something else is changed, all in silence. The circuit goes on from where the old one rests with the knob as it is now, and not from where it rested
+/// when it was built. So does the last one when it has to come back.
+#[test]
+fn a_knob_that_moves_the_rest_makes_no_later_change_bang() {
+    const RATE: f64 = 48e3;
+    let quiet = |player: &mut Player<1>, seconds: f64| most((0..(seconds * RATE) as usize).map(|i| { if i % 64 == 0 { player.begin() } player.process([0.0])[0] }));
+    for (from, to) in [(0.05, 1.0), (1.0, 0.05)] {
+        let (mut board, mut player, _) = Board::<1>::new(bias(), vec![], &[from], RATE, None, false).unwrap();
+        for i in 0..4800 { player.turn(0, from + (to - from) * (i + 1) as f64 / 4800.0); player.process([0.0]); }
+        quiet(&mut player, 25.0);
+        board.change("C3", Change::Be(Kind::Capacitor(1.1e-9))).unwrap();
+        let first = quiet(&mut player, 0.5);
+        // and once more, when both have been turned
+        player.turn(0, from);
+        quiet(&mut player, 25.0);
+        player.spoil();
+        let back = quiet(&mut player, 0.5);
+        assert!(board.fell_back().is_some());
+        println!("from {from} to {to}: {first:.1e} V when C3 is changed, {back:.1e} when the last circuit comes back");
+        assert!(first < 1e-3 && back < 1e-3);
+    }
+}
+
+/// A capacitor that was out, or next to nothing, takes no volts with it that it can't have had. Noise stops, and at once it is put back: what is heard then is no louder than the end of the
+/// noise in the circuit with it or without it.
+#[test]
+fn a_capacitor_is_put_back_without_a_thump() {
+    for (gone, loud) in [("C10 out, D1 out, D2 out", 0.3), ("C10 out, R6 bridged, D1 out, D2 out, C7 bridged", 0.3), ("C10 = 1p", 1.0), ("C7 out, C10 out, R6 bridged", 10.0), ("C5 bridged", 0.3), ("C9 out", 1.0), ("C3 out", 1.0)] {
+        let new = |changes| Board::<1>::new(rat::parts(), changes, &[1.0, 0.0], RATE, None, false).unwrap();
+        let ((mut board, mut player, _), (_b, mut without, _), (_c, mut with, _)) = (new(rat_with(gone)), new(rat_with(gone)), new(vec![]));
+        let mut hiss = Noise::new(2);
+        for _ in 0..100_000 {
+            let x = [loud * hiss.next() as f64];
+            for p in [&mut player, &mut without, &mut with] { p.process(x); }
+        }
+        board.set(vec![]).unwrap();
+        player.begin();
+        let mut ends = |p: &mut Player<1>| { let y: Vec<f64> = (0..96_000).map(|_| p.process([0.0])[0]).collect(); [most(y.iter().copied()), most(y[19_200..].iter().copied())] };
+        let [y, a, b] = [&mut player, &mut without, &mut with].map(&mut ends);
+        println!("{gone}, after {loud} V of noise: {:.3} V at most, {:.3} after 50 ms; without it {a:.3?}, with it {b:.3?}", y[0], y[1]);
+        assert!(y[0] < 1.1 * a[0].max(b[0]) + 0.02);
+    }
+}
+
+/// As loud as the stock circuit with the knobs where they are now, not where they were when the board was made.
+#[test]
+fn it_stays_as_loud_after_a_knob_was_turned() {
+    let (mut board, mut player, _) = Board::<2>::new(rat::parts(), vec![], &[0.0005, 0.15], RATE, Some(rat::WRITTEN), true).unwrap();
+    let mut loud = |board: &mut Board<2>, text: &str| {
+        board.set(rat_with(text)).unwrap();
+        player.begin();
+        player.turn(0, 1.0);
+        20.0 * rms(&(0..76_800).map(|i| player.process([string(110.0, 0.1, i); 2])[0]).skip(20_000).collect::<Vec<_>>()).log10()
+    };
+    let stock = loud(&mut board, "");
+    let [again, leds] = ["", "D1 = red-LED, D2 = red-LED"].map(|t| loud(&mut board, t) - stock);
+    println!("the stock circuit {stock:.1} dB, built again {again:+.2}, with LEDs {leds:+.2}");
+    assert!(stock > -10.0 && again.abs() < 0.01 && leds.abs() < 1.5);
+}
+
+/// What takes too long is refused without being told a limit first, before it is tried if its sums alone are too many, and a text can't add parts without end.
+#[test]
+fn what_would_take_too_long_is_refused() {
+    let (mut board, _player) = board(false);
+    let chips = "X1 + chip TL071 clipped p p supply, X2 + chip TL071 p q q supply, X3 + chip TL071 q r r supply, X4 + chip TL071 r s s supply, X5 + diode 1N914 s ground, X6 + diode 1N914 r ground, X7 + diode 1N914 q ground";
+    let fault = board.set(rat_with(chips)).unwrap_err();
+    println!("{fault}");
+    assert!(matches!(fault.why, Why::TooDear(x) if x > 1.0 && x < 3.0) && !fault.part.is_empty());
+    let chain: String = (0..150).map(|i| format!("X{i} + resistor 10k {} n{i}\n", if i == 0 { "chip-out".into() } else { format!("n{}", i - 1) })).collect();
+    let (changes, lost) = read_changes(&chain, &rat::parts());
+    assert_eq!((changes.len(), lost.len()), (list::MOST, 150 - list::MOST));
+    let start = std::time::Instant::now();
+    println!("{} resistors in a chain: {:?} in {:.2} s", changes.len(), board.set(changes).map(|r| r.sums), start.elapsed().as_secs_f64());
+    // a way back there always is
+    board.dearest(1.0);
+    assert!(board.set(vec![]).is_ok() && matches!(board.change("C8", Change::Be(Kind::Capacitor(1e-8))).unwrap_err().why, Why::TooDear(x) if x > 50.0));
+}
+
+/// One that the trial allows, and that loud noise then makes too dear, gives way, though not one sample is without an answer.
+#[test]
+fn one_that_takes_too_long_later_gives_way() {
+    for (dearest, gives_way) in [(110.0, true), (450.0, false)] {
+        let (mut board, mut player) = board(false);
+        board.dearest(dearest);
+        let report = board.set(rat_with("C8 = 10n")).unwrap();
+        let mut hiss = Noise::new(3);
+        for i in 0..60_000 { if i % 512 == 0 { player.begin() } player.process([10.0 * hiss.next() as f64, 10.0 * hiss.next() as f64]); }
+        let fault = board.fell_back();
+        println!("{} sums in the trial, {dearest} allowed: {:?}", report.sums, fault.as_ref().map(|f| f.to_string()));
+        assert_eq!(fault.is_some(), gives_way);
+    }
+}
+
+/// A line that says nothing here goes by itself, and the others stay: names, ends, values, a second part of one name.
+#[test]
+fn one_line_that_is_lost_takes_no_other_with_it() {
+    for bad in ["C99 out", "C99 bridged", "Q7.1 > ground", "D1.9 > ground", "U1 bridged", "C5 = 47", "X1 + resistor 1k coupled", "SUPPLY out", "X1 = 5k", "R99 + resistor 1k coupled ground", "C8 = 10n\nX2 + resistor 1k coupled ground\nX2 + resistor 2k coupled ground"] {
+        let (good, last) = bad.rsplit_once('\n').unwrap_or(("C8 = 10n", bad));
+        let (changes, lost) = read_changes(&format!("breadboard 1\n{good}\n{last}\nD1 out"), &rat::parts());
+        assert_eq!((changes.len(), lost), (good.lines().count() + 1, vec![last.to_string()]), "{bad}");
+        assert!(rat::parts().wired(&changes).is_ok());
+    }
+}
+
+/// As values stand on parts and in drawings.
+#[test]
+fn values_are_read_as_people_write_them() {
+    let read = |text| match Kind::read("capacitor", text) { Some(Kind::Capacitor(x)) => Some(x), _ => None };
+    for (text, value) in [("4k7", 4.7e3), ("100K", 1e5), ("4.7\u{b5}", 4.7e-6), ("4.7\u{3bc}F", 4.7e-6), ("2n2", 2.2e-9), ("4R7", 4.7), ("470R", 470.0), ("1M5", 1.5e6), ("1e-9", 1e-9), ("47nF", 47e-9), ("10k\u{3a9}", 1e4)] { assert_eq!(read(text), Some(value), "{text}") }
+    for text in ["", "k", "4k7k", "4.7k7", "inf", "NaN", "1e999", "nn", "4,7k", "F"] { assert_eq!(read(text), None, "{text}") }
+}
+
+/// A part stays the kind that it is: a knob belongs to a pot, and the text keeps only the value.
+#[test]
+fn no_part_becomes_another_kind() {
+    let (mut board, _player) = board(false);
+    for (part, kind) in [("FILTER", Kind::Resistor(1e5)), ("R1", Kind::Pot(1e6)), ("R5", Kind::Capacitor(47e-9)), ("D1", Kind::Wire)] {
+        assert_eq!(board.change(part, Change::Be(kind)), Err(Fault { part: part.into(), why: Why::Kind }));
+    }
+}
+
+/// C10 keeps the follower's volts from the output. Bridged, it lets them through: the report has them, and they aren't heard, neither when the change comes nor later.
+#[test]
+fn steady_volts_are_told_and_held_back() {
+    let (mut board, mut player) = board(false);
+    let report = board.set(rat_with("C10 bridged")).unwrap();
+    let mut go_on = |loud: f64| (0..200_000).map(|i| { if i % 512 == 0 { player.begin() } player.process([string(110.0, loud, i); 2])[0] }).collect::<Vec<f64>>();
+    let silence = most(go_on(0.0));
+    let note = go_on(0.3);
+    let turns = (RATE / 110.0) as usize;
+    let mean = most(note[100_000..].chunks_exact(turns).map(|y| y.iter().sum::<f64>() / turns as f64));
+    println!("rests at {:.2} V; {silence:.1e} V at most in silence, and {mean:.3} on average in a note of {:.2}", report.rests, rms(&note));
+    assert!((report.rests - 1.58).abs() < 0.05 && silence < 1e-4 && mean < 0.05 && board.set(vec![]).unwrap().rests.abs() < 1e-6);
+}
+
+/// The host stands still while a slider is dragged, so that many circuits are never taken. When the last one fails, the board still knows what sounded before.
+#[test]
+fn the_board_remembers_what_sounds() {
+    let (mut board, mut player) = board(false);
+    let go_on = |player: &mut Player<2>| for i in 0..12_000 { if i % 512 == 0 { player.begin() } player.process([0.0; 2]); };
+    board.set(rat_with("D1 = red-LED")).unwrap();
+    go_on(&mut player);
+    for i in 0..40 { board.set(rat_with(&format!("D1 = red-LED, C8 = {}n", 5 + i))).unwrap(); }
+    go_on(&mut player);
+    player.spoil();
+    go_on(&mut player);
+    assert!(board.fell_back() == Some(Fault { part: "C8".into(), why: Why::Unsteady }) && board.changes() == rat_with("D1 = red-LED"));
+}
+
+/// A project's changes are there from the first sample, without a fade, and are the same circuit as one that was built with them. What can't be played is left out, and the rest stays.
+#[test]
+fn it_can_begin_with_changes() {
+    let changes = rat_with("C8 = 10n, X1 + wire - supply ground, D1 = red-LED");
+    let (board, mut player, faults) = Board::<2>::new(rat::parts(), changes, &HALF, RATE, Some(rat::WRITTEN), false).unwrap();
+    assert!(faults == [Fault { part: "X1".into(), why: Why::Shorts("supply".into(), "ground".into()) }] && board.changes() == rat_with("C8 = 10n, D1 = red-LED"));
+    let mut alone = made(board.changes());
+    for i in 0..40_000 { let x = [string(110.0, 0.2, i); 2]; assert_eq!(player.process(x), alone.sound(x), "at {i}") }
+}
+
+/// Saved projects have these names, so a change here breaks them: a part or net that is called something else from now on needs its old name in `List::old`.
+#[test]
+fn names_are_a_file_format() {
+    let stock = rat::parts();
+    let names: Vec<&str> = stock.parts.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names.join(" "), "SUPPLY BIAS R17 C1 R1 R2 C2 U1 DISTORTION C3 R4 C5 R5 C6 R6 C7 D1 D2 FILTER R8 C8 C9 R9 J1 R10 C10 R11");
+    assert_eq!(stock.nets().join(" "), "supply ground half-supply input coupled chip-plus chip-minus chip-out low-foot high-foot driven clipped filter-pot filtered gate source output");
+    assert!(names.iter().all(|n| !n.starts_with('X') && is_name(n)) && stock.nets().iter().all(|n| is_name(n)));
+    let renamed = List { old: &[("CLIP", "D1"), ("tone", "filtered")], ..stock };
+    let (changes, lost) = read_changes("breadboard 1\nCLIP = red-LED\nCLIP.1 > tone\nX1 + resistor 1k tone ground", &renamed);
+    assert_eq!((write_changes(&changes).as_str(), lost), ("breadboard 1\nD1 = red-LED\nD1.1 > filtered\nX1 + resistor 1k filtered ground\n", vec![]));
+    assert_eq!(write_changes(&[]), "");
+}
+
+/// Two resistors and a capacitor make it swing, from once in a quarter of a second to faster than anybody hears. The report says how fast.
+#[test]
+fn slow_songs_are_told_too() {
+    for (farads, hz) in [("10u", 4.1), ("500n", 82.0), ("160n", 242.0), ("10n", 3360.0)] {
+        let it = made(&rat_with(&format!("C1 out, R5 out, R4 bridged, C5 = {farads}, X1 + resistor 10k chip-out coupled, X2 + resistor 10k coupled half-supply")));
+        println!("{farads}: {:?}", it.report.sings);
+        assert!((it.report.sings.unwrap() / hz - 1.0).abs() < 0.1);
+    }
+}
+
+/// What a change adds to a note: what is heard less a perfect fade between the two circuits as each is by itself, below 60 Hz, where a thump is and `bend` sees little. And nothing is louder
+/// than both. One diode taken out of a loud note is another matter: C7 has to charge until both ways conduct alike again, which thumps in a real pedal too.
+#[test]
+fn a_change_adds_no_thump() {
+    const AT: usize = 57_600;
+    let mut worst = [0.0f64; 2];
+    for (loud, distortion) in [(0.02, 0.01), (0.5, 1.0)] {
+        for text in ["C8 = 10n", "J1 = J201", "D1 out", "C5 bridged", "C7 bridged", "C10 bridged", "R1 out", "C5 = 100u", "C10 = 100u", "R10 = 1k", "C7 = 1n", "C7 out", "R9 out"] {
+            for back in [false, true] {
+                let (first, then) = if back { (rat_with(text), vec![]) } else { (vec![], rat_with(text)) };
+                let new = |c: &[(String, Change)]| Board::<1>::new(rat::parts(), c.to_vec(), &[distortion, 0.15], RATE, None, false).unwrap();
+                let ((mut board, mut player, _), (_a, mut before, _), (_b, mut after, _)) = (new(&first), new(&first), new(&then));
+                let (mut low, mut z, mut note, mut peak) = (0.0f64, [0.0f64; 2], 0.0f64, 0.0f64);
+                for i in 0..AT + 48_000 {
+                    if i == AT { board.set(then.clone()).unwrap(); player.begin() }
+                    let x = [string(82.4, loud, i)];
+                    let [p, q, y] = [&mut before, &mut after, &mut player].map(|c| c.process(x)[0]);
+                    if i < AT { continue }
+                    let far = ((i + 1 - AT).saturating_sub(1920) as f64 / 7680.0).min(1.0);
+                    let share = 0.5 - 0.5 * (std::f64::consts::PI * far).cos();
+                    z[0] += TAU * 60.0 / RATE * (y - share * q - (1.0 - share) * p - z[0]);
+                    z[1] += TAU * 60.0 / RATE * (z[0] - z[1]);
+                    (low, note, peak) = (low.max(z[1].abs()), note.max(p.abs()).max(q.abs()), peak.max(y.abs()));
+                }
+                println!("{loud} V, {text}{}: {low:.4} V added below 60 Hz, {peak:.3} V at most, {note:.3} without a change", if back { " put back" } else { "" });
+                if text == "D1 out" && loud > 0.1 { assert!(low < 1.5 && peak < 4.5) } else { worst = [worst[0].max(low / note), worst[1].max(peak / note)] }
+            }
+        }
+    }
+    println!("at most {:.3} of the note, and {:.3} times as loud", worst[0], worst[1]);
+    assert!(worst[0] < 0.25 && worst[1] < 1.1);
 }

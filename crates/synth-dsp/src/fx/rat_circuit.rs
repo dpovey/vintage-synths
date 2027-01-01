@@ -11,7 +11,7 @@ pub(crate) mod written;
 pub(super) const POT: f64 = 100e3;
 
 /// The drawing, with the numbers that `scripts/rat_circuit.py` gives its parts. The circuit that sounds is made from it, and so can a page or a modified one be.
-/// Its pots are DISTORTION and FILTER, in this order; what is left of them in ohms is what counts.
+/// Its pots are DISTORTION and FILTER, in this order; what is left of them in ohms is what counts. The names of parts and nets are in saved projects: see `List`.
 ///
 /// 1N914: what the usual model of it has. 2N5458: within its data sheet's range, and so that its source rests at the 1.6 V that a builder measured. LM308: by its data sheet, with the
 /// 30 pF that hang on it, less a tenth of its speed for the lower supply; how far its output goes is fitted to a simulation of all its transistors.
@@ -20,41 +20,42 @@ pub fn parts() -> List {
     let clips = typed(Diode::called("1N914").map(Kind::Diode));
     List {
         input: "input".into(),
-        output: "last".into(),
+        output: "output".into(),
+        old: &[],
         parts: vec![
             part("SUPPLY", Supply(9.0), "supply ground"),
-            part("BIAS", Supply(4.5), "half ground"),
+            part("BIAS", Supply(4.5), "half-supply ground"),
             // what goes in, and a little less of its highest treble
             part("R17", Resistor(1e6), "input ground"),
-            part("C1", Capacitor(22e-9), "input a"),
-            part("R1", Resistor(1e6), "a half"),
-            part("R2", Resistor(1e3), "a plus"),
-            part("C2", Capacitor(1e-9), "plus ground"),
+            part("C1", Capacitor(22e-9), "input coupled"),
+            part("R1", Resistor(1e6), "coupled half-supply"),
+            part("R2", Resistor(1e3), "coupled chip-plus"),
+            part("C2", Capacitor(1e-9), "chip-plus ground"),
             // the chip amplifies by the pot over two resistors, each of which lets go in the bass: 60 Hz and 1.5 kHz
-            part("U1", typed(Chip::called("LM308").map(Kind::Chip)), "plus minus out supply"),
-            part("DISTORTION", Pot(POT), "out minus"),
-            part("C3", Capacitor(100e-12), "out minus"),
-            part("R4", Resistor(560.0), "minus foot1"),
-            part("C5", Capacitor(4.7e-6), "foot1 ground"),
-            part("R5", Resistor(47.0), "minus foot2"),
-            part("C6", Capacitor(2.2e-6), "foot2 ground"),
+            part("U1", typed(Chip::called("LM308").map(Kind::Chip)), "chip-plus chip-minus chip-out supply"),
+            part("DISTORTION", Pot(POT), "chip-out chip-minus"),
+            part("C3", Capacitor(100e-12), "chip-out chip-minus"),
+            part("R4", Resistor(560.0), "chip-minus low-foot"),
+            part("C5", Capacitor(4.7e-6), "low-foot ground"),
+            part("R5", Resistor(47.0), "chip-minus high-foot"),
+            part("C6", Capacitor(2.2e-6), "high-foot ground"),
             // the clipper
-            part("R6", Resistor(1e3), "out b"),
-            part("C7", Capacitor(4.7e-6), "b clipped"),
+            part("R6", Resistor(1e3), "chip-out driven"),
+            part("C7", Capacitor(4.7e-6), "driven clipped"),
             part("D1", clips, "clipped ground"),
             part("D2", clips, "ground clipped"),
             // the filter, whose pot turns the treble down
-            part("FILTER", Pot(POT), "clipped e"),
-            part("R8", Resistor(1.5e3), "e soft"),
-            part("C8", Capacitor(3.3e-9), "soft ground"),
+            part("FILTER", Pot(POT), "clipped filter-pot"),
+            part("R8", Resistor(1.5e3), "filter-pot filtered"),
+            part("C8", Capacitor(3.3e-9), "filtered ground"),
             // the follower
-            part("C9", Capacitor(22e-9), "soft gate"),
+            part("C9", Capacitor(22e-9), "filtered gate"),
             part("R9", Resistor(1e6), "gate ground"),
             part("J1", typed(Channel::called("2N5458").map(Kind::NChannel)), "gate supply source"),
             part("R10", Resistor(10e3), "source ground"),
-            part("C10", Capacitor(1e-6), "source last"),
+            part("C10", Capacitor(1e-6), "source output"),
             // VOLUME is a factor after it
-            part("R11", Resistor(POT), "last ground"),
+            part("R11", Resistor(POT), "output ground"),
         ],
     }
 }

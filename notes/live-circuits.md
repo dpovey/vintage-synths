@@ -4,15 +4,15 @@ A player opens a pedal's circuit, gives a part another value or type, takes it o
 This is the plan for that, and the state of it: the engine is built and measured ([`breadboard`](../crates/synth-dsp/src/breadboard.rs)); the editor and the pages aren't.
 [Interactive diagram](live-circuits-flow.html): every step, today against the proposal (download it and open it in a browser).
 
-**Recommended:** build the editor inside Drive-Pc79 first, as a window that any plug-in with a parts list can open. Then let its "how it works" page use the same list and the same solver.
+**Next:** the editor inside Drive-Pc79, as a window that any plug-in with a parts list can open. Then its "how it works" page, with the same list and the same solver.
 
 | Question | Answer | Measured |
 |---|---|---|
-| Does a change click? | No. Nothing in the sound moves faster than in one of the two circuits by itself; a plain exchange jumps by up to 0.76 V | 15 sorts of change, each in silence, on a clean note and on a distorted one |
+| Does a change click? | It makes no jump, and silence stays silent. Some changes add a soft thump to a loud note, where the new circuit needs another balance; the worst is one diode out, 1 V | [below](#what-is-heard-of-a-change) |
 | Is it the right circuit afterwards? | Yes: within 0.001 dB in level and 0.05 dB in harmonics | 13 changed circuits against ngspice, two tones each |
 | How long does a change take? | 7 to 21 ms to build and try, away from the sound; then 25 ms to fade over | [below](#what-it-costs) |
 | What does it cost to play? | Drive-Pc79's circuit in stereo, for a chord: 10 % of one core with another value or type or a part out, 22 to 25 % with a part added | [below](#what-it-costs) |
-| Can it be broken? | Not by 336 changes by chance: nothing louder than 7.5 V came out, and the stock circuit was itself again afterwards | |
+| Can it be broken? | Not by 336 changes by chance: nothing louder than 7.5 V came out, and the stock circuit was itself again afterwards | F-1046 |
 
 Nobody has listened to it yet.
 
@@ -22,8 +22,8 @@ A `List` holds parts: a name, a kind with its value or type, and the net at each
 Sound, drawing and page are made from it:
 
 - **Sound:** `List::wired` makes the solver's circuit. It adds the board's leakage, 1 GΩ, to a net that nothing else holds, without which the solver has no answer.
-- **Drawing:** a table beside the list with a place for each part, by name, and the wires. A test makes sure that the drawn wires join what the list joins.
-- **Page:** a test writes list, drawing and ready-made changes to a JSON file, and fails when the file is old.
+- **The plug-in's drawing:** a table beside the list with a place for each part, by name, and the wires. A test makes sure that the drawn wires join what the list joins.
+- **The page:** a test writes list and ready-made changes to a JSON file, and fails when the file is old. The page has its own drawing, as every article has, and a check holds that against the file.
 
 | Instead | Why not |
 |---|---|
@@ -41,6 +41,7 @@ Only the Rat's own types are checked against anything. The germanium diode, the 
 A change is one line of text, and a circuit's changes are such lines:
 
 ```text
+breadboard 1
 D1 = red-LED
 C3 out
 C5 bridged
@@ -48,19 +49,36 @@ R4.2 > ground
 X1 + capacitor 47n clipped ground
 ```
 
-1. **Look.** Unknown names, impossible values, and wires that short a supply are refused at once.
-2. **Rest.** The new circuit's resting point is solved. Each capacitor then gets that, plus as many volts as the old one was away from its own rest: found by the part's name, never by its position.
-3. **Try.** 44 ms that nobody hears: a note, noise far too loud, silence. It gives the cost, the loudness, whether each sample has an answer, and whether the circuit goes on by itself.
+1. **Look.** Unknown names, impossible values, another kind of part, more than 60 added ones, and wires that short a supply are refused at once.
+2. **Rest.** Two resting points are solved, with the knobs where the sound has them now: the new circuit's, and that of the one that sounds. Each capacitor gets the first, plus as many volts as it is away from the second. It is found by the part's name, never by its position.
+3. **Try.** 44 ms that nobody hears: a note, noise far too loud, silence. It gives the cost, the loudness, the steady volts at the output, whether each sample has an answer, and whether the circuit goes on by itself, from 2 Hz up.
 4. **Hand over.** The sound takes the circuit before its next block, without waiting, and neither takes nor frees memory. The new one runs 5 ms unheard, then fades in over 20 ms.
+
+**A capacitor that was out or small** gets no more charge than it had when it is put back. Otherwise a current through next to no farads is taken for tens of volts.
+
+**What leaves a changed circuit goes through a capacitor,** 2 Hz, as into whatever a pedal is plugged into. `C10 bridged` would send the follower's 1.58 V out. The stock circuit has nothing after it, and is the same to the bit as before.
 
 | Instead of step 2 | Why not |
 |---|---|
 | Keep the capacitors' volts as they are | right for a value, wrong where the resting point moves: another transistor then jumps by 0.76 V in silence, and a bridged capacitor by 0.12 V |
 | Start the new circuit at rest | the note's volts are lost, and the fade is between two different moments of it |
+| Take the rests from when each circuit was built | a knob that has moved the balance since makes the next change bang: 5.9 V from a fuzz with one transistor, in silence |
 | Fade only | the thump of the new circuit is still there after 20 ms, as large capacitors take seconds |
 
-**A removed part keeps its place** in the solver's sums, with next to nothing in it, and a bridged one gets a wire beside it. So the [code written for the stock circuit](circuit-solver.md#while-it-runs) still fits every change of a value or type and every part that is out or bridged.
-Only an added part or a moved end goes by the slower lists.
+**A removed part keeps its place** in the solver's sums, with next to nothing in it, and a bridged one gets a wire beside it. So the [code written for the stock circuit](circuit-solver.md#while-it-runs) still fits a change of a value or type and a part that is out or bridged.
+An added part or a moved end goes by the slower lists. So does now and then a value that makes some sum come to exactly 1, since that sum is then left out.
+
+### What is heard of a change
+
+Three measures, because each misses something: how quickly the output bends, for clicks; the output less a perfect fade between the two circuits, below 60 Hz, for thumps; and its peak.
+
+| | Result |
+|---|---|
+| Bends, 15 sorts of change, in silence, on a clean and on a distorted note | nowhere more quickly than in one of the two circuits by itself |
+| Silence | less than 1e-4 V, also after a knob has moved the balance, and when the circuit before comes back |
+| Added below 60 Hz, 13 changes and back, clean note of 0.05 V | at most 0.8 mV |
+| The same, loud note of 0.66 V at full distortion | 1 to 80 mV; 170 mV when R1, which holds the chip's input at its volts, is put back |
+| One diode out of that loud note, or back in | 1.0 and 1.2 V, and a peak of 4.0 V where the new circuit alone has 3.0. C7 has to charge until as much flows one way as the other, and a real one has to as well |
 
 ## When it goes wrong
 
@@ -68,8 +86,8 @@ Only an added part or a moved end goes by the slower lists.
 |---|---|
 | can't be connected so, shorts a supply, or puts a junction straight across one | refused by looking; the old one goes on, and the part is named |
 | has no answer, or misses more than one sample in a thousand of the trial | refused by the trial. The part at fault is found by leaving out one change after another until it plays |
-| takes more than the limit | refused the same way, by the number of sums it needs. A clock would allow on one computer what it refuses on another |
-| fails later, while it plays | the circuit before comes back within 2 ms, and the editor is told. No player waits for a circuit: a sample gets a fixed number of rounds and then goes on |
+| takes more than the limit | refused by the number of sums it needs, before the trial if one round is already too many. A clock would allow on one computer what it refuses on another |
+| fails later, while it plays, or then takes twice the limit | the circuit before comes back within 2 ms, and the editor is told. No player waits for a circuit: a sample gets a fixed number of rounds and then goes on |
 | is silent, or sings by itself | it plays, because that is its true answer. The editor says so, with the pitch, and undo is one click |
 | is much louder | what leaves the circuit stops at 20 V, and VOLUME comes after it. A switch brings every change to the stock circuit's loudness, so that louder isn't taken for better |
 
@@ -79,16 +97,31 @@ Not covered: a part that gets too hot. Only a junction straight across a supply 
 
 ## Where it is kept
 
-**In the project,** as the lines above, in the plug-in's state beside the window's size. No change writes nothing, so old projects are untouched. A line that a version doesn't know is told and left out.
+**In the project,** as the lines above, with the plug-in's saved parameters and not in the sound, so that they outlive the window and a new sample rate. No change writes nothing, so old projects are untouched.
+Each line is held against the circuit by itself: one that doesn't fit is told and left out, and the others stay.
 A circuit isn't a parameter, so a host can't automate it, and the host's undo doesn't know it: the editor has its own.
-When a project opens, the circuit has to be built before the first block, or a render would begin with the stock one.
+
+**When a project opens,** `Board::new` takes its changes, and the circuit is built before the first block, without a fade. So an offline render begins with the changed circuit. What can't be played of them is left out, and told.
+
+**While it is edited,** the board has a thread of its own, not the panel's. A slider that is dragged sends it only the latest value.
+
+**Names are a file format from now on.** The first line has the version of the form. A part or net of a stock circuit keeps its name; if one has to go, `List::old` says what it is called now. Names with X are for added parts, and no stock part gets one.
+Nets have names that speak (`chip-out`, `clipped`, `filtered`), since the editor shows them.
 
 **In patches** of a synth, the same lines. **Ready-made changes** are the same text again, with what it does, why, and a source. The text can be copied from one project to another.
 
 The texts have to come from the circuit, not from what is said about it. Unequal diodes are said to make a pedal clip unevenly. In this circuit the 4.7 µF before them charges until both conduct equally:
 with one red LED the tone is halfway between two silicon diodes and two LEDs (0.68, 1.28 and 1.86 V), and its second harmonic stays 18 dB down. With one diode taken out it is as loud as with none (3.00 V, F-1042).
 
-## Inside each plug-in
+## In Drive-Pc79
+
+- **A small mark** on the panel when the circuit is changed, or a project would sound unlike its pedal for no visible reason. One click brings the stock circuit back.
+- **Equal loudness is off** at first, as a real pedal has none. Switched on, it is measured at each change against the stock circuit with the knobs as they are then; the editor builds once more when a knob has come to rest.
+- **After a reset by the host** the sound starts where the circuit rested when it was built. If a knob has moved the balance since, that thumps, so the plug-in builds again after a reset. No knob moves the stock circuit's balance.
+- **Values:** standard ones on the slider, any by typing, also as `4k7`, `100K` or `4.7µ`.
+- **One player.** The pedal keeps its own way to run the stock circuit until the editor comes, and then uses `Player` for all. Its last bits may move with that, because `Player` solves the resting point with the knobs where they are.
+
+## Other plug-ins
 
 | | For | Against |
 |---|---|---|
@@ -99,7 +132,15 @@ The second can come later at little cost, as a bench for circuits of one's own: 
 
 ## The pages
 
-**The Rust solver should make the live sound on the pages, under the tutorial's `live.js`.** The page's own solver stays for every calculated number and every check.
+**The Rust solver makes the live sound on the pages, under the tutorial's `live.js`.** The page's own solver stays for every calculated number and every check.
+This comes after the branches of the tutorial and of the Solina's page, because both change `learn/engine`. Six conditions hold for it:
+
+1. **One circuit is drawn and heard.** The Rat's page draws with `sheet()` like the others, and a check compares its netlist with the Rust list's JSON: parts, values, nets. The page has no second table for its drawing.
+2. **Types mean the same in both solvers:** one table that both read, or only types that both know. The check, with both solvers and ngspice, covers every type on offer, in a changed circuit too.
+3. **An added part or a moved lead also reaches `solver.js` and the drawing,** or the figure's curves are marked as the stock circuit's.
+4. **Equal loudness is on at first,** and a line says so. After the page's volume comes a hard limit, for those with headphones.
+5. **`Voice.state` by name** changes the tutorial's `live.js`, so it is done after that branch is merged, or on it.
+6. **A page is one file without a server.** Only pages that use the 136 KB carry them. Worker and WebAssembly are tried first in a page opened by a double click and in a private artifact. Where they don't run, the page calculates first and then plays.
 
 | One circuit, for a chord, in Node | The page's solver | The plug-ins', as WebAssembly |
 |---|---|---|
@@ -138,7 +179,7 @@ Percent of one core of an M5 Pro for Drive-Pc79's circuit in stereo at 48 kHz: t
 
 **That is affordable at 8 steps,** and nothing has to change for it. If a circuit grows too dear, in this order:
 
-1. **A limit.** The trial counts a circuit's sums: 215 a step for the Rat, 238 with another diode. Proposed: up to 450, about 45 % of a core for a chord, and above it the part is refused by name.
+1. **A limit.** The trial counts a circuit's sums: 215 a step for the Rat, 238 with another diode. Up to 450 are allowed, about 45 % of a core for a chord, and above that the part is refused by name. While it plays twice that is allowed, for loud and bright sound. Rounds that the solver has to go the slow way count for what they take, 3 sums for each pair of bending parts.
 2. **4 steps a sample,** as a choice in the editor for a slow computer.
 3. **Code written for the ready-made changes** that add a part. The test that writes the stock circuit's code can write theirs.
 
@@ -153,24 +194,28 @@ Sizes are relative to each other.
 | Step | What | Size | What could go wrong |
 |---|---|---|---|
 | done | the engine: lists, changes, trial, hand-over; the Rat as a list | M | |
-| 1 | Drive-Pc79's drawing, editor, saving, and its ready-made changes with sources; types from data sheets | L | a drawing that is clear at the window's size; drags that work in every host; screen readers |
+| 1 | Drive-Pc79's drawing, editor, saving, a thread for the board, and its ready-made changes with sources; types from data sheets | L | a drawing that is clear at the window's size; drags that work in every host; screen readers |
 | 2 | The Rat's page, with the same list and the solver as WebAssembly | M | the sound thread of a slow computer; pages opened from a file |
-| 3 | Wah-Du82: a coil and three transistors | S | its pot has a wiper, which a list can't say yet |
-| 4 | Bass-R81's filter, for the TB-303's capacitors | M | `Loaded` drives its ladder's pairs from outside, sample by sample, and combines parts. A list needs a kind for that, and voices that are exchanged together |
-| 5 | Phase-Se68, Drum-R80, String-A74, Desk-E71, a unit at a time | S to M each | several circuits in one plug-in: which one is open |
+| 3 | Inputs, outputs and controls with names, in place of the one input and one output that `List` has | S | every user of `List` changes with it, so before the second unit |
+| 4 | Wah-Du82: a coil and three transistors | S | its pot has a wiper |
+| 5 | Bass-R81's filter, for the TB-303's capacitors | M | `Loaded` drives its ladder's pairs from outside, sample by sample, and combines parts. A list needs a kind for that, and voices that are exchanged together |
+| 6 | Phase-Se68, Drum-R80, String-A74, Desk-E71, a unit at a time | S to M each | several circuits in one plug-in: which one is open |
 
 The Rat first because its modifications are famous, its circuit is checked against ngspice and it has 25 parts. The TB-303's capacitors come after it, since its circuit is the harder one to make a list of.
 
-## Not decided
+What a list can't say yet, unit by unit:
 
-- Whether the switch for equal loudness is on at first. Proposed: off, as a real pedal has none.
-- Whether a changed circuit shows on the panel when the editor is shut. Proposed: yes, a small mark, or a project sounds unlike its pedal for no visible reason.
-- Where values can go: any value, or the standard ones that shops sell. Proposed: standard ones on the slider, any by typing.
+| Unit | Lacks |
+|---|---|
+| Wah-Du82 | a pot with a wiper |
+| Grid-E71, Bass-R81 | currents that are driven from outside, negative supplies, p-channel transistors |
+| Drum-R80 | several blocks joined into one circuit (`Module`), ideal op-amps |
 
 ## Using it
 
 ```rust
-let (mut board, mut player) = Board::<2>::new(rat::parts(), &[0.15, 0.15], rate, Some(rat::WRITTEN), false)?;
+let (changes, lost) = read_changes(saved, &rat::parts());   // `lost`: lines that say nothing here
+let (mut board, mut player, left_out) = Board::<2>::new(rat::parts(), changes, &[0.15, 0.15], rate, Some(rat::WRITTEN), false)?;
 // away from the audio thread: takes milliseconds and memory
 let report = board.change("D1", Change::Be(Kind::read("diode", "red-LED").unwrap()));   // Err names the part
 // on the audio thread
@@ -178,5 +223,5 @@ player.begin();                      // before each block
 let out = player.process([left, right]);   // for each step of the solver
 ```
 
-`Board::fell_back` has to be asked now and then: it tells of a circuit that failed later, and frees what the player is done with. A slider that is dragged should build only its latest value.
+`Board::fell_back` has to be asked now and then: it tells of a circuit that failed later, and frees what the player is done with. `Player::turn` also tells the board where the knobs are.
 `scripts/rat_circuit.py changed` gives the numbers from ngspice that the test holds; `cargo run --release -p synth-dsp --example breadboard` measures the cost, and `scripts/breadboard_web.mjs` the same in WebAssembly.

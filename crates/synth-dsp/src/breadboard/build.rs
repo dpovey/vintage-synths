@@ -21,6 +21,10 @@ const WIRE: f64 = 0.1;
 const LEAK: f64 = 1e9;
 /// Where a junction that opens goes at once (`Steps::opens_at`), in amperes.
 const OPENS: f64 = 1e-7;
+/// Nothing louder leaves, in volts.
+const CEILING: f64 = 20.0;
+/// What a changed circuit gives goes through a capacitor first, as into whatever a pedal is plugged into, with this corner in hertz: a part that is bridged may let steady volts out.
+const HOLDS: f64 = 2.0;
 /// More volts than any junction here has with a current that it survives.
 const BURNS: f64 = 2.5;
 
@@ -34,8 +38,12 @@ pub struct Fault {
 pub enum Why {
     /// No part is called that.
     NoPart,
-    /// A new part's name is taken, or no name.
+    /// A new part's name is taken, or doesn't begin with X.
     Name,
+    /// It would be another kind of part. For that it goes, and a new one comes.
+    Kind,
+    /// More parts are added than a circuit can be worked out with in time.
+    TooMany,
     /// It has another number of ends, or one of them is no net.
     Ends,
     Value,
@@ -52,7 +60,7 @@ pub enum Why {
     NoAnswer,
     /// Too often no answer is found in time.
     Unsteady,
-    /// It would take so many times what the stock circuit takes.
+    /// It takes so many times the sums that a step may take.
     TooDear(f64),
 }
 impl std::fmt::Display for Fault {
@@ -61,6 +69,8 @@ impl std::fmt::Display for Fault {
         match &self.why {
             Why::NoPart => write!(f, "there is no {part} here"),
             Why::Name => write!(f, "a new part can't be called {part}"),
+            Why::Kind => write!(f, "{part} can't become another kind of part: take it out, and add one"),
+            Why::TooMany => write!(f, "{part} is one part too many"),
             Why::Ends => write!(f, "{part} isn't connected at each of its ends"),
             Why::Value => write!(f, "{part} can't have that value"),
             Why::Bridge => write!(f, "{part} has more than two ends: put a wire between two of them"),
@@ -70,7 +80,7 @@ impl std::fmt::Display for Fault {
             Why::NoSupply => write!(f, "{part} has lost its supply"),
             Why::NoAnswer => write!(f, "with {part} as it is now, the circuit can't be solved"),
             Why::Unsteady => write!(f, "with {part} as it is now, the circuit jumps about faster than it can be followed"),
-            Why::TooDear(times) => write!(f, "with {part} as it is now, the circuit takes {times:.0} times the computer's time"),
+            Why::TooDear(times) => write!(f, "with {part} as it is now, the circuit takes {times:.1} times as long to work out as it may"),
         }
     }
 }
@@ -85,6 +95,8 @@ pub struct Report {
     pub rounds: f64,
     /// Volts at the output, as a root of the mean square, for a note at a guitar's level.
     pub loud: f64,
+    /// Steady volts at the output when nothing comes in. `Player` holds them back.
+    pub rests: f64,
     /// It goes on by itself when nothing comes in, at about so many hertz.
     pub sings: Option<f64>,
 }
@@ -258,17 +270,29 @@ fn chip(c: &mut Circuit, t: &Chip, [plus, minus, out, supply]: [Node; 4], volts:
     (inside, -lean)
 }
 
+/// Where a circuit is when nothing has come in for as long as it takes: the volts of each capacitor, and at the output.
+pub(crate) struct Rest {
+    volts: Vec<f64>,
+    out: f64,
+}
 /// A circuit that was tried out, at rest.
 pub(crate) struct Built<const N: usize> {
     pub steps: Steps<N>,
-    /// What each capacitor is called, as a number that is quickly compared, and the volts that it rests at.
-    pub capacitors: Vec<(u64, f64)>,
+    /// What each capacitor is called, as a number that is quickly compared, and its farads.
+    capacitors: Vec<(u64, f64)>,
+    rest: Rest,
+    /// The number of the circuit that it was meant to follow, and where that one rests with the knobs as they were for this one.
+    pub left: Option<(u32, Rest)>,
     /// Which part each knob turns, and all its ohms, if it is still there to be turned.
-    pub pots: Vec<Option<(Which, f64)>>,
+    pots: Vec<Option<(Which, f64)>>,
     /// What its output is multiplied by.
     pub level: f64,
-    /// Which one it is, for the board.
+    /// The steady part of its output, which isn't heard, and how much of the way there it goes in a step. Nothing is held back from the stock circuit.
+    steady: [f64; N],
+    follows: f64,
+    /// Which one it is, for the board; and the sums that a step of it may take while it plays.
     pub number: u32,
+    pub most: f64,
     pub report: Report,
 }
 impl<const N: usize> Built<N> {
@@ -283,29 +307,85 @@ impl<const N: usize> Built<N> {
         self.steps.process();
         self.steps.output(0)
     }
+    /// The same as it is heard.
+    #[inline]
+    pub fn sound(&mut self, x: [f64; N]) -> [f64; N] {
+        let y = self.process(x);
+        std::array::from_fn(|l| {
+            if !y[l].is_finite() { return 0.0 }
+            let moves = y[l] - self.steady[l];
+            self.steady[l] += self.follows * moves;
+            (moves * self.level).clamp(-CEILING, CEILING)
+        })
+    }
+    /// Sums in a step of the solver, over so many steps with so many rounds: those that written code takes half as long for, and those of the slow way.
+    pub fn sums(&self, steps: usize, rounds: usize, slow_rounds: usize) -> [f64; 2] {
+        let [_, sample, round, end] = self.steps.count();
+        let each = |rounds: usize| rounds as f64 / steps as f64;
+        [(sample + end) as f64 + each(rounds) * round as f64, each(slow_rounds) * self.steps.slow_sums() as f64]
+    }
+    /// How many times as long as it may that takes, if it is too long.
+    pub fn too_dear(&self, [quick, slow]: [f64; 2], dearest: f64) -> Option<f64> {
+        let times = (quick * if self.steps.is_written() { 0.5 } else { 1.0 } + slow) / dearest;
+        (times > 1.0).then_some(times)
+    }
+    /// Goes on from where `old` is: each capacitor is as far from its rest here as it was from the one there, so nothing has to find a new balance before it sounds.
+    ///
+    /// What `Steps` keeps of a capacitor is its charge and half a step's current. A larger one gets no more of both than the one before had, which makes fewer volts: next to none if that one was
+    /// out, though a current through next to no farads looks like many volts.
+    pub fn carry(&mut self, old: &Self) {
+        // the later one of the two knows where both rest with the same knobs
+        let (rest, was) = match (&self.left, &old.left) {
+            (Some((n, left)), _) if *n == old.number => (&self.rest, left),
+            (_, Some((n, left))) if *n == self.number => (left, &old.rest),
+            _ => (&self.rest, &old.rest),
+        };
+        for (i, (name, farads)) in self.capacitors.iter().enumerate() {
+            let from = old.capacitors.iter().position(|c| c.0 == *name);
+            for l in 0..N {
+                let far = from.map_or(0.0, |k| (old.steps.charged(k, l) - was.volts[k]) * (old.capacitors[k].1 / farads).min(1.0));
+                self.steps.charge(i, l, rest.volts[i] + if far.is_finite() { far } else { 0.0 });
+            }
+        }
+        self.steady = [if self.follows > 0.0 { rest.out } else { 0.0 }; N];
+    }
+    #[cfg(test)]
+    pub fn names(&self) -> Vec<u64> {
+        self.capacitors.iter().map(|c| c.0).collect()
+    }
+    /// As if nothing had ever come in.
+    pub fn clear(&mut self) {
+        self.steps.reset();
+        self.steady = [if self.follows > 0.0 { self.rest.out } else { 0.0 }; N];
+    }
 }
 
 fn number(name: &str) -> u64 {
     name.bytes().fold(0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3))
 }
 
-/// The volts of each capacitor when nothing has come in for as long as it takes. The supplies come up slowly, as `Steps::at_rest` has it; then in steps so long that even a
-/// capacitor with nothing but the board's leakage is where it ends.
-fn rest(w: &Wired, turns: &[f64]) -> Option<Vec<f64>> {
+/// One voice of a circuit in steps so long that the usual rule would swing, with its supplies off, its capacitors at these volts and its knobs where they are.
+fn crawl(w: &Wired, turns: &[f64], rate: f64, volts: &[f64]) -> Option<Steps<1>> {
     let mut slow = w.circuit.clone();
     slow.all_emptied();
-    let mut volts: Option<Vec<f64>> = None;
+    let mut s = Steps::new(&slow, &w.inputs, &w.outputs, rate)?;
+    for ((_, which, ohms, turns_it), share) in w.pots.iter().zip(turns) { if *turns_it { s.size(*which, 0, 1.0 / (share * ohms).max(1.0)) } }
+    for (i, v) in volts.iter().enumerate() { s.charge(i, 0, *v) }
+    Some(s)
+}
+/// Where it rests. The supplies come up slowly, as `Steps::at_rest` has it; then in steps so long that even a capacitor with nothing but the board's leakage is where it ends.
+pub(crate) fn rest(w: &Wired, turns: &[f64]) -> Option<Rest> {
+    let sound = |v: f64| if v.is_finite() { v } else { 0.0 };
+    let mut at = Rest { volts: vec![], out: 0.0 };
     for (rate, ramp, rounds) in [(1.0, 40, 60), (1e-6, 1, 20)] {
-        let mut s = Steps::<1>::new(&slow, &w.inputs, &w.outputs, rate)?;
-        for ((_, which, ohms, turns_it), share) in w.pots.iter().zip(turns) { if *turns_it { s.size(*which, 0, 1.0 / (share * ohms).max(1.0)) } }
-        for (i, v) in volts.iter().flatten().enumerate() { s.charge(i, 0, *v) }
+        let mut s = crawl(w, turns, rate, &at.volts)?;
         for i in 0..rounds {
             for (k, x) in w.given.iter().enumerate() { s.input(k, 0, x * ((i + 1) as f64 / ramp as f64).min(1.0)) }
             s.process();
         }
-        volts = Some((0..w.capacitors.len()).map(|i| s.charged(i, 0)).map(|v| if v.is_finite() { v } else { 0.0 }).collect());
+        at = Rest { volts: (0..w.capacitors.len()).map(|i| sound(s.charged(i, 0))).collect(), out: sound(s.output(0)[0]) };
     }
-    volts
+    Some(at)
 }
 
 /// Builds the circuit of a list and tries it. `turns`: how much of each pot is left. `dearest`: how much it may take, as `Report::sums` counts it for one that goes by lists.
@@ -324,30 +404,47 @@ pub(crate) fn build<const N: usize>(list: &List, changes: &[(String, Change)], t
     }
     tried
 }
+/// How loud a list without changes plays the trial.
+pub(crate) fn loudness<const N: usize>(list: &List, turns: &[f64], rate: f64, written: Option<Written<N>>) -> Option<f64> {
+    attempt::<N>(list, &[], turns, rate, written, f64::INFINITY).ok().map(|it| it.report.loud)
+}
 fn attempt<const N: usize>(list: &List, changes: &[(String, Change)], turns: &[f64], rate: f64, written: Option<Written<N>>, dearest: f64) -> Result<Built<N>, Fault> {
+    // a way back there always is
+    let dearest = if changes.is_empty() { f64::INFINITY } else { dearest };
     let w = list.wired(changes)?;
     let fault = |why| Fault { part: String::new(), why };
-    let resting = rest(&w, turns).ok_or(fault(Why::NoAnswer))?;
+    let rest = rest(&w, turns).ok_or(fault(Why::NoAnswer))?;
     let mut steps = match written { Some(written) => Steps::by(written, &w.circuit, &w.inputs, &w.outputs, rate), None => Steps::new(&w.circuit, &w.inputs, &w.outputs, rate) }.ok_or(fault(Why::NoAnswer))?;
     steps.opens_at(OPENS);
     for (k, x) in w.given.iter().enumerate() { for l in 0..N { steps.input(k, l, *x) } }
-    for (i, volts) in resting.iter().enumerate() { for l in 0..N { steps.charge(i, l, *volts) } }
+    for (i, volts) in rest.volts.iter().enumerate() { for l in 0..N { steps.charge(i, l, *volts) } }
     let mut it = Built {
-        capacitors: w.capacitors.iter().zip(&resting).map(|(name, volts)| (number(name), *volts)).collect(),
+        capacitors: w.capacitors.iter().zip(&w.circuit.capacitors).map(|(name, c)| (number(name), c.2)).collect(),
+        left: None,
         pots: w.pots.iter().map(|(_, which, ohms, turns_it)| turns_it.then_some((*which, *ohms))).collect(),
         level: 1.0,
+        steady: [0.0; N],
+        follows: if changes.is_empty() { 0.0 } else { TAU * HOLDS / rate },
         number: 0,
-        report: Report { written: steps.is_written(), sums: 0.0, rounds: 0.0, loud: 0.0, sings: None },
+        most: f64::INFINITY,
+        report: Report { written: steps.is_written(), sums: 0.0, rounds: 0.0, loud: 0.0, rests: rest.out, sings: None },
         steps,
+        rest,
     };
+    let dear = |times| Err(fault(Why::TooDear(times)));
+    // every sample needs a round at least, so some are too dear before they are tried
+    let least = it.sums(1, 1, 0);
+    if let Some(times) = it.too_dear(least, dearest) { return dear(times) }
     for (i, share) in turns.iter().enumerate() { it.turn(i, *share) }
     // the parts find their volts, and that is where it begins
     for _ in 0..16 { it.process([0.0; N]); }
-    for (i, volts) in resting.iter().enumerate() { for l in 0..N { it.steps.charge(i, l, *volts) } }
+    for (i, volts) in it.rest.volts.iter().enumerate() { for l in 0..N { it.steps.charge(i, l, *volts) } }
     it.steps.begins_here();
-    it.report = trial(&mut it, rate).map_err(fault)?;
-    if it.report.sums * if it.report.written { 0.5 } else { 1.0 } > dearest { return Err(fault(Why::TooDear(it.report.sums / dearest))) }
-    it.steps.reset();
+    let (report, sums) = trial(&mut it, rate).map_err(fault)?;
+    it.report = report;
+    if let Some(times) = it.too_dear(sums, dearest) { return dear(times) }
+    if it.report.sings.is_none() { it.report.sings = slow_song(&w, turns, &it.rest) }
+    it.clear();
     Ok(it)
 }
 
@@ -358,28 +455,42 @@ const SILENCE: f64 = 0.02;
 /// The solver finds no answer in time for so many samples of the trial at most.
 const MOST_MISSED: f64 = 1e-3;
 
-fn trial<const N: usize>(it: &mut Built<N>, rate: f64) -> Result<Report, Why> {
+fn trial<const N: usize>(it: &mut Built<N>, rate: f64) -> Result<(Report, [f64; 2]), Why> {
     let [note, noise, silence] = [NOTE, NOISE, SILENCE].map(|s| (s * rate) as usize);
     let all = note + noise + silence;
     let mut hiss = Noise::new(11);
     let (mut rounds, mut y) = (0usize, Vec::with_capacity(all));
-    let strayed = it.steps.strayed;
-    let missed = it.steps.missed;
+    let (missed, slow) = (it.steps.missed, it.steps.slow_rounds);
     for i in 0..all {
         let t = i as f64 / rate;
         let x = if i < note { [(110.0, 0.12), (220.0, 0.08), (331.0, 0.05), (664.0, 0.03)].iter().map(|(hz, volts)| volts * (TAU * hz * t).sin()).sum() } else if i < note + noise { 3.0 * hiss.next() as f64 } else { 0.0 };
         y.push(it.process([x; N])[0]);
         rounds += it.steps.rounds;
         if !y[i].is_finite() { return Err(Why::NoAnswer) }
+        if (it.steps.missed - missed) as f64 > MOST_MISSED * (all * N) as f64 { return Err(Why::Unsteady) }
     }
-    if (it.steps.missed - missed) as f64 > MOST_MISSED * (all * N) as f64 { return Err(Why::Unsteady) }
-    // a sample that goes the slow way takes about as long as 20 rounds
-    let rounds = (rounds + 20 * (it.steps.strayed - strayed)) as f64 / all as f64;
-    let [_, sample, round, end] = it.steps.count();
-    let swing = |y: &[f64]| { let mean = y.iter().sum::<f64>() / y.len() as f64; (mean, (y.iter().map(|y| (y - mean).powi(2)).sum::<f64>() / y.len() as f64).sqrt()) };
-    let (before, after) = (&y[all - silence / 2 * 2..all - silence / 2], &y[all - silence / 2..]);
+    let sums = it.sums(all, rounds, it.steps.slow_rounds - slow);
+    let report = Report { sums: sums[0] + sums[1], rounds: rounds as f64 / all as f64, loud: swing(&y[..note]).1, sings: song(&y[all - silence..], rate), ..it.report };
+    Ok((report, sums))
+}
+/// The mean, and how far it goes from there.
+fn swing(y: &[f64]) -> (f64, f64) {
+    let mean = y.iter().sum::<f64>() / y.len() as f64;
+    (mean, (y.iter().map(|y| (y - mean).powi(2)).sum::<f64>() / y.len() as f64).sqrt())
+}
+/// The pitch of what goes up and down at least twice in the second half, and dies away no faster than by a third from one half to the next.
+fn song(y: &[f64], rate: f64) -> Option<f64> {
+    let (before, after) = y.split_at(y.len() / 2);
     let (mean, last) = swing(after);
-    let turns = after.windows(2).filter(|w| (w[0] < mean) != (w[1] < mean)).count();
-    let sings = (last > 1e-3 && last > 0.7 * swing(before).1 && turns >= 4).then(|| turns as f64 / SILENCE);
-    Ok(Report { written: it.steps.is_written(), sums: sample as f64 + rounds * round as f64 + end as f64, rounds, loud: swing(&y[..note]).1, sings })
+    let turns: Vec<usize> = (1..after.len()).filter(|i| (after[i - 1] < mean) != (after[*i] < mean)).collect();
+    let [first, .., end] = turns[..] else { return None };
+    (last > 1e-3 && last > 0.7 * swing(before).1 && turns.len() >= 4).then(|| (turns.len() - 1) as f64 / 2.0 * rate / (end - first) as f64)
+}
+/// What goes up and down too slowly for the trial, down to 2 Hz: heard for two seconds after a push, in steps too long for anything but this.
+fn slow_song(w: &Wired, turns: &[f64], rest: &Rest) -> Option<f64> {
+    const RATE: usize = 3000;
+    let mut s = crawl(w, turns, RATE as f64, &rest.volts)?;
+    for (k, x) in w.given.iter().enumerate() { s.input(k, 0, *x) }
+    let y: Vec<f64> = (0..2 * RATE).map(|i| { s.input(0, 0, if i < RATE / 100 { 0.1 } else { 0.0 }); s.process(); s.output(0)[0] }).collect();
+    y.iter().all(|y| y.is_finite()).then(|| song(&y, RATE as f64))?
 }
