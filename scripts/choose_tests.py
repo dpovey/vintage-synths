@@ -31,7 +31,8 @@ class Chosen(unittest.TestCase):
     def test_synth_dsp_is_in_everything(self):
         c = after("crates/synth-dsp/src/fx/wah.rs")
         self.assertEqual(c.compiled, set(JOBS.plugins))
-        self.assertEqual(c.tested, CRATES.members)
+        # the host that the reviews of plug-ins use has no sound of its own
+        self.assertEqual(c.tested, CRATES.members - {"review-host"})
         self.assertLessEqual({j for j, plays in JOBS.plays.items() if plays} | set(choose.ANY) | {"app"}, c.run)
 
     def test_a_crate_that_only_tests_use_changes_no_plug_in(self):

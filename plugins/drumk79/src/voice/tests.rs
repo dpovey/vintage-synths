@@ -324,12 +324,12 @@ fn after_a_reset_it_is_silent_and_starts_afresh() {
     run(&mut v, &p, 0.05);
     v.reset();
     assert_eq!(peak(&run(&mut v, &p, 0.1).mix), 0.0);
-    // what has no noise in it is as from a new one
-    for key in [36, 45, 37, 75] {
+    // each is as from a new one, to the last bit
+    for key in [36, 38, 45, 48, 64, 37, 56, 75, 49, 46, 42] {
         v.reset();
         v.note_on(key, 0.8, &patch());
         let (a, b) = (&run(&mut v, &patch(), 0.2).parts[struck(key).unwrap().0 as usize], stroke(key, 0.8, &patch(), 0.2));
-        assert!(a.iter().zip(&b).all(|(a, b)| (a - b).abs() < 1e-6), "{key}");
+        assert!(*a == b, "{key}");
     }
 }
 

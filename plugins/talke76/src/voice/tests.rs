@@ -473,7 +473,7 @@ fn a_reset_leaves_nothing_of_what_was_said() {
     assert!(peak(&feed(&mut v, &Patch { osc: [SILENT; 2], ..p }, &vec![0.0; SECOND], &[], BLOCK)[960..]) < 1e-4);
 }
 
-thread_local!(static ALLOCATED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+thread_local!(pub(super) static ALLOCATED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
 /// Counts what each thread allocates and frees.
 struct Counting;
 unsafe impl std::alloc::GlobalAlloc for Counting {

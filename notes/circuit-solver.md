@@ -8,6 +8,7 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 |---|---|---|
 | `Circuit` | `crates/synth-dsp/src/circuit.rs` | the parts list: resistors, capacitors, op-amps, transistors at a fixed current |
 | `Circuit::pair`, `diode`, `npn`, `swept` | `crates/synth-dsp/src/solver.rs` | parts that bend: two transistors that share a current, a diode, a whole transistor that saturates, a resistor that moves |
+| `Circuit::triode`, `pentode` | `crates/synth-dsp/src/solver/valves.rs` | valves, fitted to data sheets: 12AX7A, 12BH7A and 6AQ5A |
 | `Chop` | `crates/synth-dsp/src/chop.rs` | the transistor that chops an envelope with a sound, for any circuit: Drum-R80's noises and its rim shot |
 | `Module` | the same | one circuit, solved at each sample |
 | `Links` | the same | joins modules, with the same answer as one circuit |
@@ -114,7 +115,7 @@ A valve, for example. What it does is a `Curve` in `crates/synth-dsp/src/solver/
 | `Curve::still` | the voltage below which it carries nothing that counts; minus infinity if there is none. If its size moves, `Steps::size` has to work that out again, as it does for diodes |
 | `Kind::of` in `steps.rs` | a `Kind` of its own, unless its sums are exactly another's |
 | `steps.rs`, where `slots` is filled | the new `Kind` at the end of the row, and where it ends in `kinds`. Left out, the circuit isn't made: a check counts the parts |
-| `Steps::bend` | a loop over its bunches. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower. A build for tests checks each circuit's parts against `Curve::since`, as a part in another kind's loop carries the wrong current |
+| `Steps::bend` | a loop over its bunches, behind a check that there are any: an empty one costs every other circuit 1 to 2 %. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower. A build for tests checks each circuit's parts against `Curve::since`, as a part in another kind's loop carries the wrong current |
 | `Steps::compare` | the jumps of its `step`, for the quick rounds |
 | `a_bunch_of_parts_is_as_each_by_itself`, `a_still_part_conducts_next_to_nothing` | the new curve in their lists |
 

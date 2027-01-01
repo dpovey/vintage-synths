@@ -160,3 +160,6 @@ fn the_panel_shows_every_parameter() {
 fn texts_can_be_typed() {
     for (text, n) in [("+14.0 ct", 14.0), ("-3", -3.0), ("22.5 ms", 22.5), ("84 %", 84.0), ("0 ct", 0.0)] { assert_eq!(number(text), Some(n), "{text}") }
 }
+
+#[cfg(test)]
+mod review;

@@ -349,3 +349,6 @@ mod tests {
         synth_plugin::Synth::<MonoK78Insert>::check_panel_and_presets();
     }
 }
+
+#[cfg(test)]
+mod review;
