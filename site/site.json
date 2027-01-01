@@ -12,7 +12,7 @@
     "display": [1960, 20, 502, 57]
   },
   "first": { "gride71": "Spring Garden" },
-  "learn": { "guide": ["sound", "volts"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74"] },
+  "learn": { "guide": ["sound", "volts", "silicon"], "articles": ["bassr81", "drumr80", "drumk79", "monok78", "stringa74"] },
   "effects": {
     "chorusr82": [["chorusr82-settings", ["Off", "I", "II", "I and II"]]],
     "compte62": [["compte62-levels", ["Bass, off", "Compress", "Limit, hard", "Voice, off", "Voice, on"]]],
