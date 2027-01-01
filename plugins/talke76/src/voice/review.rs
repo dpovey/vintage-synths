@@ -49,8 +49,8 @@ fn what_is_frozen() {
 /// While it is frozen, the voice still goes through the listener's bands to the mixer with SPEECH PATH at EQUALISER. Nothing of it is heard after a reset.
 #[test]
 fn the_voice_after_a_reset_while_frozen() {
-    for freeze in ["Run", "Frozen"] {
     let mut wrong = false;
+    for freeze in ["Run", "Frozen"] {
         for x in [voice(SR, 1.0), sine(SR, 1.0, 205.0, 0.5)] {
             let make = || {
                 let mut r = keys();
@@ -64,11 +64,11 @@ fn the_voice_after_a_reset_while_frozen() {
             let y = r.play(&Take::silence(24000))[0].clone();
             let new = peak(&make().play(&Take::silence(24000))[0]);
             println!("RINGS Talk-E76 {freeze}: peak {on:.3} before; after a reset {:.1e} ({:.0} dB), above -60 dB for {:.1} ms; a new one {new:.1e}", peak(&y), db((peak(&y) / on) as f64), y.iter().rposition(|v| v.abs() > 1e-3 * on).map_or(0.0, |i| i as f64 / 48.0));
-        }
             wrong |= peak(&y) > new;
+        }
     }
-}
     assert!(!wrong);
+}
 #[test]
 fn claims() {
     // the oscillator, and a key, at every rate
@@ -119,11 +119,13 @@ fn claims() {
     }
 }
 
-/// A Launchkey MK2's STOP (CC 114, channel 1) and PLAY (115) are for a pattern or a sequence. This has none, but its freeze switch is called `run`.
-/// FAULT, printed and not asserted: F-1433. STOP freezes it, which no manual says.
+/// A Launchkey MK2's STOP (CC 114, channel 1) and PLAY (115) are for a pattern or a sequence. This has none, so they do nothing,
+/// though its freeze switch is called `run`.
 #[test]
 fn play_and_stop_of_a_launchkey() {
+    let mut wrong = vec![];
     for (name, make) in [("Talk-E76", keys as fn() -> Rig), ("Talk-E76 Insert", insert)] {
+        let mut plain = None;
         for stop in [&[][..], &[(0, [0xB0, 114, 127]), (10, [0xB0, 114, 0])], &[(0, [0xB1, 114, 127])]] {
             let mut r = make();
             r.set(&[("Osc 1 Plays", "Drone")]);
@@ -139,8 +141,11 @@ fn play_and_stop_of_a_launchkey() {
             r.play(&Take::silence(48000));
             let after = rms(&r.play(&Take::silence(24000))[0]);
             println!("LAUNCHKEY {name} {stop:?}: the host's Freeze is then {host}, saved and loaded {saved}; rms {on:.5} with the voice, {left:.5} from 1 s after it, {after:.5} from 1 s after PLAY");
+            let is = (host.to_bits(), saved.to_bits(), left.to_bits(), after.to_bits());
+            if *plain.get_or_insert(is) != is { wrong.push((name, stop)) }
         }
     }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 /// How loud it gets with a voice at a track's level: every control at random, a hundred times.

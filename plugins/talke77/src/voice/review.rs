@@ -72,11 +72,13 @@ fn keys_are_in_tune() {
     }
 }
 
-/// A Launchkey MK2's STOP (CC 114, channel 1) and PLAY (115) are for a pattern or a sequence. This has none, but its freeze switch is called `run`.
-/// FAULT, printed and not asserted: F-1433, as in Talk-E76.
+/// A Launchkey MK2's STOP (CC 114, channel 1) and PLAY (115) are for a pattern or a sequence. This has none, so they do nothing,
+/// though its freeze switch is called `run`.
 #[test]
 fn play_and_stop_of_a_launchkey() {
+    let mut wrong = vec![];
     for (name, make) in [("Talk-E77", keys as fn() -> Rig), ("Talk-E77 Insert", insert)] {
+        let mut plain = None;
         for stop in [&[][..], &[(0, [0xB0, 114, 127]), (10, [0xB0, 114, 0])], &[(0, [0xB1, 114, 127])]] {
             let mut r = make();
             r.set(&[("Oscillator Plays", "Drone")]);
@@ -92,6 +94,9 @@ fn play_and_stop_of_a_launchkey() {
             r.play(&Take::silence(48000));
             let after = rms(&r.play(&Take::silence(24000))[0]);
             println!("LAUNCHKEY {name} {stop:?}: the host's Slew Mode is then {host}, saved and loaded {saved}; rms {on:.5} with the voice, {left:.5} from 1 s after it, {after:.5} from 1 s after PLAY");
+            let is = (host.to_bits(), saved.to_bits(), left.to_bits(), after.to_bits());
+            if *plain.get_or_insert(is) != is { wrong.push((name, stop)) }
         }
     }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }

@@ -153,6 +153,9 @@ const fn parted(outputs: u32, parts: &'static [&'static str]) -> AudioIOLayout {
 /// Longest run rendered with one patch.
 pub const BLOCK: usize = 32;
 
+/// The plug-ins with a `RUN`, which every one's tests compare with this. So does a test the list in docs/using.md.
+const PLAY_AND_STOP: [&str; 9] = ["Drum-K79", "Drum-L82", "Drum-Ob80", "Drum-R80", "Drum-R83", "Bass-R81", "Sample-F83", "Table-P82", "Desk-E71"];
+
 pub trait Instrument: 'static {
     const NAME: &'static str;
     const CLAP_ID: &'static str;
@@ -166,6 +169,8 @@ pub trait Instrument: 'static {
     /// What the nine faders and eight knobs of a known keyboard move, left to right.
     const FADERS: &'static [usize];
     const KNOBS: &'static [usize];
+    /// What a known keyboard's PLAY and STOP turn on and off, for one that plays a pattern or a sequence by itself. Its second step is forward.
+    const RUN: Option<usize> = None;
     /// For a synth that also takes its original's patch files.
     const FILES: Option<&'static Files> = None;
     /// The sockets of its patch panel, in the order the engine numbers them.
@@ -729,17 +734,12 @@ impl<I: Instrument> Synth<I> {
         }
     }
 
-    /// What starts a synth's pattern or sequence: its second step is forward.
-    fn run() -> Option<usize> {
-        I::IDS.iter().position(|x| matches!(*x, "run" | "seq_run"))
-    }
-
     /// Default bindings, then the project's own on top. `alone`: channel volume, which a keyboard's volume slider sends, is the synth's volume, or for one without
     /// it its ninth fader. In a host it isn't, because songs send it too.
     fn load_bindings(&self, alone: bool) {
         self.shared.clear_bindings();
         self.shared.bind_profile(&LAUNCHKEY_61, I::FADERS, I::KNOBS);
-        if let Some(run) = Self::run() { self.shared.bind_transport(&LAUNCHKEY_61, run) }
+        if let Some(run) = I::RUN { self.shared.bind_transport(&LAUNCHKEY_61, run) }
         // only a drum machine has one
         if let Some(fill) = I::IDS.iter().position(|x| *x == "fill") { self.shared.bind_drum_buttons(&LAUNCHKEY_61, fill) }
         if alone && let Some(i) = I::IDS.iter().position(|x| *x == "volume").or(I::FADERS.get(8).copied()) {
@@ -831,7 +831,8 @@ impl<I: Instrument> Synth<I> {
         s.params.bindings.write().unwrap().clear();
         s.load_bindings(false);
         assert_eq!(s.shared.binds(0, 7), None);
-        if let Some(run) = Self::run() {
+        assert_eq!(PLAY_AND_STOP.contains(&I::NAME), I::RUN.is_some(), "{}: PLAY_AND_STOP and RUN differ", I::NAME);
+        if let Some(run) = I::RUN {
             let mut s = Self::default();
             let patch = s.patch();
             s.load_bindings(false);
@@ -1162,6 +1163,17 @@ impl<I: Instrument> ClapPlugin for Synth<I> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_manual_names_what_play_and_stop_work_on() {
+        let manual = include_str!("../../../docs/using.md");
+        let list = manual.split_once("start and stop what a synth runs by itself:").and_then(|(_, x)| x.split_once("If your host")).expect("the list").0;
+        let mut named: Vec<&str> = list.split(|c: char| !(c.is_alphanumeric() || c == '-')).filter(|w| w.contains('-')).collect();
+        let mut all = PLAY_AND_STOP.to_vec();
+        named.sort();
+        all.sort();
+        assert_eq!(named, all);
+    }
 
     /// One voice for the last key, and a pattern of its own that plays key 40.
     #[derive(Default)]
