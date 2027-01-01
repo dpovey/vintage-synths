@@ -1,5 +1,8 @@
 # The TR-808's bass drum: page 9 of Roland's service notes. How to read this: circuits/README.md
-# The pulse, as a short blow
+input pulse T
+output socket BD-OUT
+
+# the pulse, as a short blow
 C40 capacitor 15n pulse plus
 R163 resistor 100k pulse plus
 R162 resistor 4.7k plus ground
@@ -31,15 +34,16 @@ IC12b op-amp 3M offset m12 back
 R168 resistor 22k offset ground
 R164 resistor 47k out m12
 R169 resistor 47k m12 back
-C43 capacitor 33u m12 vr6
-VR6 pot 500k vr6 back
+VR6 pot 500kB m12 c43
+C43 capacitor 33u c43 back
 # tone and level
 R171 resistor 220 out r171
-VR5 pot 10k r171 c45
+VR5 pot 10kC r171 c45 falls
 R172 resistor 10k r171 c45
 C45 capacitor 100n c45 ground
 C47 capacitor 470n c45 vr4
-VR4 pot 100k vr4 wiper ground
+# page 9 has no value for LEVEL; the notes' list of parts has 100k (A)
+VR4 pot 100kA vr4 wiper ground printed nothing
 C49 capacitor 470n wiper r177
 R177 resistor 82k r177 b44
 R176 resistor 100k b44 ground

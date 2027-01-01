@@ -19,10 +19,9 @@ OWN = {CHECK, "scripts/choose.py", "scripts/choose_tests.py", "scripts/rustc.sh"
 # jobs about whatever plug-ins are compiled, and those that don't touch one
 ANY, OTHER = ("formats", "order", "panels"), ("app", "units", "site", "fxmatch", "parts", "learn", "reads")
 
-# Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same.
+# Files outside every crate that a crate reads, by which. "tests": only its tests do, so what depends on it stays the same. Who reads the lists in circuits/ stands in the programs: see readers().
 READS = [
     (r"patches/(\w+)/.*", r"\1", "crate"),
-    (r"circuits/(\w+)/.*\.txt", r"\1", "crate"),
     (r"demo/small/(\w+)\.png", "synth-app", "crate"),   # only a synth's: see readers()
     (r"docs/vst-compatible\.png|THIRD-PARTY\.txt", "synth-app", "crate"),
     (r"README\.md", "synth-app", "tests"),
@@ -34,7 +33,7 @@ READS = [
     (r"plugins/(drumob80|druml82)/(sounds/.*|src/sounds\.rs)", "synth-kit", "tests"),
 ]
 # What no crate reads and no job runs, but for the documents and the website, which are always checked. (Scripts that no job runs belong here too: see place().)
-QUIET = r"circuits/[^/]*|(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
+QUIET = r"circuits/.*|(notes|docs|demo|logo|site|\.github|\.claude|web/page)/.*|patches/[^/]*|web/[^/]*|[^/]*\.md|LICENSE|\.gitignore|\.gitattributes|(plugins|crates|vendor)/.*\.md|plugins/\w+/(demo\.sh|pictures\.json)"
 
 
 def sh(*words):
@@ -57,6 +56,12 @@ class Crates:
                 for k in d["dep_kinds"]:
                     (self.tested_with if k["kind"] == "dev" else self.used_by)[self.name[d["pkg"]]].add(self.name[node["id"]])
 
+        # a circuit's list may sound in several plug-ins, and types.txt in all
+        self.lists = defaultdict(set)
+        found = subprocess.run(["git", "grep", "-I", "--untracked", "-E", r"include_str!\(.*circuits/", "--", "*.rs"], capture_output=True, text=True).stdout
+        for file, text in re.findall(r"^(.*?\.rs):.*?/(circuits/[\w./-]+)\"", found, re.M):
+            self.lists[text].add(self.of(file))
+
     def of(self, file):
         """The crate in whose folder a file is."""
         for up in Path(file).parents:
@@ -75,6 +80,8 @@ class Crates:
 
     def readers(self, file):
         """The crates that READS gives a file: (which, "crate" or "tests")."""
+        for crate in self.lists[file]:
+            yield crate, "crate"
         for pattern, crate, how in READS:
             if m := re.fullmatch(pattern, file):
                 if file.startswith("demo/small/") and crate not in self.used_by[m[1]]:

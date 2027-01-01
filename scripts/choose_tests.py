@@ -60,7 +60,10 @@ class Chosen(unittest.TestCase):
         self.assertIn("drumr80", c.compiled)
         self.assertLessEqual({"drumr80", "learn", "parts"}, c.run)
         self.assertFalse(c.why_all)
+        self.assertNotIn("bassr81", c.compiled)
         self.assertEqual(after("circuits/to-do.txt").run, {"parts"})
+        self.assertLessEqual({"drumr80", "bassr81"}, after("circuits/types.txt").compiled)   # synth-dsp has it, and so all
+        self.assertEqual(after("circuits/drumr80/nobody-reads-it.txt").run, {"parts", "learn"})
         self.assertIn("parts", after("plugins/wahdu82/src/lib.rs").run)
 
     def test_a_plug_ins_own_checks_run_when_they_change(self):

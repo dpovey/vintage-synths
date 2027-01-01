@@ -8,7 +8,7 @@
 use synth_dsp::{
     board::{Board, END, halves},
     circuit::GROUND,
-    parts::{Otherwise, Parts},
+    parts::Parts,
     solver::{In, Which},
     steps::{Steps, Written},
 };
@@ -78,47 +78,29 @@ fn bridged_t(b: &mut Board, [plus, minus, mid, out]: [&'static str; 4], r: f64, 
     b.c(mid, out, c2);
 }
 
-/// What the sound takes otherwise than the bass drum's list has it.
-const BASS: &[Otherwise] = &[
-    ("IC12a", "stops at its supply"),
-    ("IC12b", "ideal: 3 MHz is far from a drum's 50 Hz, and it gives less than IC12a, which stops first"),
-    ("R168", "no current flows into an ideal op-amp"),
-    ("VR6", "DECAY moves it"),
-    ("VR5", "TONE moves it"),
-    ("VR4", "LEVEL moves it"),
-    ("Q44", "a follower that takes no current from its base"),
-    ("R173", "the load of Q44, whose output is ideal"),
-    ("C48", "the same"),
-    ("R175", "the socket's impedance: nothing hangs on it here"),
-];
 /// The bass drum, page 9, from its list of parts.
 pub fn bass(sr: f32) -> Drawn<4> {
-    let (mut b, list) = (board(), Parts::read(include_str!("../../../../circuits/drumr80/bass.txt")));
-    b.source("pulse");
-    list.place(&mut b, BASS);
+    let mut list = Parts::read(include_str!("../../../../circuits/drumr80/bass.txt"));
+    list.as_wire("R168", "no current flows into an ideal op-amp");
+    list.as_wire("R175", "the socket's impedance: nothing hangs on it here");
+    let (mut b, pulse, jack) = (list.board(), list.edge("T"), list.edge("BD-OUT"));
+    b.source(pulse);
     // D53 empties C40 within a sample when the pulse ends: by the trapezoidal rule the drum would be struck again there, upwards
-    let ends = list.ends::<2>("C40").map(|n| b.at(n));
+    let ends = [0, 1].map(|i| b.at(list.part("C40").ends[i]));
     b.c.emptied(ends[0], ends[1]);
-    let [plus, minus, out] = list.ends("IC12a").map(|n| b.at(n));
-    let inside = b.c.slow_amplifier(plus, minus, out, list.number("IC12a"));
+    let inside = list.slow(&mut b, "IC12a");
     b.c.limited(inside, AMP as f64, 0.02);
-    // a net that is asked for is there: only those that something hangs on
-    let [_, minus, out] = list.ends("IC12b");
-    let (minus, out) = (b.at(minus), b.at(out));
-    b.c.amplifier(GROUND, minus, out);
-    b.c("leg", "gnd", WITHIN);
-    b.c("b43", "leg", WITHIN);
-    let [decay, tone] = ["VR6", "VR5"].map(|p| { let [x, y] = list.ends(p); b.moving(x, y) });
-    let [top, wiper, bottom] = list.ends("VR4");
-    let level = b.pot(top, wiper, bottom);
-    b.r(top, bottom, 1e10);
-    let [base, _, emitter] = list.ends("Q44");
-    let (base, emitter) = (b.at(base), b.at(emitter));
-    b.c.amplifier(base, emitter, emitter);
-    let tracks = ["VR6", "VR5", "VR4"].map(|p| list.number(p));
-    let half = halves(tracks[2], 0.5);
-    let knobs = [(decay, track(tracks[0], 0.5)), (tone, track(tracks[1], 0.5)), (level[0], half[0]), (level[1], half[1])];
-    Drawn { tracks, ..Drawn::new(b, bass_code::WRITTEN, &["pulse"], &["jack", "out"], knobs, sr) }
+    // 3 MHz is far from a drum's 50 Hz, and it gives less than IC12a, which stops first
+    list.ideal(&mut b, "IC12b");
+    list.ideal_follower(&mut b, "Q44");
+    b.stray("leg", "gnd", WITHIN);
+    b.stray("b43", "leg", WITHIN);
+    b.leak("vr4", "gnd", 1e10);
+    let ((decay, all_decay), (tone, all_tone), (level, all_level)) = (list.track(&mut b, "VR6", "B"), list.track(&mut b, "VR5", "C falls"), list.divider(&mut b, "VR4", "A"));
+    list.place(&mut b, &[("R173 C48", "they load Q44, whose output is ideal")]);
+    let half = halves(all_level, 0.5);
+    let knobs = [(decay, track(all_decay, 0.5)), (tone, track(all_tone, 0.5)), (level[0], half[0]), (level[1], half[1])];
+    Drawn { tracks: [all_decay, all_tone, all_level], ..Drawn::new(b, bass_code::WRITTEN, &[pulse], &[jack, "out"], knobs, sr) }
 }
 impl Drawn<4> {
     /// `tone`: `Knob::reversed`.

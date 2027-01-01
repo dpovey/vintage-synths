@@ -73,6 +73,14 @@ impl Board {
     pub fn pot(&mut self, top: &'static str, wiper: &'static str, bottom: &'static str) -> [Which; 2] {
         [self.moving(top, wiper), self.moving(wiper, bottom)]
     }
+    /// A capacitor that no drawing has: what a part has within itself, or what the solver needs at a node that hangs on nothing else.
+    pub fn stray(&mut self, a: &'static str, b: &'static str, farads: f64) -> usize {
+        self.c(a, b, farads)
+    }
+    /// The same of a resistor.
+    pub fn leak(&mut self, a: &'static str, b: &'static str, ohms: f64) {
+        self.r(a, b, ohms);
+    }
     pub fn volts(&mut self, name: &'static str) -> Out {
         Out::Volts(self.at(name), GROUND)
     }
