@@ -26,11 +26,15 @@ pub const TAIL_S: f32 = 3.0;
 const FULL_V: f32 = 1.0;
 /// Nothing louder goes in, so that what a broken plug-in before it sends doesn't get far.
 const MOST: f32 = 10.0;
+/// A loud sound moves the first base's large capacitor, which comes back in some 5 s. So it runs on for a while after it is silent, and a silence of so many seconds in which it
+/// didn't run leaves it at rest. Shorter ones find it as it was.
+const AWAKE_S: f32 = 3.0;
+const RESTED_S: f32 = 10.0;
 /// How fast a knob follows, in hertz.
 const HAND_HZ: f32 = 16.0;
 const DOUBLINGS: usize = 2;
-/// The circuit gives several volts, as it has no clipper to ground. So that a guitar's track stays under full scale, it comes out 20 dB lower than that.
-const DOWN: f64 = 0.1;
+/// The circuit gives several volts, as it has no clipper to ground. So that a guitar's track stays under full scale, it comes out 22 dB lower than that.
+const DOWN: f64 = 0.08;
 /// Folded over, the sound stands to one side of zero. The next pedal's or the amplifier's input capacitor takes that off, which begins about here.
 const BLOCK_HZ: f32 = 7.0;
 
@@ -48,6 +52,9 @@ struct Octave {
     /// The steady part of what comes out.
     steady: [f32; 2],
     block: f32,
+    sr: f32,
+    /// How many of the host's samples it has not run for.
+    asleep: usize,
 }
 impl Octave {
     fn new(sr: f32) -> Self {
@@ -55,7 +62,7 @@ impl Octave {
     }
     fn finer(sr: f32, doublings: usize) -> Self {
         let rate = Raised::new(sr, doublings);
-        Self { path: Path::new(rate.hertz()), rate, hands: None, glide: pole(HAND_HZ, sr), steady: [0.0; 2], block: pole(BLOCK_HZ, sr) }
+        Self { path: Path::new(rate.hertz()), rate, hands: None, glide: pole(HAND_HZ, sr), steady: [0.0; 2], block: pole(BLOCK_HZ, sr), sr, asleep: 0 }
     }
     fn turn(&mut self, hands: [f32; 5]) {
         let [_, boost, guitar, tone, octave] = hands.map(|x| x as f64);
@@ -92,19 +99,24 @@ impl Effect for Octave {
     }
     /// The knobs moved on while nothing played, and are there when the next note comes.
     fn wake(&mut self) {
+        if std::mem::take(&mut self.asleep) as f32 > RESTED_S * self.sr { self.path.clear() }
         self.hands = None;
+    }
+    fn rest(&mut self, _: &[f32], samples: usize) {
+        self.asleep = self.asleep.saturating_add(samples);
     }
     /// The circuit is all that is heard.
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
     }
     fn gap_s(&self, _: &[f32]) -> f32 {
-        0.0
+        AWAKE_S
     }
     fn clear(&mut self) {
         self.rate.clear();
         self.path.clear();
         self.steady = [0.0; 2];
+        self.asleep = 0;
         self.hands = None;
     }
 }

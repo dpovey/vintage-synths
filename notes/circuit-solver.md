@@ -146,6 +146,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
+| done | Fuzz-Ty75 | the whole sound path of the [Octavia](fuzz-ty75.md), three transistors, a transformer as resistors round one coil, and two diodes, with the guitar before it; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |

@@ -88,10 +88,56 @@ This pedal's input is some 370 k, so it loads the guitar little. Compared with a
 | Question | Choice | Why |
 |---|---|---|
 | OCTAVE, which disconnects the second diode | added; on to begin with | builders' usual change, in both redraws' pages. It leaves only every other half of the wave, which still has some octave, 10 dB below the note |
-| The pedal it was made after | not built | its drawing has other capacitors, a boost pot of 5 k and a second path beside it (5 µF and 4.7 k): a second circuit for a third position. See [For Dean](#for-the-next-one) |
+| The pedal it was made after | not built | its drawing has other capacitors, a boost pot of 5 k and a second path beside it (5 µF and 4.7 k): a second circuit for a third position. See [below](#for-the-next-one) |
 | How fine are the steps? | 4 a sample at 44.1 and 48 kHz, 2 at 88.2 and 96, 1 above | [the table below](#cost-and-folding) |
 | Mono or stereo? | two circuits with the same knobs | a wide sound stays wide |
 | Digital full scale is how loud? | 1 V at the jack, an assumption | as [Phase-Se68](phase-se68.md#decisions) |
-| The circuit gives up to 3 V and more | it comes out 20 dB lower | so that a loud track stays under full scale where VOLUME starts |
+| The circuit gives up to 3 V and more | it comes out 22 dB lower | so that a loud track stays under full scale where VOLUME starts |
 | The steady voltage of a folded wave | taken off, from 7 Hz down | the next unit's input capacitor does that |
 | On the effects board of every synth? | no, a plug-in only | another effect [wouldn't fit](pitch-shifter.md#decisions) |
+
+### Cost and folding
+
+COSTTABLE
+
+Folding is the loudest tone that isn't in the sound, against the louder of the tone and its octave. With BOOST all the way up, which is the worst:
+
+| Steps a sample at 48 kHz | In | 442 Hz | 1.1 kHz | 3.1 kHz | 5 kHz |
+|---|---|---|---|---|---|
+| 2 | 0.1 V | −48 dB | −43 | −13 | −7 |
+| **4** | 0.1 V | **−62** | **−55** | **−28** | **−17** |
+| | 1 V | **−60** | **−54** | **−36** | **−29** |
+| 8 | 0.1 V | −74 | −67 | −39 | −38 |
+
+Each step finer costs nearly twice as much. The highest fret of a guitar is a little over 1 kHz, so four steps keep its notes clean, and a bright synth above 3 kHz isn't.
+
+### After a loud sound
+
+The first base's large capacitor, 33 µF behind 180 k, takes some 5 s to come back from a loud note, and the next note sounds a little different until then. An effect of ours stops calculating once it is silent, which would hold that up. So this one goes on for 3 s, and after 10 s more it starts from rest.
+
+## What was checked
+
+By the tests in `crates/synth-dsp/src/fx/octave_tests.rs`, `scripts/octave_circuit.py` and the checks in `plugins/fuzzty75/checks.sh`:
+
+- **ngspice,** from a netlist typed from the drawing, with coupled coils for the transformer. Small sounds before the transformer are within 0.05 dB from 30 Hz to 8 kHz at seven settings of the knobs. Fourteen tones of 10 mV to 1 V, from 110 Hz to 5 kHz: the strongest harmonic within 0.6 %, and the first six within 0.5 dB or 0.5 % of the strongest. At 5 kHz that holds at four times the rate that the effect runs at; at its own, what folds back puts harmonics up to 2 dB off.
+- **A steady state is none of these:** the tones are compared 0.4 s after they begin, in both, since a loud one goes on moving the circuit for seconds.
+- **Parts:** WIRING
+- **The octave:** with BOOST at 0 and a tone of 0.1 V it is 11 dB over the note at 196 Hz and 16 to 21 from 330 Hz to 1.3 kHz. With OCTAVE off it is 11 dB under it.
+- **The guitar's jack** with nothing in it gives back what came in, within 0.01 dB from 30 Hz to 12 kHz.
+- **Knobs** make no sound by themselves, and don't click when a host moves them in steps of 512 samples.
+- **Rates** from 44.1 to 192 kHz: the octave is as loud within 0.1 dB.
+- **What could throw it off:** noise ten times over full scale with the knobs jumping. Every sample was solved, and it came back to rest.
+- **A microvolt** more or less at the input changes a clipped tone by at most 1.5 mV, of some 3 V.
+- **Tail:** 3 s are reported; it is silent within one.
+
+## Recordings
+
+None of an original was found that may be used and says what went in, so nothing here compares ours with a real one: it agrees with the drawing and with ngspice, and no more is claimed. Looked at on 1 January 2027: Wikimedia Commons has fifteen recordings by Skimel, CC BY-SA 4.0, fourteen of them through a copy of the Roger Mayer Octavia, the Firetone by BO Effects, and one that names only a clone; and one recording of another copy, by TheVibratory, CC BY 3.0. [One of them](https://commons.wikimedia.org/wiki/File:Octavia_through_bluesbreaker_sim_(Zoom_G3)_drive_at_0.25.ogg) has the guitar without it and then with it, through a simulated amplifier. None has the dry sound beside it that could be lined up with it. They weren't measured.
+
+Nobody has heard ours against a real one or tried it in Logic.
+
+## For the next one
+
+- **The Foxx Tone Machine,** of [1971](https://www.guitarplayer.com/gear/the-foxx-tone-machine-was-the-fuzz-of-choice-for-peter-frampton-billy-gibbons-and-adrian-belew): the two redraws are there, with a copy's voltages in the [instructions](https://generalguitargadgets.com/pdf/ggg_ftm_instruct.pdf). Four NPN transistors and four germanium diodes, nothing that we lack.
+- **The pedal that Tycobrahe traced** is drawn on [WC6W's page](https://qsl.net/wc6w/wc6wvint/fr411.html) with its volts. It would be a second position of a switch.
+- **A transformer** is `transformer` in `octave_circuit.rs`. It works for coils that share all of their field and a core that doesn't saturate; an output or a line transformer needs more.

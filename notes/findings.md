@@ -2015,6 +2015,18 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
   Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
 - **F-1365** (2027-01-01, sourced) No recording of an original Fuzz Face or Rangemaster was found that may be used and has its dry sound: ToneTwist has two copies and an emulation, Wikimedia Commons copies of both, EGFxSet neither.
   Evidence: `notes/fuzz-da66.md` (Recordings). Affects: Fuzz-Da66, which rests on drawings and ngspice only.
+- **F-1620** (2027-01-01, measured) Fuzz-Ty75 plays from the Tycobrahe Octavia's circuit, from its maker's own drawing. ngspice is within 0.05 dB for small sounds to 8 kHz and within 0.6 % for the strongest harmonic of 14 tones. Three of the four voltages that the maker wrote down are within 0.12 V of ours; the fourth doesn't fit the resistors beside it.
+  Not heard, not compared with a real one, and not tried in Logic. Evidence: `crates/synth-dsp/src/fx/octave_tests.rs`, `scripts/octave_circuit.py`, `notes/fuzz-ty75.md`. Affects: Fuzz-Ty75.
+- **F-1621** (2027-01-01, sourced) The Octavia's maker drew MPS6519 transistors, of gain 250 to 500; the redraws that copies are made after have a 2N6519, a high-voltage type. It matters with BOOST up: a gain of 100 loses 2 to 7 dB for small sounds.
+  Evidence: [the maker's drawing](https://qsl.net/wc6w/wc6wvint/fr411.html), `scripts/octave_circuit.py doubts`. Affects: Fuzz-Ty75, and anyone who builds from the redraws.
+- **F-1622** (2027-01-01, measured) An Octavia's octave is there for soft notes and goes under in loud ones, as a wave already squared off has nothing left to fold. At 330 Hz with BOOST half way the octave is 8 dB over a note of 30 mV and 14 dB under one of 0.3 V. The guitar's tone pot at 0 helps high notes only: +7 dB at 1 kHz for a soft one, −2 at 330 Hz.
+  Evidence: `scripts/octave_circuit.py neck`. Affects: Fuzz-Ty75, whose BOOST starts at 20 %; other octave fuzzes.
+- **F-1623** (2027-01-01, measured) What the Octavia's transformer was isn't known. Its turns only change the loudness, and what leaks between its coils next to nothing. Its inductance matters: LOWFIND
+  Evidence: `scripts/octave_circuit.py doubts doubts_low`. Affects: Fuzz-Ty75, which has 1 H, a guess.
+- **F-1624** (2027-01-01, measured) A transformer whose coils share all of their field needs nothing new in the solver: one coil, and resistors, some of them below zero. ngspice with coupled coils agrees within 1 %.
+  Evidence: `transformer` in `crates/synth-dsp/src/fx/octave_circuit.rs`, `scripts/octave_circuit.py fine`. Affects: Fuzz-Ty75; the Pultec, Neve and other units with one.
+- **F-1625** (2027-01-01, sourced) No recording of an original Octavia or Foxx Tone Machine was found that may be used: Wikimedia Commons has sixteen through copies of an Octavia, none with its dry sound.
+  Evidence: `notes/fuzz-ty75.md` (Recordings). Affects: Fuzz-Ty75, which rests on a drawing and ngspice only.
 
 ## Vocoder
 

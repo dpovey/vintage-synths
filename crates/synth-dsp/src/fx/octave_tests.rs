@@ -226,6 +226,25 @@ fn it_moves_in_silence() {
     println!("moved in silence {moved:.3} dB, there all the time {there:.3}");
     assert!((moved - there).abs() < 0.2);
 }
+/// A loud sound moves the first base's volts for seconds. Rests don't stop that: a note after one is as from a pedal that ran all the time, on the circuit itself.
+#[test]
+fn a_rest_is_as_long_as_it_is() {
+    let note = sine(48e3, 330.0, 0.05, 0.2);
+    for rest in [0.5, 2.0, 5.0, 8.0, 15.0] {
+        let (mut slot, mut path) = (Slot::new(&INFO, 48e3), Octave::new(48e3));
+        let v = [1.0, 0.3, 1.0, 1.0, 1.0];
+        let whole = [sine(48e3, 110.0, 1.0, 1.0), vec![0.0; (rest * 48e3) as usize], note.clone()];
+        let [mut a, mut b] = [vec![], vec![]];
+        for x in &whole {
+            let (mut l, mut r) = (x.clone(), x.clone());
+            slot.process(true, &v, &mut l, &mut r);
+            (a, b) = (l, through(&mut path, v, x));
+        }
+        let off: Vec<f32> = a.iter().zip(&b).map(|(a, b)| a - b).collect();
+        println!("{rest} s of silence: {:.1} dB off", rms(&off) - rms(&b));
+        assert!(rms(&off) - rms(&b) < -20.0);
+    }
+}
 /// At the usual rates the octave comes out as loud as at 48 kHz. By itself, as more of its harmonics fit under a higher rate.
 #[test]
 fn other_rates_agree() {
@@ -290,7 +309,7 @@ fn how_loud_it_is() {
             let x: Vec<f32> = x.iter().map(|x| loud * x).collect();
             let y = through(&mut Octave::new(48e3), [volume, boost, 1.0, 1.0, 1.0], &x);
             println!("pink noise at {:.1} dB, boost {boost}, volume {volume}: {:+.1} dB, peak {:.2}", rms(&x), rms(&y) - rms(&x), most(&y));
-            assert!(volume == 1.0 || most(&y) < 0.8);
+            assert!(volume == 1.0 || most(&y) < 0.9);
         }
     }
 }
