@@ -4,7 +4,7 @@ use Organ-H55 Oh55
 all=(); for ((n = 24; n < 97; n++)); do all+=(midi 90 $(printf %x $n) 64); done
 out=(set "4'=8" set "2 2/3'=8" set "2'=8" set "1 3/5'=8" set "1 1/3'=8" set "1'=8" set Cabinet=0)
 last() { host $out "$@" run 1 | sed -n 's/ cpu.*//p'; }
-[[ $(last $all) != $(last ${all[1,-4]}) ]] && echo "ok   73 keys" || { echo "FAIL the 73rd key is silent"; exit 1; }
+[[ $(last $all) != $(last ${all[1,-5]}) ]] && echo "ok   73 keys" || { echo "FAIL the 73rd key is silent"; exit 1; }
 # no lower than the pedals
 host midi 90 17 64 run .5 | grep -q 'peak 0.0000' && echo "ok   nothing below the pedals" || { echo "FAIL key 23 sounds"; exit 1; }
 # the mod wheel turns the rotor fast, and CABINET takes it away
