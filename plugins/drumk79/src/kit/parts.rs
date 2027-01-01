@@ -126,7 +126,19 @@ impl Ring {
         let (decay, turn) = tee.rings();
         let (decay, turn) = (decay / long, turn * high);
         // the drawn op-amp's gain allows little more ringing than there is, so for more of it a better one takes its place
-        let better = (long * high).powi(2).max(1.0);
+        let mut better = (long * high).powi(2).max(1.0);
+        // in long steps it may still be too slow for so high and long a ringing, and no T would do: then it gets better until one does. From 64 kHz on that
+        // doesn't happen to any of these drums
+        let (q, l) = loop {
+            if let Some(t) = self.fitted(decay, turn, tee.r * tee.c * long, better) { break t }
+            better *= 2.0;
+            if better > 1e9 { return }
+        };
+        (self.r, self.leg) = (q / tee.c, l / tee.c);
+        self.settles = (-self.h / l).exp();
+    }
+    /// Sets the op-amp, so many times as good as drawn, and finds the seconds of the T, r·C and leg·C, that ring so with it in steps of this length, if any do.
+    fn fitted(&mut self, decay: f64, turn: f64, drawn: f64, better: f64) -> Option<(f64, f64)> {
         let (gain, speed) = (GAIN * better, std::f64::consts::TAU * SPEED * better * self.h);
         // (1.5 out - 2 was + 0.5 before) / speed + out / gain = plus - minus, where minus is the output and what is across the two capacitors. It is
         // far faster than a step, so the trapezoidal rule would have it ring.
@@ -148,12 +160,12 @@ impl Ring {
         // Its two parts are linear in l, which leaves a square in q. Of the two answers the nearer to the drawn parts is ours.
         let (a, b) = (2.0 * s.1 * (s.0 * s.0 + s.1 * s.1), w.0 * s2.1 - w.1 * s2.0);
         let square = [b * s2.1, s2.1 * s2.1 + 2.0 * s.1 * b - a * w.1, 2.0 * s.1 * s2.1];
-        let root = (square[1] * square[1] - 4.0 * square[0] * square[2]).max(0.0).sqrt();
-        let drawn = tee.r * tee.c * long;
+        let under = square[1] * square[1] - 4.0 * square[0] * square[2];
+        if under < 0.0 { return None }
+        let root = under.sqrt();
         let q = [2.0 * square[2] / (-square[1] - root), 2.0 * square[2] / (-square[1] + root)].into_iter().min_by(|x, y| (x - drawn).abs().total_cmp(&(y - drawn).abs())).unwrap();
         let l = -(s2.1 + q * b) / a;
-        (self.r, self.leg) = (q / tee.c, l / tee.c);
-        self.settles = (-self.h / l).exp();
+        (q > 0.0 && l > 0.0).then_some((q, l))
     }
     /// Volts from the minus input to the output: what a part between the two sees.
     pub fn across(&self) -> f32 {
@@ -236,7 +248,8 @@ mod tests {
     /// At every place of both knobs, for the slowest and the fastest filter: the parts are found, and it dies away.
     #[test]
     fn a_ring_dies_away_wherever_its_knobs_are() {
-        for sr in [88200.0f32, 96000.0, 192000.0] {
+        // also at the rates of a host at 8, 11 and 16 kHz, where no T fits the drawn op-amp with the claves' knobs up
+        for sr in [16000.0f32, 22050.0, 32000.0, 88200.0, 96000.0, 192000.0] {
             for tee in [Tee { r: 470e3, c: 0.1e-6, leg: 1.6e3, rest: 7.92 }, Tee { r: 1e6, c: 0.0033e-6, leg: 390.0, rest: 7.85 }] {
                 for i in 0..121 {
                     let (long, high) = ((i % 11) as f64 / 2.5 - 2.0, (i / 11) as f64 / 5.0 - 1.0);
