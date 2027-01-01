@@ -58,13 +58,15 @@ fn plays_for_a_script() {
     bench::play(|job: &Job| {
         let mut kit = Kit::new(job.rate as f32);
         let (d, before, length, since) = (Drum::ALL[job.knob("voice") as usize], job.knob("before") as usize, job.knob("length"), job.knob("since") as usize);
-        kit.tone = Some(0.0);
+        // with its own noise if that is asked for, which is then what is heard
+        let own = job.knob("hiss") > 0.0;
+        kit.tone = (!own).then_some(0.0);
         if since > 0 { kit.swings(since) }
         let mut i = 0;
         move |x| {
             // the swings have been counted up to the stroke
             if since > 0 && i < before { i += 1; return 0.0 }
-            kit.tone = Some(x);
+            if !own { kit.tone = Some(x) }
             if i == before { kit.hit(d, length, 1.0) }
             i += 1;
             if i <= before { kit.wake(d) }
@@ -152,7 +154,7 @@ fn the_hiss_is_as_loud_at_any_rate() {
         // one pole at 20 kHz, which passes noise as wide as 31 kHz
         let (mut low, turn, mut sum) = (0.0, 1.0 - (-TAU * 20e3 / sr).exp(), 0.0);
         let n = sr as usize;
-        for _ in 0..n { low += (h.next(amp::gain(0.5)) - low) * turn; sum += low * low }
+        for _ in 0..n { low += (h.next(0.5) - low) * turn; sum += low * low }
         let rms = (sum / n as f64).sqrt();
         println!("HISS {sr} Hz: {:.1} mV", 1e3 * rms);
         assert!((0.040..0.062).contains(&rms) && h.missed() == 0);

@@ -29,7 +29,7 @@ pub(super) fn noises(sr: f64) -> Drawn<MOVES> {
         b.leak(base(g), "gnd", 1e9);
         inputs.push((In::Amps(b.at(base(g))), 0.0));
     }
-    for (name, beside) in [("LCT1", "CCT1"), ("LHH1", "CHH5 CHH6"), ("LSD1", "CSD15 CSD16"), ("LSD2", "CSD25 CSD26"), ("LTAM1", "CTAM5"), ("LQUI1", "CQUI7")] { coil(&list, &mut b, name, beside, sr) }
+    for (name, beside) in [("LCT1", "CCT1"), ("LHH1", "CHH5 CHH6"), ("LTAM1", "CTAM5"), ("LQUI1", "CQUI7")] { coil(&list, &mut b, name, beside, sr) }
     in_series(&list, &mut b, ["DSU1", "DSU2"], list.edge("TG-EMITTA"));
     for (name, to) in [("RCT2", "treble"), ("RHH9", "treble"), ("RSD17", "bus"), ("RSD27", "bus")] { sends(&list, &mut b, name, to) }
     let trims = ["VRCY1", "VRCY2"].map(|t| { let (t, ohms) = trimmer(&list, &mut b, t, "B falls"); assert!(ohms == CYMBALS); t });

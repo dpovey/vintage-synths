@@ -3,7 +3,7 @@
 output cymbals-coil TANK
 output treble CT
 
-# the coil; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the coil; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 LCT1 coil 100m cymbals-coil cymbals-wire
 RLCT1 resistor 10 cymbals-wire ground printed nothing
 CCT1 capacitor 6.8n cymbals-coil ground

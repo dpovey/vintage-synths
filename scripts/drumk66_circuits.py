@@ -13,7 +13,8 @@
 
 Noise is a tone here, for two noises can't be compared.
 """
-# The sheet numbers no part, so these names are this script's. Coils have their wire's resistance behind them, which the sheet doesn't give: {ohms a henry}
+# The sheet numbers no part, so these names are this script's. Coils have their wire's resistance behind them, which the sheet doesn't give: {ohms a henry}, or this share of that
+WIRE = {"d": .5, "m": .25}
 GATE = """Rg{v} {v}t 0 100k
 C1{v} {v}t {v}1 22n
 R1{v} {v}1 {v}b 33k
@@ -23,7 +24,9 @@ Q1{v} {v}c {v}b 0 q828
 D1{v} {v}c {v}h dsg
 """
 def gate(v, s="v15"): return GATE.format(v=v, s=s)
-def coil(name, a, b, henries): return f"L{name} {a} {name}_w {henries}\nRw{name} {name}_w {b} {{{henries}*ohms}}\n"
+def coil(name, a, b, henries): return f"L{name} {a} {name}_w {henries}\nRw{name} {name}_w {b} {{{henries}*ohms{f"*{WIRE[name]}" if name in WIRE else ""}}}\n"
+# 250 mH on a laminated core: for its sheets a chain of coils with a resistor each, of 8/pi^2 of it, a ninth of that, a 25th..., here as two that come to the same within 0.4 dB
+def laminated(name, a, b): return f"L{name} {a} {name}_k 203m\nRk{name} {a} {name}_k {{core}}\nL{name}2 {name}_k {name}_w 47m\nRk{name}2 {name}_k {name}_w {{1.9*core}}\nRw{name} {name}_w {b} {{.25*ohms}}\n"
 BLOCKS = {
 "cy1": gate("y") + """C2y yh 0 33n
 R5y yh yk 2.2meg
@@ -72,7 +75,7 @@ Q2r ro rg tge q828
 C6r v15 ro 10n
 C4r ro rp 4.7n
 R8r rp bus 680k
-""" + coil("r", "v15", "ro", "250m"),
+""" + laminated("r", "v15", "ro"),
 "sd2": gate("s") + """Rs sc 0 {trim*50k+10}
 C2s sh 0 10n
 R5s sh sk 2.2meg
@@ -83,7 +86,7 @@ Q2s so sg tge q828
 C6s v15 so 10n
 C4s so sp 4.7n
 R8s sp bus 470k
-""" + coil("s", "v15", "so", "250m"),
+""" + laminated("s", "v15", "so"),
 "tam": gate("j") + """Rj jc 0 {trim*50k+10}
 C2j jh 0 6.8n
 R5j jh jg 2.2meg
@@ -327,8 +330,8 @@ MODELS = """.model q828 npn(IS=1e-14 BF=250 BR=4 VAF=100 CJE=10p CJC=4p TF=0.5n)
 # the same without what a small transistor has inside, for what that makes
 PLAIN = re.sub(r" (VAF|CJE|CJC|TF|RS|CJO|TT)=[\w.]+", "", MODELS)
 # what the plug-in assumes of every coil: notes/drum-k66.md
-OHMS_A_HENRY = 100
-TRIMS = dict(ohms=OHMS_A_HENRY, trim=.5, tone=.5, noise=.5, gain=.1, balance=.5, up=1)
+OHMS_A_HENRY, CORE = 100, 2000
+TRIMS = dict(ohms=OHMS_A_HENRY, core=CORE, trim=.5, tone=.5, noise=.5, gain=.1, balance=.5, up=1)
 # in the plug-in's order of drums: the blocks, the trigger's net, and the hertz of the tone in place of the hiss
 VOICES = {
     "bass": (["bass"], "dt", None), "snare1": (["sd1"], "rt", 3e3), "snare2": (["sd2"], "st", 3e3), "rim": (["rim"], "kt", None), "hat": (["hh"], "it", 8e3),
@@ -341,7 +344,7 @@ VOLTS = .1   # of that tone, at the noise amplifier's output
 # what a silent voice still hangs on the bus, by the names of its parts here; an emitter that drives it is 100 ohms to ground
 TAILS = {
     "conga": "C7o R6o", "cowbell": "C7b R6b C9b Cb1 Cb2 Rb1 Lbh Rwbh", "small": "C4m C5m R4m Lm Rwm", "large": "C4l R5l C5l C6l R4l Ll Rwl", "claves": "C4c C5c C6c R4c Lc Rwc", "rim": "C4k R5k C5k C6k R4k Lk Rwk",
-    "sd1": "C6r C4r R8r Lr Rwr", "sd2": "C6s C4s R8s Ls Rws", "hh": "R7i C6i C4i R8i Li Rwi", "cy1": "R7y Ry C4y R8y", "cy2": "R7z Rz C4z R8z", "tam": "C8j", "quijada": "C5q C6q Lq Rwq", "guiro": "Ru5 Cu3 Cu4 Lu Rwu",
+    "sd1": "C6r C4r R8r Lr Rkr Lr2 Rkr2 Rwr", "sd2": "C6s C4s R8s Ls Rks Ls2 Rks2 Rws", "hh": "R7i C6i C4i R8i Li Rwi", "cy1": "R7y Ry C4y R8y", "cy2": "R7z Rz C4z R8z", "tam": "C8j", "quijada": "C5q C6q Lq Rwq", "guiro": "Ru5 Cu3 Cu4 Lu Rwu",
     "bass": "C3d R5d C4d R6d Ld Rwd",
 }
 EMITTERS = {"conga": "o5", "cowbell": "b5", "tam": "je"}
@@ -462,7 +465,8 @@ def parts(names):
     """Each block of this netlist beside the plug-in's list of it: what is soldered to what. A pot counts by its ohms."""
     for blocks, name in LISTS.items():
         text = "\n".join(block(b) for b in blocks.split())
-        text = re.sub(r"\{([\d.]+)(m?)\*ohms\}", lambda m: f"{float(m[1]) * (1e-3 if m[2] else 1) * OHMS_A_HENRY}", text)
+        text = re.sub(r"\{([\d.]+)(m?)\*ohms(?:\*([\d.]+))?\}", lambda m: f"{float(m[1]) * (1e-3 if m[2] else 1) * OHMS_A_HENRY * float(m[3] or 1)}", text)
+        text = text.replace("{.25*ohms}", f"{.25 * OHMS_A_HENRY}").replace("{core}", f"{CORE}").replace("{1.9*core}", f"{1.9 * CORE}")
         text = re.sub(r"\{[^}]*?\*([\d.]+k)\+10\}", r"\1", text)
         used = set(text.split())
         text += PLAIN + "\n".join(f"V{n} {n} 0 {v}" for n, v in RAILS.items() if n in used)
@@ -474,7 +478,7 @@ def ours(jobs):
     asked = []
     for voice, ms, how in jobs:
         before = int(T0 * RATE); n = int(ms * RATE / 1e3); hz = VOICES[voice][2] or 0
-        knobs = dict(voice=list(VOICES).index(voice), before=before, length=how.get("length", .1 if voice == "guiro" else LENGTH), since=how.get("since", 0))
+        knobs = dict(voice=list(VOICES).index(voice), before=before, length=how.get("length", .1 if voice == "guiro" else LENGTH), since=how.get("since", 0), hiss=how.get("hiss", 0))
         asked.append(({k: float(v) for k, v in knobs.items()}, VOLTS * np.sin(2 * np.pi * hz * np.arange(before + n) / RATE), RATE))
     return [y[int(T0 * RATE):] for y in spice.played(Unit(), asked)]
 class Unit: plays = ("drumk66", "kit::tests::plays_for_a_script")

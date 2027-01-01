@@ -16,7 +16,7 @@ RQUI4 resistor 68k +13.5 quijada-right
 CQUI2 capacitor 1u quijada-right quijada-left-base
 RQUI5 resistor 100k quijada-right quijada-tone-top
 
-# the gate, and the coil; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the gate, and the coil; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 VRQT pot 100kB quijada-tone-top quijada-edges ground at 0.5
 CQUI3 capacitor 22n quijada-edges quijada-base
 RQUI6 resistor 100k trigger ground

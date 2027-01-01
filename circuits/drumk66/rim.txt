@@ -3,7 +3,7 @@
 input trigger RS
 output bus PRE-IN
 
-# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, for all (notes/drum-k66.md)
+# the falling trigger pulls a charge through the diode; of a coil's wire the sheet says nothing: 100 ohms a henry, as in most of them (notes/drum-k66.md)
 RRS1 resistor 47k trigger pulled
 RRS2 resistor 33k pulled ground
 DRS1 diode SG9150 struck pulled
