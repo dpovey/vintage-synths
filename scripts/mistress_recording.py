@@ -5,9 +5,15 @@
 """How the delay of a recorded flanger moves, for notes/flange-eh78.md, which names the recordings.
 
   uv run scripts/mistress_recording.py DRY.wav WET.wav [--plot FILE.png]     both of the same playing, from the same moment
+  uv run scripts/mistress_recording.py DRY.wav WET.wav --loudness            whether the delayed sound adds to the dry one or cancels it
+  uv run scripts/mistress_recording.py DRY.wav --loudness                    the same for two flangers made up from the dry sound, one of each kind
 
 The wet sound's spectrum over the dry one's, turned into an answer to a click, shows the delayed sound as a peak that wanders. Of our pedal's sweep (its triangle, its RANGE and the law
 of its clock) the RATE, RANGE and moment are looked for that lie on that peak. What says that it isn't chance: the same sweep at other moments, and how near the next best is.
+
+`--loudness` leaves out which way up the sounds are. How much louder the wet spectrum is than the dry one has a ripple along the frequencies, whose peaks lie at whole turns of the delay
+if the two add and halfway between if they cancel; a triangle is looked for, of any speed and reach, along which that ripple is strongest. The true kind stands out from the same sweep at other
+moments; the other kind finds something too, but weaker.
 """
 import argparse, sys
 import numpy as np
@@ -67,12 +73,64 @@ def fit(g, t, rate, sign):
         best.append(now)
     return max(best), score
 
+def ripples(dry, wet, rate, delays):
+    """For each moment and delay, how strongly the wet sound's gain in nepers goes like a cosine that is highest at whole turns of the delay. And the moments."""
+    long = 4096
+    n = (min(len(dry), len(wet)) - long) // HOP
+    w, hz = np.hanning(long), np.fft.rfftfreq(long, 1 / rate)
+    band = (hz > 90) & (hz < 3500)
+    power = lambda x: np.abs(np.array([np.fft.rfft(x[i * HOP:i * HOP + long] * w)[band] for i in range(n)])) ** 2
+    a, b = power(dry), power(wet)
+    # only where the dry sound has something to say
+    good = (a > 1e-2 * a.max(1)[:, None]) & (a.sum(1) > 1e-3 * a.sum(1).max())[:, None]
+    many = np.maximum(good.sum(1), 1)[:, None]
+    gain = np.where(good, np.log((b + 1e-9) / (a + 1e-9)) / 2, 0)
+    gain = np.where(good, gain - gain.sum(0) / np.maximum(good.sum(0), 1), 0)
+    gain = np.clip(np.where(good, gain - gain.sum(1)[:, None] / many, 0), -1.5, 1.5)
+    waves = np.cos(2 * np.pi * hz[band][:, None] * delays)
+    mean = good @ waves / many
+    size = good @ waves ** 2 - mean ** 2 * many
+    return np.where(many > 25, (gain @ waves - gain.sum(1)[:, None] * mean) / np.maximum(size, 1), 0), (np.arange(n) * HOP + long / 2) / rate
+
+def triangle(t, turn, start, low, high): return low + (high - low) * (1 - np.abs(2 * ((t / turn + start) % 1) - 1))
+
+def by_loudness(dry, wet, rate, turns):
+    delays = np.arange(.15e-3, 10e-3, .04e-3)
+    m, t = ripples(dry, wet, rate, delays)
+    def score(p):
+        x = np.clip((triangle(t, *p) - delays[0]) / (delays[1] - delays[0]), 0, len(delays) - 1.001); i = x.astype(int); k = np.arange(len(t))
+        return (m[k, i] * (1 - x + i) + m[k, i + 1] * (x - i)).mean()
+    for sign, name in ((1, "adds"), (-1, "cancels")):
+        found = sorted(((sign * score(p), p) for turn in turns for start in np.arange(0, 1, .04) for low in (.2e-3, .5e-3, 1e-3, 1.6e-3) for high in np.arange(1.5e-3, 9.6e-3, .5e-3)
+                        if high > low + .7e-3 for p in [(turn, start, low, high)]), reverse=True)
+        rng, best = np.random.default_rng(0), []
+        for value, now in found[:6]:
+            now = np.array(now)
+            for i in range(1500):
+                p = now + rng.normal(size=4) * [.03, .01, 6e-5, 1.2e-4] * .997 ** i
+                if p[2] >= .15e-3 and (s := sign * score(p)) > value: value, now = s, p
+            best.append((value, tuple(now)))
+        value, (turn, start, low, high) = max(best)
+        others = max(sign * score((turn, start + k / 12, low, high)) for k in range(1, 12))
+        print(f"  if it {name}: {value:.3f} along a triangle of {turn:.2f} s, {low * 1e3:.2f} to {high * 1e3:.2f} ms; the same at other moments at most {others:.3f}", flush=True)
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("dry"); p.add_argument("wet"); p.add_argument("--plot", help="a picture of the answers, with the sweep that was found")
+    p.add_argument("dry"); p.add_argument("wet", nargs="?"); p.add_argument("--plot", help="a picture of the answers, with the sweep that was found")
+    p.add_argument("--loudness", action="store_true", help="whether the two add or cancel, from how loud each frequency is alone")
     a = p.parse_args()
+    if not a.wet:
+        if not a.loudness: p.error("the wet recording is missing")
+        rate, dry = read(a.dry)
+        at = np.arange(len(dry))
+        late = np.interp(at - rate * triangle(at / rate, 4.59, .212, .27e-3, 4.5e-3), at, dry)
+        for sign in (1, -1):
+            print(f"made up, 4.59 s, 0.27 to 4.50 ms, then overdriven; it {'adds' if sign > 0 else 'cancels'}:")
+            by_loudness(dry, np.tanh(8 / np.abs(dry).max() * (dry + sign * late)), rate, np.arange(3.5, 6, .1))
+        return
     (rate, dry), (other, wet) = read(a.dry), read(a.wet)
     if rate != other: sys.exit("the files have different sample rates")
+    if a.loudness: return by_loudness(dry, wet, rate, np.r_[np.arange(1.2, 8, .1), np.arange(8, 26, .5)])
     g, t = answers(dry, wet, rate)
     # which way up the dry sound comes out: at once is dry
     dry_up = np.sign(g[:, 0].sum())

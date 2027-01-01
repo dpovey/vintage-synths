@@ -11,12 +11,14 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Code | Maker | Names |
 |---|---|---|
 | A | ARP | String-A74, Ensemble-A74, Duo-A78 |
+| Bo | Boss | Chorus-Bo85 |
 | C | Casio | Digi-C84 |
 | Cm | Countryman | Phase-Cm74 |
 | Da | Dallas Arbiter | Fuzz-Da66 |
 | Du | Dunlop | Wah-Du82 |
 | E | EMS | Desk-E71, Grid-E71, Talk-E76, Talk-E77 |
 | Eh | Electro-Harmonix | Flange-Eh78, Fuzz-Eh70 |
+| Et | EMT | Plate-Et57 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |
 | Ib | Ibanez | Drive-Ib79 |

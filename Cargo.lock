@@ -218,7 +218,7 @@ dependencies = [
 
 [[package]]
 name = "bassr81"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -367,8 +367,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "chorusbo85"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "chorusr82"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -430,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "compte62"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -681,7 +692,7 @@ checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
 
 [[package]]
 name = "deske71"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -692,7 +703,7 @@ dependencies = [
 
 [[package]]
 name = "digic84"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -703,7 +714,7 @@ dependencies = [
 
 [[package]]
 name = "digiy83"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -781,7 +792,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "driveib79"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -792,7 +803,7 @@ dependencies = [
 
 [[package]]
 name = "drivepc79"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -803,7 +814,7 @@ dependencies = [
 
 [[package]]
 name = "drumk79"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -814,7 +825,7 @@ dependencies = [
 
 [[package]]
 name = "druml82"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -825,7 +836,7 @@ dependencies = [
 
 [[package]]
 name = "drumob80"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -836,7 +847,7 @@ dependencies = [
 
 [[package]]
 name = "drumr80"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -848,7 +859,7 @@ dependencies = [
 
 [[package]]
 name = "drumr83"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -859,7 +870,7 @@ dependencies = [
 
 [[package]]
 name = "duoa78"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -991,7 +1002,7 @@ dependencies = [
 
 [[package]]
 name = "ensemblea74"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1063,7 +1074,7 @@ dependencies = [
 
 [[package]]
 name = "filterma74"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1081,7 +1092,7 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "flangeeh78"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1155,7 +1166,7 @@ dependencies = [
 
 [[package]]
 name = "frankensynth26"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1191,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "fuzzda66"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1202,7 +1213,7 @@ dependencies = [
 
 [[package]]
 name = "fuzzeh70"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1335,7 +1346,7 @@ dependencies = [
 
 [[package]]
 name = "gride71"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1378,7 +1389,7 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "hybridr87"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1824,7 +1835,7 @@ dependencies = [
 
 [[package]]
 name = "monok78"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1836,7 +1847,7 @@ dependencies = [
 
 [[package]]
 name = "monom70"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1848,7 +1859,7 @@ dependencies = [
 
 [[package]]
 name = "monor82"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2385,7 +2396,7 @@ dependencies = [
 
 [[package]]
 name = "octaob80"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2396,7 +2407,7 @@ dependencies = [
 
 [[package]]
 name = "octar81"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2471,7 +2482,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "phasecm74"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2482,7 +2493,7 @@ dependencies = [
 
 [[package]]
 name = "phasemx74"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2493,7 +2504,7 @@ dependencies = [
 
 [[package]]
 name = "phasemx75"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2504,7 +2515,7 @@ dependencies = [
 
 [[package]]
 name = "phasese68"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2541,7 +2552,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pitchev75"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2563,6 +2574,17 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "plateet57"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "png"
@@ -2593,7 +2615,7 @@ dependencies = [
 
 [[package]]
 name = "polyr82"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2604,7 +2626,7 @@ dependencies = [
 
 [[package]]
 name = "polys78"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2671,7 +2693,7 @@ checksum = "740e594f0899d249fa3a476bb2bdb6e1854ab64aa7729113a19b16db138a0a1c"
 
 [[package]]
 name = "quadr78"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2751,7 +2773,7 @@ dependencies = [
 
 [[package]]
 name = "review-host"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-sys",
  "nih_plug",
@@ -2807,7 +2829,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "samplef83"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -2997,7 +3019,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "stringa74"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3052,7 +3074,7 @@ dependencies = [
 
 [[package]]
 name = "synth-app"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "atomic_refcell",
  "bassr81",
@@ -3099,11 +3121,11 @@ dependencies = [
 
 [[package]]
 name = "synth-dsp"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "synth-host"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-sys",
  "eframe",
@@ -3120,7 +3142,7 @@ dependencies = [
 
 [[package]]
 name = "synth-kit"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "nih_plug",
  "synth-dsp",
@@ -3129,7 +3151,7 @@ dependencies = [
 
 [[package]]
 name = "synth-panel"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "nih_plug",
  "nih_plug_egui",
@@ -3140,14 +3162,14 @@ dependencies = [
 
 [[package]]
 name = "synth-parts"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "synth-dsp",
 ]
 
 [[package]]
 name = "synth-plugin"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "crossbeam-queue",
  "libc",
@@ -3163,7 +3185,7 @@ dependencies = [
 
 [[package]]
 name = "synth-samples"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "libc",
  "miniz_oxide 0.9.1",
@@ -3172,21 +3194,21 @@ dependencies = [
 
 [[package]]
 name = "synth-schematic"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "synth-dsp",
 ]
 
 [[package]]
 name = "synth-surface"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "synth-samples",
 ]
 
 [[package]]
 name = "tablep82"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3197,7 +3219,7 @@ dependencies = [
 
 [[package]]
 name = "talke76"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3209,7 +3231,7 @@ dependencies = [
 
 [[package]]
 name = "talke77"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3221,7 +3243,7 @@ dependencies = [
 
 [[package]]
 name = "tape70"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3402,7 +3424,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "twiny77"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3467,7 +3489,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "wahdu82"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3660,7 +3682,7 @@ dependencies = [
 
 [[package]]
 name = "web-engine"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bassr81",
  "deske71",
@@ -3693,7 +3715,7 @@ dependencies = [
 
 [[package]]
 name = "web-panel"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bassr81",
  "deske71",
@@ -4152,7 +4174,7 @@ dependencies = [
 
 [[package]]
 name = "wireom75"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",

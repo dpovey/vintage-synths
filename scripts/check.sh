@@ -266,11 +266,17 @@ through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -
 units() { scripts/tests.py $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 site() { site/build.py --check; }
-fxmatch() { command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }; turn $one scripts/fxmatch_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 # each circuit's parts are written once, in circuits/: the drawings are held to them, and no new ones are typed into a program
 parts() {
   command -v node > /dev/null || { echo "skip the circuits' parts: brew install node"; return; }
   local out; out=$(NODE_NO_WARNINGS=1 node learn/checks/parts.mjs 2>&1) && echo "ok   the circuits' parts: $out" || { echo "$out"; echo "FAIL the circuits' parts: circuits/README.md"; exit 1; }
+}
+fxmatch() {
+  command -v ngspice > /dev/null && command -v uv > /dev/null || { echo "skip fxmatch: brew install ngspice uv"; return; }
+  local i ids=() bad=0 d=target/check/jobs/fxmatch
+  for i in 1 2 3; do turn $one scripts/fxmatch_tests.py --part $i/3 > $d.$i.txt 2>&1 & ids+=$!; done
+  for i in 1 2 3; do wait ${ids[1]} || bad=1; shift ids; sed 's/^FAILED/FAIL/' $d.$i.txt; done
+  return $bad
 }
 # the articles about the originals: their drawings, numbers, figures, and the solver against ngspice
 learn() {

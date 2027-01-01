@@ -9,6 +9,18 @@ drawing bassr81/control
 drawing bassr81/filter
 drawing bassr81/oscillator
 drawing bassr81/pitch
+drawing deske71/bank
+drawing deske71/buffer
+drawing deske71/clock
+drawing deske71/current
+drawing deske71/follower
+drawing deske71/highpass
+drawing deske71/modulator
+drawing deske71/ramp
+drawing deske71/slew
+drawing deske71/slopes
+drawing deske71/timers
+drawing deske71/wheel
 drawing drumk79/bass
 drawing drumk79/bell
 drawing drumk79/cymbal
@@ -65,8 +77,10 @@ drawing stringa74/output
 drawing stringa74/sweeps
 drawing stringa74/tabs
 drawing stringa74/trigger
+
 typed crates/synth-dsp/src/bass_filter.rs 33
 typed crates/synth-dsp/src/chop.rs 7
+typed crates/synth-dsp/src/fx/dimension_circuit.rs 55
 typed crates/synth-dsp/src/fx/face_circuit.rs 30
 typed crates/synth-dsp/src/fx/flange_circuit.rs 32
 typed crates/synth-dsp/src/fx/fortyfive_circuit.rs 39
@@ -83,7 +97,6 @@ typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
-kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
 typed plugins/bassr81/src/circuits/amplifier.rs 25
 typed plugins/bassr81/src/circuits/control.rs 74
 typed plugins/bassr81/src/circuits/oscillator.rs 14
@@ -101,3 +114,5 @@ typed plugins/drumr83/src/kit/rim.rs 33
 typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/stringa74/src/voicing.rs 66
+
+kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
