@@ -2556,6 +2556,8 @@ For `notes/next-effects.md` and the design in `notes/phase-se68.md`.
 - **F-1844** (2027-01-02, measured) Echo-Bo81 takes 4.1 to 5.0 % of one core of an M5 Pro while something plays, 7.4 % for loud noise and 0.1 % at rest, at 48 kHz, as the plug-in.
   Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
 - **F-1845** (2027-01-02, sourced) The MN3205's sheet contradicts itself on treble at a slow clock: at 10 kHz, its curve by signal frequency has 1 kHz at -0.5 dB, and its curve by clock frequency at about +0.9. Without any treble lost in the chip, the DM-2's circuit runs away from 46, 53 and 58 % of INTENSITY at 50, 120 and 298 ms, instead of 54, 64 and 84.
+
+- **F-1910** (2027-01-02, measured) Echo-Eh78's compressor started at 0 V, while the NE570's offset rests it at -0.2 mV: the step was heard by the loop alone, and with FEEDBACK at 100 % it grew into a howl in silence, after 1.4 s at 45 ms of delay and 9 s at 150. Started at rest it stays silent until a sound comes. Notes sound the same: a guitar differs by less than -110 dBFS. Its comparison with ngspice, now from ngspice's own operating point too (F-1840), agrees within 0.5 dB over the first four echoes and 1.3 dB at the eighth, instead of 2 dB.
   Evidence: `notes/echo-bo81.md` (What was checked). Affects: Echo-Bo81.
 
 ## Vocoder
