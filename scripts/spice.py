@@ -16,21 +16,22 @@ SECONDS = 1200
 MEMORY = None if os.environ.get("SPICE_FRESH") else ROOT / "target" / "ngspice"
 MOST = 2 << 30   # bytes kept; what was used longest ago goes first
 
+def OWN(): return [pathlib.Path.home() / name for name in (".spiceinit", "spice.rc")]   # a person's own start-up files
 def program():
     """What tells one ngspice from another: its version, its file, and what it reads by itself when it starts."""
     file = shutil.which("ngspice")
     if not file: sys.exit("no ngspice: brew install ngspice")
     file = pathlib.Path(file).resolve()
     at = file.stat()
-    starts = [pathlib.Path.home() / ".spiceinit", file.parent.parent / "share/ngspice/scripts/spinit"]
+    starts = [*OWN(), file.parent.parent / "share/ngspice/scripts/spinit"]
     return "\n".join([version(file, at.st_mtime_ns, at.st_size), str(file), str(at.st_mtime_ns), str(at.st_size), *(f.read_text(errors="replace") if f.is_file() else "none" for f in starts),
                       *(f"{k}={v}" for k, v in sorted(os.environ.items()) if "SPICE" in k.upper() and k != "SPICE_FRESH")])
 @functools.lru_cache
 def version(file, *changed): return subprocess.run([file, "--version"], capture_output=True, text=True).stdout
 
 # what gives other numbers each time, and what reads or does something that the netlist doesn't show
-UNSURE = re.compile(r"rnd|random|gauss|unif|poisson|exponential|trnoise|setseed|file\s*=|filesource|d_source|d_state|codemodel|osdi|table[23]d|"
-                    r"^\s*(source|load|shell|cd|input|use|date|write|wrdata|snload|snsave|python|[a-z]*verilog[a-z]*)\b|[`$]\w*(date|time|pid|process)", re.M | re.I)
+UNSURE = re.compile(r"rnd|random|gauss|unif|poisson|exponential|trnoise|setseed|file\s*=|filesource|d_source|d_state|codemodel|osdi|table[23]d|fopen|fread|limit\s*\(|"
+                    r"(?:^|;)\s*(source|load|shell|cd|input|use|date|write|wrdata|snload|snsave|python|[a-z]*verilog[a-z]*)\b|[`$]\w*(date|time|pid|process)", re.M | re.I)
 def included(text, folder=None):
     """What a netlist's .include and .lib lines bring in, theirs too, or None if a file can't be found the way ngspice would for sure."""
     found = []
@@ -56,7 +57,7 @@ def included(text, folder=None):
     return found
 def key_of(net, control, columns):
     """The name under which a result is kept: all that it depends on. None if that can't be told, and then it is calculated each time."""
-    if any(UNSURE.search(x) for x in (net, control, columns)): return None
+    if any(UNSURE.search(x) for x in (net, control, columns, *(f.read_text(errors="replace") for f in OWN() if f.is_file()))): return None
     try: more = included(net + "\n" + control)
     except RecursionError: return None
     if more is None: return None
@@ -67,6 +68,7 @@ swept = False
 def keep(key, data):
     """For the next time. A folder that can't be written is no fault."""
     global swept
+    part = None
     try:
         MEMORY.mkdir(parents=True, exist_ok=True)
         if not swept:
@@ -74,32 +76,63 @@ def keep(key, data):
             for used, bytes_, f in sorted(((x := f.stat()).st_mtime, x.st_size, f) for f in MEMORY.iterdir())[::-1]:
                 size += bytes_
                 if size > MOST: f.unlink(missing_ok=True)
-        with tempfile.NamedTemporaryFile(dir=MEMORY, suffix=".part", delete=False) as f: np.save(f, data)
+        with tempfile.NamedTemporaryFile(dir=MEMORY, suffix=".part", delete=False) as f: part = pathlib.Path(f.name); np.save(f, data)
         os.replace(f.name, MEMORY / f"{key}.npy")   # whole or not at all, whoever else writes it
-    except OSError: pass
+    except OSError:
+        # a full disk: half a file helps nobody
+        if part: part.unlink(missing_ok=True)
 def kept(key):
     file = MEMORY / f"{key}.npy"
     try: data = np.load(file); os.utime(file); return data
     except (OSError, ValueError, EOFError): return None
+
+# ngspice gives what it has so far and calls that a success
+GAVE_UP = re.compile(r"^.*(?:timestep too small|simulation\(s\) aborted).*$", re.M | re.I)
+def cut_short(said, last=None, end=None, room=0.):
+    """Why a wave isn't whole, in words, or nothing: by what ngspice said, and by its last time, where `end` was asked for and it may stop `room` before that."""
+    if found := GAVE_UP.search(said): return found[0].strip()
+    if end is not None and not last >= end * (1 - 1e-6) - room: return f"its last time is {last:.6g} s of {end:.6g}"
+    return ""
+def asked(net, control):
+    """The times at which the wave that `wrdata` writes may end, None if that can't be told from the commands, and how much sooner its last point may be. Empty where no wave was asked for."""
+    lines = [l.strip() for l in re.sub(r"\n\s*\+", " ", control).lower().replace(";", "\n").splitlines()]
+    trans = [l.split()[1:] for l in lines if re.match(r"tran\s", l)]
+    if any(re.match(r"run\b", l) for l in lines): trans += [l.split()[1:] for l in re.sub(r"\n\s*\+", " ", net).lower().splitlines() if re.match(r"\s*\.tran\s", l)]
+    if not trans: return [], 0.
+    # another analysis after it, or a wave that is no longer one of time
+    if any(re.match(r"(ac|dc|op|noise|fft|spec|psd|setscale|sens|tf|pz)\b", l) for l in lines): return None, 0.
+    try: times = [[number(x) for x in t[:2]] for t in (trans if any(l.startswith("setplot") for l in lines) else trans[-1:])]
+    except ValueError: return None, 0.
+    if any(len(t) < 2 for t in times): return None, 0.
+    return [t[1] for t in times], 1.5 * max(t[0] for t in times) if any(l.startswith("linearize") for l in lines) else 0.
 
 def run(net, control, columns):
     """The columns that `wrdata` gives for `columns` after these commands, time or frequency first. The same question is answered from MEMORY the second time."""
     key = key_of(net, control, columns) if MEMORY else None
     if key and (data := kept(key)) is not None: return data
     title = next((l.strip() for l in net.splitlines() if l.strip()), "an empty netlist")
+    ends, room = asked(net, control)
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
-        (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\nquit\n.endc\n.end\n")
-        done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, capture_output=True, text=True)
+        # how many rows there are it says where no full disk can cut it short
+        (d / "a.cir").write_text(f"{net}\n.control\nset wr_singlescale\n{control}\nwrdata out.data {columns}\n{'print length(time)' if ends else ''}\nquit\n.endc\n.end\n")
+        done = subprocess.run(["sh", "-c", f"ulimit -t {SECONDS}; exec ngspice -b a.cir"], cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         # which signal stops it depends on the system
         if done.returncode in (-signal.SIGXCPU, -signal.SIGKILL): sys.exit(f"{title}\nngspice was stopped by signal {-done.returncode}: its limit is {SECONDS} s of processor time (spice.SECONDS)\n{control}\n{net[:200]}")
-        try: data = np.loadtxt(d / "out.data", ndmin=2)
-        except (OSError, ValueError): sys.exit(f"{title}\n{done.stdout[-3000:]}{done.stderr[-2000:]}")
-    said = done.stdout + done.stderr
-    # it gives what it has so far and calls that a success
-    if gave_up := re.search(r"^.*(?:timestep too small|simulation\(s\) aborted).*$", said, re.M | re.I): print(f"BEWARE: ngspice gave up part of the way, and this is only what it had by then: {title}: {gave_up[0].strip()}", file=sys.stderr)
-    # nor is kept what it complained of, or what was changed while it ran
-    elif key and not done.returncode and "error" not in said.lower() and key_of(net, control, columns) == key: keep(key, data)
+        said = done.stdout + done.stderr
+        try: text = (d / "out.data").read_text(); data = np.loadtxt(text.splitlines(), ndmin=2) if text.endswith("\n") else None
+        except OSError: text, data = "", np.empty((0, 0))
+        except ValueError: data = None
+        if not text: sys.exit(f"{title}\n{done.stdout[-3000:]}{done.stderr[-2000:]}")
+    rows = re.search(r"^length\(time\) = (\S+)", said, re.M)
+    if data is None or rows and abs(len(data) - float(rows[1])) > 1e-6 * len(data): sys.exit(f"{title}\nthe file of its wave was cut short, as by a full disk, after {len(text)} bytes\n{control}")
+    # some cut a wave on purpose
+    meant = re.search(r"(?:^|;)\s*(stop|step)\b", control, re.M | re.I)
+    last = data[-1, 0]
+    why = cut_short(said, last, min(ends, key=lambda e: abs(e - last)) if ends and not meant else None, room)
+    if why: print(f"BEWARE: ngspice gave up part of the way, and this is only what it had by then: {title}: {why}", file=sys.stderr)
+    # nor is kept what may have been cut, what it complained of, or what was changed while it ran
+    elif key and ends is not None and not done.returncode and "error" not in said.lower() and (not ends or last >= max(ends) * (1 - 1e-6) - room) and key_of(net, control, columns) == key: keep(key, data)
     return data
 
 def together(do, jobs):

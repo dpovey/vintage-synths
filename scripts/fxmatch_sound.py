@@ -2,10 +2,38 @@
 import io, os, pathlib, re, sys, time, urllib.request, zipfile
 import numpy as np
 import soundfile as sf
-from scipy import signal
+from scipy import linalg, signal
 import spice
 
 def level(x): return 20 * np.log10(np.abs(x) + 1e-7)
+
+KINDS = {"PCM_16": "<i2", "PCM_24": "<i3", "PCM_32": "<i4", "FLOAT": "<f4", "DOUBLE": "<f8"}
+NAMES = {"i2": "16 bits", "i3": "24 bits", "i4": "32 bits", "f4": "32-bit floats", "f8": "64-bit floats"}
+def foretold(x):
+    """By how many dB the samples before it foretell each sample: much in a sound, little in a hiss, and next to nothing in numbers that were read as another kind."""
+    x = x - x.mean()
+    r = np.array([x[:len(x) - k] @ x[k:] for k in range(17)])
+    if not np.isfinite(r).all() or r[0] <= 0: return None
+    r[0] *= 1 + 1e-9
+    try: return float(-10 * np.log10(max(1e-12, 1 - linalg.solve_toeplitz(r[:-1], r[1:]) @ r[1:] / r[0])))
+    except np.linalg.LinAlgError: return None
+def as_kind(data, kind, channels):
+    """The first channel of these bytes, read as one kind of number."""
+    if kind[1:] == "i3":
+        b = np.frombuffer(data[:len(data) // 3 * 3], "u1").reshape(-1, 3)[:, ::1 if kind[0] == "<" else -1].astype(np.int32)
+        x = ((b[:, 0] << 8 | b[:, 1] << 16 | b[:, 2] << 24) / 2 ** 31)
+    else:
+        n = int(kind[2]); x = np.frombuffer(data[:len(data) // n * n], kind)
+        with np.errstate(all="ignore"): x = x.astype(float) / (1 if kind[1] == "f" else 2. ** (8 * n - 1))
+    return x[::channels]
+def meant(data, kind, channels):
+    """Another kind of number as which these bytes are a far smoother sound than as the one that the header names, or nothing."""
+    had = foretold(as_kind(data, kind, channels))
+    for other in (e + k for k in NAMES for e in "<>"):
+        x = as_kind(data, other, channels)
+        if other == kind or len(x) < 400 or not np.isfinite(x).all() or other[1] == "f" and not 1e-4 < np.abs(x).max() < 50: continue
+        got = foretold(x)
+        if None not in (had, got) and got > had + 12: return NAMES[other[1:]] + (", the high byte first" if other[0] == ">" else "")
 
 def opened(file):
     """What to read a sound from, its rate and its length: the file, unless its sound is a file by itself. Says so, and stops at what isn't sound."""
@@ -20,7 +48,7 @@ def opened(file):
         if at + 8 <= len(head):
             if at + 8 + (long := int.from_bytes(head[at + 4:at + 8], "little")) > size + 1 and long < 0xFFFFFF00: print(f"BEWARE: {file} says that it has {long} bytes of sound, and has {size - at - 8}: it was cut short")
             # the start of the sound is another file's header, which would be a click at full scale
-            inner = re.search(rb"RIFF.{4}WAVE", head[at + 8:at + 8 + 4096], re.S)
+            inner = re.search(rb"RIFF.{4}WAVE", head[at + 8:], re.S)
             if inner:
                 print(f"BEWARE: {file} has a second header where its sound begins, and is read from there on")
                 with open(file, "rb") as f: f.seek(at + 8 + inner.start()); source = io.BytesIO(f.read())
@@ -28,6 +56,11 @@ def opened(file):
     except (OSError, RuntimeError, TypeError) as e: sys.exit(f"{file} isn't a sound file that can be read: {e}. Numbers without a header need one first")
     if hasattr(source, "seek"): source.seek(0)
     if not about.frames: sys.exit(f"{file} has no sound in it")
+    if about.format in ("WAV", "WAVEX") and about.subtype in KINDS:
+        with sf.SoundFile(source) as s: data = s.buffer_read(min(about.frames, 1 << 20), {"PCM_16": "int16", "FLOAT": "float32", "DOUBLE": "float64"}.get(about.subtype, "int32"))
+        if about.subtype == "PCM_24": data = np.frombuffer(data, "u1").reshape(-1, 4)[:, 1:].tobytes()
+        if hasattr(source, "seek"): source.seek(0)
+        if other := meant(bytes(data), KINDS[about.subtype], about.channels): sys.exit(f"{file} isn't sound as its header has it, {NAMES[KINDS[about.subtype][1:]]}: read as {other} it is far smoother")
     return source, about.samplerate, about.frames
 def one_channel(x, file, channel=None):
     """One channel of frames by channels, or the mean of all."""

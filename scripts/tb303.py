@@ -16,6 +16,7 @@ import numpy as np
 from scipy.optimize import minimize_scalar
 
 from cores import AT_ONCE
+from spice import cut_short
 
 HERE = pathlib.Path(__file__).parent; ROOT = HERE.parent; OUT = ROOT / 'target/tb303'
 MODELS = '''.model dio D(IS=2.5e-9 N=1.75)
@@ -32,9 +33,11 @@ def spice(name, body, step, seconds, probes, limit=170):
     """Runs a deck, for so many seconds of processor time at the most: the times, and each probe."""
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.txt').unlink(missing_ok=True)
     (OUT / f'{name}.cir').write_text(f'* {name}\n{MODELS}{body}\n.control\ntran {step} {seconds} 0 {step}\nset wr_singlescale\nset wr_vecnames\nwrdata {name}.txt {" ".join(probes)}\nquit\n.endc\n.end\n')
-    r = subprocess.run(['/bin/sh', '-c', f'ulimit -t {limit}; exec ngspice -b "$0"', f'{name}.cir'], cwd=OUT, capture_output=True, text=True)
+    r = subprocess.run(['/bin/sh', '-c', f'ulimit -t {limit}; exec ngspice -b "$0"', f'{name}.cir'], cwd=OUT, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     if not (OUT / f'{name}.txt').exists(): sys.exit(f'{name}: {r.stdout[-600:]} {r.stderr[-600:]}')
-    return np.loadtxt(OUT / f'{name}.txt', skiprows=1).T
+    d = np.loadtxt(OUT / f'{name}.txt', skiprows=1, ndmin=2).T
+    if why := cut_short(r.stdout + r.stderr, d[0][-1] if d.size else 0, seconds): sys.exit(f'{name}: ngspice stopped before its end: {why}')
+    return d
 
 def reset(cv):
     f = 32.703 * 2 ** (cv - 1); step = min(1e-6, 1 / f / 3000)

@@ -19,6 +19,7 @@ class Part:
     typed: str      # as it stands there
     names: tuple    # of its pins; () where either way round is the same
     model: str = ""
+    more: tuple = ()  # what makes it several parts or a larger one: m=2, a diode's area
 
 GROUND = ("", "0")
 
@@ -35,6 +36,7 @@ def exact(text, kind):
     if rest and rest not in (UNIT[kind], UNIT[kind] + "s", {"r": "r", "c": "farad", "l": "henry"}[kind]): return None, f"has {rest!r} behind it, which ngspice leaves out"
     if kind == "c" and found[2] == "f": return None, "is femtofarads for ngspice"
     if kind == "r" and found[2] == "m": return None, "is milliohms for ngspice: a million is meg"
+    if kind == "c" and value >= .01: return None, f"is {short(value)} farads for ngspice: it wants the unit, as in 22n"
     return value, ""
 
 def drawn(text, kind):
@@ -54,6 +56,27 @@ def drawn(text, kind):
 def joined(name): return re.sub(r"(?<=\d)_(?=[a-z])", "", name.lower())   # C584_BD is C584BD
 def bare(name): return re.sub(r"\s*\(.*", "", name)                       # and "C584 (bass drum)" is C584
 
+def source(text):
+    """What a voltage source gives, without what it has for small signals: volts, or words that can be compared, as of a pulse. None if it can't be read."""
+    t = re.sub(r"\bac\s*=?\s*[-+\d.]\S*(\s+[-+\d.]\S*)?|\bac\b", " ", text.lower()).strip()
+    def size(x):
+        found = re.fullmatch(r"([-+]?[\d.]+(?:e[-+]?\d+)?(?:meg|[tgkmunpf])?)[a-z]*", x)
+        try: return spice.number(found[1]) if found else None
+        except ValueError: return None
+    if not t: return 0.
+    shape = re.search(r"\b(pulse|sin|exp|pwl|sffm|am|trnoise|trrandom)\b", t)
+    if not shape: return size(re.sub(r"^dc\s*=?\s*", "", t))
+    words = [x for x in re.split(r"[\s(),]+", t[shape.start():]) if x]
+    if any(size(x) is None for x in words[1:]): return None
+    return f"{words[0]}({' '.join(f'{size(x):g}' for x in words[1:])})"
+
+def rest(gives):
+    """The volts before anything moves."""
+    if isinstance(gives, float): return gives
+    found = re.match(r"(-?)(\w+)\((.*)\)$", gives)
+    numbers = [float(x) for x in found[3].split()] if found else []
+    return (-1 if found[1] else 1) * numbers[1 if found[2] == "pwl" else 0] if len(numbers) > 1 else float("nan")
+
 def numbered(word):
     """The drawing's number for a part and what tells its pieces apart. SPICE wants a letter for the kind first, so RVR51a is a resistor that is a piece of VR51."""
     w = joined(word)
@@ -64,6 +87,7 @@ class Reading:
     name: str
     parts: dict = dataclasses.field(default_factory=dict)
     held: dict = dataclasses.field(default_factory=dict)     # node: volts
+    driven: dict = dataclasses.field(default_factory=dict)   # node: all that its sources give, as typed or as `source` reads it
     raw: set = dataclasses.field(default_factory=set)        # its lines' first words
     one: dict = dataclasses.field(default_factory=dict)      # nodes that are another one
     odd: list = dataclasses.field(default_factory=list)      # what is wrong with it by itself
@@ -74,6 +98,14 @@ class Reading:
 
     def netlist(self, text, file):
         lines, models = spice.read("\n".join(l for l in text.splitlines()[1:]))   # the first line is a title, whatever it says
+        # a dollar sign begins a remark, and .control holds commands and no parts
+        lines, commands = [re.split(r"\s\$(?=\s|$)", l)[0].strip() for l in lines], False
+        for i, l in enumerate(lines):
+            if l.startswith(".control"): commands = True
+            if commands and re.match(r"(alter|altermod|altparam|source)\b", l): self.unread.append(f"what the command {l!r} changes")
+            if commands: lines[i] = ""
+            if l.startswith(".endc"): commands = False
+        lines = [l for l in lines if l]
         inside, subs = None, {}
         for l in lines:
             if l.startswith(".subckt"): w = [x for x in l.split() if "=" not in x]; subs[w[1]] = w[2:]
@@ -89,18 +121,30 @@ class Reading:
             self.raw.add(w[0])
             if kind not in "rclvdqjmxeg": self.unread.append(f"{w[0]}, a {kind.upper()} line"); continue
             words = [x for x in w[1:] if "=" not in x]
+            if kind == "v" and len(words) == 2: words.append("0")
             if len(words) < 3: self.odd.append(f"{w[0]}: too few words: {l}"); continue
             if kind == "v":
+                if words[0] == words[1]: self.odd.append(f"{w[0]} has both its ends at one node"); continue
                 if "0" in words[:2]:
                     at, sign = (words[0], 1) if words[1] == "0" else (words[1], -1)
-                    try: self.held[node(at)] = sign * spice.number(words[3 if words[2] == "dc" and len(words) > 3 else 2])
-                    except ValueError: pass
+                    typed = (l.split(None, 3) + [""])[3]
+                    gives = source(typed)
+                    if isinstance(gives, float): gives *= sign; self.held.setdefault(node(at), gives)
+                    elif gives is None: self.unread.append(f"{w[0]}'s {typed!r}")
+                    else: gives = ("-" if sign < 0 else "") + gives
+                    found = self.driven.setdefault(node(at), [])
+                    if (what := typed if gives is None else gives) not in found: found.append(what)
                 else: self.unread.append(f"{w[0]}, a source between two nodes")
                 continue
             names, model, value = PINS.get(kind, ()), "", None
+            more = [x for x in w[1:] if "=" in x and not re.match(r"(ic|temp|dtemp|tc\d?)=", x)]
+            # which way it starts isn't on a drawing
+            words = [x for x in words if x != "off"] if kind in "dqjm" else words
             if kind in "rcl":
                 nodes, typed = words[:2], words[2]
                 value, why = exact(typed, kind)
+                if words[3:] and words[3] in models: self.unread.append(f"{w[0]}'s model {words[3]}")
+                elif words[3:]: typed, value, why = " ".join(words[2:]), None, f"has {' '.join(words[3:])!r} behind it, which ngspice leaves out"
                 if why: self.odd.append(f"{w[0]} {typed} {why}")
                 elif value <= 0: self.odd.append(f"{w[0]} is {typed}")
             elif kind in "dqjm":
@@ -109,6 +153,7 @@ class Reading:
                 if kind == "q" and len(words) > 4 and words[3] not in models and (words[4] in models or not re.fullmatch(r"[\d.]+", words[4])): self.unread.append(f"the fourth pin of {w[0]}"); words.pop(3)
                 if len(words) <= n: self.odd.append(f"{w[0]}: too few words: {l}"); continue
                 nodes, typed = words[:n], words[n]
+                more += [f"area={x}" for x in words[n + 1:]]
                 if typed in models: model = models[typed][0]
                 # a model's name can't begin with a digit for some, so q2sc900 is 2SC900
                 value = re.sub(r"[^a-z0-9]", "", re.sub(r"^[dqjm](?=\d)", "", typed))
@@ -121,14 +166,14 @@ class Reading:
                 try: value = spice.number(typed)
                 except ValueError: pass
             else: self.unread.append(f"{w[0]}, a {kind.upper()} line"); continue
-            self.add(numbered(w[0]), Part(kind, [node(n) for n in nodes], value, typed, names, model), file)
+            self.add(numbered(w[0]), Part(kind, [node(n) for n in nodes], value, typed, names, model, tuple(sorted(x for x in more if x not in ("m=1", "area=1")))), file)
 
     def add(self, name, part, file):
         key = name, part.kind
         first = self.parts.setdefault(key, part)
         if first is part: return
         # what several files need, as the parts of a supply, may be typed in each: then their nodes are one
-        if first.pins[0][0] != file and (first.value, first.names, [n[1] for n in first.pins]) == (part.value, part.names, [n[1] for n in part.pins]) and part.value is not None:
+        if first.pins[0][0] != file and (first.value, first.more, first.names, [n[1] for n in first.pins]) == (part.value, part.more, part.names, [n[1] for n in part.pins]) and part.value is not None:
             for a, b in zip(first.pins, part.pins): self.merge(a, b)
         else: self.odd.append(f"{name.upper()} is there twice and not alike" + (f", the second time in {file}" if file else ""))
 
@@ -137,6 +182,8 @@ class Reading:
         if keep == gone or GROUND in (keep, gone): return
         for p in self.parts.values(): p.pins = [keep if n == gone else n for n in p.pins]
         if gone in self.held: self.held.setdefault(keep, self.held.pop(gone))
+        for what in self.driven.pop(gone, []):
+            if what not in self.driven.setdefault(keep, []): self.driven[keep].append(what)
         self.one[gone] = keep
     def now(self, n):
         while n in self.one: n = self.one[n]
@@ -178,8 +225,11 @@ def read(path):
             listed = drawn(r.listed[name], kind)
             if listed is None: r.unread.append(f"{name.upper()}'s {r.listed[name]!r} in its parts.csv")
             elif part.value is not None and not same(listed, part.value) and not (POT.match(name) and part.value < listed): r.odd.append(f"{name.upper()} is {r.listed[name]} in its parts.csv and {part.typed} in its netlist")
-    # pieces, as VR51a and VR51b, stand for the drawing's VR51
-    have = {joined(w) for w in r.raw} | {n for n, _ in r.parts} | {re.sub(r"(?<=\d)_?[a-z]+$", "", n) for n, _ in r.parts}
+        elif kind in "dqjm" and name in r.listed:
+            x, y = (re.sub(r"[^a-z0-9]", "", z.lower()) for z in (plain(r.listed[name]), str(part.value)))
+            if x and not (x in y or y in x): (r.odd if re.search(r"\d", y) else r.unread).append(f"{name.upper()} is {r.listed[name]} in its parts.csv and {part.typed} in its netlist")
+    # pieces, as VR51a and VR51b, stand for the drawing's VR51, unless they have a line of their own
+    have = {joined(w) for w in r.raw} | {n for n, _ in r.parts} | {re.sub(r"(?<=\d)_?[a-z]+$", "", n) for n, _ in r.parts if n not in r.listed}
     lost = [n for n in r.listed if bare(n) not in have]
     if lost: r.unread.append(f"in its parts.csv and in no netlist, so not where they go: {', '.join(n.upper() for n in lost)}")
     return r, texts
@@ -255,6 +305,7 @@ def compare(a, b):
             elif key[0] in a.listed and plain(a.listed[key[0]]) == plain(b.listed.get(key[0], "")) and key[1] in "rcl" and drawn(a.listed[key[0]], key[1]) is None: unsure.append(f"{name} is {show(p)} in {a.name}, {show(q)} in {b.name}, where both read only {a.listed[key[0]]!r} on the drawing")
             else: found.append(f"other {'value' if isinstance(p.value, float) else 'type'}: {name} is {show(p)} in {a.name}, {show(q)} in {b.name}")
         elif p.model and q.model and p.model != q.model: found.append(f"other type: {name} is {p.typed} in both, but {p.model} in {a.name}, {q.model} in {b.name}")
+        if p.more != q.more: found.append(f"other value: {name} has {' '.join(p.more) or 'nothing'} behind it in {a.name}, {' '.join(q.more) or 'nothing'} in {b.name}")
         if len(p.pins) != len(q.pins): found.append(f"other pins: {name} has {len(p.pins)} in {a.name}, {len(q.pins)} in {b.name}"); continue
         if sorted(p.names) != sorted(q.names): unsure.append(f"{name}: its pins have other names in the two, so which is which can't be told"); continue
         there = [pairs.get(n) for n in p.pins]
@@ -304,16 +355,34 @@ def compare(a, b):
     other = [n for n in a.numbers if n in b.numbers and a.numbers[n] != b.numbers[n]]
     if other: notes.append(f"the models' numbers, which no drawing gives, differ for {', '.join(n.upper() for n in other)}")
     names = [{n[1] for n in at} for at in on.values()]
-    renamed = []
+    renamed, still, lone = [], [], {a.name: [], b.name: []}
     for m, n in pairs.items():
-        x, y = a.held.get(m), b.held.get(n)
-        if x is not None and y is not None:
-            if not same(x, y): found.append(f"other volts: the node {m[1]} in {a.name}, {n[1]} in {b.name}, is held at {x:g} V in one and {y:g} V in the other")
+        if m == GROUND: continue
+        x, y = a.driven.get(m), b.driven.get(n)
+        if x and y:
+            (u, v), say = (a.held.get(m), b.held.get(n)), lambda xs: " and ".join(f"{z:g} V" if isinstance(z, float) else z for z in xs)
+            if len(x) == len(y) == 1 and None not in (u, v) and isinstance(x[0], float) and isinstance(y[0], float):
+                if not same(u, v): found.append(f"other volts: the node {m[1]} in {a.name}, {n[1]} in {b.name}, is held at {u:g} V in one and {v:g} V in the other")
+            # a trigger in one, and in the other what it stands at before it
+            elif sorted(type(z[0]) is float for z in (x, y)) == [False, True] and len(x) == len(y) == 1 and same(rest(x[0]), rest(y[0])): still.append(f"{m[1]} ({say(x)}, {say(y)})")
+            elif set(map(str, x)) != set(map(str, y)): found.append(f"other volts: the node {m[1]} in {a.name}, {n[1]} in {b.name}, gets {say(x)} in one and {say(y)} in the other")
+        elif x or y:
+            # only one typed a source. The other's name for the node may say the volts
+            one, other, r, p, q = (x, n, b, m, a) if x else (y, m, a, n, b)
+            said = volts(other[1])
+            if said is not None and isinstance(one[0], float) and not same(said, one[0]): found.append(f"other volts: the node {p[1]} is held at {one[0]:g} V in {q.name}, and is called {other[1]} in {r.name}")
+            else: lone[r.name].append(f"{other[1]} ({', '.join(f'{z:g} V' if isinstance(z, float) else z for z in one)} in {q.name})")
+            if m[1] != n[1] and len(on[a.name][m]) == len(on[b.name][n]) == 1: renamed.append(f"{m[1]}/{n[1]}")
         elif m[1] != n[1]:
             x, y = volts(m[1]), volts(n[1])
             if None not in (x, y) and x != y: found.append(f"other rail: the same parts are at {m[1]} in {a.name} and at {n[1]} in {b.name}")
             elif not generic(m[1]) and m[1] in names[1] or not generic(n[1]) and n[1] in names[0]: unsure.append(f"the same parts are at {m[1]} in {a.name} and at {n[1]} in {b.name}, but one of these names is also somewhere else in the other: exchanged?")
             elif len(on[a.name][m]) == len(on[b.name][n]) == 1: renamed.append(f"{m[1]}/{n[1]}")
+    for r, mine in ((a, pairs), (b, {n: m for m, n in pairs.items()})):
+        if lone[r.name]: unsure.append(f"{r.name} has no source at {', '.join(lone[r.name])}")
+        if alone := [f"{n[1]} ({', '.join(f'{z:g} V' if isinstance(z, float) else z for z in what)})" for n, what in r.driven.items() if n != GROUND and n not in mine]: unsure.append(f"{r.name} has sources where nothing in the other reading could be found: {', '.join(alone)}")
+    if still: unsure.append(f"only one of {a.name} and {b.name} moves the volts at {', '.join(still)}")
+    if not a.driven and not b.driven: notes.append("neither has a supply or another source, so no volts were compared")
     for one, at in zip((a, b), on.values()):
         homes = collections.Counter(n[1] for n in at if n != GROUND)
         if twice := sorted(n for n, k in homes.items() if k > 1 and not generic(n)): unsure.append(f"{one.name} has {', '.join(twice)} in several files, and nothing in the other reading says that they are one node")

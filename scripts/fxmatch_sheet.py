@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-Image.MAX_IMAGE_PIXELS = 400_000_000   # an A0 sheet at 400 dots an inch has 250 million
+Image.MAX_IMAGE_PIXELS, MOST = None, 400_000_000   # dots: an A0 sheet at 400 dots an inch has 250 million
 WIDE, MARGIN, LETTER, FEWEST = 1400, 34, 18, 9   # pixels: a picture's longer side at most, the scale along its edges, a letter as it should be, and as the scan has to have it
 
 def checkout_of(path):
@@ -34,17 +34,22 @@ class Sheet:
                 if (r - l) * (t - b) > .5 * p.get_width() * p.get_height(): scans.append(max(o.get_px_size()) / max(r - l, t - b))
             self.scale = max(scans) if scans else 300 / 72
             self.lines = not scans
-            most = (Image.MAX_IMAGE_PIXELS / (p.get_width() * p.get_height())) ** .5
+            most = (MOST / (p.get_width() * p.get_height())) ** .5
             self.scale = min(self.scale, most)
             self.image = self.page.render(scale=self.scale, grayscale=True).to_pil().convert("L")
         else:
             if page != 1: sys.exit(f"{file} is a picture, so it has one page")
-            try: self.image = Image.open(file); self.image.load()
-            except (OSError, Image.DecompressionBombError) as e: sys.exit(f"{file} is neither a PDF nor a picture: {e}")
+            try:
+                self.image = Image.open(file)
+                # each dot is a byte or more, several times over
+                if (n := self.image.width * self.image.height) > MOST: sys.exit(f"{file} has {n / 1e6:.0f} million dots, and {MOST / 1e6:.0f} are the most: make it smaller, or cut it in two")
+                self.image.load()
+            except OSError as e: sys.exit(f"{file} is neither a PDF nor a picture: {e}")
             if self.image.mode in ("RGBA", "LA", "PA", "P"): x = self.image.convert("RGBA"); self.image = Image.alpha_composite(Image.new("RGBA", x.size, "white"), x)
             self.image, self.lines = self.image.convert("I").point(lambda v: v / 256).convert("L") if self.image.mode.startswith("I;16") else self.image.convert("L"), False
         self.image = self.image.rotate(-turn, expand=True)
         self.size = self.image.size
+        if min(self.size) < 200: sys.exit(f"{file} is {self.size[0]} x {self.size[1]} dots: too small to be a drawing that can be read")
 
     def cut(self, box, zoom):
         """The dots of a box (left, top, right, bottom), so many times as large."""
@@ -61,7 +66,15 @@ class Sheet:
 
 def letters(image):
     """How tall the drawing's small letters are, in dots: the middle one of the marks that have a letter's shape. None where fewer than 20 have."""
-    x = np.asarray(image, float)
+    # a large scan in pieces, as working on it takes 30 bytes a dot
+    W, H = image.size
+    wide, high = (range(0, max(1, n - PIECE // 4), PIECE) for n in (W, H))
+    found = [v for t in high for l in wide for v in marks_in(image.crop((l, t, W if l == wide[-1] else l + PIECE, H if t == high[-1] else t + PIECE)), .05 * max(W, H))]
+    return float(np.median(found)) if len(found) >= 20 else None
+PIECE = 4000
+def marks_in(image, most):
+    """How tall the marks with a letter's shape are, up to `most` dots."""
+    x = np.asarray(image, np.float32)
     paper = ndimage.uniform_filter(x, 101)
     ink = x < paper - max(25, .35 * (np.percentile(paper, 50) - np.percentile(x, .5)))
     marks, _ = ndimage.label(ink, np.ones((3, 3)))
@@ -71,8 +84,8 @@ def letters(image):
         h, w = a.stop - a.start, b.stop - b.start
         tall, thin = max(h, w), min(h, w)
         # not a dot, a line or a solid blot
-        if tall >= 5 and thin >= .25 * tall and .12 < counts[k] / (h * w) < .8 and tall < .05 * max(x.shape): found.append(tall)
-    return float(np.median(found)) if len(found) >= 20 else None
+        if tall >= 5 and thin >= .25 * tall and .12 < counts[k] / (h * w) < .8 and tall < most: found.append(tall)
+    return found
 
 def ruled(image, box, size):
     """The picture with the sheet's thousandths along its top and left edges, outside what is drawn."""
@@ -104,6 +117,11 @@ def sheet(a):
     s = Sheet(a.file, a.page, a.turn)
     W, H = s.size
     folder = pathlib.Path(a.out).expanduser() / (re.sub(r"[^\w.-]+", "-", pathlib.Path(a.file).stem) + f"-page{a.page}" + (f"-turned{a.turn}" if a.turn else ""))
+    # which may be there already, and a link
+    inside = checkout_of(folder)
+    if inside: sys.exit(f"{folder} leads into the Git checkout {inside}: scans may never be committed, so they go elsewhere")
+    for old in (folder.iterdir() if folder.is_dir() else ()):
+        if old.is_symlink(): sys.exit(f"{old} is a link, and what is written there would go elsewhere")
     room = a.wide - MARGIN
     small = letters(s.image)
     faint = small is not None and small < FEWEST
