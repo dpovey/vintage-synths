@@ -183,6 +183,15 @@ fn bridged_t(c: &mut Circuit, plus: Node, r: f64, a: f64, b: f64) -> (Node, Node
     c.capacitor(mid, out, b);
     (mid, out, minus)
 }
+/// The same with an op-amp only as fast as a real one, which matters to tones of some kilohertz. Returns its middle and its output.
+fn bridged_t_slow(c: &mut Circuit, plus: Node, r: f64, a: f64, b: f64) -> (Node, Node) {
+    let (minus, mid, out) = (c.node(), c.node(), c.node());
+    c.slow_amplifier(plus, minus, out, OP_AMP_HZ);
+    c.resistor(minus, out, r);
+    c.capacitor(minus, mid, a);
+    c.capacitor(mid, out, b);
+    (mid, out)
+}
 /// A high-pass of two capacitors and a transistor that follows them (Sallen and Key's). Returns its output.
 fn follower_high_pass(c: &mut Circuit, x: Node, farads: f64, back: f64, down: f64) -> Node {
     followed_high_pass(c, x, farads, back, down).1
@@ -371,14 +380,16 @@ impl Rim {
         let tones = [false, true].map(|claves| {
             let mut c = Circuit::default();
             let (pa, pb) = (c.source(), c.source());
-            let (ma, a, _) = bridged_t(&mut c, pa, 1e6, 0.0047e-6, 0.0047e-6);
+            // the op-amps' speed takes 1 % off the claves' pitch. C117 to C119, printed as 0.0022 µF, are 3 % larger, which fits two of three recorded units (F-889)
+            const FARADS: f64 = 0.00227e-6;
+            let (ma, a) = bridged_t_slow(&mut c, pa, 1e6, 0.0047e-6, 0.0047e-6);
             c.resistor(ma, GROUND, 5.6e3);
-            let (mb, b, _) = bridged_t(&mut c, pb, 820e3, 0.0022e-6, if claves { 0.0022e-6 } else { 0.0044e-6 });
+            let (mb, b) = bridged_t_slow(&mut c, pb, 820e3, FARADS, if claves { FARADS } else { 2.0 * FARADS });
             c.resistor(mb, GROUND, 1e3);
             let (minus, back, mix) = (c.node(), c.node(), c.node());
             c.resistor(b, minus, 33e3);
             c.resistor(minus, back, 33e3);
-            c.amplifier(GROUND, minus, back);
+            c.slow_amplifier(GROUND, minus, back, OP_AMP_HZ);
             // R313 is printed as 390k, but with that the tone grows instead of fading. A recorded unit fades by 0.87 dB a millisecond, which takes 500k (F-893)
             if claves { c.resistor(back, mb, 500e3) }
             c.resistor(a, mix, 220e3);

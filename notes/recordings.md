@@ -279,11 +279,12 @@ through 455 hits with the knobs turned but not named; and one sampled in the 199
 | | TR-808 | Drum-R80 before | Drum-R80 now |
 |---|---|---|---|
 | Bass drum, pitch | 50 to 51 Hz | 50 Hz | the same |
-| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 477, 1137 ms | 40, 325, 1212 ms | 39, 318, 1190 ms |
+| Bass drum, a tenth after, TONE at 50 %, DECAY at 0, 50 and 100 % | 37, 303 to 477, 1137 ms | 40, 325, 1212 ms | 39, 318, 1190 ms |
 | Low, mid, hi tom at 50 % | 88, 136, 188 Hz; 194, 128, 98 ms | 88, 137, 186 Hz; 204, 131, 100 ms | the same |
 | Low, mid, hi conga at 50 % | 201, 281, 412 Hz; 177, 89, 79 ms | 196, 282, 413 Hz; 210, 101, 102 ms | the same |
 | Rim shot, maracas | 9, 20 ms | 10, 18 ms | the same |
-| Claves | 22 ms | 28 ms | 22 ms |
+| Claves | 2422 Hz; the early unit 2299, the third 2413; 22 ms | 2524 Hz, 28 ms | 2421 Hz, 22 ms |
+| Rim shot, upper tone | 1711 Hz | 1784 Hz | 1715 Hz |
 | Cow bell | 122 ms | 163 ms | 152 ms |
 | Cow bell's two tones | 824 and 558 Hz; the early unit 883 and 608 | 800 and 540 Hz | the same |
 | Snare drum's shells | 172 and 340 Hz; the early unit 186 and 339, the third 175 and 328 | 250 and 498 Hz | 174 and 336 Hz |
@@ -306,8 +307,8 @@ Cow bell, cymbal and hi-hats are the middle of nine strokes, as no two are alike
 - **Hi-hats, cymbal and cow bell** play from their whole circuits since 1 January, with the printed values and at the level the circuits give (F-890, F-894). Before, hats and cymbal were turned down to 0.7, C63 in the closed one was 0.55 µF for the printed 0.47, and the cow bell's transistors were a formula.
 - **The tones of cow bell, hats and cymbal** differ between units by up to 10 %, so ours stay.
 - **The open hi-hat** is a tenth longer in ours than in Fischer's; the early unit's reaches about 730 ms at full.
-- **The bass drum** plays from its whole circuit too. With the printed R170 its long ring was a third too short, so R170 is 465 kΩ for 470 (F-892). With DECAY in the middle his lasts longer than ours, which has the service notes' 300 ms.
-- **The claves** faded too slowly. With R313 at 500 kΩ for the printed 390 they fade as fast as his, 0.87 dB a millisecond (F-893).
+- **The bass drum** plays from its whole circuit too. With the printed R170 its long ring was a third too short, so R170 is 465 kΩ for 470 (F-892). With DECAY in the middle his five strokes, one for each setting of TONE, take 303 to 477 ms, so the knob wasn't at one place; ours takes 318, and the service notes say 300 (F-888).
+- **The claves** faded too slowly. With R313 at 500 kΩ for the printed 390 they fade as fast as his, 0.87 dB a millisecond (F-893). They were also 4 % too high: with op-amps of 3 MHz and C117 to C119 3 % larger they have his pitch, and the rim shot's upper tone has too (F-889).
 - **The hand clap** plays from its circuit since 31 December. Set to the same height, a plain clap is within 8 dB of his and of the third unit in each stretch of 10 or 20 ms up to 100 ms, louder in most; from 130 ms on its tail is 2 to 9 dB quieter, and an accented one up to 6. It isn't known whether theirs are accented. At 500 Hz it is 5 to 6 dB weak, at 16 kHz 2 to 6 dB strong.
   The 10 kΩ that the service notes add behind the tail in later units makes no more than 2 dB of difference. Drum-R80 had emptied the capacitor that opens the clap too fast.
 - **The rim shot** has the wiring and the resistor of the drawing since the same day, and is 3 to 6 dB quieter. From 250 Hz to 16 kHz each octave is within 3 dB of his.
