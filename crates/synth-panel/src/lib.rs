@@ -299,6 +299,10 @@ pub const MOULDED: Style = Style {
 pub const UPRIGHT: Style = Style {
     top: Color32::from_rgb(0x17, 0x17, 0x18), bottom: Color32::from_rgb(0x25, 0x25, 0x27), ink: Color32::from_rgb(0xec, 0xea, 0xe4), look: Look::Upright,
 };
+/// The same with dark print on an ivory panel.
+pub const IVORY: Style = Style {
+    top: Color32::from_rgb(0xe6, 0xe1, 0xd2), bottom: Color32::from_rgb(0xdc, 0xd6, 0xc5), ink: Color32::from_rgb(0x1e, 0x20, 0x26), look: Look::Upright,
+};
 /// Black steel with cream print, laid out for a panel of 1360 by 560. Sections at a height of `BANDED_TOP` make the strip, and
 /// their accents colour its bars; the others are the playing controls left of the keys. Labels as for `MOULDED`, with `~dip` for
 /// an envelope upside down. A group is joined by a line above, whatever its name.

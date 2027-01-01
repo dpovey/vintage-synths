@@ -8,6 +8,7 @@ use synth_dsp::{
     multimode::{Svf, Tuned},
     overload,
     sallen_key::SallenKey,
+    state_filter::StateFilter,
     svf::StateVariable,
     unit::{Hz, Rate, Twice},
 };
@@ -235,6 +236,30 @@ pub fn monok78(_: &Make) -> Box<dyn Filter> {
 }
 pub fn monok78_late(_: &Make) -> Box<dyn Filter> {
     Box::new(Rings::late())
+}
+
+/// Two poles solved from their circuit. The resonance never rings by itself, and is held back by diodes before the chips bend.
+struct MonoOb74(StateFilter);
+impl MonoOb74 {
+    /// Volts of one oscillator at the mixer.
+    const VOLTS: f32 = 4.86;
+    /// Its amplifier's input: what is louder than this many oscillators it rounds off.
+    const ROOF: f32 = 3.0;
+}
+impl Part for MonoOb74 {
+    fn clear(&mut self) {
+        self.0.reset();
+    }
+}
+impl Filter for MonoOb74 {
+    #[inline]
+    fn next(&mut self, x: f32, cutoff: Hz, resonance: f32, _: Rate<Twice>) -> f32 {
+        let y = self.0.next(Self::VOLTS * x, cutoff.0, resonance).low / (Self::VOLTS * StateFilter::PASS);
+        Self::ROOF * overload(y / Self::ROOF)
+    }
+}
+pub fn monoob74(m: &Make) -> Box<dyn Filter> {
+    Box::new(MonoOb74(StateFilter::new(2.0 * m.sample_rate)))
 }
 
 /// Twin-Y77's high-pass and low-pass, 12 dB per octave each. Linear, and its resonance never rings by itself.

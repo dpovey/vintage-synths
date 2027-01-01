@@ -1,0 +1,8 @@
+{
+  "name": "Notch Lead",
+  "demo": "60:.5:.05 63:.25:.05 67:.6:.05 65:.3:.05 70:1.6:.6",
+  "values": {
+    "mix1": -1, "mix2": -1, "fine2": 8, "mode": 0.5, "cutoff": 0.55, "resonance": 0.1, "filter_mod": 0.35,
+    "filter_from": 0, "lfo": 0.5, "follow": 1, "glide": 0.06, "vibrato": 0.7, "s1": 0.9, "d1": 0.35, "every": 0
+  }
+}

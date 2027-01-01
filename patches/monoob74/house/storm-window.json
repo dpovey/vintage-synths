@@ -1,0 +1,8 @@
+{
+  "name": "Storm Window",
+  "demo": "48:3:.4 55:2.5:1",
+  "values": {
+    "mix1": 0, "mix3": -1, "band": 1, "cutoff": 0.55, "resonance": 0.93, "filter_mod": 0.3, "filter_from": 0,
+    "lfo": 0.25, "a1": 0.42, "d1": 0.55, "s1": 0.9, "follow": 1
+  }
+}

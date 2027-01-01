@@ -28,6 +28,7 @@ Some sources don't say outright that they are of hardware, or which model; each 
 | [Flange-Eh78](flange-eh78.md#against-recordings) (Deluxe Electric Mistress) | how the delay moves, in one recording of a real one and three notes through a copy: F-1085 | the shape of the sweep, and that dry and delayed add: F-1086 | nothing | how the knobs are marked, tone |
 | Poly-S78 (Prophet-5) | nothing: [the only lossless samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
 | Octa-Ob80 (OB-Xa) | nothing: [even the later OB-8's samples are out of reach](#waiting-for-a-person) | — | nothing | everything |
+| Mono-Ob74 (SEM 1A) | nothing: hardly any recording of an original found, and none of single sounds | — | nothing | everything; it agrees with ngspice's simulation of the drawing: F-1311 |
 | Octa-R81 (Jupiter-8) | nothing: [only finished sounds](#looked-at-and-not-used) | — | nothing | everything; its filter agrees with another simulation of the same drawing: F-641 |
 | Table-P82 (PPG Wave 2.2) | nothing: [only finished sounds](#looked-at-and-not-used). Its waves are our own, so only filter and envelopes could be compared | — | nothing | everything |
 | [Grid-E71](#grid-e71-and-the-vcs3) (Synthi A) | the filter's slope on noise, an oscillator's sweep | nothing speaks against either | nothing | nearly everything: the recordings give no settings |

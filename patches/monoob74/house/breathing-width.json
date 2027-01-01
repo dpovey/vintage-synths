@@ -1,0 +1,9 @@
+{
+  "name": "Breathing Width",
+  "demo": "50+57+62+65:2.6:.3 48+55+60+64:3:1",
+  "values": {
+    "many": 1, "mix1": 1, "mix2": 1, "mod1": 0.45, "mod2": 0.35, "from1": 0, "from2": 0, "lfo": 0.6, "fine2": 6,
+    "cutoff": 0.52, "resonance": 0.1, "filter_mod": 0.1, "filter_from": 0, "a1": 0.45, "d1": 0.55, "s1": 0.9,
+    "follow": 0.4, "drift": 0.5
+  }
+}

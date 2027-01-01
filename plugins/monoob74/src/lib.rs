@@ -1,0 +1,238 @@
+//! Mono-Ob74, a synth plug-in based on the Oberheim SEM 1A: parameters, a panel with the sections of its drawing, and the glue between host, hardware and voice.
+
+mod voice;
+
+use synth_dsp::unit::{Cents, Hz, Secs, Semis};
+use synth_panel::{Color32, Control, IVORY, Kind, Panel, Rocker, Section};
+use synth_plugin::{Instrument, settings::*};
+use voice::{Contour, Ext, Source, Keys, Patch, TOP, Voice, curve};
+
+const FROM: &[&str] = &["LFO", "EXT", "ENV"];
+const EXTS: &[&str] = &["Wheel", "Velocity", "Pressure", "VCO 2", "Noise"];
+const KEYS: &[&str] = &["Last", "Low", "High"];
+
+impl Position for Source {
+    const ALL: &'static [Self] = &[Self::Lfo, Self::Ext, Self::Env];
+}
+impl Position for Ext {
+    const ALL: &'static [Self] = &[Self::Wheel, Self::Velocity, Self::Pressure, Self::Two, Self::Noise];
+}
+impl Position for Keys {
+    const ALL: &'static [Self] = &[Self::Newest, Self::Lowest, Self::Highest];
+}
+
+/// A knob whose middle is off, shown as -10 to 10.
+fn sides(name: &str, default: f32) -> Setting<f32> {
+    use nih_plug::prelude::*;
+    FloatParam::new(name, default, FloatRange::Linear { min: -1.0, max: 1.0 })
+        .with_value_to_string(std::sync::Arc::new(|v| synth_plugin::controls::rounded(1)(v * 10.0)))
+        .with_string_to_value(std::sync::Arc::new(|s| s.trim().parse::<f32>().ok().map(|v| v / 10.0)))
+        .into()
+}
+/// The filter's frequency for its knob alone.
+fn opened(knob: f32) -> f32 {
+    curve(TOP - 10.0 * (1.0 - knob)).0
+}
+
+synth_plugin::settings! {
+    /// Every control as the panel has it.
+    struct Controls {
+        freq1: Semis = semitones("VCO 1 Frequency", 0, -24, 24),
+        mod1: f32 = sides("VCO 1 Modulation", 0.0),
+        from1: Source = choice("VCO 1 Mod Source", Source::Lfo, FROM),
+        width1: f32 = amount("VCO 1 Pulse Width", 0.5),
+        freq2: Semis = semitones("VCO 2 Frequency", 0, -24, 24),
+        fine2: Cents = cents("VCO 2 Fine", 100.0),
+        mod2: f32 = sides("VCO 2 Modulation", 0.0),
+        from2: Source = choice("VCO 2 Mod Source", Source::Lfo, FROM),
+        width2: f32 = amount("VCO 2 Pulse Width", 0.5),
+        sync: bool = button("Sync", false),
+        a1: f32 = law("Env 1 Attack", 0.0, 1.0, Contour::attack_s, "s"),
+        d1: f32 = law("Env 1 Decay", 0.4, 1.0, Contour::fall_s, "s"),
+        s1: f32 = amount("Env 1 Sustain", 0.8),
+        a2: f32 = law("Env 2 Attack", 0.0, 1.0, Contour::attack_s, "s"),
+        d2: f32 = law("Env 2 Decay", 0.45, 1.0, Contour::fall_s, "s"),
+        s2: f32 = amount("Env 2 Sustain", 0.3),
+        lfo: Hz = hertz("LFO Rate", 5.0, 0.066, 14.2, 3.0),
+        restart: bool = button("LFO Restart", false),
+        cutoff: f32 = law("VCF Frequency", 0.6, 1.0, opened, "Hz"),
+        resonance: f32 = amount("VCF Resonance", 0.2),
+        filter_mod: f32 = sides("VCF Modulation", 0.3),
+        filter_from: Source = choice("VCF Mod Source", Source::Env, FROM),
+        mode: f32 = amount("VCF Mode", 0.0),
+        band: bool = button("Band-Pass", false),
+        mix1: f32 = sides("VCO 1 Level", -1.0),
+        mix2: f32 = sides("VCO 2 Level", 0.0),
+        mix3: f32 = sides("Noise / Sub Level", 0.0),
+        open: bool = either("VCA", false, &["Env 1", "On"]),
+        ext: Ext = choice("EXT Input", Ext::Wheel, EXTS),
+        follow: f32 = amount("Key Follow", 0.5),
+        glide: Secs = time("Glide", 0.0, 0.0, 3.0, 3.0),
+        keys: Keys = choice("Key Priority", Keys::Newest, KEYS),
+        every: bool = either("Trigger", true, &["First", "Every"]),
+        bend: Semis = semitones("Bend Range", 2, 0, 12),
+        vibrato: f32 = amount("Wheel Vibrato", 0.5),
+        velocity: f32 = amount("Velocity", 0.3),
+        tune: Cents = cents("Tune", 100.0),
+        drift: f32 = amount("Drift", 0.1),
+        volume: f32 = amount("Volume", 0.8),
+        many: bool = either("Voices", false, &["1", "4"]),
+    }
+}
+
+struct MonoOb74;
+
+const TEN: &[(f32, &str)] = &[
+    (0.0, "0"), (0.1, ""), (0.2, "2"), (0.3, ""), (0.4, "4"), (0.5, ""), (0.6, "6"), (0.7, ""), (0.8, "8"), (0.9, ""), (1.0, "10"),
+];
+const OCTAVES: &[(f32, &str)] = &[(0.0, "-2"), (0.125, ""), (0.25, "-1"), (0.375, ""), (0.5, "0"), (0.625, ""), (0.75, "1"), (0.875, ""), (1.0, "2")];
+/// Ticks at every fifth, and a word at either end and in the middle.
+macro_rules! ends {
+    ($low:literal, $middle:literal, $high:literal) => {
+        &[(0.0, $low), (0.1, ""), (0.2, ""), (0.3, ""), (0.4, ""), (0.5, $middle), (0.6, ""), (0.7, ""), (0.8, ""), (0.9, ""), (1.0, $high)]
+    };
+}
+const EITHER: &[(f32, &str)] = ends!("-", "0", "+");
+const BENDS: &[(f32, &str)] = &[(0.0, "0"), (2.0 / 12.0, "2"), (4.0 / 12.0, ""), (0.5, "6"), (8.0 / 12.0, ""), (10.0 / 12.0, ""), (1.0, "12")];
+
+const BLACK: Color32 = Color32::from_rgb(0x34, 0x34, 0x38);
+const RED: Color32 = Color32::from_rgb(0xb4, 0x3a, 0x2c);
+const fn lying(colour: Color32) -> Rocker {
+    Rocker { colour, upright: false, ends: ["", "ON"], first_is_on: false }
+}
+const ON: &Rocker = &lying(BLACK);
+const SYNC: &Rocker = &lying(RED);
+const VCA: &Rocker = &Rocker { colour: BLACK, upright: false, ends: ["ENV 1", "ON"], first_is_on: false };
+const TRIGGER: &Rocker = &Rocker { colour: BLACK, upright: false, ends: ["1ST", "ALL"], first_is_on: false };
+const VOICES: &Rocker = &Rocker { colour: RED, upright: false, ends: ["1", "4"], first_is_on: false };
+
+impl Instrument for MonoOb74 {
+    const NAME: &'static str = "Mono-Ob74";
+    const CLAP_ID: &'static str = "dev.dpvy.monoob74";
+    const DESCRIPTION: &'static str = "Synth based on the Oberheim SEM 1A";
+    const IDS: &'static [&'static str] = IDS;
+    const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
+    const FADERS: &'static [usize] = &[
+        Ix::a1 as usize, Ix::d1 as usize, Ix::s1 as usize, Ix::a2 as usize, Ix::d2 as usize, Ix::s2 as usize, Ix::mix1 as usize, Ix::mix2 as usize,
+        Ix::volume as usize,
+    ];
+    const KNOBS: &'static [usize] = &[
+        Ix::cutoff as usize, Ix::resonance as usize, Ix::filter_mod as usize, Ix::mode as usize, Ix::lfo as usize, Ix::mod1 as usize, Ix::mod2 as usize,
+        Ix::fine2 as usize,
+    ];
+    type Params = SynthParams;
+    type Engine = Voice;
+
+    fn panel() -> Panel {
+        use Kind::{BigDial, Dial, Rotary};
+        let c = |ix: Ix, label, kind| Control { index: ix as usize, label, kind };
+        let on = |ix: Ix, label, r| c(ix, label, Kind::Rocker(r));
+        let s = |title, x0: f32, x1: f32| Section::new(title, BLACK, Vec::new()).at(x0, 40.0, x1 - x0, 372.0);
+        const A: f32 = 132.0;
+        const B: f32 = 226.0;
+        const C: f32 = 322.0;
+        const WHENCE: Kind = Rotary(FROM);
+        const DETUNE: &[(f32, &str)] = &[(0.0, "-1"), (0.25, ""), (0.5, "0"), (0.75, ""), (1.0, "1")];
+        Panel {
+            name: "Mono-Ob74",
+            tagline: "synthesizer module",
+            size: (1304, 640),
+            style: IVORY,
+            rows: vec![vec![
+                s("PLAY", 26.0, 200.0)
+                    .place(70.0, A, c(Ix::tune, "TUNE", Dial(DETUNE)))
+                    .place(154.0, A, c(Ix::glide, "GLIDE", Dial(TEN)))
+                    .place(70.0, B, c(Ix::bend, "BEND", Dial(BENDS)))
+                    .place(154.0, B, c(Ix::vibrato, "VIBRATO", Dial(TEN)))
+                    .place(113.0, C, c(Ix::keys, "KEY PRIORITY", Rotary(&["LAST", "LOW", "HIGH"]))),
+                s("VCO 1", 200.0, 350.0)
+                    .place(275.0, A, c(Ix::freq1, "FREQUENCY", BigDial(OCTAVES)))
+                    .place(239.0, B, c(Ix::mod1, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
+                    .place(313.0, B, c(Ix::width1, "PULSE WIDTH", Dial(TEN)))
+                    .place(275.0, C, c(Ix::from1, "", WHENCE)),
+                s("VCO 2", 350.0, 500.0)
+                    .place(391.0, A, c(Ix::freq2, "FREQUENCY", BigDial(OCTAVES)))
+                    .place(464.0, A, c(Ix::fine2, "FINE", Dial(DETUNE)))
+                    .place(389.0, B, c(Ix::mod2, "MODULATION", Dial(ends!("FREQ", "0", "PW"))))
+                    .place(463.0, B, c(Ix::width2, "PULSE WIDTH", Dial(TEN)))
+                    .place(350.0, C, on(Ix::sync, "SYNC", SYNC))
+                    .place(425.0, C, c(Ix::from2, "", WHENCE)),
+                s("VCF", 500.0, 834.0)
+                    .place(544.0, A, c(Ix::cutoff, "FREQUENCY", BigDial(TEN)))
+                    .place(627.0, A, c(Ix::resonance, "RESONANCE", Dial(TEN)))
+                    .place(710.0, A, c(Ix::mode, "MODE", Dial(ends!("LP", "NOTCH", "HP"))))
+                    .place(792.0, A, on(Ix::band, "BAND-PASS", ON))
+                    .place(544.0, B, c(Ix::filter_mod, "MODULATION", Dial(EITHER)))
+                    .place(642.0, B, c(Ix::filter_from, "", WHENCE))
+                    .place(762.0, B, c(Ix::follow, "KEY FOLLOW", Dial(TEN)))
+                    .place(560.0, C, c(Ix::mix1, "VCO 1", Dial(ends!("SAW", "0", "PULSE"))))
+                    .place(666.0, C, c(Ix::mix2, "VCO 2", Dial(ends!("SAW", "0", "PULSE"))))
+                    .place(772.0, C, c(Ix::mix3, "EXT", Dial(ends!("NOISE", "0", "SUB")))),
+                s("ENVELOPES + LFO", 834.0, 1088.0)
+                    .place(877.0, A, c(Ix::a1, "ATTACK 1", Dial(TEN)))
+                    .place(961.0, A, c(Ix::d1, "DECAY 1", Dial(TEN)))
+                    .place(1045.0, A, c(Ix::s1, "SUSTAIN 1", Dial(TEN)))
+                    .place(877.0, B, c(Ix::a2, "ATTACK 2", Dial(TEN)))
+                    .place(961.0, B, c(Ix::d2, "DECAY 2", Dial(TEN)))
+                    .place(1045.0, B, c(Ix::s2, "SUSTAIN 2", Dial(TEN)))
+                    .place(919.0, C, c(Ix::lfo, "LFO RATE", Dial(TEN)))
+                    .place(1008.0, C, on(Ix::restart, "LFO RESTART", ON)),
+                s("OUTPUT", 1088.0, 1278.0)
+                    .place(1138.0, A, c(Ix::volume, "VOLUME", Dial(TEN)))
+                    .place(1228.0, A, c(Ix::velocity, "VELOCITY", Dial(TEN)))
+                    .place(1138.0, B, on(Ix::open, "VCA", VCA))
+                    .place(1228.0, B, c(Ix::drift, "DRIFT", Dial(TEN)))
+                    .place(1183.0, C, c(Ix::ext, "EXT", Rotary(&["WHEEL", "VEL", "PRESS", "VCO 2", "NOISE"]))),
+                s("", 26.0, 188.0)
+                    .place(71.0, 462.0, on(Ix::every, "TRIGGER", TRIGGER))
+                    .place(143.0, 462.0, on(Ix::many, "VOICES", VOICES)),
+            ]],
+        }
+    }
+
+    fn patch(read: &mut dyn FnMut(usize) -> f32) -> Patch {
+        let c = Controls::read(read);
+        Patch {
+            freq: [c.freq1, c.freq2 + c.fine2.into()],
+            modulation: [c.mod1, c.mod2],
+            from: [c.from1, c.from2],
+            width: [c.width1, c.width2],
+            sync: c.sync,
+            env: [Contour::new(c.a1, c.d1, c.s1), Contour::new(c.a2, c.d2, c.s2)],
+            lfo: c.lfo,
+            restart: c.restart,
+            cutoff: c.cutoff,
+            resonance: c.resonance,
+            filter_mod: c.filter_mod,
+            filter_from: c.filter_from,
+            mode: c.mode,
+            band: c.band,
+            level: [c.mix1, c.mix2, c.mix3],
+            open: c.open,
+            ext: c.ext,
+            follow: c.follow,
+            glide: c.glide,
+            keys: c.keys,
+            every: c.every,
+            bend: c.bend,
+            vibrato: c.vibrato,
+            velocity: c.velocity,
+            tune: c.tune.into(),
+            drift: c.drift,
+            volume: c.volume,
+            many: c.many,
+        }
+    }
+}
+
+synth_plugin::export!(MonoOb74);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panel_and_presets_name_real_parameters() {
+        synth_plugin::Synth::<MonoOb74>::check_panel_and_presets();
+    }
+}
