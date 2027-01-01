@@ -51,13 +51,13 @@ Bout{n} 0 {summing} I = i(V4{n}) - i(V3{n})"""
 MODELS = """.model dx D(IS=1e-15)
 .model qx NPN(IS=1e-16 BF=1e5)
 .options temp=26.829 tnom=26.829 reltol=1e-5 abstol=1e-13 vntol=1e-8"""
-def amplifier(n, summing, out):
+def amplifier(n, summing, out, down=2, up=5):
     """1 MHz, 2 V down and 5 V up from its rest, with the resistor to ground at its input."""
     return f"""R4{n} {summing} 0 30k
 Gamp{n} 0 h{n} 0 {summing} 1
 Rg{n} h{n} 0 1e5
 Cg{n} h{n} 0 {1 / (2 * np.pi * 1e6)}
-Bh{n} h{n} 0 I = max(0, v(h{n}) - 5) * 1k + min(0, v(h{n}) + 2) * 1k
+Bh{n} h{n} 0 I = max(0, v(h{n}) - {up}) * 1k + min(0, v(h{n}) + {down}) * 1k
 Eout{n} {out} 0 h{n} 0 1"""
 def expander(n, into, out, **parts): return f"{half(n, into, f'm{n}', **parts)}\nRf{n} m{n} {out} 20k\n{amplifier(n, f'm{n}', out)}"
 def compressor(n, into, out, **parts):

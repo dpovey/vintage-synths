@@ -239,7 +239,7 @@ impl Engine for Poly {
             faded: match p.lfo_mode { Trig::Auto => ((self.phrase_s - wait) / rise.max(1e-3)).clamp(0.0, 1.0), Trig::Manual => 0.0 },
         };
         let gate_k = 1.0 - (-1.0 / (0.002 * rate.hz())).exp();
-        let g = (std::f32::consts::PI * HPF_HZ[p.hpf.min(3)] / rate.hz()).tan();
+        let g = (std::f32::consts::PI * HPF_HZ[p.hpf.min(3)].min(0.45 * rate.hz()) / rate.hz()).tan();
         let hpf_k = g / (1.0 + g);
         let stages = p.env();
         let sweep = SWEEPS[p.chorus.min(3)].as_ref();

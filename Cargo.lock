@@ -378,6 +378,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "chorusr79"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "chorusr82"
 version = "0.4.0"
 dependencies = [
@@ -880,6 +891,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "echor77"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "ecolor"
 version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1074,6 +1097,18 @@ dependencies = [
 
 [[package]]
 name = "filterma74"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
+name = "filtermu72"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",

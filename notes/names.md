@@ -26,12 +26,13 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | L | Linn | Drum-L82 |
 | M | Moog | Mono-M70 |
 | Ma | Maestro | Filter-Ma74 |
+| Mu | Musitronics | Filter-Mu72 |
 | Mx | MXR | Phase-Mx74, Phase-Mx75 |
 | Ob | Oberheim | Drum-Ob80, Octa-Ob80 |
 | Om | ondes Martenot | Wire-Om75 |
 | P | PPG | Table-P82 |
 | Pc | ProCo | Drive-Pc79 |
-| R | Roland | Quad-R78, Drum-R80, Bass-R81, Octa-R81, Mono-R82, Poly-R82, Chorus-R82, Drum-R83, Hybrid-R87 |
+| R | Roland | Echo-R77, Quad-R78, Chorus-R79, Drum-R80, Bass-R81, Octa-R81, Mono-R82, Poly-R82, Chorus-R82, Drum-R83, Hybrid-R87 |
 | S | Sequential Circuits | Poly-S78 |
 | Se | Shin-ei | Phase-Se68 |
 | Te | Teletronix | Comp-Te62 |

@@ -7,7 +7,7 @@ How to cut a circuit up and what the solver can and can't do is in [Circuits fro
 | Step | Ready to use | Done when |
 |---|---|---|
 | 1. Collect the sources | [the list's links](next-effects.md#pedals), [the rules for them](next-effects.md#rules-for-these-sources), `fxmatch.py fetch` for notes of EGFxSet, `fxmatch.py sheet` to read a scan | each part has a value, and each conflict between sources is written down |
-| 2. Type the drawing as a netlist | `scripts/spice.py`; copy the head of `scripts/vibe_circuit.py`; `fxmatch.py readings` where two people typed it | ngspice gives what was measured on a real one, or it is known why not |
+| 2. Write the drawing's parts as [a list](../circuits/README.md), and type it as a netlist | `scripts/spice.py`; copy the head of `scripts/vibe_circuit.py`; `fxmatch.py readings` where two people typed it | ngspice gives what was measured on a real one, or it is known why not |
 | 3. Build the circuit for the solver | `Circuit`, `Steps::at_rest` | the plug-in's circuit runs and rests |
 | 4. Compare the two | `Circuit::netlist`, `bench::hand_over`, `spice.compare`; `fxmatch.py curve` | only parts that are meant to differ do, and small sounds are as loud in both |
 | 5. Compare loud sounds | `fxmatch.py drive`, `bench::harmonics` | a test holds ngspice's numbers |

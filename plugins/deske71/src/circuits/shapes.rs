@@ -22,9 +22,9 @@ impl Sine {
     pub fn new(phase: f32) -> Self {
         Self { wave: SineRamp::new(&SINE, phase), top: 0.0 }
     }
-    /// How far C52 comes in half a sample, by the trapezoidal rule, for `next`.
+    /// How far C52 comes in half a sample, by the trapezoidal rule, for `next`. Beyond half the rate the rule would have it grow without end.
     pub fn top(sr: f32) -> f32 {
-        let g = (PI * Self::TOP_HZ / sr).tan();
+        let g = (PI * Self::TOP_HZ.min(0.45 * sr) / sr).tan();
         g / (1.0 + g)
     }
     /// `top`: see there; the others as in `SineRamp`.
