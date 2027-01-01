@@ -176,20 +176,24 @@ fn jumps_of_the_song() {
 }
 
 /// A new tempo in the middle of a block, at beat 2.013 of the bar that is recorded: how much of the phrase bar 2 then has.
-/// FAULT, printed and not asserted: F-1434. The first half should have the same level with every block.
+/// The first half has the same level with every block.
 #[test]
 fn a_tempo_that_jumps_while_it_records() {
     let x = phrase(8.0);
     macro_rules! song { ($to:expr) => { (|at, sr| { let t = at as f64 / sr; let b = 2.013; if t * 2.0 < b { (true, t * 2.0, 120.0) } else { (true, b + (t - b / 2.0) * $to / 60.0, $to) } }) as Song } }
+    let mut wrong = vec![];
     for (to, song) in [(126.0, song!(126.0)), (140.0, song!(140.0)), (150.0, song!(150.0)), (180.0, song!(180.0)), (100.0, song!(100.0)), (90.0, song!(90.0)), (60.0, song!(60.0))] {
-        let row: Vec<String> = [64usize, 256, 512, 1024, 2048].iter().map(|b| {
+        let row: Vec<(f32, String)> = [64usize, 256, 512, 1024, 2048].iter().map(|b| {
             let mut r = bare(&[("Key", "Song"), ("Bars", "1"), ("Play From Bar", "2")]);
             let y = r.play(&Take::new(&x).blocks(&[*b]).song(song))[0].clone();
             // from where bar 2 begins
             let from = ((2.013 / 2.0 + (4.0 - 2.013) * 60.0 / to) * SR) as usize;
             let first = y[from..].iter().position(|v| v.abs() > 1e-4).map_or(-1.0, |i| i as f64 / SR);
-            format!("{b}: the first half rms {:.4}, heard from {first:.3} s", rms(&y[from..from + 48000]))
+            let half = rms(&y[from..from + 48000]);
+            (half, format!("{b}: the first half rms {half:.4}, heard from {first:.3} s"))
         }).collect();
-        println!("JUMP 120 to {to}: {row:?}");
+        println!("JUMP 120 to {to}: {:?}", row.iter().map(|r| &r.1).collect::<Vec<_>>());
+        if row[0].0 < 0.05 || row.iter().any(|r| (r.0 / row[0].0 - 1.0).abs() > 0.02) { wrong.push(to) }
     }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
