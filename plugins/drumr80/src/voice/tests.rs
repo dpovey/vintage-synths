@@ -721,3 +721,20 @@ fn no_kit_is_made_on_the_audio_thread() {
     }
     assert_eq!(synth_dsp::made::asked(), made);
 }
+/// A copy has no room to spare, as what was made anew may have: it takes no memory as it plays either, nor for a reset.
+#[test]
+fn a_copy_takes_no_memory_as_it_plays() {
+    drop(Voice::new(SR));
+    let (mut v, mut p) = (Voice::new(SR), patch());
+    let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+    COUNT.with(|c| c.set(0));
+    for i in 0..6 {
+        p.fine = i % 2 == 1;
+        for key in 0..128 {
+            v.note_on(key, 1.0, &p);
+            for _ in 0..3 { v.render(&p, &mut l, &mut r) }
+        }
+        if i > 2 { v.reset() }
+    }
+    assert_eq!(COUNT.with(Cell::get), 0);
+}

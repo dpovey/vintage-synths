@@ -54,6 +54,23 @@ impl LowPass {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// After a reset a copy is as a new one after its own, and it is as one that came to rest by itself at odd rates too.
+    #[test]
+    fn copies_start_anew_and_at_odd_rates() {
+        let alone = |sr: f32| LowPass(MatrixFilter::new(&PARTS, sr));
+        let play = |f: &mut LowPass| -> Vec<f32> {
+            let mut noise = synth_dsp::Noise::new(7);
+            f.settle(300.0, 0.6);
+            (0..3000).map(|i| f.next(5.0 * noise.next(), 200.0 + i as f32, 0.6)).collect()
+        };
+        for sr in [2e3, 22.05e3, 96001.5, 1.536e6] {
+            let (mut a, mut b) = (alone(sr), LowPass::new(sr));
+            assert!(play(&mut a) == play(&mut b), "{sr}");
+            a.renew();
+            b.renew();
+            assert!(play(&mut a) == play(&mut b) && play(&mut LowPass::new(sr)) == play(&mut alone(sr)), "{sr} after a reset");
+        }
+    }
     /// A copy is as one that came to rest by itself.
     #[test]
     fn copies_are_fresh() {

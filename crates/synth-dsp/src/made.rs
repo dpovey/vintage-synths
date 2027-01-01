@@ -54,4 +54,58 @@ mod tests {
         for rate in 0..100 { MADE.at(rate as f32, || vec![rate as f32]); }
         assert_eq!(MADE.0.lock().unwrap().len(), RATES);
     }
+    /// One that panics as it is made is made again when it is next asked for, and what was there before is still there.
+    #[test]
+    fn a_panic_spoils_nothing() {
+        static MADE: Made<Vec<f32>> = Made::new();
+        MADE.at(1.0, || vec![1.0]);
+        assert!(std::thread::spawn(|| MADE.at(2.0, || panic!("on purpose"))).join().is_err());
+        assert_eq!(MADE.at(1.0, || unreachable!()), [1.0]);
+        assert_eq!(MADE.at(2.0, || vec![2.0]), [2.0]);
+    }
+    /// Threads that ask at once, for more rates than are kept, each get the part of their own rate; and for one rate it is made once.
+    #[test]
+    fn many_ask_at_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+        static MADE: Made<Vec<f32>> = Made::new();
+        static TIMES: AtomicUsize = AtomicUsize::new(0);
+        let slow = |rate: f32| { TIMES.fetch_add(1, Relaxed); std::thread::sleep(std::time::Duration::from_millis(2)); vec![rate; 100] };
+        std::thread::scope(|s| for _ in 0..8 { s.spawn(|| assert_eq!(MADE.at(7.0, || slow(7.0)), [7.0; 100])); });
+        assert_eq!(TIMES.load(Relaxed), 1);
+        std::thread::scope(|s| for k in 0..8 {
+            s.spawn(move || for i in 0..100 {
+                let rate = ((i * (k + 1)) % 7) as f32;
+                let mut part = MADE.at(rate, || slow(rate));
+                assert_eq!(part, [rate; 100]);
+                part.fill(-1.0);
+            });
+        });
+        assert!(MADE.0.lock().unwrap().len() <= RATES);
+    }
+    /// A drum machine opens at 48 kHz, is given the host's 44.1 kHz and renders ahead once. The next to open finds all that it needs.
+    #[test]
+    fn a_bounce_leaves_what_the_next_one_needs() {
+        use crate::stepped::{Machine, Stepped};
+        use std::cell::Cell;
+        thread_local!(static TIMES: Cell<usize> = const { Cell::new(0) });
+        struct Kit;
+        impl Machine for Kit {
+            fn new(sr: f32) -> Self {
+                static MADE: Made<()> = Made::new();
+                MADE.at(sr, || TIMES.set(TIMES.get() + 1));
+                Self
+            }
+            fn settle(&mut self) {}
+        }
+        let open = |bounce| {
+            let _ = Stepped::<Kit, 1>::new(48000.0);
+            let mut kit = Stepped::<Kit, 1>::new(44100.0);
+            kit.ahead(bounce);
+            kit.fine(false);
+        };
+        open(true);
+        assert_eq!(TIMES.replace(0), 5);
+        open(false);
+        assert_eq!(TIMES.get(), 0, "made again for the second");
+    }
 }
