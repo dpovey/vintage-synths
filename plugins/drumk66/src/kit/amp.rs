@@ -91,8 +91,8 @@ pub(super) fn hiss(sr: f64) -> Drawn<2> {
     let h = halves(GAIN, 0.5);
     Drawn::new(b, code::hiss::WRITTEN, &[(junction, 0.0)], &["hiss"], [(trimmer[0], h[0]), (trimmer[1], h[1])], sr)
 }
-/// How loud the junction hisses, in volts for the square root of a hertz. The sheet doesn't say. This makes some 50 mV over what can be heard with the trimmer in the middle, where the
-/// transistors that it goes to begin to bend (F-1850).
+/// How loud the junction hisses, in volts for the square root of a hertz. The sheet doesn't say. This makes some 45 mV over what can be heard with the trimmer in the middle, where the
+/// transistors that it goes to begin to bend (F-1851).
 const DENSITY: f64 = 3.4e-5;
 /// How far up it goes, in hertz. Of a junction behind tens of kilohms and a transistor with a few picofarads from collector to base no more gets through. Without this it would be the wider the
 /// finer the steps are, and overload what it goes to.

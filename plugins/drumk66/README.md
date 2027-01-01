@@ -5,11 +5,11 @@ A drum machine with fifteen voices and twenty rhythms, based on the Korg Mini Po
 
 ![A silver-green plate between wooden cheeks: five sliders with blue and yellow caps, a large tempo knob and two switches, two rows of rhythms' names over ten white keys, and behind it a brown board with eleven blue trimmers](../../demo/drumk66.png)
 
-[Hear every patch](../../demo/drumk66-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
+[Play it in your browser](https://dpovey.github.io/vintage-synths/drumk66/), or [hear every patch](../../demo/drumk66-presets.m4a). Bindings, effects and scripts work [the same in every synth](../../docs/using.md).
 
 ## Play a rhythm
 
-1. Push one of the ten white keys, then START. Each key has two names above it: ROW chooses whether the upper black one or the lower gold one counts.
+1. Push one of the ten white keys, then START. Each key has two names above it: ROW chooses whether the upper black one or the lower gold one counts, and the green or the red lamp shows which.
 2. TEMPO sets the speed, unless the song plays: then the rhythm goes by the song's tempo and position.
 3. PUSHED TOGETHER WITH adds a second key's rhythm to the first. On the original you push two keys at once.
 
@@ -70,12 +70,12 @@ The MK2's PLAY and STOP turn START on and off; REWIND and FAST FORWARD load the 
 
 - **Rhythms** are ours, as above.
 - **How long it rings** is assumed: 100 ohms of wire for each henry of a coil, the same for all. A small sketch on Korg's drawing of the bass drum's wave fits about that.
-- **Two voices miss the pitch that Korg printed,** because the parts that Korg printed do. The rim shot rings at 1557 Hz and not 860, and the snares' coils at about 3.0 kHz and not 5.5. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
+- **Two voices miss the pitch that Korg printed,** because the parts that Korg printed do. The rim shot rings at 1.55 kHz and not 860 Hz, and the snares' coils at about 3 kHz and not 5.5. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
 - **Added:** keys and pads, softer strokes, START BY, and the effects.
 - **Left out:** the quieter of its two output jacks, its lamps and the foot switch's socket.
 - Pitch wheel and mod wheel do nothing.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
-COST
+**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 9 % with the first patch's rhythm, 11 to 12 % with Hot Preamp, the dearest patch, and up to 18 % with every voice struck eight times a second.
 
 How it works, with the measurements: [design](../../notes/drum-k66.md). Where the numbers come from: [findings](../../notes/findings.md#drum-k66-based-on-the-korg-mini-pops-7).

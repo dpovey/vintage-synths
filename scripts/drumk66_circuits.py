@@ -8,6 +8,7 @@
   uv run scripts/drumk66_circuits.py parts                the plug-in's lists beside this netlist, part by part
   uv run scripts/drumk66_circuits.py coils                the bass drum beside the sheet's own sketch of it, for several losses of the coil
   uv run scripts/drumk66_circuits.py rails                the supplies with the whole machine on them
+  uv run scripts/drumk66_circuits.py bus                  what a small current into the bus and its two filters gives at the preamplifier, at six pitches
   uv run scripts/drumk66_circuits.py numbers              ngspice's volts for the tests, into plugins/drumk66/src/kit/ngspice.txt
 
 Noise is a tone here, for two noises can't be compared.

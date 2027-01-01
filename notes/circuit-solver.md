@@ -70,6 +70,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | String-A74, whose circuit grew in between | 886 | 516 | 420 (3.1 %) | 546 (4.2 %) | 10 (0.1 %) |
 | Desk-E71 | 1,139 | 707 | 580 (4.6 %) | 601 (4.7 %) | 581 (4.6 %) |
 | Grid-E71, whose oscillators and output channels also changed | 1,166 | 743 | 633 (6.7 %) | 655 (6.6 %) | 656 (6.8 %) |
+| Drum-K66 |  |  | 1,063 (8.6 %) | 2,070 (16.2 %) | 47 (0.3 %) |
 | Drum-K79 | 450 | 403 | 330 (3.2 %) | 1,491 (14.6 %) | 72 (0.5 %) |
 | Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,433 (31.7 %) | 55 (0.3 %) |
 | Drum-R78 |  |  | 444 (4.4 %) | 1,951 (20.4 %) | 60 (0.4 %) |
