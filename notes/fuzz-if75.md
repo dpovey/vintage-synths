@@ -66,7 +66,7 @@ That gives gains of 26 and 161, a saturation current of 1.1 µA and a leak of 0.
 
 **Only the second gain, about 161, is firm.** The volts don't settle the first transistor: a gain of 15 with a leak of 1.92 µA and one of 20 with 0.88 are both off by 0.04 V at most, and ours by 0.05. So every leak up to about 2 µA fits as well. Gains of 35 and up don't fit: 0.11 V off and more.
 
- A hand tester reads a germanium transistor higher, as its leak counts too, so 47 and 26 don't contradict each other. The volts of a third copy fit no pair better than 0.08 V, and its supply isn't told.
+A hand tester reads a germanium transistor higher, as its leak counts too, so 47 and 26 don't contradict each other. The volts of a third copy fit no pair better than 0.08 V, and its supply isn't told.
 
 What another pair would change, in ngspice:
 
