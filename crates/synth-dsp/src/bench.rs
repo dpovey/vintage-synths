@@ -14,7 +14,7 @@ use std::{
 };
 
 /// The sample rates that hosts use.
-const HOSTS: [f64; 9] = [22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0];
+const HOSTS: [f64; 12] = [8_000.0, 11_025.0, 16_000.0, 22_050.0, 32_000.0, 44_100.0, 48_000.0, 88_200.0, 96_000.0, 176_400.0, 192_000.0, 384_000.0];
 
 /// Checks that `file` holds the code of the circuit that `make` builds for a sample rate, and that this code serves at double every rate that a host uses.
 /// With `WRITE=1` it writes the file. `from`: what to change instead of it.

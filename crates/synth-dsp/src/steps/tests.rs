@@ -604,3 +604,58 @@ fn a_part_that_is_all_but_gone_changes_no_sum() {
         for sr in [44.1e3, 48e3, 88.2e3, 96e3, 192e3, 384e3] { assert_eq!(make(out, sr, Some(&order)).mark(), stock, "part {out:?} out, at {sr} Hz") }
     }
 }
+
+/// A list whose long sums are added up in pairs gives the same numbers in as many steps, and what is read elsewhere stays where it was.
+#[test]
+fn sums_in_pairs_give_the_same() {
+    let mut noise = Noise::new(5);
+    let mut longer = 0;
+    for _ in 0..500 {
+        let mut chance = |n: usize| ((0.5 + 0.4999 * noise.next() as f64) * n as f64) as usize;
+        let (given, steps) = (6, 24);
+        // mostly each goes on from the last, as a sum of many parts does
+        let list: Vec<Step> = (given..given + steps).map(|d| {
+            let mut of = |last: usize| if last > given && chance(5) != 0 { last as Reg - 1 } else { chance(d) as Reg };
+            let (a, b, c) = (of(d), of(0), of(0));
+            let d = d as Reg;
+            match chance(7) { 0 => Step::Mul(d, a, b), 1 => Step::Add(d, a, b), 2 => Step::Sub(d, a, b), 3 => Step::Sub(d, b, a), 4 => Step::More(d, a, b, c), _ => Step::Less(d, a, b, c) }
+        }).collect();
+        let kept: Vec<bool> = (0..given + steps).map(|r| r + 1 == given + steps || chance(8) == 0).collect();
+        let pairs = paired(&list, &kept);
+        let [was, is] = [&list, &pairs].map(|list| {
+            let mut r: Vec<[f64; 1]> = (0..given + steps).map(|i| [if i < given { 1.0 + 0.1 * i as f64 } else { f64::NAN }]).collect();
+            walk(list, &mut r);
+            r
+        });
+        assert_eq!(list.len(), pairs.len());
+        for i in (0..given + steps).filter(|i| kept[*i]) { assert!((was[i][0] - is[i][0]).abs() <= 1e-9 * (1.0 + was.iter().flatten().fold(0.0, |a: f64, x| a.max(x.abs()))), "{i}: {} {}", was[i][0], is[i][0]) }
+        let [was, is] = [&list, &pairs].map(|l| ready(l, given + steps).1);
+        longer += (is > was) as usize;
+    }
+    assert!(longer == 0, "{longer} lists take longer");
+}
+
+/// An order of divisors that the search for quick code may find gives what the solver's own order gives, at every host's rate, and its rounds are no longer.
+#[test]
+fn a_quick_order_gives_the_same() {
+    let mut quicker = 0;
+    for seed in (1..40).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
+        let found = Steps::<1>::searched(&c, ends.0, ends.1, SR).unwrap();
+        let chain = |s: &Steps<1>| ready(&s.round, s.r.len()).1;
+        quicker += (chain(&found) < chain(&Steps::made(&c, ends.0, ends.1, SR, Some(&[])).unwrap())) as usize;
+        for rate in [16e3, SR, 1.5e6] {
+            let [mut own, mut quick] = [&[][..], &found.order].map(|order| Steps::<1>::made(&c, ends.0, ends.1, rate, Some(order)).expect("sound at every rate"));
+            let (mut noise, mut odd) = (Noise::new(seed + 1000), 0);
+            for i in 0..1000 {
+                let x = noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 0.5 };
+                let y = [&mut own, &mut quick].map(|s| { s.input(0, 0, x); s.process(); s.output(0)[0] });
+                // as above
+                odd += ((y[0] - y[1]).abs() > 1e-5) as usize;
+            }
+            assert!(odd <= 5 && quick.missed <= own.missed, "circuit {seed} at {rate} Hz: {odd} samples differ, {} missed for {}", quick.missed, own.missed);
+        }
+    }
+    assert!(quicker >= 10, "{quicker}");
+}

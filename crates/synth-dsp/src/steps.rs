@@ -39,6 +39,74 @@ impl Step {
             Self::Less(d, a, b, c) => Self::Less(n(d), n(a), n(b), n(c)), Self::More(d, a, b, c) => Self::More(n(d), n(a), n(b), n(c)), Self::Inverse(d, a) => Self::Inverse(n(d), n(a)),
         }
     }
+    /// About how many cycles until what it makes can be used.
+    fn takes(self) -> u32 {
+        match self { Self::Add(..) | Self::Sub(..) | Self::Mul(..) => 3, Self::Less(..) | Self::More(..) => 4, Self::Inverse(..) => 8 }
+    }
+}
+/// The cycles until each register of a list is there, if only what it is made of holds it up; and the last of them.
+fn ready(list: &[Step], registers: usize) -> (Vec<u32>, u32) {
+    let mut at = vec![0; registers];
+    for s in list { let (d, of) = s.parts(); at[d as usize] = of.iter().flatten().map(|r| at[*r as usize]).max().unwrap_or(0) + s.takes() }
+    let last = at.iter().copied().max().unwrap_or(0);
+    (at, last)
+}
+/// The same sums with long ones added up in pairs, what is there first first: a processor does several sums at once, but not those that wait for each other. As many steps as before. `kept`: what
+/// something else reads, which has to keep its register.
+fn paired(list: &[Step], kept: &[bool]) -> Vec<Step> {
+    let mut reads = vec![0u32; kept.len()];
+    for r in list.iter().flat_map(|s| s.parts().1).flatten() { reads[r as usize] += 1 }
+    let mut by = vec![None; kept.len()];
+    for s in list { by[s.parts().0 as usize] = Some(*s) }
+    let sum = |r: Reg| match by[r as usize] { Some(s @ (Step::Add(..) | Step::Sub(..) | Step::Less(..) | Step::More(..))) if reads[r as usize] == 1 && !kept[r as usize] => Some(s), _ => None };
+    // what a sum is of, each with its sign: a number, or a product of two; and the registers that the sums within it had
+    fn of(s: Step, minus: bool, sum: &impl Fn(Reg) -> Option<Step>, terms: &mut Vec<(bool, Reg, Option<Reg>)>, free: &mut Vec<Reg>) {
+        let (d, x) = s.parts();
+        free.push(d);
+        let mut add = |r: Reg, minus: bool| match sum(r) { Some(s) => of(s, minus, sum, terms, free), None => terms.push((minus, r, None)) };
+        add(x[0].unwrap(), minus);
+        match s {
+            Step::Add(_, _, b) => add(b, minus),
+            Step::Sub(_, _, b) => add(b, !minus),
+            Step::Less(_, _, b, c) => terms.push((!minus, b, Some(c))),
+            Step::More(_, _, b, c) => terms.push((minus, b, Some(c))),
+            _ => unreachable!(),
+        }
+    }
+    let mut within = vec![false; kept.len()];
+    for s in list.iter().rev().filter(|s| matches!(s, Step::Add(..) | Step::Sub(..) | Step::Less(..) | Step::More(..))) {
+        let x = s.parts().1;
+        let whole = if matches!(s, Step::Add(..) | Step::Sub(..)) { 2 } else { 1 };
+        for r in x.iter().flatten().take(whole) { if sum(*r).is_some() { within[*r as usize] = true } }
+    }
+    let mut at = vec![0u32; kept.len()];
+    let mut out = Vec::with_capacity(list.len());
+    for s in list {
+        let (d, x) = s.parts();
+        if within[d as usize] { continue }
+        let mut put = |s: Step, at: &mut Vec<u32>| { let (d, of) = s.parts(); at[d as usize] = of.iter().flatten().map(|r| at[*r as usize]).max().unwrap() + s.takes(); out.push(s) };
+        if x.iter().flatten().count() < 2 || matches!(s, Step::Mul(..)) { put(*s, &mut at); continue }
+        let (mut terms, mut free) = (vec![], vec![]);
+        of(*s, false, &sum, &mut terms, &mut free);
+        // its own register lies at the bottom, for the last step
+        while terms.len() > 1 {
+            let when = |t: &(bool, Reg, Option<Reg>)| at[t.1 as usize].max(t.2.map_or(0, |c| at[c as usize]));
+            let least = |terms: &[(bool, Reg, Option<Reg>)], ok: &dyn Fn(&(bool, Reg, Option<Reg>)) -> bool| (0..terms.len()).filter(|i| ok(&terms[*i])).min_by_key(|i| (when(&terms[*i]), *i));
+            // a product goes onto a number, so the first number takes whatever is there next. At least one of them has no minus, and so has what they end as
+            let first = terms.remove(least(&terms, &|t| t.2.is_none()).expect("a sum starts from a number"));
+            let next = terms.remove(least(&terms, &|_| true).unwrap());
+            let to = free.pop().expect("as many steps as before");
+            let (minus, step) = match next {
+                (m, b, Some(c)) => (first.0, if m == first.0 { Step::More(to, first.1, b, c) } else { Step::Less(to, first.1, b, c) }),
+                (m, b, None) if m == first.0 => (m, Step::Add(to, first.1, b)),
+                (_, b, None) => (false, if first.0 { Step::Sub(to, b, first.1) } else { Step::Sub(to, first.1, b) }),
+            };
+            put(step, &mut at);
+            terms.push((minus, to, None));
+        }
+        assert!(free.is_empty() && !terms[0].0 && terms[0].1 == d, "a sum keeps its sign, its register and its number of steps");
+    }
+    out
 }
 
 /// A number that is known when the list is made; 1 where the equations have it, whatever the parts are; or a register. The last two perhaps with the other sign.
@@ -73,11 +141,14 @@ struct Maker {
     /// `Written` code has to fit all of them.
     apart: bool,
     values: Vec<(Reg, f64)>,
+    /// See `ready`: of what changes from round to round.
+    ready: Vec<u32>,
 }
 impl Maker {
     fn reg(&mut self, when: When, trial: Trial) -> Reg {
         self.when.push(when);
         self.trial.push(trial);
+        self.ready.push(0);
         Reg::try_from(self.when.len() - 1).expect("a circuit of a sensible size")
     }
     fn leaf(&mut self, when: When, trial: Trial) -> Val {
@@ -105,6 +176,7 @@ impl Maker {
     fn step(&mut self, of: &[Reg], trial: Trial, step: impl Fn(Reg) -> Step) -> Reg {
         let when = of.iter().map(|r| self.when[*r as usize]).max().unwrap();
         let d = self.reg(when, trial);
+        if when == When::Round { self.ready[d as usize] = of.iter().map(|r| self.ready[*r as usize]).max().unwrap() + step(d).takes() }
         self.steps.push((when, step(d)));
         d
     }
@@ -373,6 +445,8 @@ impl<const N: usize> Steps<N> {
         let made = |order| Self::made(c, inputs, outputs, sample_rate, Some(order));
         match made(written.order) {
             Some(mut s) if s.mark() == written.mark && s.shape() == written.shape => { s.written = Some(written); Some(s) }
+            #[cfg(debug_assertions)]
+            _ if sample_rate > 1.0 && std::env::var_os("WRITE").is_some() => Self::searched(c, inputs, outputs, sample_rate),
             _ => made(&[]),
         }
     }
@@ -401,7 +475,28 @@ impl<const N: usize> Steps<N> {
         it.begins_here();
         Some(it)
     }
+    /// For the tests that write code, where there is none yet that fits: the order of divisors whose rounds are probably the quickest, among many that are chosen partly by chance, always the same ones.
+    /// The solver's own order, which makes the fewest sums, is the first of them. Only those count that are sound at every host's rate, with a margin for parts that are changed later.
+    #[cfg(debug_assertions)]
+    fn searched(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64) -> Option<Self> {
+        // a round can't be quicker than its longest chain of sums that wait for each other; a sample has one or more rounds
+        let score = |s: &Self| { let n = s.count(); ready(&s.round, s.r.len()).1 as f64 + 0.2 * n[2] as f64 + 0.05 * (n[1] + n[3]) as f64 };
+        // from the lowest host's own rate to the highest's at 8 steps a sample
+        const RATES: [f64; 10] = [8e3, 16e3, 32e3, 44.1e3, 88.2e3, 176.4e3, 352.8e3, 384e3, 768e3, 1.6e6];
+        let lasts = |s: &Self| RATES.iter().all(|rate| Self::made_by(c, inputs, outputs, *rate, Some(&s.order), 0, 10.0 * SOUND_GIVEN).is_some_and(|x| x.mark() == s.mark()));
+        let mut best: Option<(f64, Self)> = None;
+        for chance in 0..300 {
+            let Some(s) = Self::made_by(c, inputs, outputs, sample_rate, Some(&[]), chance, SOUND_GIVEN) else { continue };
+            let score = score(&s);
+            if best.as_ref().is_none_or(|b| score < b.0) && lasts(&s) { best = Some((score, s)) }
+        }
+        match best { Some((_, s)) => Some(s), None => Self::made(c, inputs, outputs, sample_rate, Some(&[])) }
+    }
     fn made(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>) -> Option<Self> {
+        Self::made_by(c, inputs, outputs, sample_rate, order, 0, SOUND_GIVEN)
+    }
+    /// `chance` and `least`: see `eliminate`.
+    fn made_by(c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, order: Option<&[(usize, usize)]>, chance: u64, least: f64) -> Option<Self> {
         let n = c.nodes;
         let mut k = Maker { apart: order.is_some(), ..Maker::default() };
         let mut a = vec![vec![NOTHING; n]; n];
@@ -463,7 +558,7 @@ impl<const N: usize> Steps<N> {
             for (node, minus) in [(plus, false), (minus, true)] { if node != GROUND { a[out][node] = k.add(a[out][node], One(minus)) } }
         }
 
-        let (volts, divisors, order) = eliminate(&mut k, a, b, order.unwrap_or(&[]))?;
+        let (volts, divisors, order) = eliminate(&mut k, a, b, order.unwrap_or(&[]), chance, least)?;
         let between = |k: &mut Maker, (p, m): (Node, Node)| {
             let (p, m) = (if p == GROUND { NOTHING } else { volts[p] }, if m == GROUND { NOTHING } else { volts[m] });
             k.add(p, m.minus())
@@ -518,6 +613,9 @@ impl<const N: usize> Steps<N> {
             match when { When::Once | When::Moved => &mut moved, When::Sample => &mut sample, When::Round if o => &mut round, When::Round => &mut end }.push(*step);
         }
         for list in [&mut moved, &mut sample, &mut round, &mut end] { list.reverse() }
+        let mut kept = vec![false; k.when.len()];
+        for r in parts.iter().map(|p| p.solved).chain(divisors.iter().copied()).chain(outputs.iter().copied()).chain(states.iter().map(|s| s.1)).chain(end.iter().flat_map(|s| s.parts().1).flatten()) { kept[r as usize] = true }
+        let mut round = paired(&round, &kept);
         // what the rounds need lies side by side, parts of one kind together
         let mut slots: Vec<Option<Part>> = vec![];
         let ends = [Kind::Diode, Kind::Pair, Kind::Bent, Kind::Mean].map(|kind| {
@@ -921,8 +1019,12 @@ const SOUND: f64 = 1e-3;
 const SOUND_GIVEN: f64 = 1e-6;
 
 /// Every node's voltage, and the divisors that change from round to round. Takes next what makes the fewest steps in every round, among the divisors that vanish in none of the trials; or what
-/// `given` says, if that is for so many equations. Says what it took. None if there is no way, or none that is sound in the given order.
-fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usize, usize)]) -> Option<(Vec<Val>, Vec<Reg>, Vec<(usize, usize)>)> {
+/// `given` says, if that is for so many equations. Says what it took. None if there is no way, or if a divisor of the given order is less than `least` of what could be taken in its place.
+/// `chance`: 0, or a number that stands for another choice among the sound ones, which also minds how late a divisor is there.
+fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usize, usize)], mut chance: u64, least: f64) -> Option<(Vec<Val>, Vec<Reg>, Vec<(usize, usize)>)> {
+    // 0: none. Else how much it minds a divisor that is there late, and how much is left to chance
+    let late = [0.0, 0.1, 0.3, 1.0][chance as usize % 4];
+    chance = chance.wrapping_mul(0x9e3779b97f4a7c15);
     let n = b.len();
     let (mut rows, mut columns): (Vec<usize>, Vec<usize>) = ((0..n).collect(), (0..n).collect());
     let (mut order, mut divisors, mut taken) = (vec![], vec![], vec![]);
@@ -937,7 +1039,7 @@ fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usi
                 let trial = k.trial(a[r][c]);
                 if trial.iter().any(|x| !(x.abs() > 1e-18)) { continue }
                 let sound = |least: f64| trial.iter().zip(most).all(|(x, most)| x.abs() >= least * most);
-                if next.is_some() && !sound(SOUND_GIVEN) { return None }
+                if next.is_some() && !sound(least) { return None }
                 let sound = sound(SOUND);
                 let p = k.when(a[r][c]);
                 let mut sum = cost(p);
@@ -945,6 +1047,11 @@ fn eliminate(k: &mut Maker, mut a: Vec<Vec<Val>>, mut b: Vec<Val>, given: &[(usi
                     let f = p.max(k.when(a[q][c]));
                     sum += cost(f);
                     for v in columns.iter().filter(|x| **x != c).map(|x| a[r][*x]).chain([b[r]]) { if !v.is_nothing() { sum += cost(f.max(k.when(v))) } }
+                }
+                if chance != 0 {
+                    for by in [13, -7, 17i32] { chance ^= if by > 0 { chance << by } else { chance >> -by } }
+                    if let Held(r, _) = a[r][c] { sum += late * k.ready[r as usize] as f64 }
+                    sum = (sum + 1.0) * (1.0 + 0.5 * (chance % 1000) as f64 / 1000.0);
                 }
                 if best.is_none_or(|(s, x, ..)| (sound, -sum) > (s, -x)) { best = Some((sound, sum, r, c)) }
             }
