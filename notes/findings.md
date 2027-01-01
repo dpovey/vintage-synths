@@ -1755,6 +1755,24 @@ How it is made: `notes/rotor-le63.md`.
 - **F-1899** (2027-01-02, measured) Rotor-Le63's growl folds most with the highest tones: 16,007 Hz at 44.1 kHz, 10,007 Hz at 48. Of ten tones from 3 to 16 kHz the worst folds to 38 dB below the tone as the cabinet gives it back at 44.1 kHz, DRIVE 40 % and a peak of 0.5, to 47 dB at 100 % and 0.25, and to 1 dB at 100 % and full scale; at 48 kHz to 49, 49 and 10. So a choice of seven tones up to 15 kHz made it look 9 dB better than it is.
   Evidence: the same tests (little_folds_back_from_the_amplifier). Affects: Rotor-Le63; for a test of folding, sweep the tones up to the top of hearing.
 
+### Eq-Pu61 (based on the Pultec EQP-1A)
+
+How it is made: `notes/eq-pu61.md`.
+
+- **F-1960** (2027-01-02, measured) A builder's values of 1997 for the EQP-1A's network give the maker's printed curves of it: 0.73 dB rms off over 53 points, 2.1 dB at most, at 20 Hz on the 20 and 30 cps steps. The drawing in the maker's manual is of the EQP-1R, which has fewer frequencies. Limit: the curves were read by eye to about 0.4 dB.
+  Evidence: `crates/synth-dsp/src/fx/passive_tests.rs` (its_curves_are_those_that_the_maker_printed). Affects: Eq-Pu61.
+- **F-1961** (2027-01-02, measured) Eq-Pu61 agrees with ngspice, from a netlist typed apart from its lists and without the iron: gain within 0.21 dB at five settings, and for 1 kHz into the amplifier the level within 0.5 % and harmonics 2 and 3 within 15 %. At rest it has 138.8, 1.31, 1.11, 29.1 and 38.8 V where the drawing prints 140, 1.3, 1.1, 31 and 40.
+  Evidence: `scripts/eq_circuit.py`; the same tests. Affects: Eq-Pu61.
+- **F-1962** (2027-01-02, estimate) An EQP-1A is a clean unit, and what colour it has is the iron's in the lowest notes: 0.006 % at 1 kHz and +10 dBm, 0.18 % at 20 Hz and 0 dBm, 0.96 % at 20 Hz and +18. The maker promises 0.15 % at +10 dBm. Limit: no real one was measured; each transformer's iron is fitted to one published distortion.
+  Evidence: the same tests (it_is_as_clean_as_the_maker_says_but_for_its_deepest_bass); `scripts/iron_fit.py`. Affects: Eq-Pu61, and the expectation that a Pultec colours everything.
+- **F-1963** (2027-01-02, estimate) Halves of the second valve that are 5 % apart make all of the amplifier's second harmonic, 0.013 % at +17 dBm; with equal halves it is below 0.001 %. The 5 % are an assumption. Evidence: the same tests (halves_that_differ_make_the_even_harmonics). Affects: push-pull amplifiers in general.
+- **F-1964** (2027-01-02, measured) Newton's method from the last sample fails for a valve amplifier when full-scale noise moves a grid too far at once, at 8 and 48 kHz. Reaching that sample from the last one in 64 pieces solves every one, at 8, 48 and 384 kHz. Smaller steps of Newton's method did not.
+  Evidence: `crates/synth-dsp/src/tangent.rs` (walk); `it_survives_anything_and_comes_to_rest`. Affects: every circuit that `Tangent` plays.
+- **F-1965** (2027-01-02, measured) Eq-Pu61 takes 6.1 % of one core of an M5 Pro for a mono guitar at 48 kHz, 16.5 for full-scale noise and 0.1 in silence; two different sides take 12.4 by a test in `synth-dsp`. While both sides are the same one amplifier works for both, to the same bits.
+  Evidence: `scripts/cost.py`; `what_it_costs`. Affects: Eq-Pu61; any effect with two equal channels.
+- **F-1966** (2027-01-02, measured) With the number of parts known to the compiler, `Tangent` takes a third less time. Organ-H55 takes 8.7 % of a core instead of 10.0, and its opening sound and 12 patches differ from before by 1.2e-7 of full scale at most, 149 dB below it. Rotor-Le63 uses the same code.
+  Evidence: both builds' renders compared, `scripts/cost.py`. Affects: Organ-H55, Rotor-Le63.
+
 ### Organ-Vo66 (based on the Vox Continental)
 
 How it is made, and every source: `notes/organ-vo66.md`.

@@ -103,6 +103,8 @@ The answer is the same as `Steps` gives: Organ-H55's circuits agree to 128 dB be
 
 - **Its valves must not switch,** and each needs a grid that holds no steady volts of its own: a part that changes may not carry a steady current, or the rest would move. `Tangent::new` says so if it does.
 - **It is for one voice.** For several, or for parts that switch, use `Steps`.
+- **Where a sample jumps too far** for Newton's method, it is walked to from the last one in 64 pieces (F-1964). Full-scale noise at a low rate needs this.
+- **`hush` leaves out what can't be heard:** below the current that it is given, a valve counts as its slope alone.
 - **Test it against `Steps`** with the same circuit, as `they_are_as_the_solver` in [`plugins/organh55`](../plugins/organh55/src/circuits/tests.rs) does.
 
 **A square wave that switches a transistor** has edges within samples. `Steps::shared` solves such a sample once for each side of the edge and takes the mean by how long each lasts; one solution at the voltage in the middle is ten times further off (F-896). A circuit whose oscillators never stop needs them to have run a while, then `Steps::begins_here`, or its capacitors charge up during the first strokes.
