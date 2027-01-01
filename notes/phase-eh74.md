@@ -75,7 +75,7 @@ The one of 1975 is a circuit of its own, drawn by one person. Which one Jean-Mic
 
 A chip such as the CA3080 is the same without the follower; Filter-Ma74 and Desk-E71 have it as `Circuit::pair`.
 
-**Against the sheet's 13 transistors in ngspice,** at four settings: small sounds are within 0.2 dB, and 0.6 in a notch; 16 tones up to 1 V are within 3 %.
+**Against the sheet's 13 transistors in ngspice,** at four settings: small sounds are within 0.25 dB, and 0.6 in a notch; 16 tones up to 1 V are within 3 %.
 
 ### The sweep
 
