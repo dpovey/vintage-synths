@@ -10,13 +10,13 @@ The name: Et for EMT, 57 for the year that the first ones were sold ([Mix](https
 | Source | Gives |
 |---|---|
 | EMT, [leaflet on the 140 TS](https://www.preservationsound.com/wp-content/uploads/2013/09/EMT_140_ts_1971.pdf), April 1971: "the leaflet" | decay by frequency without damper and at two of its settings; a photo of the open plate, from which the places of the coil and the pickups are read; 1 to 4 s at 500 Hz |
-| EMT, [manual with schematics](https://archive.org/details/emt_EMT_140_with_schematics_A): "the manual" | the valve amplifiers V 54 part by part, the later transistor amplifier, and the field in which the frequency response has to lie at 2 s |
+| EMT, [manual with schematics](https://archive.org/details/emt_EMT_140_with_schematics_A): "the manual" | the valve amplifiers V 54 part by part, the later transistor amplifier, and the field in which the frequency response has to lie at 2 s. That page is headed EMT 140 TS, the later transistor unit |
 | Kuhl, patents [US 2,923,369](https://patents.google.com/patent/US2923369A/en) and DE 1001011 | how the damper works: a thin porous sheet whose resistance to air is about that of the air itself |
 | Russo, [thesis on the EMT 140](https://projekter.aau.dk/projekter/files/517547034/Master_Thesis_Russo.pdf), Aalborg 2021 | formulas for what steel, air and a porous sheet take, after Cummings, and Arcas and Chaigne; the damper's distances |
 | Allard and Champoux, 1992 | sound in a porous stuff. Russo's print of it has an error, so the original formula is used |
-| Greg Hopkins, [responses of a real EMT 140](https://oramics.github.io/sampled/IR/EMT140-Plate/), Creative Commons Attribution: "the recording" | 15 measured responses of one unit, at five damper settings and three tone settings |
+| Greg Hopkins, [responses of a real EMT 140](https://oramics.github.io/sampled/IR/EMT140-Plate/): "the recording". Their licence is stated only on that page, which isn't Hopkins' own: Creative Commons Attribution, without a version | 15 measured responses of one unit, at five damper settings and three tone settings |
 
-**Measured responses exist,** then, under a licence that allows use with credit. They measure ours and aren't in this repository: a stored response couldn't move its damper. Arcas and Chaigne's own paper of 2010 wasn't to be had, and is known here through Russo.
+**Measured responses exist,** then, and that page's licence allows use with credit. They measure ours and aren't in this repository: a stored response couldn't move its damper. Arcas and Chaigne's own paper of 2010 wasn't to be had, and is known here through Russo.
 
 ## Which method
 
@@ -28,11 +28,11 @@ Cost is for stereo at 48 kHz, on one core of an M5 Pro, counted in the processor
 | A feedback network, as in our [room](../crates/synth-dsp/src/fx/reverb.rs) | 0.2 % | none by itself; needs chains of all-passes, set by ear | yes | an imitation |
 | The plate on a grid of 251 by 125 points | 68 %, without losses or damper | wrong near the top, where the grid is coarse | yes | dear, and less exact |
 | Every resonance at every sample | 95 % | exact | yes | the reference |
-| **Every resonance, in narrow bands** | **3.0 %, 3.8 while the damper moves** | as the reference | yes | built |
+| **Every resonance, in narrow bands** | **2.9 %, 4.1 while the damper moves** | as the reference | yes | built |
 
 **How the bands save that much:** the input is cut into bands about 500 Hz apart, and a resonance inside its band turns slowly enough to be worked out once in 32 samples. The filters that cut and join the bands blur only the first 8 ms. That part is known beforehand, so a short filter puts it right, from the first sample on and without latency.
 
-Against the reference the whole is off by −53 to −84 dB, by setting and time. With losses that suit it exactly, the method alone is off by −101 dB after the start and −73 dB in it; the rest comes from eight neighbours sharing a loss.
+Against the reference the whole is off by −51 to −82 dB, by setting and time: most with DARK at 0.8 s. While the damper moves it is about −53. With losses that suit it exactly, the method alone is off by −101 dB after the start and −73 dB in it; the rest comes from eight neighbours sharing a loss.
 It is good enough to be the only quality, so there is no finer one for bounces.
 
 ## The plate
@@ -56,6 +56,11 @@ Four things take energy. Shares at 2 s, per second:
 
 The damper is a thin porous sheet. The plate pushes the air in the gap through it, and that takes energy: more as it comes nearer, and most from the bass. DECAY sets the distance: 6.6 mm for 1 s, 11.7 for 2, 17.1 for 3, and 47 at the knob's end.
 
+**The two values for heat are fitted,** and 28 and 31 % lower than tables of steel give. At high frequencies ours takes 1.38 per second, and Russo's values for SAE 1010 steel 3.59. So the fit may hide another error.
+
+**DARK's own loss takes four fitted numbers.** One is the share that the steel takes, as for BRIGHT. The second lets it level off above about 12 kHz. The other two are a loss of 0.16 per second below about 150 Hz. That may be what the wires holding the plate take: Russo names such losses, calls them the hardest to model, and leaves them out.
+BRIGHT has no such loss, because EMT prints nothing below 100 Hz without damper. Its lowest notes may therefore ring too long.
+
 Seconds to fall by 60 dB, EMT's print and ours with BRIGHT:
 
 | | 125 Hz | 250 | 500 | 1 kHz | 2 | 4 | 8 | 12.5 |
@@ -74,7 +79,7 @@ Over all 25 printed frequencies ours is 6.7, 7.2 and 4.3 % off on average (rms).
 | Question | The sources | Ours | Why |
 |---|---|---|---|
 | How fast does treble die away? | the leaflet, without damper: 2.5 s at 4 kHz. The recording: 1.4 s | both, on the switch PLATE. BRIGHT, the leaflet's, is the default | below 500 Hz the two agree within about 15 %. Why the treble differs isn't known: another sheet of steel, age, or the recording's chain |
-| How much goes as heat? | Russo's formula; its two values depend on the sort of steel | both fitted, to the leaflet and the recording at once | EMT doesn't say which steel it used |
+| How much goes as heat? | Russo's formula; its two values depend on the sort of steel | both fitted, to the leaflet and the recording at once: [above](#how-long-it-rings) | EMT doesn't say which steel it used |
 | How far does the damper go? | the leaflet: to about 1/8 inch, and the decay from 1 to 4 s. Russo, after Arcas: 11 to 66 mm | 3.5 to 47 mm with BRIGHT, to 105 with DARK | the distance that fits the curves. So it is a fitted number and not a measured one |
 | How dense is the sheet? | the patent: about the air's own resistance, 413 in SI units | 210 | fitted. Distance and resistance can partly stand in for each other |
 | The coil's weight and the pickup's resonance | no source | 0.19 g; 494 Hz, broad | fitted to the middle of the manual's field: [below](#the-amplifier) |
@@ -84,9 +89,9 @@ Over all 25 printed frequencies ours is 6.7, 7.2 and 4.3 % off on average (rms).
 The V 54 from the manual's drawing, as it is for small sounds: one E 81 L drives the coil, and two EF 804 S with an E 80 CC lift what the pickups give. It turns the treble up by 17 dB on the way in, and the bass on the way out.
 Each stage is a formula from its parts. [`plate_circuit.py`](../scripts/plate_circuit.py) has the same drawing typed for ngspice: within 0.3 dB on the way in and 0.6 dB on the way out, from 50 Hz to 15 kHz, and within 0.3 dB from 100 Hz to 10 kHz.
 
-**The whole unit lies within EMT's field** at 2 s, on both sides, from 63 Hz to 12.5 kHz. The coil's weight and the pickup were fitted to that field's middle, so this says that the model can do it, and doesn't prove those two numbers.
+**The whole unit lies within EMT's field** at 2 s, on both sides, from 63 Hz to 12.5 kHz. The field is the transistor unit's, and ours has the valve amplifier. The coil's weight and the pickup were fitted so that the whole lands in its middle: this says that the model can do it, and doesn't prove those two numbers.
 
-BASS CUT is the amplifier's own switch: a capacitor into 50 k. The manual prints −4, −10 and −16 dB at 50 Hz for its positions. Its parts give 6.3, 11.3 and 16.2 dB, which is what ours does.
+BASS CUT is the amplifier's own switch: a capacitor into 50 k. Its parts give 6.3, 11.3 and 16.2 dB at 50 Hz, which is what ours does. The −4, −10 and −16 dB printed in the manual belong to the transistor amplifier: they are for 80 Hz, and its capacitors are others.
 
 Left out: the transistor amplifier EMT 162 and its 2:1 compressor, because the page with its curves is missing from the scan; distortion, which EMT puts below 1 %; the springs' pull, and the plate's swaying on them below 20 Hz.
 
@@ -112,6 +117,8 @@ For the gulp before each bass note, put it between two [Tape-70s](../plugins/tap
 | What moves with the damper? | the losses of what already rings, over 30 ms | as in the steel: a tail shortens at once when the damper comes near, and no sound is added |
 | How loud? | pink noise at 2 s comes out 1.4 dB quieter than it goes in; no make-up when DECAY moves | the original changes its level too |
 | Mono or stereo in? | left and right go in as one | the original has one coil |
+| What is the host told about the tail? | how long the lowest notes ring at this setting, from 1.7 s with DECAY at 1 to 32 at its end; PRE-DELAY comes on top | bounces stop there. It is reckoned to 72 dB, because a low note can swell after its end |
+| How is the work shared out at high rates? | at 96 and 192 kHz the bands take turns, 32 samples apart | the work of a step would otherwise fall into one short block |
 | On the effects board of every synth? | no, a plug-in only | there is [no room for a ninth](pitch-shifter.md#decisions) |
 
 ## What was checked
@@ -123,7 +130,16 @@ By `crates/synth-dsp/src/fx/plate_tests.rs`, the tests in `modal.rs` and `plugin
 - **Tail and silence:** the effect slot, which stops after a while of silence, keeps the whole tail, within 7 parts in ten million. A soft note after digital silence comes out as on a new plate, to −229 dB.
 - **The damper moving while it sounds:** no click. What rang at 17 dB a second falls at 46 after the move, and nothing jumps.
 - **Nothing is allocated or freed** while it runs, with knobs jumping. Resonances below −400 dB stand still, so a fading tail costs no more than sound.
-- **Cost at 48 kHz:** 3.0 % of one core with noise, 3.8 with the damper moving; the slowest block of 32 samples took 6 % of its time. At 96 kHz: 4.4, 5.6 and 19 %. At 192 kHz: 8.3, 10.4 and 43 %. Cycles counted at 4.5 GHz, on a busy computer. The offline host shows 4 to 5 %.
+- **A low note at the tail's end:** 31 and 41 Hz, held for 4 s, are at least 64 dB down when the tail is said to end, with both plates and DECAY at 1, 2 and 4.5.
+- **Knobs that move:** with a tone of 220 Hz, what lies above 2 kHz stays at −95 dB when PRE-DELAY jumps and −75 when it is drawn across its range (−105 when nothing moves). The damper goes 63 % of its way in 30 ms.
+- **Cost:** in % of one core with noise, and the block of 32 samples that 999 of 1000 stay under. Cycles counted at 4.5 GHz, on a busy computer. In time the median block at 48 kHz took 5.1 %, as the processor didn't run at that clock.
+
+| | 48 kHz | 96 kHz | 192 kHz |
+|---|---|---|---|
+| one plate | 2.9, block 5 | 4.4, block 9 | 8.1, block 16 |
+| its damper moving | 4.1, block 7 | 6.3, block 13 | 11.4, block 22 |
+| four plates on one core, dampers moving | 16, block 22 | 25, block 38 | 45, block 76 |
+
 - **Start:** the tables for a sample rate take 0.2 s to work out at 48 kHz and 0.7 s at 192, once for all plates in a project, when the plug-in starts and not while it plays.
 - **An independent sum** of the lowest resonances, written in Python, decays as the engine does within 0.05 s in every third of an octave from 63 to 250 Hz.
 
@@ -134,8 +150,16 @@ The recording's five damper settings, with DARK. Seconds to fall by 60 dB:
 | | 125 Hz | 250 | 500 | 1 kHz | 2 | 4 | 8 | 12.5 |
 |---|---|---|---|---|---|---|---|---|
 | its second setting | 1.96 | 1.98 | 2.10 | 2.05 | 1.64 | 1.28 | 0.94 | 0.71 |
-| DARK at 2.0 s | 2.15 | 2.00 | 2.00 | 2.07 | 1.95 | 1.48 | 0.93 | 0.64 |
+| DARK at 2.0 s | 2.16 | 2.01 | 2.00 | 2.01 | 1.79 | 1.33 | 0.89 | 0.71 |
 
-Over the five settings ours is about 10 % off (rms). DARK's loss was fitted to these recordings, so they don't test it. In loudness the recorded unit falls out of EMT's field at 5 kHz at all three tone settings, by 1 dB at the brightest and 13 at the darkest. We don't know its equaliser or chain, and ours follows EMT there.
+Over the five settings ours is about 8 % off (rms), and at most 20 %. With the damper far away, by tone setting at its two longest settings:
+
+| | 40 Hz | 50 | 63 | 80 | 100 |
+|---|---|---|---|---|---|
+| recorded, s | 20 to 37 | 13 to 21 | 11 to 18 | 9 to 15 | 8 to 13 |
+| DARK | 22 | 19 | 16 | 13 | 10 |
+| BRIGHT | 23 | 20 | 17 | 14 | 11 |
+
+The recorded ones are extrapolated, because the recordings stop after 6 to 7 s. DARK's loss was fitted to these recordings, so they don't test it. In loudness the recorded unit falls out of EMT's field at 5 kHz at all three tone settings, by 1 dB at the brightest and 13 at the darkest. We don't know its equaliser or chain, and ours follows EMT there.
 
 **Not done:** nobody has heard it, alone or against a real one; it hasn't been tried in Logic.

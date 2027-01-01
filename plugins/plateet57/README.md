@@ -14,7 +14,7 @@ Not tried in Logic yet.
 - **PRE-DELAY** is how much later the reverb comes, up to 250 ms.
 - **MIX** goes from the sound as it came to the reverb alone. On a send, set it to 100 %.
 - **BASS CUT** takes bass out of what goes into the plate: 6, 11 or 16 dB at 50 Hz.
-- **PLATE** is which one. BRIGHT follows the curves that EMT printed. DARK follows recordings of a used one, whose treble dies away sooner: at 4 kHz in 1.5 seconds instead of 2.2, with DECAY at 2.
+- **PLATE** is which one. BRIGHT follows the curves that EMT printed. DARK follows recordings of a used one, whose treble dies away sooner: at 4 kHz in 1.3 seconds instead of 2.2, with DECAY at 2.
 
 ## Settings to start from
 
@@ -29,9 +29,9 @@ Not tried in Logic yet.
 
 **Things to know:**
 
-- **With DARK the longest is 4.1 seconds,** whatever DECAY says above that: the damper is then as far away as it goes.
-- **Low sounds ring longest with the damper far away:** at 4.5 s, 100 Hz takes 11. Use BASS CUT there.
-- **Some low notes are louder than others.** A real plate has few resonances down there too. Below 50 Hz little comes back.
+- **With DARK the longest is 3.9 seconds,** whatever DECAY says above that: the damper is then as far away as it goes.
+- **Low sounds ring longest with the damper far away:** at 4.5 s, 100 Hz takes 11 and 40 Hz 23. Use BASS CUT there. A bounce waits for them: it may be up to 32 seconds longer than the song.
+- **Some low notes are louder than others.** A real plate has few resonances down there too. Held at a DECAY of 4.5 s, 41 Hz comes back almost as loud as it went in, and 49 Hz 30 dB quieter.
 - **The reverb gets louder as DECAY goes up:** with pink noise by about 5 dB from 1 to 4 seconds. At 2 seconds and MIX at 100 % it is about 1.4 dB quieter than what goes in.
 - **Left and right go in as one,** as on the original, and come back as two different sides.
 
@@ -41,6 +41,6 @@ Not tried in Logic yet.
 - It doesn't distort or hiss. EMT promised less than 1 % of distortion.
 - Its amplifier is the valve one. The later transistor amplifier, with its compressor, is left out.
 - The original has no pre-delay and no mix: studios used a tape machine and the mixing desk.
-- It takes 3 to 4 % of one core of an M5 Pro at 48 kHz, and 4 to 6 % at 96 kHz.
+- It takes 3 to 4 % of one core of an M5 Pro at 48 kHz, 4 to 6 % at 96 kHz and 8 to 11 % at 192. At 192 kHz with a buffer of 32 samples don't put more than two on one track: four on one core can take three quarters of a buffer's time and sometimes all of it.
 
 [Where it all comes from, and how well it fits](../../notes/plate-et57.md).

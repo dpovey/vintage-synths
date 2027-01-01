@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["numpy"]
 # ///
-"""The EMT 140's valve amplifier V 54 in ngspice, typed from EMT's drawing of the mono one (its stereo sister has the same values), to hold `out_of_plate` and
+"""The EMT 140's valve amplifier V 54 in ngspice, typed from EMT's drawing of the mono one (its stereo sister prints .08 uF where this one has 70 nF, which makes up to 0.8 dB), to hold `out_of_plate` and
 `into_plate` of `crates/synth-dsp/src/fx/plate_steel.rs` against. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/plate_circuit.py           dB over 1 kHz, by frequency: the numbers in plate_tests.rs; and the bass switch

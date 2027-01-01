@@ -83,6 +83,10 @@ pub trait Effect: Send {
     fn levels(&self, values: &[f32]) -> [f32; 2];
     /// The longest it can be silent and still have something to say, in seconds.
     fn gap_s(&self, values: &[f32]) -> f32;
+    /// How long it goes on after its input ends, if that depends on its knobs.
+    fn tail_s(&self) -> Option<f32> {
+        None
+    }
     /// Forgets all sound. Cheap enough for the audio thread.
     fn clear(&mut self);
     /// Sound comes again after a silence in which it wasn't run: what follows a knob slowly has had the time to get there.
@@ -147,6 +151,10 @@ impl Slot {
     /// As the effect's; 0 while it is off or rests.
     pub fn reduction(&self) -> f32 {
         if self.running { self.effect.reduction() } else { 0.0 }
+    }
+    /// As the effect's.
+    pub fn tail_s(&self) -> Option<f32> {
+        self.effect.tail_s()
     }
     /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {

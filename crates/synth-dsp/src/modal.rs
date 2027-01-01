@@ -1,4 +1,5 @@
-//! Tens of thousands of decaying sines that one input strikes: a plate, a bar or a room as the sum of its modes, heard at two places.
+//! Tens of thousands of decaying sines that lie close together, struck by one input and heard at two places: a large plate as the sum of its modes.
+//! [`WIDE`] neighbours share a loss, so it isn't for a bell or a bar, whose few modes each have their own.
 //!
 //! What it gives is, for an input x, the sum over the modes of Re(gain * sum of x(k) * pole^(n - k)), with pole = exp((-loss + i * angular frequency) / rate).
 //! Worked out as it stands that takes every mode at every sample. Here the input is cut into narrow bands, each band's modes turn only once in [`STEP_S`], and
@@ -13,6 +14,8 @@ use std::{f64::consts::TAU, sync::Arc};
 pub const STEP_S: f64 = 32.0 / 48_000.0;
 /// Modes that share a loss, next to each other in frequency.
 pub const WIDE: usize = 8;
+/// The bands take turns, this many samples apart, so that a step at a high sample rate isn't all the work of one short block.
+const SLICE: usize = 32;
 /// A filter's length in steps.
 const LONG: usize = 6;
 /// Bands in the width that a step's rate covers.
@@ -220,12 +223,13 @@ impl Bank {
         for a in &mut self.ahead { a.fill(0.0) }
         (self.at, self.since, self.steps) = (0, 0, 0);
     }
-    /// How fast each group dies away, per second (6.9 over its decay time).
+    /// How fast each group dies away, per second (6.9 over its decay time). Up to 125, or 0.055 s for 60 dB: beyond that the short series below goes wrong.
     pub fn set_losses(&mut self, losses: &[f32]) {
         let step = (self.laid.step as f64 / self.laid.rate) as f32;
         // the two filters hear a mode as it was half their length ago, when it was louder
         let ago = ((self.laid.long - 1) as f64 / self.laid.rate) as f32;
-        // for the few hundredths that come here, as good as the exponential itself
+        debug_assert!(losses.iter().all(|loss| (0.0..=125.0).contains(loss)), "too fast for the series");
+        // up to 0.5, which is 125 per second, within 0.00002 of the exponential itself
         let exp = |x: f32| 1.0 - x * (1.0 - x * (0.5 - x * (1.0 / 6.0 - x * (1.0 / 24.0 - x * (1.0 / 120.0)))));
         for ((left, takes), loss) in self.left.iter_mut().zip(&mut self.takes).zip(losses) {
             *left = exp(loss * step);
@@ -244,7 +248,7 @@ impl Bank {
         let n = self.laid.head_len();
         for (l, r) in left.iter_mut().zip(right) {
             (self.heard[self.at], self.heard[self.at + n]) = (*l, *l);
-            if self.since == 0 { self.step() }
+            if self.since % SLICE == 0 { self.step(self.since / SLICE) }
             self.since = (self.since + 1) % self.laid.step;
             let last = &self.heard[self.at + 1..self.at + 1 + n];
             for (y, side) in [l, r].into_iter().zip(0..2) {
@@ -254,12 +258,12 @@ impl Bank {
             self.at = (self.at + 1) % n;
         }
     }
-    /// All modes go on by a step; the latest sample is at `at`.
-    fn step(&mut self) {
+    /// The modes of every so many bands go on by a step; the latest sample is at `at`.
+    fn step(&mut self, slice: usize) {
         let Self { laid, z, left, takes, heard, at, ahead, steps, .. } = self;
         let n = laid.head_len();
         let latest = &heard[*at + n + 1 - laid.long..*at + n + 1];
-        for band in &laid.bands {
+        for band in laid.bands.iter().skip(slice).step_by(laid.step / SLICE) {
             let x = [dot(latest, &band.into[0]), dot(latest, &band.into[1])];
             let g = band.groups.clone();
             let y = turn(x, &laid.groups[g.clone()], &mut z[g.clone()], &left[g.clone()], &takes[g]);
@@ -271,6 +275,7 @@ impl Bank {
                 }
             }
         }
+        if slice > 0 { return }
         // a few at a time: modes that have died away are stopped before their numbers get so small that some processors slow down
         const ROUND: usize = 64;
         for z in z.iter_mut().skip(*steps % ROUND).step_by(ROUND) {
@@ -333,15 +338,17 @@ mod tests {
 
     #[test]
     fn the_bands_give_the_sum_as_it_stands() {
-        for rate in [44_100.0, 48_000.0, 96_000.0] {
+        for rate in [44_100.0, 48_000.0, 96_000.0, 192_000.0] {
             let laid = some(rate);
             let losses: Vec<f32> = laid.hz().iter().map(|hz| 1.5 + hz / 2000.0).collect();
             let n = (0.3 * rate) as usize;
+            // the head lasts 8 ms
+            let (begun, later) = (laid.head_len(), 10 * laid.head_len());
             let exact = laid.exact(&losses, n);
             for at in [0, 1, 17, 100] {
                 let y = answer(&laid, &losses, at, n);
                 for side in 0..2 {
-                    for part in [0..400, 400..4000, 4000..n] {
+                    for part in [0..begun, begun..later, later..n] {
                         let sum = |f: &dyn Fn(usize) -> f32| part.clone().map(|i| (f(i) as f64).powi(2)).sum::<f64>();
                         let off = 10.0 * (sum(&|i| y[side][i] - exact[side][i]) / sum(&|i| exact[side][i])).log10();
                         println!("{rate} Hz, at {at}, side {side}, samples {part:?}: {off:.1} dB");
@@ -350,6 +357,17 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_series_holds_up_to_the_fastest_loss_allowed() {
+        let laid = some(48_000.0);
+        let mut bank = Bank::new(laid.clone());
+        for loss in [0.0, 12.0, 125.0] {
+            bank.set_losses(&vec![loss; laid.hz().len()]);
+            let ago = (laid.long - 1) as f32 / 48_000.0;
+            assert!((bank.takes[0] - (-loss * ago).exp()).abs() < 3e-5 && (bank.left[0] - (-loss * 32.0 / 48_000.0).exp()).abs() < 1e-6);
         }
     }
 

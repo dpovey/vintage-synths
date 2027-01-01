@@ -20,7 +20,7 @@ pub trait Effect: 'static {
     /// The ids of the parameters that came after a release, in the order they came: an Audio Unit lists them last.
     const ADDED: &'static [&'static str] = &[];
     const INFO: &'static Info;
-    /// How long it goes on after its input ends; the host is told, for bounces and freezing.
+    /// How long it goes on after its input ends; the host is told, for bounces and freezing. An effect whose `tail_s` depends on its knobs says so itself.
     const TAIL_S: f32;
     /// The parameter that a foot pedal moves over MIDI: controller 4 (foot) or 11 (expression), on any channel.
     const PEDAL: Option<usize> = None;
@@ -79,8 +79,8 @@ impl<E: Effect> Unit for E {
         let on = E::settings(read, knobs);
         slot.process(on, knobs, left, right);
     }
-    fn tail_s(_: &Slot) -> Option<f32> {
-        Some(E::TAIL_S)
+    fn tail_s(slot: &Slot) -> Option<f32> {
+        Some(slot.tail_s().unwrap_or(E::TAIL_S))
     }
     fn check(read: &dyn Fn(usize) -> f32) {
         let mut knobs = vec![f32::NAN; E::INFO.knobs.len()];

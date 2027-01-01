@@ -64,8 +64,9 @@ const THICK_M: f64 = 0.5e-3;
 const YOUNG: f64 = 2.0e11;
 const DENSITY: f64 = 7850.0;
 const POISSON: f64 = 0.29;
-/// Bending warms one face and cools the other, and heat flows through the steel (Zener): how strong that is, and how long the heat takes. Tables of steel give
-/// 0.0042 and 1.6 ms. EMT's curve without damper and the recorded plate both lose less below 300 Hz than that, and both ask for these.
+/// Bending warms one face and cools the other, and heat flows through the steel (Zener): how strong that is, and how long the heat takes. Both are fitted, to EMT's curve
+/// without damper and to the recorded plate at once. Tables of steel give 0.0042 and 1.6 ms, so these are 28 and 31 % lower. At high frequencies they take 1.38 per second,
+/// where Russo's values for SAE 1010 take 3.59: the fit may hide another error.
 const WARMS: f64 = 3.03e-3;
 const WARMS_S: f64 = 1.10e-3;
 const AIR: f64 = 1.2;
@@ -133,12 +134,26 @@ pub fn modes(top: f64) -> Vec<(f64, [f64; 3])> {
     all
 }
 
-/// Which plate: the one of EMT's printed curves, or the real one whose responses Greg Hopkins recorded, which loses its treble faster. It is the one number of the
-/// steel that isn't from a table: the share of its energy that a bending wave loses in itself and at the clips, per radian. Fitted to either's decay times without damper.
-pub const INNER: [f64; 2] = [0.91e-4, 2.19e-4];
+/// What no formula here gives, and differs from one plate to the next.
+pub struct Rest {
+    /// The share of its energy that a bending wave loses in the steel itself, per radian.
+    inner: f64,
+    /// From about here on that no longer rises with the frequency.
+    level_hz: f64,
+    /// What the lowest modes lose, perhaps to the wires that hold the plate: per second, and up to about where.
+    held: f64,
+    held_hz: f64,
+}
+/// The plate of EMT's printed curves, which begin at 100 Hz without damper and ask for one number only; and the real one whose responses Greg Hopkins recorded. Its four are
+/// fitted to its decay times from 40 Hz to 12.5 kHz. Below 125 Hz those are extrapolated: the recordings stop after 7 s.
+pub const REST: [Rest; 2] = [
+    Rest { inner: 0.91e-4, level_hz: f64::INFINITY, held: 0.0, held_hz: 1.0 },
+    Rest { inner: 2.80e-4, level_hz: 11_800.0, held: 0.156, held_hz: 154.0 },
+];
 
-/// What the plate loses by itself, as the fall of its amplitude per second (6.9 over the decay time).
-pub fn bare(hz: f64, inner: f64) -> f64 {
+/// What plate 0 or 1 loses by itself, as the fall of its amplitude per second (6.9 over the decay time).
+pub fn bare(hz: f64, which: usize) -> f64 {
+    let rest = &REST[which];
     let w = TAU * hz;
     let warm = w * WARMS * w * WARMS_S / (1.0 + (w * WARMS_S).powi(2));
     // Maidanik: below the frequency where its waves are as fast as the air's, a plate sends out sound only from its edges. Two faces
@@ -147,7 +162,7 @@ pub fn bare(hz: f64, inner: f64) -> f64 {
     let g = ((1.0 - p * p) * ((1.0 + p) / (1.0 - p)).ln() + 2.0 * p) / (1.0 - p * p).powf(1.5);
     let [a, b] = SIDES_M;
     let sound = 2.0 * AIR * SOUND / weight() * 2.0 * (a + b) / (a * b) * SOUND / critical / (4.0 * PI * PI) * g;
-    0.5 * (warm + sound + inner * w)
+    0.5 * (warm + sound + rest.inner * w / (1.0 + (hz / rest.level_hz).powi(2)).sqrt()) + rest.held / (1.0 + (hz / rest.held_hz).powi(2))
 }
 
 // the damping plate: a thin sheet with air behind it. Its resistance and thickness are fitted to EMT's curves at 1 s and 2 s. Together they come to 210 rayl, half of
@@ -232,11 +247,21 @@ pub fn heard(rate: f64) -> Vec<Mode> {
     let gap = gap_for(2.0, 0);
     // of a noise with a power of 1 over the hertz, and as much in each octave from 20 Hz to 20 kHz
     let power = |side: usize| all.iter().zip(&round).map(|((hz, at), c)| {
-        let loss = bare(*hz, INNER[0]) + damped(*hz, gap);
+        let loss = bare(*hz, 0) + damped(*hz, gap);
         (at[0] * at[1 + side] * c.abs()).powi(2) / (8.0 * loss) / (hz * 1000f64.ln())
     }).sum::<f64>();
     let level = [0, 1].map(|side| 1.0 / (power(side).sqrt() * rate));
-    all.iter().zip(&round).map(|((hz, at), c)| Mode { hz: *hz, loss: bare(*hz, INNER[0]) + damped(*hz, gap), gain: [0, 1].map(|side| { let g = at[0] * at[1 + side] * level[side]; [g * c.0, g * c.1] }) }).collect()
+    all.iter().zip(&round).map(|((hz, at), c)| Mode { hz: *hz, loss: bare(*hz, 0) + damped(*hz, gap), gain: [0, 1].map(|side| { let g = at[0] * at[1 + side] * level[side]; [g * c.0, g * c.1] }) }).collect()
+}
+
+/// The lowest sound that a tail is reckoned for: the lowest A of a piano.
+pub const DEEPEST_HZ: f64 = 27.5;
+/// How long until every sound from there up has fallen by 60 dB. It is reckoned to 72: a held low tone may swell by several dB after its end, when the few modes that it
+/// drives fall out of step.
+pub fn tail_s(gap: f64, which: usize) -> f64 {
+    const PLACES: usize = 24;
+    let slowest = (0..PLACES).map(|i| DEEPEST_HZ * (HIGHEST_HZ / DEEPEST_HZ).powf(i as f64 / (PLACES - 1) as f64)).map(|hz| bare(hz, which) + damped(hz, gap)).fold(f64::MAX, f64::min);
+    4000f64.ln() / slowest
 }
 
 /// The distance at which a sound of 500 Hz takes this long to fall by 60 dB, as the scale on the unit says it.
@@ -244,7 +269,7 @@ pub fn gap_for(decay_s: f64, which: usize) -> f64 {
     let (mut near, mut far) = (GAP_M[0], FAR_M[which]);
     for _ in 0..40 {
         let middle = (near * far).sqrt();
-        if 1000f64.ln() / (bare(500.0, INNER[which]) + damped(500.0, middle)) < decay_s { near = middle } else { far = middle }
+        if 1000f64.ln() / (bare(500.0, which) + damped(500.0, middle)) < decay_s { near = middle } else { far = middle }
     }
     (near * far).sqrt()
 }

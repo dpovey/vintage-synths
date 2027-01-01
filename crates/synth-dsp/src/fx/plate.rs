@@ -20,12 +20,12 @@ pub const INFO: Info = Info {
     make: |sr| Box::new(Plate::new(sr)),
 };
 
-/// Decay times at 500 Hz. At the longest the sheet is as far away as it goes, whatever the plate then does: 4.6 s, and 4.1 for the second.
+/// Decay times at 500 Hz. At the longest the sheet is as far away as it goes, whatever the plate then does: 4.6 s, and 3.9 for the second.
 pub const SHORTEST_S: f32 = 0.8;
 pub const LONGEST_S: f32 = 4.5;
 pub const BEFORE_S: f32 = 0.25;
-/// For hosts. Undamped, 100 Hz takes 10 s to fall by 60 dB, as EMT's curve says.
-pub const TAIL_S: f32 = 14.0;
+/// For hosts, before it has run: no setting's tail is longer. Then it says itself how long the slowest sound rings.
+pub const TAIL_S: f32 = 33.0;
 
 /// Distances of the porous sheet for which its loss is worked out beforehand, and every how many of them has a head of its own.
 const PLACES: usize = 65;
@@ -51,7 +51,7 @@ impl Steel {
     }
     fn new(rate: f64) -> Self {
         let laid = Arc::new(Laid::new(rate, &steel::heard(rate)));
-        let bare = steel::INNER.map(|inner| laid.hz().iter().map(|hz| steel::bare(*hz as f64, inner) as f32).collect::<Vec<_>>());
+        let bare = [0, 1].map(|which| laid.hz().iter().map(|hz| steel::bare(*hz as f64, which) as f32).collect::<Vec<_>>());
         let damped: Vec<Vec<f32>> = (0..PLACES).map(|i| {
             let gap = steel::GAP_M[0] * (steel::GAP_M[1] / steel::GAP_M[0]).powf(i as f64 / (PLACES - 1) as f64);
             laid.hz().iter().map(|hz| steel::damped(*hz as f64, gap) as f32).collect()
@@ -86,6 +86,9 @@ pub struct Plate {
     goal: [f32; 2],
     /// The knobs that `goal` is for.
     knobs: [f32; 2],
+    /// How long the plate rings with them, and with the delay before.
+    rings_s: f32,
+    tail_s: f32,
     fresh: bool,
     before: Line,
     /// The delay before, in samples: from which to which, and how far on the way.
@@ -104,15 +107,18 @@ impl Plate {
         let steel = Steel::at(sr);
         let bank = Bank::new(steel.laid.clone());
         Self {
-            head: steel.heads[0][0].clone(), losses: vec![0.0; steel.laid.hz().len()], bank, steel, now: [0.0; 2], goal: [0.0; 2], knobs: [f32::NAN; 2], fresh: true,
+            head: steel.heads[0][0].clone(), losses: vec![0.0; steel.laid.hz().len()], bank, steel, now: [0.0; 2], goal: [0.0; 2], knobs: [f32::NAN; 2], rings_s: TAIL_S, tail_s: TAIL_S, fresh: true,
             before: Line::new((BEFORE_S * sr) as usize + 1), delays: [0; 2], faded: 1.0, low: 0.0, cut: 0.0,
             slow: 1.0 - (-crate::modal::STEP_S as f32 / 0.03).exp(), k: 1.0 - (-1.0 / (0.01 * sr)).exp(), sr,
         }
     }
-    /// Where the sheet is for this knob, from 0 (nearest) to 1, by the logarithm of its distance.
-    fn place(decay: f32, which: f32) -> f32 {
+    /// How far the sheet is for this knob, in metres.
+    fn gap(decay: f32, which: f32) -> f64 {
         let which = (which > 0.5) as usize;
-        let gap = if decay >= LONGEST_S { steel::FAR_M[which] } else { steel::gap_for(decay as f64, which) };
+        if decay >= LONGEST_S { steel::FAR_M[which] } else { steel::gap_for(decay as f64, which) }
+    }
+    /// The same from 0 (nearest) to 1, by its logarithm.
+    fn place(gap: f64) -> f32 {
         ((gap / steel::GAP_M[0]).ln() / (steel::GAP_M[1] / steel::GAP_M[0]).ln()) as f32
     }
     fn move_on(&mut self) {
@@ -132,7 +138,11 @@ impl Plate {
 impl Effect for Plate {
     fn run(&mut self, v: &[f32], left: &mut [f32], right: &mut [f32]) {
         let (decay, which) = (v[0].clamp(SHORTEST_S, LONGEST_S), v[3].round().clamp(0.0, 1.0));
-        if self.knobs != [decay, which] { (self.knobs, self.goal) = ([decay, which], [Self::place(decay, which), which]) }
+        if self.knobs != [decay, which] {
+            let gap = Self::gap(decay, which);
+            (self.knobs, self.goal, self.rings_s) = ([decay, which], [Self::place(gap), which], steel::tail_s(gap, which as usize) as f32);
+        }
+        self.tail_s = self.rings_s + v[1];
         let delay = (v[1].clamp(0.0, BEFORE_S) * self.sr).round() as usize;
         let cut = pole(steel::CUTS_HZ[v[2].round().clamp(0.0, 3.0) as usize], self.sr);
         if std::mem::take(&mut self.fresh) {
@@ -169,6 +179,9 @@ impl Effect for Plate {
     }
     fn gap_s(&self, v: &[f32]) -> f32 {
         v[1] + 0.5
+    }
+    fn tail_s(&self) -> Option<f32> {
+        Some(self.tail_s)
     }
     fn clear(&mut self) {
         self.bank.clear();

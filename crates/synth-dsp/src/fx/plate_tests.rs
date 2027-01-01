@@ -38,7 +38,7 @@ fn it_is_the_sum_of_all_its_modes() {
             let mut z = [[1.0f64; 8], [0.0; 8]];
             let poles: [[f64; 2]; 8] = std::array::from_fn(|i| some.get(i).map_or([0.0; 2], |m| {
                 let (s, c) = (std::f64::consts::TAU * m.hz / rate).sin_cos();
-                let left = (-(steel::bare(m.hz, steel::INNER[which as usize]) + steel::damped(m.hz, gap)) / rate).exp();
+                let left = (-(steel::bare(m.hz, which as usize) + steel::damped(m.hz, gap)) / rate).exp();
                 [left * c, left * s]
             }));
             for k in 0..n {
@@ -69,7 +69,7 @@ const PRINTED: [&[f64]; 3] = [
     &[0.67, 0.72, 0.74, 0.77, 0.79, 0.82, 0.82, 0.87, 0.87, 0.87, 0.9, 0.95, 1.03, 1.08, 1.13, 1.15, 1.18, 1.23, 1.23, 1.23, 1.18, 1.13, 1.03, 0.92, 0.77],
 ];
 fn decay_s(hz: f64, gap: f64, which: usize) -> f64 {
-    1000f64.ln() / (steel::bare(hz, steel::INNER[which]) + steel::damped(hz, gap))
+    1000f64.ln() / (steel::bare(hz, which) + steel::damped(hz, gap))
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn it_dies_away_as_emt_printed() {
     }
 }
 
-/// Decay times of Greg Hopkins' recordings of a real one (CC BY), mean of both sides and of two of his three tone settings, at his five settings.
+/// Decay times of Greg Hopkins' recordings of a real one (a page that isn't his says CC Attribution), mean of both sides and of two of his three tone settings, at his five settings.
 #[test]
 fn the_second_plate_dies_away_as_a_recorded_one() {
     const HZ: [f64; 8] = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 12_500.0];
@@ -97,7 +97,35 @@ fn the_second_plate_dies_away_as_a_recorded_one() {
         let off: Vec<f64> = HZ.iter().zip(recorded).map(|(hz, s)| decay_s(*hz, gap, 1) / s - 1.0).collect();
         let mean = (off.iter().map(|x| x * x).sum::<f64>() / 8.0).sqrt();
         println!("{knob} s: {:.0?} %, rms {:.0} %", off.iter().map(|x| 100.0 * x).collect::<Vec<_>>(), 100.0 * mean);
-        assert!(mean < 0.13 && off.iter().all(|x| x.abs() < 0.25));
+        assert!(mean < 0.12 && off.iter().all(|x| x.abs() < 0.25));
+    }
+    // below that, with the sheet far away: between which seconds the two longest settings at his three tone settings lie, extrapolated from 6 and 7 s
+    for (hz, least, most) in [(40.0, 19.8, 36.6), (50.0, 13.3, 21.4), (63.0, 10.5, 17.7), (80.0, 8.8, 14.5), (100.0, 8.3, 13.0)] {
+        let s = decay_s(hz, steel::FAR_M[1], 1);
+        println!("{hz} Hz: {s:.1} s, recorded {least} to {most}");
+        assert!((least..most).contains(&s));
+    }
+}
+
+/// The host stops listening when this is over: a low note must have gone by then.
+#[test]
+fn a_low_note_has_died_away_when_the_tail_is_said_to_end() {
+    const HELD_S: f32 = 4.0;
+    let window = (0.5 * SR) as usize;
+    for (decay, which, before) in [(4.5, 0.0, 0.0), (4.5, 1.0, 0.25), (2.0, 1.0, 0.0), (1.0, 0.0, 0.0)] {
+        for hz in [30.9f32, 41.2] {
+            let mut p = Plate::new(SR);
+            let v = [decay, before, 0.0, which, 1.0];
+            p.run(&v, &mut [0.0], &mut [0.0]);
+            let tail = Effect::tail_s(&p).unwrap();
+            assert!(tail <= TAIL_S);
+            let ends = (HELD_S * SR) as usize;
+            let x: Vec<f32> = (0..ends + (tail * SR) as usize + window).map(|i| if i < ends { 0.5 * (std::f32::consts::TAU * (hz * i as f32 / SR).fract()).sin() } else { 0.0 }).collect();
+            let y = through(&mut p, &v, &x, 480);
+            let fell = [0, 1].map(|side| db(power(&y[side][ends - window..ends])) - db(power(&y[side][x.len() - window..])));
+            println!("{decay} s, plate {which}, {hz} Hz: a tail of {tail:.1} s, {:.0} and {:.0} dB down", fell[0], fell[1]);
+            assert!(fell.iter().all(|f| *f > 60.0));
+        }
     }
 }
 
@@ -284,7 +312,7 @@ fn the_delay_before_moves_it_and_changes_nothing_else() {
     assert!(z[1][..4700].iter().all(|z| z.abs() < 1e-5) && db(power(&off)) - db(power(&y[1])) < -70.0);
 }
 
-/// The printed switch: 50 Hz goes down by about 4, 10 and 16 dB. The valve amplifier's capacitors give 6, 11 and 16.
+/// The valve amplifier's drawing prints no decibels: 35, 18 and 10 nF into 50 k give these.
 #[test]
 fn the_bass_switch_cuts_as_its_capacitors_say() {
     let at = |cut: f32| { let y = answer(SR, &[2.0, 0.0, cut, 0.0, 1.0], 3.0); [50.0, 2000.0].map(|hz| db(third(&y[0], SR, hz))) };
@@ -309,5 +337,50 @@ fn the_valve_amplifier_is_as_ngspice_has_it() {
             println!("{name}, {hz} Hz: {y:.2} dB, ngspice {db}");
             assert!((y - db).abs() < 0.7);
         }
+    }
+}
+
+/// How much of a sound lies above 2 kHz, in dB, with a Hann window.
+fn above_2k(y: &[f32]) -> f64 {
+    let n = y.len();
+    let y: Vec<f32> = y.iter().enumerate().map(|(i, y)| y * (0.5 - 0.5 * (std::f32::consts::TAU * i as f32 / n as f32).cos())).collect();
+    let (mut kept, all) = (y.clone(), power(&y));
+    for _ in 0..4 {
+        let (mut low, k) = ([0.0f32; 2], pole(2000.0, SR));
+        for y in &mut kept { for low in &mut low { *low += (*y - *low) * k; *y -= *low } }
+    }
+    db(power(&kept)) - db(all)
+}
+/// A knob that moves the delay crossfades: without that, a low tone crackles.
+#[test]
+fn drawing_the_delay_before_makes_no_crackle() {
+    let n = 2 * SR as usize;
+    let tone = |i: usize| 0.3 * (std::f32::consts::TAU * (220.0 * i as f32 / SR).fract()).sin();
+    let heard = |before: &dyn Fn(f32) -> f32| {
+        let mut p = Plate::new(SR);
+        let mut y = Vec::new();
+        for b in 0..n / 64 {
+            let mut l: [f32; 64] = std::array::from_fn(|i| tone(64 * b + i));
+            let mut r = l;
+            p.run(&[2.0, before(b as f32 * 64.0 / SR), 0.0, 0.0, 1.0], &mut l, &mut r);
+            y.extend(l);
+        }
+        above_2k(&y[SR as usize / 2..])
+    };
+    let [still, stepped, drawn] = [heard(&|_| 0.05), heard(&|s| if (4.0 * s) as usize % 2 == 0 { 0.05 } else { 0.12 }), heard(&|s| 0.25 * (s - 0.7).clamp(0.0, 1.0))];
+    println!("above 2 kHz: {still:.0} dB still, {stepped:.0} in steps, {drawn:.0} drawn");
+    assert!(still < -95.0 && stepped < -80.0 && drawn < -60.0);
+}
+/// The sheet takes 30 ms for two thirds of its way.
+#[test]
+fn the_damper_takes_its_time() {
+    for block in [32, 480] {
+        let mut p = Plate::new(SR);
+        through(&mut p, &wet(4.0, 0.0), &[0.0; 960], block);
+        let from = p.now[0];
+        through(&mut p, &wet(1.0, 0.0), &[0.0; 1440], block);
+        let gone = (p.now[0] - from) / (p.goal[0] - from);
+        println!("after 30 ms: {gone:.2} of the way");
+        assert!((0.58..0.68).contains(&gone));
     }
 }
