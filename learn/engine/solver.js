@@ -3,13 +3,14 @@
 //
 // A netlist is a list of parts {id, t, n: [nets], v}. Ground is 'gnd'. Kinds:
 //   R ohms (with `at`, a knob as a resistor), C farads, D diode, V a source to ground (v: a number, or a function of the time)
-//   P a pot [top, wiper, bottom] with `at` 0..1 and `taper` 'A' (audio) or 'B'; S a 4066 switch [one side, other side, control], on above 6 V
+//   P a pot [top, wiper, bottom] with `at` 0..1 and `taper` 'A' (audio) or 'B'; S a 4066 switch [one side, other side, control], on above 6 V, of 100 ohms or `ron`
 //   Q a transistor [collector, base, emitter] (pnp: true); J a junction FET [drain, gate, source] with idss and vp
 //   A an op-amp [plus, minus, out] with gbw; G a BA662 [plus, minus, control, out] on a negative supply of `ee`; B its buffer [in, out]
 //   K a comparator [plus, minus, out, negative supply] that only pulls down; I a Schmitt inverter [in, out] with `high`, `up` and `down` volts
 //   N a NAND gate [in, in, out] between ground and `high`, which turns over at `mid` volts
+//   L a bucket-brigade line of `stages` [in, clock 1, clock 2, out]: a sample is taken whenever clock 1 rises above clock 2, moves on at every change, and is at the output for half a cycle
 //   W a contact [one side, other side], closed or open
-// D and Q take `is` and `n` or `beta` of their own.
+// D and Q take `is` and `n` or `beta` and `br` of their own.
 
 export const VT = 0.02585;
 export const DIODE = { is: 2.5e-9, n: 1.75 };          // a 1S2473-like silicon switch
@@ -73,7 +74,7 @@ export class Solver {
     const id = n => known.has(n) ? -1 - known.get(n) : index.get(n);   // -1 ground, -2.. sources
     this.id = id;
     this.stamps = [];
-    this.bends = []; this.moves = []; this.flips = []; this.gates = []; this.caps = []; this.fixed = [];
+    this.bends = []; this.moves = []; this.flips = []; this.gates = []; this.lines = []; this.caps = []; this.fixed = [];
     const conduct = (a, b) => ({ a, b, aa: a >= 0 ? at(a, a) : -1, bb: b >= 0 ? at(b, b) : -1, ab: a >= 0 && b >= 0 ? at(a, b) : -1, ba: a >= 0 && b >= 0 ? at(b, a) : -1 });
     const cell = (i, j) => i >= 0 && j >= 0 ? at(i, j) : -1;
     for (const p of parts) {
@@ -81,10 +82,11 @@ export class Solver {
       if (p.t === 'R' || p.t === 'W') this.fixed.push({ ...conduct(n[0], n[1]), p, g: () => 1 / ohms(p) });
       if (p.t === 'P') { this.fixed.push({ ...conduct(n[0], n[1]), p, g: () => 1 / (p.v * (1 - turn(p)) + POT_END) }, { ...conduct(n[1], n[2]), p, g: () => 1 / (p.v * turn(p) + POT_END) }); }
       if (p.t === 'C') this.caps.push({ ...conduct(n[0], n[1]), p, v1: 0, v2: 0 });
-      if (p.t === 'S') this.moves.push({ ...conduct(n[0], n[1]), p, on: v => 1e-10 + 1e-2 / (1 + Math.exp(-(v(n[2]) - 6) * 8)) });
+      if (p.t === 'S') this.moves.push({ ...conduct(n[0], n[1]), p, on: v => 1e-10 + 1 / (p.ron ?? 100) / (1 + Math.exp(-(v(n[2]) - 6) * 8)) });
       if (p.t === 'K') this.moves.push({ ...conduct(n[2], n[3]), p, on: v => 1e-10 + 2e-2 / (1 + Math.exp(Math.max(-60, Math.min(60, (v(n[0]) - v(n[1])) * 2000)))) });
       if (p.t === 'I') { this.fixed.push({ ...conduct(n[1], -1), g: () => 1e-3 }); this.flips.push({ p, i: n[0], o: n[1], high: true }); }
       if (p.t === 'N') { this.fixed.push({ ...conduct(n[2], -1), g: () => 1e-3 }); this.gates.push({ p, a: n[0], b: n[1], o: n[2] }); }
+      if (p.t === 'L') { this.fixed.push({ ...conduct(n[3], -1), g: () => 1e-3 }); this.lines.push({ in: n[0], a: n[1], b: n[2], o: n[3], held: new Float64Array(p.stages + 1), tick: 0, up: false, out: 0, rest: 0 }); }
       if (p.t === 'D') this.bends.push({ k: 'D', ...conduct(n[0], n[1]), p, v: 0 });
       if (p.t === 'Q') this.bends.push({ k: 'Q', p, n, s: n.map(i => n.map(j => cell(i, j))), be: 0, bc: 0 });
       if (p.t === 'J') this.bends.push({ k: 'J', p, n, s: n.map(i => n.map(j => cell(i, j))) });
@@ -164,6 +166,11 @@ export class Solver {
     for (const s of this.moves) s.g = s.on(vOf);   // as it was a step ago
     for (const f of this.flips) { const v = vOf(f.i); if (v > f.p.up) f.high = false; else if (v < f.p.down) f.high = true; if (f.high && f.o >= 0) b0[f.o] += f.p.high * 1e-3; }
     for (const g of this.gates) if (g.o >= 0 && !(vOf(g.a) > g.p.mid && vOf(g.b) > g.p.mid)) b0[g.o] += g.p.high * 1e-3;
+    for (const l of this.lines) {
+      const up = vOf(l.a) > vOf(l.b), n = l.held.length;
+      if (up !== l.up) { l.up = up; l.tick++; l.held[l.tick % n] = up ? vOf(l.in) : l.rest; l.out = l.held[(l.tick + 1) % n]; }
+      if (l.o >= 0) b0[l.o] += l.out * 1e-3;
+    }
     // the easy nets' share of the right-hand side is the same in every round
     for (let r = 0; r < easy; r++) { const v = b0[r]; if (v !== 0) for (let q = this.Ls[r]; q < this.Ls[r + 1]; q += 2) b0[this.Li[q]] -= this.easyM[this.Li[q + 1]] * v; }
     let round = 0;
@@ -182,7 +189,7 @@ export class Solver {
           if (e.aa >= 0) M[e.aa] += g; if (e.bb >= 0) M[e.bb] += g; if (e.ab >= 0) { M[e.ab] -= g; M[e.ba] -= g; }
           if (e.a >= 0) b[e.a] -= i - (e.b < 0 ? g * src[-1 - e.b] : 0); if (e.b >= 0) b[e.b] += i + (e.a < 0 ? g * src[-1 - e.a] : 0);
         } else if (e.k === 'Q') {
-          const s = e.p.pnp ? -1 : 1, [c, bs, em] = e.n, { is, br, early } = BJT, beta = e.p.beta ?? BJT.beta;
+          const s = e.p.pnp ? -1 : 1, [c, bs, em] = e.n, { is, early } = BJT, beta = e.p.beta ?? BJT.beta, br = e.p.br ?? BJT.br;
           const vb = vOf(bs), nbe = s * (vb - vOf(em)), nbc = s * (vb - vOf(c));
           const be = limited(nbe, e.be, VT, 0.65), bc = limited(nbc, e.bc, VT, 0.65);
           if (Math.abs(be - nbe) > 1e-6 || Math.abs(bc - nbc) > 1e-6) held = true; e.be = be; e.bc = bc;
@@ -245,10 +252,10 @@ export class Solver {
   advance(t, h = this.h, deep = 0) {
     const x = this.keepX ??= [], v = this.keepV ??= [];
     (x[deep] ??= new Float64Array(this.N)).set(this.x); const kv = v[deep] ??= new Float64Array(2 * this.caps.length), kb = [];
-    this.caps.forEach((c, i) => { kv[2 * i] = c.v1; kv[2 * i + 1] = c.v2; }); for (const e of this.bends) kb.push(e.v, e.be, e.bc); const kf = this.flips.map(f => f.high);
+    this.caps.forEach((c, i) => { kv[2 * i] = c.v1; kv[2 * i + 1] = c.v2; }); for (const e of this.bends) kb.push(e.v, e.be, e.bc); const kf = this.flips.map(f => f.high), kl = this.lines.map(l => [l.up, l.tick, l.out]);
     const was = this.missed, jump = deep === 0 && this.sources.some(({ v }, i) => v.edges && Math.abs(v(t) - this.src[i + 1]) > 0.1);
     if (!jump) { this.step(t, deep < 6 ? 25 : 60); if (this.missed === was || deep === 6) return; }
-    this.missed = was; this.flips.forEach((f, i) => { f.high = kf[i]; }); this.x.set(x[deep]); this.caps.forEach((c, i) => { c.v1 = kv[2 * i]; c.v2 = kv[2 * i + 1]; }); this.bends.forEach((e, i) => { [e.v, e.be, e.bc] = kb.slice(3 * i, 3 * i + 3); });
+    this.missed = was; this.flips.forEach((f, i) => { f.high = kf[i]; }); this.lines.forEach((l, i) => { [l.up, l.tick, l.out] = kl[i]; }); this.x.set(x[deep]); this.caps.forEach((c, i) => { c.v1 = kv[2 * i]; c.v2 = kv[2 * i + 1]; }); this.bends.forEach((e, i) => { [e.v, e.be, e.bc] = kb.slice(3 * i, 3 * i + 3); });
     for (let i = 1; i <= 8; i++) { this.order2 = false; this.rebuild(h / 8, true); this.advance(t - h + i * h / 8, h / 8, deep + 1); }
     this.order2 = false; this.rebuild(h, true);
   }
@@ -258,6 +265,7 @@ export class Solver {
     this.missed = 0;   // on the way it may miss; at rest it may not
     for (let i = 0; i < 4; i++) { this.order2 = false; this.rebuild(most, true); this.stepOnce(t); }
     for (const c of this.caps) c.v2 = c.v1;
+    for (const l of this.lines) { l.rest = l.out = l.in >= 0 ? this.x[l.in] : this.src[-1 - l.in]; l.held.fill(l.rest); }
     this.order2 = false; this.rebuild(this.h, true);
     return this;
   }
@@ -292,8 +300,8 @@ export function spice(parts, { seconds, h, probes, title = 'check', uic = false 
     if (p.t === 'C') o.push(`C${id} ${a[0]} ${a[1]} ${num(p.v)}`);
     if (p.t === 'V') o.push(`V${id} ${a[0]} 0 ${typeof p.v === 'function' ? p.v.spice : num(p.v)}`);
     if (p.t === 'D') o.push(...(p.is ? [`.model d${id} D(IS=${p.is} N=${p.nn})`] : []), `D${id} ${a[0]} ${a[1]} ${p.is ? `d${id}` : 'dio'}`);
-    if (p.t === 'Q') o.push(`Q${id} ${a[0]} ${a[1]} ${a[2]} ${p.pnp ? 'pnp' : 'npn'}`);
-    if (p.t === 'S') o.push(`S${id} ${a[0]} ${a[1]} ${a[2]} 0 sw`);
+    if (p.t === 'Q') o.push(...(p.br || p.beta ? [`.model q${id} ${p.pnp ? 'PNP' : 'NPN'}(IS=1e-14 BF=${p.beta ?? BJT.beta} BR=${p.br ?? BJT.br} VAF=100)`] : []), `Q${id} ${a[0]} ${a[1]} ${a[2]} ${p.br || p.beta ? `q${id}` : p.pnp ? 'pnp' : 'npn'}`);
+    if (p.t === 'S') o.push(...(p.ron ? [`.model s${id} SW(VT=6 VH=0 RON=${p.ron} ROFF=1e10)`] : []), `S${id} ${a[0]} ${a[1]} ${a[2]} 0 ${p.ron ? `s${id}` : 'sw'}`);
     if (p.t === 'J') o.push(`.model j${id} NJF(VTO=${p.vp} BETA=${num(p.idss / p.vp ** 2)} LAMBDA=0.01 IS=1e-16)`, `J${id} ${a[0]} ${a[1]} ${a[2]} j${id}`);
     if (p.t === 'A') o.push(`G${id} 0 ${id}z ${a[0]} ${a[1]} ${num(2 * Math.PI * (p.gbw ?? GBW) * 1e-9)}`, `C${id} ${id}z 0 1e-9`, `R${id} ${id}z 0 1e9`, `E${id} ${id}y 0 ${id}z 0 1`, `R${id}o ${id}y ${a[2]} 100`);
     if (p.t === 'B') o.push(`E${id} ${id}y 0 ${a[0]} 0 1`, `R${id}o ${id}y ${a[1]} 100`);

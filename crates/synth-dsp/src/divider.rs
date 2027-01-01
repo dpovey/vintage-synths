@@ -52,13 +52,15 @@ impl Divider {
 }
 
 const SIZE: usize = 2048;
-/// Gate levels with a table of their own, each this much below the one before.
-const LEVELS: usize = 14;
-const FALL: f32 = 0.7;
+/// Gate levels with a table of their own, each this much below the one before. Between two, the edge where the spike is cut off is smeared, so the
+/// third is that of a held key in the original: 0.61.
+const LEVELS: usize = 20;
+const FALL: f32 = 0.781_025;
 /// Harmonic counts with a table of their own, half an octave apart.
 const BANDS: usize = 21;
-/// The spike's time constant, in cycles.
-const DECAY: f32 = 0.1;
+/// The spike's time constant, in cycles. In the original it is .11 to .15, for each tone has a capacitor of a round size; that moves only
+/// the first harmonic, by half a decibel either way.
+const DECAY: f32 = 0.125;
 
 /// What a gate lets through: a spike at the start of every cycle that dies away exponentially, cut off flat at the gate's level.
 /// A closing gate so makes the note duller as well as quieter. Kept in tables without the harmonics that would alias.
@@ -119,6 +121,9 @@ impl Spikes {
         let most = 0.5 / rate;
         (most >= 1.0).then(|| ((2.0 * most.log2()) as usize).min(BANDS - 1))
     }
+    /// What the tables leave out: the wave's mean at a level.
+    #[inline]
+    pub fn mean(level: f32) -> f32 { if level > 0.0 { DECAY * (level * (1.0 - level.ln()) - (-1.0 / DECAY).exp()).max(0.0) } else { 0.0 } }
     /// The gate's level is 0 to 1.
     #[inline]
     pub fn at(&self, band: usize, phase: u32, level: f32) -> f32 {
