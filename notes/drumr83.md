@@ -24,6 +24,8 @@ Each analogue voice is split where the original has a point that nothing after i
 | Rim shot | all of it: three filters that ring, and the diodes that bend them | nothing | [`rim.rs`](../plugins/drumr83/src/kit/rim.rs) |
 | Hand clap | the noise's filters, the room, output | four comparators and the capacitors that they switch; the amplifier's law | [`clap.rs`](../plugins/drumr83/src/kit/clap.rs) |
 
+The parts, their values and how they are joined are in [`circuits/drumr83`](../circuits/README.md), one list for each drawing. The code reads them, for the sums too. Not in a list: the noise generator's shift register, the converters' chains of resistors and the mixer.
+
 **The oscillators** are a Schmitt trigger and an integrator that chase each other. Between two turns there is nothing to solve, so ours turns between two samples, where the solver would round the moment to one.
 
 **The envelopes** are solved at every sample from the trigger until 10 ms after it ends. Then their capacitors only run down, so the same circuit is solved 12,000 times a second with straight lines between. This more than halves the cost of a beat, and what differs from ngspice changes by at most 0.1 dB.

@@ -1116,6 +1116,16 @@ the [owner's manual](https://archive.org/details/synthmanual-roland-tr-909-owner
 - **F-1134** (2027-01-01, measured) Drum-R83 takes 0.4 % of a core at 4 GHz with nothing sounding, 3.5 % for bass drum, clap and hi-hats, 9.0 % with snare and toms, 24 % with every drum on every step (48 kHz; cycles of the plug-in, least of three runs). One tom on every step takes 5 %, the dearest drum.
   Evidence: [drumr83.md](drumr83.md#what-was-checked).
   Its cost is superseded by F-1032 (2027-01-01): the solver's rounds got cheaper.
+- **F-1710** (2027-01-01, measured) In Drum-R83's snare the line of the trigger's pulse carries the bases of Q43, Q46 and Q49 twice: as three transistors in the circuit, and once more as the 40.7 k that stand for them where the oscillators need it. The notes have them once. Left out the second time, the loudness
+  changes by at most 0.01 dB and what differs is 23 to 29 dB below the sound. It is still in, because the lists were to change no sound. Evidence: `control` in `plugins/drumr83/src/kit/snare.rs`. Affects: whoever next changes the snare's sound.
+- **F-1711** (2027-01-01, measured) Three of Drum-R83's transistors have a gain of 300 where the solver gives others of their kind 210. For Q11 (bass drum) and Q18 (toms), of which only the base's current counts there, 210 would change at most 1.1e-9 and 1.7e-4 V. For Q40 of the clap, which empties the saw's capacitor, it
+  would make the sound 0.15 to 0.17 dB softer, with a difference 16 to 18 dB below it. No source gives these gains. Evidence: `GAIN` in `kit/drawn.rs` and `kit/clap.rs`.
+- **F-1712** (2027-01-01, measured) Made from their lists, Drum-R83's drums are the same: at most 4.2e-11 V off those typed into the program (the rim shot; the others 1.6e-11 or less), at 44.1, 96 and 192 kHz, 1.3 s each, with strokes of four strengths every 110 ms and the knobs jumping while they sound.
+  The values of the 585 parts were held against the notes' drawing by eye. R258 is the only one without a value there. Evidence: `circuits/drumr83`.
+- **F-1713** (2027-01-01, estimate) Four rounded numbers in the clap aren't quite what its parts give: Q40's base gets 0.55 mA where R221 and R222 give 0.514, and loses 0.025 where R221 gives 0.028; R224 beside R238 is 14.54 k and not 14.5; a comparator lets go by 14.79 V and not 14.8.
+  What they do to the sound wasn't measured. Evidence: `its_own_numbers_are_those_of_the_parts`.
+- **F-1714** (2027-01-01, unverified, calculated) The hi-hats' clock is 30 kHz because the notes' text gives about 60 kHz before it is halved. By the printed R492 and C160 (12 k, 470 pF) and the rule that gives the cymbals' clock, 1 / 2.2 RC, it would be about 40 kHz. Our hi-hats were shaped at 30 kHz to be as loud in each band as the recorded ones.
+  Affects: `HAT_HZ` in `plugins/drumr83/src/kit/metal.rs`, and an article on the TR-909.
 
 ### Drum-Ob80 and Drum-L82 (based on the Oberheim DMX and the Linn LinnDrum)
 
