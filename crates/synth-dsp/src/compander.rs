@@ -16,9 +16,9 @@
 //! After the circuit in ON Semiconductor's data sheet and its note AND8159; `notes/compander.md` says how near it comes to their curves.
 
 /// Ohms from an input to the rectifier, from it to the cell, and from the summing point to its own pin and to ground.
-const TO_RECTIFIER: f32 = 10e3;
-const TO_CELL: f32 = 20e3;
-const FEEDBACK: f32 = 20e3;
+pub(crate) const TO_RECTIFIER: f32 = 10e3;
+pub(crate) const TO_CELL: f32 = 20e3;
+pub(crate) const FEEDBACK: f32 = 20e3;
 const TO_GROUND: f32 = 30e3;
 /// Between the capacitor and the mirror that reads it; the two diodes of that mirror and of the rectifier's come on top, 26 mV each over their current.
 const AVERAGE: f32 = 10e3;
@@ -178,6 +178,13 @@ impl Compressor {
     /// By how much it lifts a small sound now, but for what the amplifier can't.
     pub fn gain(&self) -> f32 {
         1.0 / self.cell.gain()
+    }
+    /// As after a long silence, to the last microvolt: the cell's offset holds the amplifier a little off, and what its capacitors make of that takes a second to settle after `clear`.
+    pub fn rest(&mut self) {
+        self.clear();
+        // the cell's amperes at rest go through the two resistors, half the volts across each
+        self.out = -4.0 * self.ohms * self.cell.average * self.cell.lean;
+        (self.cell.across, self.middle) = (self.out, 0.5 * self.out);
     }
     /// As after a long silence.
     pub fn clear(&mut self) {

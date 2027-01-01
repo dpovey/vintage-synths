@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>data</key>
+	<data>
+	0AAAAAAAAAB7InZlcnNpb24iOiIwLjQuMCIsInBhcmFtcyI6eyJib29zdCI6eyJmMzIi
+	OjAuNH0sImd1aXRhciI6eyJmMzIiOjAuNn0sIm9jdGF2ZSI6eyJpMzIiOjB9LCJvbiI6
+	eyJpMzIiOjF9LCJ0b25lIjp7ImYzMiI6MC4zfSwidm9sdW1lIjp7ImYzMiI6MC44fX0s
+	ImZpZWxkcyI6eyJtb3ZlcyI6Ilt7fSxudWxsXSIsIndpbmRvdyI6IntcInNpemVcIjpb
+	NTYwLDUwMF19In19
+	</data>
+	<key>manufacturer</key>
+	<integer>1148221049</integer>
+	<key>name</key>
+	<string>Untitled</string>
+	<key>subtype</key>
+	<integer>1182021429</integer>
+	<key>type</key>
+	<integer>1635083896</integer>
+	<key>version</key>
+	<integer>0</integer>
+</dict>
+</plist>
