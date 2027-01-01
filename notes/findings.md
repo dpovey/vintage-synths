@@ -1526,8 +1526,9 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
   that the transposition buttons latch. Evidence: `demo/wireom75.png`.
 - **F-1010** (2027-01-01, measured, fixed) A host's reset was silent in 11 of 24 synths. In the other 13, 192 of 278 patches were still louder than -40 dB a tenth of a second later, up to 4 s: `Engine::reset` had a default that only let the notes go. It has none now.
   **After a reset nothing is heard, and the next notes are a new synth's first,** with every patch and with the wheels and the pedal where the player has them: to the last bit, but for a trace under -140 dB in Bass-R81, Desk-E71 and Wire-Om75, whose
-  circuits rest only nearly where they began. No reset takes memory. Three things stay on purpose: what the vocoders' FREEZE holds; the sounds and recordings a player has loaded; and Duo-A78's AUTO REPEAT, which plays without a key, waits for one as after "all notes off". Talk-E76's frequency shifter leaks its carrier, after a reset as when new.
-  Not tried: when Logic sends a reset. Evidence: `check_reset` in `crates/synth-plugin/src/check.rs`, `a_reset_does_not_allocate` in the app. Affects: every synth.
+  circuits rest only nearly where they began. In Grid-E71 a loop of two oscillators made more of such a trace: 2e-6 mostly, and once 1.7e-3, until its filter and ring modulator kept a copy of how they begin. The effects start anew too, also one that rests while its sweep
+  goes on: before, a chorus was up to 0.47 off and the ensemble 0.26. No reset takes memory. Four things stay on purpose: RECORD, if it is down, in Grid-E71 and Desk-E71, as a host may reset when its song starts; what the vocoders' FREEZE holds; the sounds and recordings a player has loaded; and Duo-A78's AUTO REPEAT, which plays without a key, waits for one as after "all notes off". Talk-E76's frequency shifter leaks its carrier, after a reset as when new.
+  Not tried: when Logic sends a reset. Evidence: `check_reset` in `crates/synth-plugin/src/check.rs` and `outboard.rs`, `after_a_reset_it_is_as_a_new_one`, `a_reset_leaves_record_as_it_is`, `a_reset_does_not_allocate` in the app. Affects: every synth.
 
 ## Controllers
 
@@ -1565,7 +1566,7 @@ The tests named are in `plugins/wireom75/src/voice/tests.rs` unless a path is gi
 - **F-109** (2026-12-29, measured) Channel aftertouch reaches a synth as a pressure of every note, not as channel pressure, in the same way as pitch bend
   (F-22). `synth-plugin` handles both. Tested in the offline host; neither Launchkey nor any other keyboard has been checked for sending it. Evidence: `scripts/check.sh` (`digiy83`).
 - **F-1014** (2027-01-01, measured, fixed) CLAP's note-off for any key (-1) reached the engines as key 255, which nobody holds, so the notes sounded on. It now does what MIDI's "all notes off" does, and so does a choke; other keys above 127 are taken as
-  keys 0 to 127 in that one place. No host was seen to send one. Evidence: `check_every_key` in `crates/synth-plugin/src/check.rs`, for every synth.
+  keys 0 to 127 in that one place. With a note's number beside the -1 it ends that note alone. No host was seen to send one. Evidence: `check_every_key` in `crates/synth-plugin/src/check.rs`, for every synth.
 - **F-1012** (2027-01-01, measured) A parameter that the host automates moves in steps of the host's block, as `SAMPLE_ACCURATE_AUTOMATION` is off. A one-second filter sweep with a value every 64 samples differs from the one in blocks of 64 by 47 to 49 dB under the sound with blocks of 128, 30 to 32 dB
   with 512 and 10 to 13 dB with 4,096 (Mono-R82, Poly-R82, Quad-R78). MIDI controllers aren't affected. Open: whether Logic sends more than one value in a block; if not, turning it on gains nothing there.
 
@@ -1838,7 +1839,8 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   files, byte for byte, as before. Evidence: `scripts/demo.py` with each build.
 - **F-1011** (2027-01-01, measured, fixed) One sample that isn't a number silenced eight of the 13 effects there were until a reset and stopped the compressor compressing (0.200 at the peak instead of 0.119); one of 1e30 left an echo 60 dB too loud after 20 s. Now whatever isn't a number, or is
   louder than 1,000 times full scale, is silence to every effect and to every synth that hears a track, and an effect that breaks all the same is cleared. All of them, and Fuzz-Eh70 since, then play as if the sample had been silence, to the last bit, also while bad samples last.
-  Nine guards of single effects went, Fuzz-Eh70's among them; the pedals' limits of 10 times full scale and Mono-K78 Insert's of 14 stay, as their circuits are solved within those. 130 renders of ordinary sounds, ten settings of each effect, are the same to the last bit.
+  The same goes for a synth's engine: if what it gives isn't a sound, it is silent for that block and starts anew. A note's velocity, and pressure, count as 1 at most: one of 1e30 had made Poly-R82, Poly-S78, Frankensynth-26 and Wire-Om75 give no numbers until a reset.
+  14 guards of single effects went; the pedals' limits of 10 times full scale and Mono-K78 Insert's of 14 stay, as their circuits are solved within those. 130 renders of ordinary sounds, ten settings of each effect, are the same to the last bit.
   Evidence: `crates/synth-dsp/src/door.rs`, `a_bad_sample_is_silence_to_every_effect`, `check_door` for each effect's plug-in. Affects: every new effect, which needs no guard of its own.
 
 ## Vintage choruses
