@@ -1703,6 +1703,18 @@ How it is made, and every source: `notes/organ-h55.md`.
 - **F-1658** (2027-01-01, measured) Organ-H55 takes 5.3 % of one core of an M5 Pro for one key with its cabinet and 6.3 for ten; 7.9 for ten with all drawbars out, 12.0 with the chorus too, 15.4 with all keys and everything on, and 0.2 when silent. Cycles of the release build in the offline host at 48 kHz, 12 s less 2 s, the least of three, counted at 4.5 GHz. Limit: not timed in Logic. Evidence: `notes/organ-h55.md#how-it-stays-quick`.
 - **F-1659** (2027-01-01, measured) Organ-H55's tests notice 31 of 31 faults put into it one at a time; before the review they noticed 13. Limit: the faults were the reviewer's, and the new tests were written with their list at hand. Evidence: `plugins/organh55/src`, `crates/synth-dsp/src/rotary_tests.rs`.
 
+### Rotor-Le63 (based on the Leslie 122)
+
+How it is made: `notes/rotor-le63.md`.
+
+- **F-1890** (2027-01-02, measured) Organ-H55's cabinet is now an effect too, and the organ sounds the same to the last bit: its opening sound and its 12 patches, rendered before and after, give the same 13 digests. That holds only while the list's parts go on the board in the order in which they were typed.
+  Evidence: `scripts/same_sound.py`; `crates/synth-dsp/src/rotary_circuit.rs`. Affects: Organ-H55, Rotor-Le63, whoever moves another circuit's parts to a list.
+- **F-1891** (2027-01-02, measured) With digital full scale as 40 V and DRIVE as the chassis' trimmer, a 250 Hz tone with a peak of 0.25 has its third harmonic at −52 dB at DRIVE 0 and at −11 dB at 100 %; with a peak of 1, −28 and −1 dB. So a track at ordinary levels reaches both ends. The 40 V are an assumption.
+  Evidence: `crates/synth-dsp/src/fx/turning_tests.rs` (it_goes_from_clean_to_a_growl). Affects: Rotor-Le63.
+- **F-1892** (2027-01-02, measured) Turning the way out down by as much as the amplifier turns an ordinary sound up holds the loudness: pink noise and a chord of −18 dB stay within 1 dB of their own over all of DRIVE, at FAST.
+  Evidence: the same file (the_drive_keeps_the_loudness). Affects: Rotor-Le63.
+- **F-1893** (2027-01-02, measured) At FAST the horn makes a tone of 3 kHz swing by 22 dB for a microphone at 0.3 m and by 7 dB at 3 m, in our model. No recording of a 122 with its dry sound was found to hold that against.
+  Evidence: the same file (the_microphones_and_the_level). Affects: Rotor-Le63, Organ-H55.
 ### Organ-Vo66 (based on the Vox Continental)
 
 How it is made, and every source: `notes/organ-vo66.md`.

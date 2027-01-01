@@ -1,0 +1,184 @@
+use super::super::tests::{db, run, set, sine, sounds};
+use super::*;
+use std::f32::consts::TAU;
+
+const SR: f32 = 48_000.0;
+fn slot() -> Slot { Slot::new(&INFO, SR) }
+/// How loud a tone is in `y`, as an amplitude.
+fn part(y: &[f32], hz: f32) -> f32 {
+    let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| {
+        let (s, c) = (std::f64::consts::TAU * (hz as f64 * i as f64 / SR as f64).fract()).sin_cos();
+        (a + *y as f64 * s, b + *y as f64 * c)
+    });
+    (2.0 * a.hypot(b) / y.len() as f64) as f32
+}
+
+/// Pink noise and chords 18 dB below full scale, at any drive: the same loudness about, which the player's LEVEL is then for.
+#[test]
+fn the_drive_keeps_the_loudness() {
+    for (which, x) in sounds(6.0).iter().enumerate() {
+        let to = USUAL / 10f32.powf(db(x) / 20.0);
+        let x: Vec<f32> = x.iter().map(|v| v * to).collect();
+        for drive in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0] {
+            let y = run(&mut slot(), true, &set(&INFO, &[("drive", drive), ("speed", 2.0)]), &x);
+            let rise = [0, 1].map(|i| db(&y[i][SR as usize..]) - db(&x[SR as usize..]));
+            println!("sound {which}, drive {drive}: {rise:.1?} dB, peak {:.2}", y.iter().flatten().fold(0.0f32, |m, y| m.max(y.abs())));
+            assert!(rise.iter().all(|r| r.abs() < 1.8), "sound {which} at {drive}: {rise:?} dB");
+        }
+    }
+}
+/// A tone as loud as a guitar's or a synth's, with what stands still: clean at the bottom of the drive, and growling at its top.
+#[test]
+fn it_goes_from_clean_to_a_growl() {
+    let dirt = |drive: f32, peak: f32| {
+        let x: Vec<f32> = sine(250.0, 2.0).iter().map(|x| peak * x).collect();
+        let y = &run(&mut slot(), true, &set(&INFO, &[("drive", drive), ("speed", 1.0)]), &x)[0][SR as usize..];
+        20.0 * (part(y, 750.0) / part(y, 250.0)).log10()
+    };
+    for peak in [0.1, 0.25, 0.5, 1.0] { println!("peak {peak}: third harmonic {:.0?} dB at drives of 0, 0.25, 0.5, 0.75 and 1", [0.0, 0.25, 0.5, 0.75, 1.0].map(|d| dirt(d, peak))) }
+    assert!(dirt(0.0, 0.25) < -48.0 && dirt(0.0, 0.5) < -38.0 && dirt(0.4, 0.25) < -28.0);
+    assert!(dirt(1.0, 0.25) > -13.0 && dirt(1.0, 0.5) > -9.0);
+}
+/// Nothing of what turns depends on whether anything sounds: 1.5 s after FAST it is as fast, and points to the same place, with a sound, in silence, and switched off.
+#[test]
+fn it_turns_without_a_sound_and_switched_off() {
+    let (slow, fast) = (set(&INFO, &[]), set(&INFO, &[("speed", 2.0)]));
+    let noise: Vec<f32> = sounds(1.5)[0].clone();
+    let end = |sounding: bool, off: bool| {
+        let mut c = Cabinet::new(SR);
+        let mut first = vec![0.0; 32];
+        c.run(&slow, &mut first.clone(), &mut first);
+        c.switch(&fast);
+        for x in noise.chunks(32) {
+            let (mut l, mut r) = (x.to_vec(), x.to_vec());
+            if off { c.off(x.len()) } else if sounding { c.run(&fast, &mut l, &mut r) } else { c.rest(&fast, x.len()) }
+        }
+        (c.rotors.speeds(), c.points())
+    };
+    let want = end(true, false);
+    println!("{want:?}, in silence {:?}, off {:?}", end(false, false), end(false, true));
+    assert!(want.0[0] > 5.5 && (1.0..1.6).contains(&want.0[1]), "the horn is nearly there, and the drum isn't: {want:?}");
+    for other in [end(false, false), end(false, true)] {
+        for i in 0..2 {
+            assert!((other.0[i] - want.0[i]).abs() < 0.02, "{other:?}");
+            let apart = (other.1[i] - want.1[i]).rem_euclid(1.0);
+            assert!(apart.min(1.0 - apart) < 0.02, "{other:?}");
+        }
+    }
+}
+/// The same through the `Slot` that a plug-in and a pedalboard hold it in.
+#[test]
+fn a_slot_lets_it_turn() {
+    for on in [true, false] {
+        let mut s = slot();
+        run(&mut s, true, &set(&INFO, &[("speed", 2.0)]), &sine(100.0, 0.5));
+        run(&mut s, on, &set(&INFO, &[("speed", 2.0)]), &vec![0.0; 3 * SR as usize]);
+        assert!(!s.sounding());
+        let before = s.points();
+        run(&mut s, on, &set(&INFO, &[("speed", 2.0)]), &[0.0; 1600]);
+        let turned = [(s.points()[0] - before[0]).rem_euclid(1.0), (before[1] - s.points()[1]).rem_euclid(1.0)];
+        println!("on {on}: {turned:?} of a turn in 33 ms");
+        assert!((turned[0] - 0.222).abs() < 0.005 && (turned[1] - 0.219).abs() < 0.005);
+    }
+}
+/// From a new start it turns at the speed that it is set to, and doesn't run up to it.
+#[test]
+fn a_bounce_begins_at_its_speed() {
+    for (speed, want) in [(0.0, [0.8, 0.667]), (1.0, [0.0, 0.0]), (2.0, [6.667, 6.583])] {
+        let mut c = Cabinet::new(SR);
+        for _ in 0..2 {
+            let mut x = [0.0; 32];
+            c.run(&set(&INFO, &[("speed", speed)]), &mut x.clone(), &mut x);
+            let is = c.rotors.speeds();
+            assert!((0..2).all(|i| (is[i] - want[i]).abs() < 0.01), "{speed}: {is:?}");
+            c.run(&set(&INFO, &[("speed", 2.0 - speed)]), &mut [0.0; 32], &mut [0.0; 32]);
+            c.renew();
+        }
+    }
+}
+/// The balance takes one of the two away at either end, and leaves both as they are in its middle.
+#[test]
+fn the_balance_is_between_horn_and_drum() {
+    let level = |hz: f32, balance: f32| db(&run(&mut slot(), true, &set(&INFO, &[("balance", balance), ("drive", 0.0), ("speed", 1.0)]), &sine(hz, 1.0).iter().map(|x| 0.1 * x).collect::<Vec<_>>())[0][24_000..]);
+    for hz in [100.0, 3000.0] { println!("{hz} Hz: {:.1?} dB", [0.0, 0.25, 0.5, 0.75, 1.0].map(|b| level(hz, b))) }
+    assert!(level(100.0, 1.0) < level(100.0, 0.5) - 30.0 && (level(100.0, 0.0) - level(100.0, 0.5)).abs() < 0.1);
+    assert!(level(3000.0, 0.0) < level(3000.0, 0.5) - 20.0 && (level(3000.0, 1.0) - level(3000.0, 0.5)).abs() < 0.5);
+    assert!((level(3000.0, 0.25) - level(3000.0, 0.5) + 6.0).abs() < 0.6);
+}
+/// One amplifier: a sound on one side is heard from both, half as loud, and what is turned over on the other side is gone.
+#[test]
+fn both_sides_go_in_as_one() {
+    let v = set(&INFO, &[("drive", 0.0)]);
+    let x: Vec<f32> = sounds(1.0)[0].clone();
+    let play = |left: f32, right: f32| { let (mut l, mut r): (Vec<_>, Vec<_>) = x.iter().map(|x| (x * left, x * right)).unzip(); slot().process(true, &v, &mut l, &mut r); [l, r] };
+    assert!(play(1.0, 0.0) == play(0.0, 1.0) && play(1.0, 1.0) != play(1.0, 0.0));
+    assert!(play(1.0, -1.0).iter().flatten().all(|y| y.abs() < 1e-6));
+}
+#[test]
+fn it_sounds_the_same_at_any_rate() {
+    let level = |sr: f32, hz: f32| {
+        let n = sr as usize;
+        let mut l: Vec<f32> = (0..2 * n).map(|i| 0.1 * (TAU * (hz * i as f32 / sr).fract()).sin()).collect();
+        let mut r = l.clone();
+        Slot::new(&INFO, sr).process(true, &set(&INFO, &[("speed", 1.0)]), &mut l, &mut r);
+        db(&l[n..])
+    };
+    for hz in [100.0, 500.0, 2000.0] {
+        let want = level(SR, hz);
+        for sr in [32_000.0, 44_100.0, 88_200.0, 96_000.0, 192_000.0, 384_000.0] {
+            let is = level(sr, hz);
+            println!("{hz} Hz at {sr}: {:.2} dB from 48 kHz", is - want);
+            assert!((is - want).abs() < 0.3, "{hz} Hz at {sr}");
+        }
+    }
+}
+/// Loud noise with every knob jumping, at the lowest rate and at the usual one: every sample is solved, and it comes back to silence within the tail that the host is told.
+#[test]
+fn it_survives_anything_and_comes_to_rest() {
+    for sr in [8_000.0, SR] {
+        let (mut c, mut noise) = (Cabinet::new(sr), crate::Noise::new(5));
+        let mut peak = 0.0f32;
+        for k in 0..600 {
+            let v: Vec<f32> = INFO.knobs.iter().map(|k| k.min + (k.max - k.min) * (0.5 + 0.5 * noise.next())).collect();
+            let (mut l, mut r): (Vec<f32>, Vec<f32>) = (0..48).map(|_| (30.0 * noise.next(), 30.0 * noise.next())).unzip();
+            c.run(&v, &mut l, &mut r);
+            peak = l.iter().chain(&r).fold(peak, |m, y| m.max(y.abs()));
+            assert!(peak.is_finite(), "{k}");
+        }
+        assert_eq!(c.amplifier.missed(), 0);
+        let v = set(&INFO, &[("drive", 1.0)]);
+        // the last that is louder than 100 dB below full scale
+        let mut last = 0.0;
+        for i in 0..4 * sr as usize / 32 {
+            let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
+            c.run(&v, &mut l, &mut r);
+            if l.iter().chain(&r).any(|y| y.abs() > 1e-5) { last = 32.0 * i as f32 / sr }
+        }
+        println!("{sr}: peak {peak:.1}, silent after {last:.2} s");
+        assert!(peak < 40.0 && last < TAIL_S, "{peak} {last}");
+    }
+}
+#[test]
+fn a_distance_is_read_as_it_is_shown() {
+    for d in [0.0, 0.3, 1.0] { assert!((share(metres(d)).unwrap() - d).abs() < 1e-5) }
+    assert!(share(-1.0).is_none() && share(f32::NAN).is_none() && share(99.0) == Some(1.0));
+}
+/// The microphones: in one place both hear the same, and from further away the horn swings less. And the level is in decibels.
+#[test]
+fn the_microphones_and_the_level() {
+    let x: Vec<f32> = sine(3000.0, 2.0).iter().map(|x| 0.05 * x).collect();
+    let play = |knobs: &[(&str, f32)]| run(&mut slot(), true, &set(&INFO, &[&[("speed", 2.0), ("drive", 0.0)], knobs].concat()), &x);
+    let one = play(&[("width", 0.0)]);
+    assert!(one[0] == one[1]);
+    // the swing in dB from the softest 10 ms to the loudest
+    let swing = |y: &[f32]| { let d: Vec<f32> = y[24_000..].chunks(480).map(db).collect(); d.iter().copied().fold(f32::MIN, f32::max) - d.iter().copied().fold(f32::MAX, f32::min) };
+    let [near, far] = [0.0, 1.0].map(|d| swing(&play(&[("distance", d), ("width", 0.0)])[0]));
+    println!("the horn swings by {near:.1} dB from 0.3 m and by {far:.1} from 3 m");
+    assert!(near > far + 1.0);
+    let wide = play(&[("width", 1.0)]);
+    let apart: Vec<f32> = wide[0].iter().zip(&wide[1]).map(|(l, r)| l - r).collect();
+    println!("both sides differ by {:.1} dB less than one is loud", db(&wide[0]) - db(&apart));
+    assert!(db(&apart) > db(&wide[0]) - 6.0);
+    let up = play(&[("width", 0.0), ("level", 6.0)]);
+    assert!((db(&up[0]) - db(&one[0]) - 6.0).abs() < 0.01);
+}

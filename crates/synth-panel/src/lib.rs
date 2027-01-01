@@ -184,6 +184,8 @@ enum Look {
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
     Sheet,
+    /// An organ's loudspeaker cabinet of walnut, looked into from above.
+    Louvred,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
@@ -396,6 +398,11 @@ pub const BENCH: Style = Style {
 /// one `Dial` says; the section's accent is that one's colour. Also `Knob`, and a `Switch` that is a row of keys.
 pub const SHEET: Style = Style {
     top: Color32::from_rgb(0xa9, 0xb1, 0xac), bottom: Color32::from_rgb(0x8c, 0x95, 0x90), ink: Color32::from_rgb(0x14, 0x18, 0x17), look: Look::Sheet,
+};
+/// Walnut with slots, for the rotating loudspeaker's own plug-in, of 740 by 376. The first two readings are where the horn and the drum point, in turns. A `Silver` knob is the large
+/// one, a `Switch` with three places is a lever on half a moon, and the `Knob`s with the labels DISTANCE and WIDTH also place the microphones in the picture.
+pub const LOUVRED: Style = Style {
+    top: Color32::from_rgb(0x26, 0x22, 0x1e), bottom: Color32::from_rgb(0x18, 0x15, 0x12), ink: Color32::from_rgb(0xf0, 0xe4, 0xc8), look: Look::Louvred,
 };
 /// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
@@ -866,7 +873,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -876,7 +883,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Louvred | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

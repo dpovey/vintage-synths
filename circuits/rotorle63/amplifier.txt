@@ -1,0 +1,42 @@
+# Rotor-Le63's amplifier, which Organ-H55 plays through too: Electro Music's drawing of the 122, names and values. notes/organ-h55.md and notes/rotor-le63.md say what was read and assumed.
+# The order counts: Organ-H55 is to sound the same to the last bit whatever else is done here.
+input up UP
+input down DOWN
+output speaker SPEAKERS
+
+R1 resistor 10k up a
+R3 resistor 10k down b
+# VOL. ADJ., a trimmer on the chassis, across the line: its wiper is tied to one end
+R2 pot 100k a b
+C6 capacitor 0.015u a grid-a
+C8 capacitor 0.015u b grid-b
+C7 capacitor 0.001u grid-a grid-b
+R6 resistor 1.2k cathodes ground
+R12 resistor 150 cathodes-6550 ground
+C11 capacitor 200u cathodes-6550 ground
+
+# one half, and its like below
+R5 resistor 1M grid-a ground
+V2a triode 12AU7 grid-a plate-a cathodes
+R8 resistor 56k +260 plate-a
+C9 capacitor 0.1u plate-a driven-a
+R10 resistor 220k driven-a ground
+V3 pentode 6550 driven-a +310 end-a cathodes-6550
+C12 capacitor 0.0047u end-a back-a
+R14 resistor 390k back-a driven-a
+C14 capacitor 0.0047u end-a ground
+
+R7 resistor 1M grid-b ground
+V2b triode 12AU7 grid-b plate-b cathodes
+R9 resistor 56k +260 plate-b
+C10 capacitor 0.1u plate-b driven-b
+R11 resistor 220k driven-b ground
+V4 pentode 6550 driven-b +310 end-b cathodes-6550
+C13 capacitor 0.0047u end-b back-b
+R15 resistor 390k back-b driven-b
+C15 capacitor 0.0047u end-b ground
+
+# The drawing names neither its turns nor its load. Its loudspeakers' winding comes first, then the plates', whose tap is at the supply
+T1 transformer 122 speaker ground end-a centre end-b printed nothing
+# what the supply has in its way, for the solver: an ohm
+SUPPLY resistor 1 +420 centre printed nothing

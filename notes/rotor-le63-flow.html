@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotor-Le63: one amplifier, a horn and a drum</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span><i style="color:var(--unk)"></i>No change of sound</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 264" role="group" aria-label="Both sides go as one into a valve amplifier, from there through a crossover to the horn and the drum, whose sound goes through the air to two microphones. A switch sets the speed of two motors, which turn the horn and the drum. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Rotor-Le63, inputs, outputs, decision, check
+const N=[
+["in",0,0,"Sound in","left and right as one","split","An organ's balanced line, some 20 V at most.","Both sides added and halved. Digital full scale is 40 V, an assumption.","The track or send","Amplifier","One amplifier, so one sound goes in","what is turned over on the other side is gone"],
+["amp",1,0,"Amplifier","a 12AU7 and two 6550s","ok","40 W through an output transformer, from Electro Music's drawing.","Solved part by part, at twice the host's rate. The transformer's ohms and henries are assumed: the drawing has none.","Sound in, DRIVE","Crossover","The same code as Organ-H55's cabinet, from one list of parts","level within 0.1 dB of ngspice up to 30 V, harmonics 3 and 5 within 0.3 dB"],
+["cross",1,1,"Crossover","800 Hz","ok","Coils and capacitors between the amplifier and the loudspeakers.","Two filters of the second order.","Amplifier","Horn, Drum","The frequency is the original's","five tones' levels are held by a test"],
+["horn",2,0,"Horn","turns, bends the pitch","ok","Two bells on one hub; only one sounds, the other keeps the balance.","Its loudness all round in three bands, as it was measured; its mouth comes nearer and goes away on a circle of 18 cm.","Crossover, SPEED and motors, BALANCE","Air and walls","A published measurement of a Leslie's horn at every 15 degrees","1.9 dB rms from the 25 curves; ±37.6 cents at FAST"],
+["drum",2,2,"Drum","turns above 200 Hz","split","A 15-inch loudspeaker that looks down into a wooden drum with a scoop.","What lies above 200 Hz gets louder and softer by 35 %. Both numbers are assumed.","Crossover, SPEED and motors, BALANCE","Air and walls","No measurement of a drum was found","80 Hz swings by less than 2.5 dB"],
+["air",3,0,"Air and walls","one way and four echoes","split","Slots in a wooden box, in a room.","The horn's sound comes straight and off four walls, each way as late as it is long. What a wall gives back, 45 %, is assumed.","Horn, Drum","Two microphones","Four walls are enough for the picture to move in width","high tones swing by 17 to 29 dB at FAST"],
+["mics",3,1,"Two microphones","DISTANCE and WIDTH","unk","The engineer's business.","0.3 to 3 m from the axis, and up to half a turn apart.","Air and walls","Sound out","As in Organ-H55. No choice of microphone: nothing would be behind it","the horn passes one a quarter of a turn before the other"],
+["out",3,2,"Sound out","LEVEL","split","As loud as the amplifier makes it.","Turned down by as much as DRIVE turns an ordinary sound up, then by LEVEL.","Two microphones","The host","DRIVE should change the tone, not the mix","pink noise and a chord at -18 dB keep their loudness"],
+["motors",2,1,"SPEED and motors","SLOW, STOP, FAST","ok","A switch at the organ: some have only SLOW and FAST, others a STOP. Two motors for each of the two, one slow and one fast. The light horn follows in a second, the heavy drum in ten.","A lever with three places, or the host's automation. Run-ups and run-downs are fitted to a recorded cabinet.","The player, the song","Horn, Drum","They turn in silence too, and while an effects board has the cabinet switched off: the original's motors have nothing to do with the sound","the same place after 1.5 s with sound, in silence and off"]
+];
+const E=[["in","amp"],["amp","cross"],["cross","horn"],["cross","drum"],["horn","air"],["drum","air"],["air","mics"],["mics","out"],["motors","drum"],["motors","horn"]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v&&a=="drum"?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Rotor-Le63",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("horn");
+</script>
+</body>
+</html>

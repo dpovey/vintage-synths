@@ -38,6 +38,7 @@ pub mod sweeps;
 pub mod threefold;
 pub mod throb;
 pub mod touch;
+pub mod turning;
 pub mod wah;
 
 use crate::door;
@@ -52,7 +53,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &threefold::INFO, &scoop::INFO, &plate::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &threefold::INFO, &scoop::INFO, &plate::INFO, &turning::INFO])
 }
 
 pub struct Info {
@@ -109,6 +110,8 @@ pub trait Effect: Send {
     fn wake(&mut self) {}
     /// It is on, but rests for so many samples: a sweep that never stops in the original goes on, and nothing else is worked out.
     fn rest(&mut self, _values: &[f32], _samples: usize) {}
+    /// It is switched off for so many samples: what a motor turns in the original goes on.
+    fn off(&mut self, _samples: usize) {}
     /// Whether its times follow a tempo, which may drift, and not a knob.
     fn follow(&mut self, _tempo: bool) {}
     /// By how many dB it turns the sound down at the moment, for a meter.
@@ -118,6 +121,10 @@ pub trait Effect: Send {
     /// Where its own meter's needle is: 1 is 0 VU.
     fn needle(&self) -> f32 {
         0.0
+    }
+    /// Where what turns in it points to, in turns.
+    fn points(&self) -> [f32; 2] {
+        [0.0; 2]
     }
     /// How bright its lamps are, 0 to 1.
     fn lamps(&self) -> [f32; 2] {
@@ -190,6 +197,10 @@ impl Slot {
     pub fn needle(&self) -> f32 {
         self.effect.needle()
     }
+    /// As the effect's, also while it is off or rests.
+    pub fn points(&self) -> [f32; 2] {
+        self.effect.points()
+    }
     /// As the effect's; dark while it is off or rests.
     pub fn lamps(&self) -> [f32; 2] {
         if self.running { self.effect.lamps() } else { [0.0; 2] }
@@ -225,6 +236,7 @@ impl Slot {
         if !on && self.now[1] == 0.0 && self.now[0] == 1.0 {
             // it may have been on, with a mix of 0
             if self.running { self.stop() }
+            self.effect.off(left.len());
             return;
         }
         for x in [&mut *left, &mut *right] { door::let_in(x) }

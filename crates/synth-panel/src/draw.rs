@@ -2,6 +2,7 @@
 pub mod banded;
 pub mod bench;
 pub mod sheet;
+mod louvred;
 pub mod cabinet;
 mod cables;
 pub mod compact;
@@ -85,7 +86,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Sheet | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -112,6 +113,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Outboard => outboard::reach(k),
         Look::Bench => bench::reach(k),
         Look::Sheet => sheet::reach(k),
+        Look::Louvred => louvred::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
@@ -173,6 +175,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Outboard, _) => outboard::pointed(c, now, at),
         (Look::Bench, _) => bench::pointed(c, at),
         (Look::Sheet, _) => sheet::pointed(c, at),
+        (Look::Louvred, _) => louvred::pointed(c, at),
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
         (Look::Sloped, _) => sloped::pointed(c, at),
@@ -513,6 +516,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Outboard => outboard::panel(&p, def, l, ps, v),
         Look::Bench => bench::panel(&p, def, l, ps, v),
         Look::Sheet => sheet::panel(&p, def, l, ps, v),
+        Look::Louvred => louvred::panel(&p, def, l, ps, sh, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, sh, v),
