@@ -20,6 +20,7 @@
     "compad72": [["compad72-settings", ["Drums, off", "Compress", "Limit", "Gate", "Voice, off", "Voice, on"]]],
     "compte62": [["compte62-levels", ["Bass, off", "Compress", "Limit, hard", "Voice, off", "Voice, on"]]],
     "driveib79": [["driveib79-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["driveib79-settings", ["String, off", "Drive 30 %", "100 %", "60 %, 1982", "60 %, Uneven", "Chords, off", "Chords, Drive 20 %"]]],
+    "echobo81": [["echobo81-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["echobo81-settings", ["String, off", "A few echoes", "One quick one", "Many", "Chords, off", "Long echoes"]], ["echobo81-runaway", ["Running away"]]],
     "drivepc79": [["drivepc79-guitar", ["Guitar chords, off", "Distortion 15 %", "Guitar lead, off", "Distortion 75 %"]], ["drivepc79-settings", ["String, off", "Distortion 10 %", "40 %", "100 %", "100 %, dark", "Chords, off", "Chords, 10 %"]]],
     "echoeh78": [["echoeh78-guitar", ["Clean guitar, off", "Clean guitar, on", "Overdriven, off", "Overdriven, on"]], ["echoeh78-settings", ["String, off", "A few echoes", "Many quick ones", "Chorus on long echoes", "Chords, off", "Vibrato", "Chorus"]], ["echoeh78-runaway", ["Running away"]]],
     "ensemblea74": [["ensemblea74-off-on", ["Strings, off", "Strings, on", "Synth, off", "Synth, on"]]],

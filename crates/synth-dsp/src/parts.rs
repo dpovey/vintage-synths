@@ -72,7 +72,9 @@ fn ends(kind: &str) -> std::ops::RangeInclusive<usize> {
         "pot" => 2..=3,
         "transformer" => 5..=5,
         "npn" | "pnp" | "n-channel" | "p-channel" | "op-amp" | "comparator" | "nand" | "xor" | "switch" | "triode" => 3..=3,
-        "ota" | "delay-line" | "chip" | "pentode" => 4..=4,
+        "ota" | "chip" | "pentode" => 4..=4,
+        "delay-line" => 4..=5,
+        "compander" => 7..=7,
         _ => panic!("{kind} is no kind of part"),
     }
 }
