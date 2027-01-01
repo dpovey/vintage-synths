@@ -107,7 +107,17 @@ Tests, which run now, then all three installers unsigned, which are still to be 
 
 ### What GitHub can't check
 
-INTEL_TABLE
+Nothing in `scripts/check.sh` needs our Mac any more: `scripts/check.sh --mac` says so, and would run what does. What was never in that script stays on a Mac with a person at it.
+
+| | Apple silicon | Intel |
+|---|---|---|
+| The plug-ins' own checks, the app, the crates that need a Mac | on each run | when asked: start the workflow with "The Mac parts on Macs with Intel" |
+| A sound made within 60 ms of processor time | on each run | no: those Macs are too slow for the limit |
+| The articles' numbers, to the last digit | on each run | no: some of three articles' come out different. Nothing of them is in a plug-in |
+| How a panel looks with a graphics processor | no: GitHub's Macs have none, so Apple's software draws | no, for the same reason |
+| Logic and MainStage: loading, automation, an old project | no: they aren't there | no |
+| Real MIDI keyboards and controllers, sound devices, how it sounds | no | no |
+| Apple's `auval`, and installing and removing | [the Mac installers workflow](../.github/workflows/mac-installers.yml), started by hand | the same |
 
 ## The build you try
 

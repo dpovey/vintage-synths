@@ -11,7 +11,7 @@
 
 New plug-ins, crates, articles and jobs find their part by themselves; scripts/choose_tests.py fails if the parts and ours together leave anything out.
 """
-import hashlib, json, os, re, shutil, subprocess, sys, tomllib
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tomllib
 from pathlib import Path
 
 import choose
@@ -23,6 +23,8 @@ MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.
 OURS = {}
 # Crates whose tests need a Mac though they don't say so
 MAC_TESTS = {"synth-samples": "a sound has to be made within 60 ms of processor time, and GitHub's Linux takes longer"}
+# What a run on Macs with Intel leaves out: a part, or a crate. The run on Apple silicon has them
+NOT_ON_INTEL = {"numbers": "some numbers of three articles come out different there", "synth-samples": MAC_TESTS["synth-samples"].replace("Linux takes", "Intel Macs take")}
 KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an article
 # These give the last digits only on a Mac: C's mathematics is another on Linux
 MAC_KINDS = ["claims"]
@@ -103,13 +105,16 @@ def settings(name):
         left, some = f"left=('the other parts: {' '.join(p for p in all_of_them if p != name)}')", all_of_them[name]
     else:
         sys.exit(f"{name} is no part: {' '.join(all_of_them)}")
+    if name != "ours" and (platform.system(), platform.machine()) == ("Darwin", "x86_64") and set(some["crates"]) & set(NOT_ON_INTEL):
+        some = some | dict(crates=[c for c in some["crates"] if c not in NOT_ON_INTEL])
+        left = f"{left[:-1]} {' '.join(repr(f'{c}: {NOT_ON_INTEL[c]}') for c in NOT_ON_INTEL if c in all_of_them[name]['crates'])})"
     lists = " ".join(f"{k}=({' '.join(v)})" if isinstance(v, list) else f"{k}={v}" for k, v in some.items() if k != "on")
     print(f"part=1 some={'' if name == 'together' else '--some'} {lists} {left}")
 
 
 def matrix(kind, intel):
     """`documents` and `together` have jobs of their own in the workflow."""
-    some = {n: p["on"] for n, p in parts().items() if n not in ("documents", "together") and (p["on"] == MAC) == (kind == "mac")}
+    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "together") and (p["on"] == MAC) == (kind == "mac")}
     print(json.dumps([{"part": n, "on": INTEL if intel and on == MAC else on} for n, on in some.items()]))
 
 
