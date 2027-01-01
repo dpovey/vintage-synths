@@ -183,6 +183,8 @@ enum Look {
     Reels,
     /// An effect on its own: two black rack units with red digits, one for each side, and a third for what they share.
     Units,
+    /// An effect on its own: a tape echo in black leathercloth, with a meter and a window on the tape.
+    Looped,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
@@ -379,6 +381,12 @@ pub const REELS: Style = Style {
 /// pitch as a ratio. It knows its LINK by its label. Controls of the second unit are 180 below those of the first; `Set` is for delays, `Choice` for pitches.
 pub const UNITS: Style = Style {
     top: Color32::from_rgb(0x24, 0x24, 0x26), bottom: Color32::from_rgb(0x19, 0x19, 0x1a), ink: Color32::from_rgb(0xec, 0xec, 0xe8), look: Look::Units,
+};
+/// A box in black leathercloth with a brushed plate, a meter and a window on a tape and its six heads, for the tape echo's own plug-in, of 1000 by 442. The readings are the
+/// volume as a share of 0 VU, whether the peak lamp is lit, the seconds to the third head, and which heads are at work, in bits, in the tape's order. `Knob`, `Rotary`, `Button`
+/// and `Choice`; it knows SYNC and REPEAT TIME by their labels. A section with a title is an outline on the plate.
+pub const LOOPED: Style = Style {
+    top: Color32::from_rgb(0x44, 0x4a, 0x4c), bottom: Color32::from_rgb(0x33, 0x38, 0x3a), ink: Color32::from_rgb(0xee, 0xee, 0xe6), look: Look::Looped,
 };
 /// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
 /// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
@@ -783,7 +791,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units)
+        matches!(self, Look::Outboard | Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units | Look::Looped)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -793,7 +801,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units => draw::bench::frame(w, h),
+            Look::Bench | Look::Treadle | Look::Wedge | Look::Stomp | Look::Reels | Look::Units | Look::Looped => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

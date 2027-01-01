@@ -58,6 +58,8 @@ pub mod springs;
 pub mod stages;
 pub mod svf;
 pub mod tape;
+pub mod tape_echo;
+pub mod tape_loop;
 pub mod taper;
 pub mod trapezoid;
 pub mod unit;
