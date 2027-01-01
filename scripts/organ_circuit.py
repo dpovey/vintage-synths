@@ -5,15 +5,16 @@
 notes/organ-vo66.md says where each value is from. Needs ngspice.
 
   uv run scripts/organ_circuit.py card N H [D]   card N (0 is C) with a coil of H henries and D dividers: hertz and swing at every place
-  uv run scripts/organ_circuit.py waves          two cards' seven outputs: harmonics, as plugins/organvo66/src/circuits/card.rs compares them
+  uv run scripts/organ_circuit.py waves [N ...]  every card's seven outputs: harmonics, for plugins/organvo66/src/circuits/ngspice.rs, and how many cycles go into one of the lowest
   uv run scripts/organ_circuit.py pull           semitones that the vibrato's wire moves a card by
   uv run scripts/organ_circuit.py doubts         what the values change that no drawing gives: transistors, coil, supply, the keys' resistors
   uv run scripts/organ_circuit.py vibrato        the vibrato's oscillator over its trimmer
+  uv run scripts/organ_circuit.py loaded         cents that the vibrato moves two cards by, with cards on its wire in place of 56 k each
   uv run scripts/organ_circuit.py tone           decibels from a drawbar to the swell pedal
   uv run scripts/organ_circuit.py loud           harmonics of loud tones in both amplifiers
   uv run scripts/organ_circuit.py wiring         whether the plug-in's preamplifier has the parts typed here
 """
-import os, pathlib, subprocess, sys, tempfile
+import os, pathlib, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -208,34 +209,66 @@ def show_loud():
     tones = ("both", 400, {}), ("flute", 200, dict(reed=0)), ("reed", 1000, dict(flute=0)), ("both at 4", 400, dict(flute=4, reed=4))
     for line in many(one, [(t, v) for t in tones for v in (0.05, 0.2, 0.5, 1.0, 2.0)]): print(line, flush=True)
 
-HENRIES = [0.202924, 0.180149, 0.200933, 0.178239, 0.191783, 0.169993, 0.183092, 0.162139, 0.171833, 0.152263, 0.165738, 0.146754]      # what our own solver tunes these cards with
-REST = -0.4320      # volts of the vibrato's wire, which all twelve cards share, with the vibrato off
+# what our own solver tunes the cards with, and volts of the vibrato's wire, which all twelve share, with the vibrato off
+COILS = (pathlib.Path(__file__).parent.parent / "plugins/organvo66/src/circuits/coils.rs").read_text()
+HENRIES = [float(x) for x in re.search(r"HENRIES: .*= \[(.*)\]", COILS)[1].split(",")]
+REST = float(re.search(r"REST: f64 = (.*);", COILS)[1])
 def solved(n, end=125, **kw):
     """Hertz of the highest output, and the first harmonics of all seven, from 45 ms after switching on to `end`."""
     net = card(n, HENRIES[n], vibrato=f"DC {REST}", **kw)
     d = run(net, f"tran 1u {end}m 45m 0.5u uic", " ".join(["v(k2)"] + [f"v(o{i})" for i in range(7)] + ["v(d6)"]), 150)
     t, y = d[:, 0], d[:, 1:].T
     top, low = pitch(t, y[0]), pitch(t, y[8])
-    return top, [harmonics(t, y[1 + i], low * 2 ** (6 - i), 8) for i in range(7)]
+    return top, top / low, [harmonics(t, y[1 + i], low * 2 ** (6 - i), 8) for i in range(7)]
 def show_waves():
-    for n, (hz, waves) in zip((3, 9), many(solved, (3, 9))):
-        print(f"{NOTES[n]}: {hz:.2f} Hz, {1200 * np.log2(hz / MASTER_HZ(n)):+.1f} cents")
-        for i, w in enumerate(waves): print(f"  output {i}: {w[0]:.4f} V, then", ", ".join(f"{db(x / w[0]):.1f}" for x in w[1:]))
+    """Writes what the tests compare the cards with: volts of each first harmonic, and the next seven in decibels below it."""
+    which = [int(n) for n in sys.argv[2:]] or range(12)
+    def one(n):
+        hz, count, waves = solved(n, end=105 if n < 2 else 85)
+        rows = "".join(f"        [{w[0]:.4f}, " + ", ".join(f"{db(x / w[0]):.1f}" for x in w[1:len(w)]) + "],\n" for w in waves)
+        return f"    // {NOTES[n]}: {1200 * np.log2(hz / MASTER_HZ(n)):+.1f} cents; {count:.3f} cycles of the oscillator in one of the lowest flip-flop\n    [\n{rows}    ],\n"
+    for text in many(one, which): print(text, end="", flush=True)
 def show_doubts():
     cases = {"as in the plug-in": {}, "gains 90 and 90": dict(gains=(90, 90)), "gains 300 and 180": dict(gains=(300, 180)), "no charge in the transistors": dict(extra=""), "ten times slower ones": dict(extra="CJE=25p CJC=15p TF=5n TR=500n"),
-             "halves of the coil joined by 0.5": dict(k=0.5), "by 0.9": dict(k=0.9), "47 k to the keys": dict(isolator=47e3), "220 k": dict(isolator=220e3), "9 V": dict(supply=9.0)}
+             "halves of the coil joined by 0.5": dict(k=0.5), "by 0.9": dict(k=0.9), "47 k to the keys": dict(isolator=47e3), "220 k": dict(isolator=220e3), "8 V": dict(supply=8.0), "9 V": dict(supply=9.0)}
     results = many(lambda kw: solved(9, end=90, **kw), cases.values())
-    hz, usual = next(results)
-    for name, (now, waves) in zip(list(cases)[1:], results):
+    hz, _, usual = next(results)
+    for name, (now, count, waves) in zip(list(cases)[1:], results):
         # the harmonics from the second to the eighth that are within 40 dB of the first: how far each moves against it
         far = [[abs(db(a / w[0]) - db(b / u[0])) for a, b in zip(w[1:], u[1:]) if db(b / u[0]) > -40] for w, u in zip(waves, usual)]
         first = [db(w[0] / u[0]) for w, u in zip(waves, usual)]
-        print(f"{name:34} pitch {1200 * np.log2(now / hz):+4.0f} cents; firsts {min(first):+.2f} to {max(first):+.2f} dB; harmonics of the highest output within {max(far[0]):.2f} dB, of the other six {max(max(f) for f in far[1:]):.2f}", flush=True)
+        print(f"{name:34} pitch {1200 * np.log2(now / hz):+4.0f} cents; firsts {min(first):+.2f} to {max(first):+.2f} dB; harmonics of the highest output within {max(far[0]):.2f} dB, of the other six {max(max(f) for f in far[1:]):.2f}; {count:.0f} cycles to one of the lowest", flush=True)
 def show_pull():
     volts = (0, -2, -1, 1, 2)
     for n in (3, 9):
         f = list(many(lambda v: pitch(*run(card(n, HENRIES[n], vibrato=f"DC {REST + v}"), "tran 1u 40m 20m 0.5u uic", "v(k2)", 60).T), volts))
         print(NOTES[n], " ".join(f"{v:+d} V: {12 * np.log2(x / f[0]):+.4f}" for v, x in zip(volts[1:], f[1:])), "semitones")
+def show_loaded():
+    """A card without its flip-flops on the vibrato's oscillator. All parts of that have twelve times the impedance, so that one card stands for all twelve."""
+    s = 12
+    def one(n):
+        net = card(n, HENRIES[n], dividers=0).replace("Vv vib 0 DC 0\n", "") + model("qv", 130).replace("IS=1e-14", f"IS={1e-14 / s}") + f"""R23 vcc vk {5.6e3 * s}
+R27 vk vb {390e3 * s}
+C30 vk vp {2e-6 / s}
+R28 vp 0 {3e3 * s}
+C29 vp vs {2e-6 / s}
+R26 vs 0 {5.6e3 * s}
+C28 vs vb {2e-6 / s}
+Q17 vk vb 0 qv
+R24 vk vb2 {220e3 * s}
+Q16 vcc vb2 ve qv
+R25 ve 0 {5.6e3 * s}
+C27 ve vib {25e-6 / s}
+C31 vib 0 {0.1e-6 / s}
+.ic v(vk)=3 v(vb)=0.6 v(vp)=0.5 v(vs)=0 v(ve)=2.4 v(vib)={REST}
+"""
+        d = run(net, "tran 2u 0.9 0.55 2u uic", "v(k2) v(vib)", 100)
+        t, y = d[:, 0], d[:, 1]
+        i = np.flatnonzero((y[:-1] < 3) & (y[1:] >= 3))
+        at = t[i] + (3 - y[i]) / (y[i + 1] - y[i]) * (t[i + 1] - t[i])
+        cents = 1200 * np.log2(16 / (at[16:] - at[:-16]) / MASTER_HZ(n))
+        return f"{NOTES[n]}: {np.ptp(cents) / 2:.1f} cents either way; the wire from {d[:, 2].min():.2f} to {d[:, 2].max():.2f} V"
+    for line in many(one, [int(n) for n in sys.argv[2:]] or (3, 9)): print(line, flush=True)
 def show_wiring():
     """The rows of resistors are the same as six resistances in ours, so those are listed as different parts: the gains below say whether they do the same."""
     import spice
@@ -243,8 +276,8 @@ def show_wiring():
     net = "* the organ's preamplifiers\n.options temp=26.826 tnom=26.826\n" + preamp("DC 0").replace("Vin in 0 DC 0\nRin in bus 1500.0\n", "Iin 0 pink DC 0 AC 1\n")
     spice.compare(net, mine, ("v(last)", spice.outputs(mine)[0]), inputs=("pink", "vcc"))
 
-if __name__ == "__main__" and sys.argv[1] in ("waves", "pull", "doubts", "vibrato", "tone", "loud", "wiring"):
-    dict(waves=show_waves, pull=show_pull, doubts=show_doubts, vibrato=show_vibrato, tone=show_tone, loud=show_loud, wiring=show_wiring)[sys.argv[1]]()
+if __name__ == "__main__" and sys.argv[1] in ("waves", "pull", "doubts", "vibrato", "tone", "loud", "loaded", "wiring"):
+    dict(waves=show_waves, pull=show_pull, doubts=show_doubts, vibrato=show_vibrato, tone=show_tone, loud=show_loud, loaded=show_loaded, wiring=show_wiring)[sys.argv[1]]()
 elif __name__ == "__main__":
     n, h = int(sys.argv[2]), float(sys.argv[3])
     div = int(sys.argv[4]) if len(sys.argv) > 4 else 2

@@ -12,29 +12,45 @@ fn play(o: &mut Organ, p: &Patch, seconds: f32) -> Vec<f32> {
     l
 }
 
+/// Processor time, so that other programs don't count.
+#[cfg(target_os = "macos")]
 #[test]
 #[ignore = "prints how long it takes"]
 fn what_it_costs() {
-    let p = patch();
-    for (name, keys, vibrato) in [("one key", 1, false), ("ten keys", 10, false), ("ten keys, vibrato", 10, true), ("all 49", 49, true), ("none", 0, true)] {
-        let mut o = Organ::new(SR);
-        for k in 0..keys { o.note_on(48 + (k * if keys > 10 { 1 } else { 4 }) as u8, 1.0, &p) }
-        play(&mut o, &p, 2.0);
-        let start = std::time::Instant::now();
-        let y = play(&mut o, &Patch { vibrato, ..p }, 2.0);
-        println!("{name}: {:.2} % of a core, peak {:.3}; strayed {}, missed {}", 50.0 * start.elapsed().as_secs_f32(), y.iter().fold(0.0f32, |m, x| m.max(x.abs())), o.preamp.steps.strayed, o.preamp.steps.missed);
-    }
+    unsafe extern "C" { fn clock_gettime_nsec_np(id: u32) -> u64; }
+    let now = || unsafe { clock_gettime_nsec_np(16) };
+    let p = Patch { vibrato: true, ..patch() };
+    for sr in [SR, 192_000.0] { for (name, keys, again) in [("none", 0, false), ("one key", 1, false), ("ten keys", 10, false), ("61 keys", 61, false), ("61 keys struck again and again", 61, true)] {
+        let mut o = Organ::new(sr);
+        let key = |k: usize| if keys > 10 { 36 + k as u8 } else { TEN[k] };
+        for k in 0..keys { o.note_on(key(k), 1.0, &p) }
+        play(&mut o, &p, 1.0);
+        // each block against the time it lasts
+        let mut all: Vec<f64> = (0..(2.0 * sr) as usize / BLOCK).map(|i| {
+            let (mut l, mut r) = ([0.0; BLOCK], [0.0; BLOCK]);
+            let start = now();
+            if again && i % 20 == 0 { for k in 0..keys { if i % 40 == 0 { o.note_off(key(k), &p) } else { o.note_on(key(k), 1.0, &p) } } }
+            o.render(&p, &mut l, &mut r);
+            (now() - start) as f64 * 1e-7 * sr as f64 / BLOCK as f64
+        }).collect();
+        let mean = all.iter().sum::<f64>() / all.len() as f64;
+        all.sort_by(f64::total_cmp);
+        println!("{sr} Hz, {name}: {mean:.2} % of a core; of {BLOCK} samples the slowest in a thousand {:.1} %, the slowest {:.1} %", all[all.len() * 999 / 1000], all[all.len() - 1]);
+    } }
 }
+const TEN: [u8; 10] = [48, 52, 55, 60, 64, 67, 72, 76, 79, 84];
 
 /// Volts, or full scale, of a sine of `hz` in `y`, with a window that keeps neighbours apart.
-fn part(y: &[f32], hz: f64) -> f64 {
+fn part(y: &[f32], hz: f64) -> f64 { let [a, b] = ways(y, hz); a.hypot(b) }
+/// The same as its cosine and its sine, counted from the first sample.
+fn ways(y: &[f32], hz: f64) -> [f64; 2] {
     let n = y.len() as f64;
     let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| {
         let (s, c) = (TAU * hz * i as f64 / SR as f64).sin_cos();
         let x = *y as f64 * (1.0 - (TAU * i as f64 / n).cos());
-        (a + x * s, b + x * c)
+        (a + x * c, b + x * s)
     });
-    2.0 * a.hypot(b) / n
+    [2.0 * a / n, 2.0 * b / n]
 }
 fn db(x: f64) -> f64 { 20.0 * x.max(1e-12).log10() }
 fn hertz(note: f64) -> f64 { 440.0 * ((note - 69.0) / 12.0).exp2() }
@@ -70,7 +86,7 @@ fn every_key_sounds_and_stops() {
         play(&mut o, &p, 0.1);
         assert!(o.heard == 0 && o.hanging == [0; 4] && o.wanted == [[0; 4]; 128]);
     }
-    play(&mut o, &p, 3.0);
+    play(&mut o, &p, 40.0);
     assert!(o.silent());
 }
 /// All 128 at once: no key takes another's place, no sample is missed, and it is quiet afterwards.
@@ -83,7 +99,7 @@ fn all_keys_at_once() {
     println!("peak {:.3}, strayed {}", peak(&y), o.preamp.steps.strayed);
     assert!(peak(&y) < 1.0 && o.preamp.steps.missed == 0 && o.sounding() == u128::MAX);
     o.all_off();
-    play(&mut o, &p, 3.0);
+    play(&mut o, &p, 40.0);
     assert!(o.silent() && peak(&play(&mut o, &p, 0.1)) == 0.0);
 }
 /// The first harmonics of one key on one drawbar are those of the solved card behind the drawbars and the preamplifier.
@@ -129,7 +145,7 @@ fn contacts_close_one_after_the_other() {
             for c in 0..4 { if at[c] == 0 && o.closed[c] >> key & 1 == 1 { at[c] = i } }
         }
         let ms = at.map(|a| a as f32 / 48.0);
-        assert!(at.iter().all(|a| *a > 0 && *a <= 290), "{key}: {ms:?}");
+        assert!(at.iter().all(|a| *a > 0 && *a <= 297), "{key}: {ms:?}");
         let mut order = [0, 1, 2, 3];
         order.sort_by_key(|c| at[*c]);
         orders.insert(order);
@@ -238,5 +254,167 @@ fn chords_bend_it_as_the_circuit_would() {
             println!("{name}, gain {gain}: peak {:.3}, rms {:.1} dB, first stage {:.2} V", peak(&y), db(rms as f64), o.preamp.steps.output(1)[0]);
             assert!(peak(&y) < 1.0 && peak(&y) > 0.01);
         }
+    }
+}
+
+/// Only REEDS, which lets everything through evenly, and so soft that nothing bends.
+fn even() -> Patch { Patch { feet16: 0, feet8: 0, feet4: 0, mixture: 0, flutes: 0, gain: 0.0, ..patch() } }
+/// How loud each of these generators' first harmonic is in what a chord gives, in dB, but for one number that is the same for every chord.
+fn expected(p: &Patch, keys: &[u8]) -> Vec<(usize, f64)> {
+    let drawbars = [p.feet16, p.feet8, p.feet4, p.mixture];
+    let all: Vec<(usize, usize)> = keys.iter().flat_map(|k| (0..4).flat_map(move |c| notes(*k, c).map(move |n| (c, n)))).collect();
+    let (share, _) = footage(std::array::from_fn(|c| (drawbars[c], all.iter().filter(|a| a.0 == c).count() as f64 / ISOLATOR)));
+    let mut found: Vec<(usize, f64)> = vec![];
+    for (c, n) in all {
+        if drawbars[c] == 0 { continue }
+        if let Some(f) = found.iter_mut().find(|f| f.0 == n) { f.1 += share[c] } else { found.push((n, share[c])) }
+    }
+    found.into_iter().map(|(n, share)| { let [a, b] = WAVES[n % 12][9 - n / 12][0]; (n, db(share * f64::hypot(a as f64, b as f64))) }).collect()
+}
+/// All 49 keys on each drawbar alone: every generator that a key leads there is as loud as its card and the drawbars make it. Two notes of the mixture that are
+/// harmonics of a lower one are left out, as that adds to them.
+#[test]
+fn every_key_is_as_loud_as_its_generators() {
+    let mut usual = None;
+    for bar in [1, 0, 2, 3] {
+        let p = match bar { 0 => Patch { feet16: 8, ..even() }, 1 => Patch { feet8: 8, ..even() }, 2 => Patch { feet4: 8, ..even() }, _ => Patch { mixture: 8, ..even() } };
+        let mut levels = vec![];
+        for key in KEYS {
+            let mut o = Organ::new(SR);
+            o.note_on(key, 1.0, &p);
+            play(&mut o, &p, 0.1);
+            let y = play(&mut o, &p, 0.25);
+            let want = expected(&p, &[key]);
+            for (n, level) in &want {
+                if want.iter().any(|(low, _)| low < n && [12, 19, 24, 28].contains(&(n - low))) { continue }
+                let off = db(part(&y, hertz(*n as f64))) - level;
+                let usual = *usual.get_or_insert(off);
+                levels.push(off - usual);
+                assert!((off - usual).abs() < 0.4, "drawbar {bar}, key {key}, generator {n}: {:+.2} dB", off - usual);
+            }
+        }
+        assert!(levels.len() >= 49);
+        println!("drawbar {bar}: {} levels, {:+.2} to {:+.2} dB", levels.len(), levels.iter().fold(9.0f64, |m, x| m.min(*x)), levels.iter().fold(-9.0f64, |m, x| m.max(*x)));
+    }
+}
+/// The cards are parts of one kind, so an output is about as loud on all twelve.
+#[test]
+fn no_card_is_left_behind() {
+    for k in 0..7 {
+        let first: Vec<f64> = WAVES.iter().map(|w| db(f64::hypot(w[k][0][0] as f64, w[k][0][1] as f64))).collect();
+        let (low, high) = first.iter().fold((99.0f64, -99.0f64), |m, x| (m.0.min(*x), m.1.max(*x)));
+        println!("output {k}: {low:.1} to {high:.1} dB of a volt");
+        assert!(high - low < 3.0);
+    }
+}
+/// Two keys that lead one generator to one drawbar give twice its current there: 2' of the lower and 2 2/3' of the higher.
+#[test]
+fn two_contacts_are_twice_one() {
+    let p = Patch { mixture: 8, ..even() };
+    let level = |keys: &[u8]| {
+        let mut o = Organ::new(SR);
+        for k in keys { o.note_on(*k, 1.0, &p) }
+        play(&mut o, &p, 0.2);
+        db(part(&play(&mut o, &p, 0.5), hertz(72.0)))
+    };
+    let want = |keys: &[u8]| expected(&p, keys).into_iter().find(|f| f.0 == 72).unwrap().1;
+    let (ours, want) = (level(&[48, 53]) - level(&[48]), want(&[48, 53]) - want(&[48]));
+    println!("{ours:+.2} dB, {want:+.2} by the drawbars");
+    assert!(want > 4.0 && (ours - want).abs() < 0.3);
+}
+/// Each octave stands in the sound where the flip-flops put it against the one below: the first harmonics of two neighbours, against their cards.
+#[test]
+fn octaves_are_heard_in_step() {
+    for (p, low) in [(Patch { feet16: 8, feet8: 8, ..even() }, 12), (Patch { feet8: 8, feet4: 8, ..even() }, 0)] {
+        for key in [48u8, 53, 60, 66, 72, 79, 84, 92, 96] {
+            let mut o = Organ::new(SR);
+            o.note_on(key, 1.0, &p);
+            play(&mut o, &p, 0.2);
+            let y = play(&mut o, &p, 0.5);
+            let n = key as usize - low;
+            let angle = |[a, b]: [f64; 2]| f64::atan2(b, a) / TAU;
+            let wave = |n: usize, h: usize| WAVES[n % 12][9 - n / 12][h - 1].map(|x| x as f64);
+            // the upper one's line also has the lower one's second harmonic
+            let hz = hertz(n as f64);
+            let (first, both) = (ways(&y, hz), ways(&y, 2.0 * hz));
+            let ([a, b], [c, d]) = (wave(n, 2), wave(n + 12, 1));
+            let off = (angle(both) - 2.0 * angle(first)) - (angle([a + c, b + d]) - 2.0 * angle(wave(n, 1)));
+            let off = 360.0 * (off - off.round());
+            println!("generators {n} and {}: {off:+.1} degrees", n + 12);
+            assert!(off.abs() < 20.0);
+        }
+    }
+}
+/// Cents, lowest and highest, of a tone with few harmonics.
+fn bends(y: &[f32], hz: f64) -> (f64, f64) {
+    let at: Vec<f64> = (1..y.len()).filter(|i| y[i - 1] < 0.0 && y[*i] >= 0.0).map(|i| i as f64 - y[i] as f64 / (y[i] - y[i - 1]) as f64).collect();
+    at.windows(9).map(|w| 1200.0 * (8.0 * SR as f64 / (w[8] - w[0]) / hz).log2()).fold((99.0, -99.0), |m, x| (m.0.min(x), m.1.max(x)))
+}
+#[test]
+fn the_vibrato_is_heard() {
+    let p = Patch { feet8: 8, flutes: 8, reeds: 0, ..even() };
+    let bent = |p: &Patch, wheel: f32| {
+        let mut o = Organ::new(SR);
+        o.wheel(wheel);
+        o.note_on(69, 1.0, p);
+        play(&mut o, p, 1.0);
+        bends(&play(&mut o, p, 1.0), 440.0)
+    };
+    let (off, on, wheel) = (bent(&p, 0.0), bent(&Patch { vibrato: true, ..p }, 0.0), bent(&p, 1.0));
+    println!("off {off:.1?} cents, on {on:.1?}, by the wheel {wheel:.1?}");
+    assert!(off.0 > -1.0 && off.1 < 1.0);
+    for (low, high) in [on, wheel] { assert!((-18.0..-9.0).contains(&low) && (9.0..18.0).contains(&high)) }
+}
+/// The trimmer is the second amplifier's feedback, so a soft sound gets louder by nearly what it grows.
+#[test]
+fn the_trimmer_is_heard() {
+    let at = |gain: f32| {
+        let p = Patch { feet8: 1, gain, ..even() };
+        let mut o = Organ::new(SR);
+        o.note_on(60, 1.0, &p);
+        play(&mut o, &p, 0.5);
+        db(part(&play(&mut o, &p, 0.5), hertz(60.0)))
+    };
+    for (from, to) in [(0.1, 0.2), (0.2, 0.4), (0.4, 0.8)] {
+        let (ours, most) = (at(to) - at(from), db((250.0 * to as f64 + 4.7) / (250.0 * from as f64 + 4.7)));
+        println!("{from} to {to}: {ours:+.2} dB, {most:+.2} with an amplifier without limits");
+        assert!(ours < most + 0.1 && ours > 0.6 * most);
+    }
+}
+/// What the pedal holds sounds on as it was, and stops with it.
+#[test]
+fn the_sustain_pedal_is_heard() {
+    let p = Patch { feet8: 8, ..even() };
+    let mut o = Organ::new(SR);
+    o.note_on(60, 1.0, &p);
+    play(&mut o, &p, 0.3);
+    let held = part(&play(&mut o, &p, 0.3), hertz(60.0));
+    o.pedal(true, &p);
+    o.note_off(60, &p);
+    play(&mut o, &p, 0.3);
+    let on = part(&play(&mut o, &p, 0.3), hertz(60.0));
+    o.pedal(false, &p);
+    play(&mut o, &p, 0.3);
+    let after = part(&play(&mut o, &p, 0.3), hertz(60.0));
+    println!("held {:.1} dB, by the pedal {:.1}, after it {:.1}", db(held), db(on), db(after));
+    assert!(db(on / held).abs() < 0.05 && db(after / held) < -60.0);
+}
+/// It goes to rest without a step, also after what bends it most: the last sample before the silence is below -100 dB of full scale.
+#[test]
+fn it_goes_to_rest_unheard() {
+    for (name, p) in [("as it opens", Patch { mixture: 0, ..patch() }), ("loud", Patch { gain: 0.75, ..patch() }), ("loud, pedal shut", Patch { gain: 0.75, volume: 0.1, ..patch() })] {
+        let mut o = Organ::new(SR);
+        for k in TEN { o.note_on(k, 1.0, &p) }
+        play(&mut o, &p, 2.0);
+        o.all_off();
+        let (mut after, mut last) = (0.0, 0.0f32);
+        while !o.silent() {
+            let y = play(&mut o, &p, 32.5 / SR);
+            if !o.silent() { last = peak(&y) }
+            after += 32.0 / SR;
+            assert!(after < 120.0, "{name}: {:.1} dB left", db(last as f64));
+        }
+        println!("{name}: rests {after:.1} s after the keys, from {:.1} dB", db(last as f64));
+        assert!(last < 1.1e-5 && peak(&play(&mut o, &p, 0.1)) == 0.0);
     }
 }

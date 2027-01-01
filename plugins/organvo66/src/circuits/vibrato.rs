@@ -91,7 +91,7 @@ mod tests {
     #[test]
     fn it_swings_as_in_ngspice() {
         // ohms of R28, and hertz and volts from `scripts/organ_circuit.py vibrato`
-        for (ohms, hz, volts) in [(1e3, 9.682, 1.582), (3e3, 6.617, 1.7107), (6e3, 5.247, 1.7131)] {
+        for (ohms, hz, volts) in [(1e3, 9.627, 1.4676), (3e3, 6.601, 1.5924), (6e3, 5.237, 1.5949)] {
             for sr in [1378.0, 1500.0, 3000.0] {
                 let mut v = Vibrato::new(sr);
                 v.set(((ohms / RATE.0) as f32).ln() / ((RATE.1 / RATE.0) as f32).ln(), true);

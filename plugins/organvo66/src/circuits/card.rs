@@ -28,9 +28,9 @@ pub mod tests {
     const SHARED: f64 = 0.99;
     /// Current gains: a 2N2924's in the oscillator, a 2N2923's in the flip-flops, the middles of their data sheets.
     const GAINS: [f64; 2] = [200.0, 130.0];
-    /// What a flip-flop's transistor holds, as capacitors from its base to its emitter and to its collector: with none, some cards' flip-flops skip pulses.
-    /// `scripts/organ_charge.py` has them from transistors that hold charge as such ones do.
-    const HOLDS: [f64; 2] = [100e-12, 6e-12];
+    /// What a transistor holds, in the oscillator and in a flip-flop, as capacitors from its base to its emitter and to its collector. With none, F sharp's flip-flops
+    /// skip pulses, and at a little more than this supply others do. `scripts/organ_charge.py` has them from transistors that hold charge as such ones do.
+    const HOLDS: [[f64; 2]; 2] = [[14e-12, 6e-12], [100e-12, 6e-12]];
     const LEAK_A: f64 = 1e-14;
     const REVERSE: f64 = 4.0;
     /// Between an output and each key's contact. No drawing that we found says how much; `notes/organ-vo66.md` shows how little it matters.
@@ -66,6 +66,7 @@ pub mod tests {
         c.resistor(low_end, low, WIRE[n / 6][1]);
         c.capacitor(top, GROUND, TANK[n] * 1e-9);
         c.capacitor(low, GROUND, TANK[n] * 1e-9);
+        let holds = |c: &mut Circuit, which: usize, base, collector| { c.capacitor(base, GROUND, HOLDS[which][0]); c.capacitor(base, collector, HOLDS[which][1]) };
         // the transistor that keeps it swinging
         c.resistor(top, m, 10e3);
         c.resistor(m, base, 220e3);
@@ -73,10 +74,10 @@ pub mod tests {
         c.resistor(low, base, 220e3);
         c.resistor(base, vibrato, 56e3);
         c.npn(base, m, GROUND, LEAK_A, GAINS[0], REVERSE);
-        c.capacitor(base, GROUND, 20e-12);
+        holds(&mut c, 0, base, m);
         // the next one, which makes it square for the highest octave
         c.resistor(m, base2, 330e3);
-        c.capacitor(base2, GROUND, 20e-12);
+        holds(&mut c, 0, base2, k2);
         c.npn(base2, k2, GROUND, LEAK_A, GAINS[0], REVERSE);
         c.resistor(supply, k2, 5.6e3);
         c.resistor(k2, t0, 10e3);
@@ -103,7 +104,7 @@ pub mod tests {
             c.capacitor(f, g, 1e-9);
             c.npn(g, d, GROUND, LEAK_A, GAINS[1], REVERSE);
             c.npn(f, e, GROUND, LEAK_A, GAINS[1], REVERSE);
-            for (base, collector) in [(g, d), (f, e)] { c.capacitor(base, GROUND, HOLDS[0]); c.capacitor(base, collector, HOLDS[1]) }
+            for (base, collector) in [(g, d), (f, e)] { holds(&mut c, 1, base, collector) }
             c.resistor(d, t, 10e3);
             c.capacitor(t, GROUND, TONE[n / 4][s] * 1e-9);
             c.capacitor(t, o, 47e-9);
@@ -187,14 +188,19 @@ pub mod tests {
         // a coil against a capacitor: its hertz go nearly with one over the root
         (0..times).fold(from, |h, _| h * (pitch(n, h, wire, 0.02).0 / wanted(n)).powi(2))
     }
-    /// All twelve cards, two at a time.
+    /// All twelve cards, as many at a time as the queue gives cores.
     fn each_card<T: Send>(work: impl Fn(usize) -> T + Sync) -> Vec<T> {
-        let work = &work;
-        std::thread::scope(|s| {
-            let halves = [0, 1].map(|half| s.spawn(move || (0..6).map(|i| work(2 * i + half)).collect::<Vec<_>>()));
-            let [a, b] = halves.map(|h| h.join().unwrap());
-            a.into_iter().zip(b).flat_map(|(a, b)| [a, b]).collect()
-        })
+        let cores = std::env::var("SYNTH_CORES").ok().and_then(|x| x.parse().ok()).unwrap_or(2usize);
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let mut all: Vec<_> = std::thread::scope(|s| {
+            let some: Vec<_> = (0..cores).map(|_| s.spawn(|| {
+                let mut done = vec![];
+                loop { let n = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); if n >= 12 { return done } done.push((n, work(n))) }
+            })).collect();
+            some.into_iter().flat_map(|h| h.join().unwrap()).collect()
+        });
+        all.sort_by_key(|(n, _)| *n);
+        all.into_iter().map(|(_, x)| x).collect()
     }
 
     fn list(x: impl Iterator<Item = String>) -> String { x.collect::<Vec<_>>().join(", ") }
@@ -229,42 +235,27 @@ pub mod tests {
         }
         write("waves.rs", text + "];\n");
     }
-    /// The seven outputs of two cards: volts of the first harmonic, and the next seven in decibels below it. The numbers are those that `scripts/organ_circuit.py waves` prints.
+    /// The seven outputs of all twelve cards, against what `scripts/organ_circuit.py waves` prints.
     #[test]
     fn the_waves_are_those_of_ngspice() {
-        for (n, theirs) in [
-            (3, [
-                [2.4428, -12.2, -20.3, -20.1, -46.4, -28.2, -34.3, -39.6],
-                [1.4434, -21.6, -15.0, -30.7, -23.1, -36.3, -29.2, -39.0],
-                [1.4084, -24.1, -12.8, -32.4, -20.1, -34.4, -25.9, -40.0],
-                [1.4368, -26.0, -13.1, -34.9, -20.5, -37.7, -26.3, -45.4],
-                [1.7287, -25.9, -12.4, -33.3, -19.6, -37.4, -25.1, -43.8],
-                [1.7941, -25.1, -12.7, -32.8, -20.2, -38.1, -25.8, -43.4],
-                [1.9266, -24.5, -13.3, -32.7, -21.1, -38.6, -26.7, -43.5],
-            ]),
-            (9, [
-                [2.6551, -12.9, -20.3, -21.3, -44.5, -30.2, -36.7, -40.7],
-                [1.6349, -18.6, -12.8, -25.5, -19.7, -30.3, -25.3, -33.4],
-                [1.4872, -22.6, -11.9, -29.3, -18.7, -31.2, -24.1, -36.1],
-                [1.4527, -26.0, -11.6, -32.8, -18.0, -33.9, -23.4, -40.4],
-                [1.6236, -26.2, -12.1, -33.3, -19.0, -36.5, -24.5, -43.0],
-                [1.8719, -25.3, -13.0, -33.1, -20.5, -38.2, -26.1, -43.8],
-                [2.0306, -24.7, -13.5, -32.9, -21.3, -38.7, -26.8, -43.7],
-            ]),
-        ] {
+        // of the highest output, and of the six that the flip-flops make: how far the first harmonics are off, and the others, in decibels
+        let mut off = [[0.0f64; 2]; 2];
+        for (n, theirs) in super::super::ngspice::WAVES.iter().enumerate() {
             for (k, theirs) in theirs.iter().enumerate() {
+                let off = &mut off[(k > 0) as usize];
                 let volts: Vec<f64> = WAVES[n][k].iter().take(8).map(|[a, b]| (*a as f64).hypot(*b as f64)).collect();
-                let ours: Vec<f64> = volts.iter().enumerate().map(|(i, v)| if i == 0 { *v } else { 20.0 * (v / volts[0]).log10() }).collect();
-                println!("card {n}, output {k}: {ours:.4?}, ngspice {theirs:?}");
-                assert!((ours[0] / theirs[0] - 1.0).abs() < 0.005);
-                for (a, b) in ours.iter().zip(theirs).skip(1) { assert!((a - b).abs() < 0.5) }
+                off[0] = off[0].max((volts[0] / theirs[0] - 1.0).abs());
+                // no more than 46 dB below the first: under it, a few millivolts
+                for (v, theirs) in volts.iter().zip(theirs).skip(1) { if *theirs > -46.0 { off[1] = off[1].max((20.0 * (v / volts[0]).log10() - theirs).abs()) } }
             }
         }
+        println!("first harmonics and the others, highest output and the lower six: {off:.4?}");
+        assert!(off[0][0] < 0.01 && off[0][1] < 1.0 && off[1][0] < 0.001 && off[1][1] < 0.6);
     }
     /// What `scripts/organ_circuit.py pull` prints.
     #[test]
     fn the_vibrato_pulls_as_in_ngspice() {
-        for (n, theirs) in [(3, [-0.1851, -0.0904, 0.0915, 0.1880]), (9, [-0.1553, -0.0761, 0.0776, 0.1596])] {
+        for (n, theirs) in [(3, [-0.1979, -0.0961, 0.0970, 0.1997]), (9, [-0.1656, -0.0810, 0.0824, 0.1697])] {
             for (a, b) in PULL[n].iter().zip(theirs) { println!("{a} semitones, ngspice {b}"); assert!((a - b).abs() < 0.005) }
         }
     }

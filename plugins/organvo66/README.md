@@ -29,9 +29,9 @@ Without FLUTES or REEDS nothing is heard: the left four choose the notes, these 
 
 ## The other controls
 
-- **VIBRATO** is on or off. It moves all notes together, by 11 to 20 cents either way.
+- **VIBRATO** is on or off. It moves all notes together, by 12 to 17 cents either way.
 - **SWELL PEDAL** is the loudness; a foot or expression pedal over MIDI (CC 4 or 11) turns it down from there.
-- **Inside the original** are three trimmers, which a technician would set. VIBRATO SPEED goes from 5.2 to 9.7 times a second. PREAMP GAIN is the second amplifier's: turn it up for a growl, or to make soft registrations louder. TUNING is a semitone either way.
+- **Inside the original** are three trimmers, which a technician would set. VIBRATO SPEED goes from 5.2 to 9.6 times a second. PREAMP GAIN is the second amplifier's: turn it up for a growl, or to make soft registrations louder. TUNING is a semitone either way.
 
 ## Patches to start from
 
@@ -52,10 +52,9 @@ Faders: the six drawbars, VIBRATO, PREAMP GAIN and SWELL PEDAL. Knobs: VIBRATO S
 
 ## What differs from the original
 
-- **Assumed,** as no source we found says it: the resistors between the key contacts and the drawbars (100 kΩ), and how far apart a key's contacts close (up to 6 ms). The first decides how soon the preamplifier bends.
+- **Assumed,** as no source we found says it: the resistors between the key contacts and the drawbars (100 kΩ), which decide how soon the preamplifier bends; how far apart a key's contacts close (up to 6 ms); the supply (7.5 V, from a repairer's 8.2 V diode); and how closely the two halves of each oscillator's coil are joined (0.99), which the vibrato depends on.
 - **Keys beyond the original's 49** (MIDI notes 48 to 96) go on by the same rule: below, every octave is halved once more; above, each drawbar falls silent where the generators end.
 - **Ours:** the bend, the sustain pedal and the tuning by one knob. The original has a coil to tune for each of its twelve notes.
 - **Left out:** percussion, which the drawings of this version don't have, and hum, hiss and dirty contacts.
 
-The circuits are from the service manual: each of the twelve generators is solved part by part and played back, and the preamplifier is calculated from its parts as you play. They agree with a circuit simulator. Against a real one there is only [a recording](../../notes/organ-vo66.md#against-a-recording-of-a-real-one)
-of a version not said, and nobody has judged ours by ear. [How it is made](../../notes/organ-vo66.md); where the numbers come from: [findings](../../notes/findings.md#organ-vo66-based-on-the-vox-continental).
+The circuits are from the service manual: each of the twelve generators is solved part by part and played back, and the preamplifier is calculated from its parts as you play. They agree with a circuit simulator. Nothing compares them with a real one: [no recording](../../notes/organ-vo66.md#recordings) was good enough, and nobody has judged ours by ear. [How it is made](../../notes/organ-vo66.md); where the numbers come from: [findings](../../notes/findings.md#organ-vo66-based-on-the-vox-continental).

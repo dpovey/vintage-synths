@@ -26,12 +26,18 @@ const AGAIN: [usize; 2] = [36, 48];
 
 /// Contacts close and open one after the other, over this long: assumed, as nobody has published it.
 const SPREAD_S: f32 = 0.006;
+/// They do so only so many times a second, or 61 keys at once would cut each block into single samples.
+const MOMENTS_HZ: f32 = 5500.0;
 /// How often the vibrato moves the cards, in samples at the usual rates.
 const TURN: usize = 32;
 /// Full scale for a volt at the swell pedal.
 const LEVEL: f32 = 0.42;
-/// So long after the last contact has opened nothing is calculated any more but the vibrato and the clocks.
-const REST_S: f32 = 1.5;
+/// The amplifiers' capacitors recover for seconds from a loud chord. Once what is left has stayed below this, of full scale with the swell pedal open, for so long,
+/// nothing is calculated any more but the vibrato and the clocks.
+const QUIET: f32 = 1e-5;
+const REST_S: f32 = 0.5;
+/// From this rate on, the amplifiers are solved once a sample and not twice.
+const FAST_HZ: f32 = 88_000.0;
 const BEND: f32 = 2.0;
 
 /// The waves of all 84 outputs, C to B and high to low.
@@ -67,6 +73,8 @@ pub struct Organ {
     vibrato: Vibrato,
     /// Samples until it moves the cards again, and semitones of each now.
     until: usize,
+    /// Samples between two moments at which contacts close and open.
+    apart: usize,
     pulled: [f32; 12],
     down: u128,
     /// Keys let go while the pedal is down.
@@ -99,6 +107,8 @@ impl Organ {
     fn held(&self) -> u128 {
         self.down | self.pedalled
     }
+    /// A whole number of turns, longer than any contact takes.
+    fn due_most(&self) -> usize { ((SPREAD_S * self.sr) as usize / TURN + 1) * TURN }
     /// Sends a key's contacts to where the key is.
     fn throw(&mut self, key: u8, down: bool) {
         let bit = 1u128 << key;
@@ -106,7 +116,8 @@ impl Organ {
             if (self.closed[c] & bit != 0) == down && self.going[c] & bit == 0 { continue }
             // the last to close is the first to open
             let early = self.early[c][key as usize];
-            self.due[c][key as usize] = ((if down { early } else { 1.0 - early }) * SPREAD_S * self.sr) as u16;
+            let due = ((if down { early } else { 1.0 - early }) * SPREAD_S * self.sr) as usize;
+            self.due[c][key as usize] = (due + (self.until + self.due_most() - due) % self.apart) as u16;
             self.going[c] |= bit;
         }
     }
@@ -177,6 +188,7 @@ impl Engine for Organ {
             waves: Waves::at(sr),
             vibrato: Vibrato::new((sr / TURN as f32) as f64),
             until: 0,
+            apart: 1 << ((sr / MOMENTS_HZ).max(1.0).log2() as u32).min(TURN.trailing_zeros()),
             pulled: [0.0; 12],
             down: 0,
             pedalled: 0,
@@ -191,7 +203,7 @@ impl Engine for Organ {
             drawn: None,
             shares: ([0.0; 4], 1e-4),
             rate: Doubled::default(),
-            preamp: Preamp::new(2.0 * sr as f64),
+            preamp: Preamp::new(if sr < FAST_HZ { 2.0 } else { 1.0 } * sr as f64),
             smooth: Smooth::new(sr),
             bend: 0.0,
             wheel: 0.0,
@@ -251,7 +263,7 @@ impl Engine for Organ {
         self.idle_s > REST_S
     }
     fn latency(&self, _: &Patch) -> f32 {
-        LATENCY
+        if self.sr < FAST_HZ { LATENCY } else { 0.0 }
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
@@ -267,14 +279,9 @@ impl Engine for Organ {
             let run = self.arrive(self.until.min(n - from));
             let out = &mut left[from..from + run];
             from += run;
-            self.idle_s = if self.heard != 0 || self.going != [0; 4] { 0.0 } else { self.idle_s + run as f32 / self.sr };
+            if self.heard != 0 || self.going != [0; 4] { self.idle_s = 0.0 }
             if self.silent() {
                 out.fill(0.0);
-                if self.idle_s - run as f32 / self.sr <= REST_S {
-                    self.preamp.clear();
-                    self.rate.clear();
-                    self.smooth = Smooth::new(self.sr);
-                }
                 self.pass(run);
                 continue;
             }
@@ -302,16 +309,24 @@ impl Engine for Organ {
             let ([a, b, c, d], beside) = self.shares;
             // a pot whose loudness goes about evenly with the foot
             let goal = [a as f32, b as f32, c as f32, d as f32, swell * swell * LEVEL * PEDAL as f32];
+            let mut loudest = 0.0f32;
             for (i, y) in out.iter_mut().enumerate() {
                 let [a, b, c, d, level] = self.smooth.next(&goal);
                 // milliamperes
                 let x = (a * buses[0][i] + b * buses[1][i] + c * buses[2][i] + d * buses[3][i]) * (1e3 / ISOLATOR) as f32;
-                let up = self.rate.up(x);
-                let y2 = up.map(|x| {
+                let mut amplify = |x: f32| {
                     self.preamp.slide(beside, [p.flutes, p.reeds], p.gain as f64);
                     self.preamp.process(1e-3 * x as f64) as f32
-                });
-                *y = level * self.rate.down(y2);
+                };
+                let volts = if self.sr < FAST_HZ { let up = self.rate.up(x).map(amplify); self.rate.down(up) } else { amplify(x) };
+                loudest = loudest.max(volts.abs());
+                *y = level * volts;
+            }
+            self.idle_s = if loudest * LEVEL * PEDAL as f32 > QUIET { 0.0 } else { self.idle_s + run as f32 / self.sr };
+            if self.silent() {
+                self.preamp.clear();
+                self.rate.clear();
+                self.smooth = Smooth::new(self.sr);
             }
             self.pass(run);
         }
