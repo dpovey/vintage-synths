@@ -1,0 +1,11 @@
+{
+  "name": "Two Left Feet",
+  "basis": "our own",
+  "demo": "24:7.22:.05",
+  "values": {
+    "vary": 1, "every": 4, "bd_decay": 0.4, "bd_attack": 0.65, "sd_tune": 0.55, "sd_snappy": 0.65, "ch_decay": 0.2,
+    "oh_decay": 0.3, "shuffle": 4, "a_bd": 1025, "a_sd": 4112, "a_ch": 23901, "a_oh": 128, "a_rs": 33408, "a_ac": 4112,
+    "b_bd": 9225, "b_sd": 4112, "b_ch": 23901, "b_oh": 16512, "b_rs": 33284, "b_ac": 4112, "f_bd": 1025, "f_sd": 53904,
+    "f_ch": 21845, "f_ac": 36880, "tempo": 132, "volume": 0.95
+  }
+}
