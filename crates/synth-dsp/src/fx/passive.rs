@@ -63,6 +63,8 @@ struct Equalizer {
     aims: [f64; 2],
     until: usize,
     look: usize,
+    /// Both sides have been the same since it was new or cleared, as on a mono track: then the first one's sound is the second's too.
+    alike: bool,
 }
 impl Equalizer {
     fn new(sr: f32) -> Self {
@@ -72,7 +74,7 @@ impl Equalizer {
         let look = (sr / LOOKS_HZ).round().max(1.0) as usize;
         Self {
             paths: [Path::new(&values), Path::new(&values)], network: Network::new(values, rate.hertz()), amplifiers: [0, 1].map(|_| Amplifier::new(rate.hertz(), before)), rate,
-            hands: None, pulls: [0.0; 7], glide: pole(HAND_HZ, sr / look as f32), gains: [0.0; 2], steps: [0.0; 2], aims: [0.0; 2], until: 0, look,
+            hands: None, pulls: [0.0; 7], glide: pole(HAND_HZ, sr / look as f32), gains: [0.0; 2], steps: [0.0; 2], aims: [0.0; 2], until: 0, look, alike: true,
         }
     }
     fn turn(&mut self, v: &[f32]) {
@@ -106,9 +108,16 @@ impl Effect for Equalizer {
         for (l, r) in left.iter_mut().zip(right) {
             if self.until == 0 { self.turn(v) }
             self.until -= 1;
+            let alike = &mut self.alike;
             let (network, [pa, pb], [a, b], [into, out]) = (&self.network, &mut self.paths, &mut self.amplifiers, self.gains);
             [*l, *r] = self.rate.through([*l, *r].map(|x| (x as f64 * into).clamp(-MOST, MOST) as f32), |[l, r]| {
-                [(a.process(network.process(pa, l as f64)) * out) as f32, (b.process(network.process(pb, r as f64)) * out) as f32]
+                if *alike && l != r {
+                    pb.follow(pa);
+                    b.follow(a);
+                    *alike = false;
+                }
+                let left = (a.process(network.process(pa, l as f64)) * out) as f32;
+                [left, if *alike { left } else { (b.process(network.process(pb, r as f64)) * out) as f32 }]
             });
             self.gains = std::array::from_fn(|i| self.gains[i] + self.steps[i]);
         }
@@ -119,6 +128,7 @@ impl Effect for Equalizer {
         self.paths.iter_mut().for_each(Path::clear);
         self.amplifiers.iter_mut().for_each(Amplifier::clear);
         self.rate.clear();
+        self.alike = true;
         self.wake();
     }
     /// The knobs moved on while nothing played.

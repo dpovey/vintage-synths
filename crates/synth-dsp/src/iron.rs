@@ -56,6 +56,8 @@ impl Iron {
         let four = two * two;
         (sum + END * (four * four * all) - self.still) * self.amperes
     }
+    /// To where another of the same is now.
+    pub fn follow(&mut self, other: &Self) { (self.at, self.last) = (other.at, other.last) }
     /// As new: nothing is left in the iron.
     pub fn clear(&mut self) { (self.at, self.last) = ([0.0; STOPS], 0.0) }
 }

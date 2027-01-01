@@ -70,9 +70,12 @@ fn parts(before_grids: f64, unlike: f64) -> Drawn {
     Drawn { board: b, inputs, given: [0.0, 0.0, 0.0, volts[0], volts[1]], outputs: [Out::Volts(out, GROUND), Out::Volts(core, GROUND), Out::Volts(inner_a, end_a), Out::Volts(inner_b, end_b)], t }
 }
 
+/// A grid that carries less has nothing to say: over the ohms before the first grids this is 10 microvolts, 100 dB below what makes the line's +4 dBu.
+const QUIET: f64 = 1e-9;
+
 /// Ten capacitors and coils, eight currents of its valves, what comes out and a turn's volts.
 pub struct Amplifier {
-    solved: Tangent<24, 3, 2>,
+    solved: Tangent<20, 3, 2>,
     iron: Iron,
     turns: f64,
     /// The iron's flux over the whole of the plates' winding, and its volts a sample ago.
@@ -98,7 +101,7 @@ impl Amplifier {
         let more = (still.output(2)[0] - still.output(3)[0]) / n("first");
         let stands = 0.5 * more * n("henries");
         Self {
-            solved: Tangent::new(&d.board.c, &d.inputs, &d.given, [0, 1, 2], [d.outputs[0], d.outputs[1]], rate).expect("every node is held"),
+            solved: Tangent::new(&d.board.c, &d.inputs, &d.given, [0, 1, 2], [d.outputs[0], d.outputs[1]], rate).expect("every node is held").hush(QUIET),
             iron: Iron::new(n("henries"), n("full"), stands), turns: n("turns"), flux: 0.0, was: 0.0, half: 0.5 / rate, keeps: 1.0 - std::f64::consts::TAU * FORGETS_HZ / rate, takes: 0.0,
         }
     }
@@ -112,11 +115,18 @@ impl Amplifier {
         self.takes = self.iron.process(self.flux);
         out
     }
+    /// To where the other side's is now.
+    pub fn follow(&mut self, other: &Self) {
+        self.solved.follow(&other.solved);
+        self.iron.follow(&other.iron);
+        (self.flux, self.was, self.takes) = (other.flux, other.was, other.takes);
+    }
     pub fn clear(&mut self) {
         self.solved.reset();
         self.iron.clear();
         (self.flux, self.was, self.takes) = (0.0, 0.0, 0.0);
     }
+    #[cfg(test)]
     pub fn missed(&self) -> usize { self.solved.missed }
     /// The iron left out, to compare with a netlist that has none.
     #[cfg(test)]

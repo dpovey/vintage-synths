@@ -12,7 +12,8 @@ pub mod diagram;
 pub mod desktop;
 pub mod digital;
 pub mod drawbars;
-pub mod faceplate;
+pub mod engraved;
+mod faceplate;
 pub mod fascia;
 pub mod figure;
 pub mod glow;
@@ -87,7 +88,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -115,6 +116,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Bench => bench::reach(k),
         Look::Sheet => sheet::reach(k),
         Look::Louvred => louvred::reach(k),
+        Look::Engraved => engraved::reach(k),
         Look::Treadle => treadle::reach(k),
         Look::Wedge => wedge::reach(k),
         Look::Stomp => stomp::reach(k),
@@ -178,6 +180,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Bench, _) => bench::pointed(c, at),
         (Look::Sheet, _) => sheet::pointed(c, at),
         (Look::Louvred, _) => louvred::pointed(c, at),
+        (Look::Engraved, _) => if dragging { None } else { engraved::pointed(c, at) },
         (Look::Treadle, _) => treadle::pointed(c, at),
         (Look::Framed, _) => framed::pointed(c, at),
         (Look::Sloped, _) => sloped::pointed(c, at),
@@ -520,6 +523,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Bench => bench::panel(&p, def, l, ps, v),
         Look::Sheet => sheet::panel(&p, def, l, ps, v),
         Look::Louvred => louvred::panel(&p, def, l, ps, sh, v),
+        Look::Engraved => engraved::panel(&p, def, l, ps, sh, v),
         Look::Treadle => treadle::panel(&p, def, l, ps, v),
         Look::Wedge => wedge::panel(&p, def, l, ps, v),
         Look::Stomp => stomp::panel(&p, def, l, ps, sh, v),

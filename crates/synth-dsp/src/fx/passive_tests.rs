@@ -194,6 +194,20 @@ fn its_sides_are_two_amplifiers() {
     let (mut l, mut r) = (x.clone(), vec![0.0; x.len()]);
     Slot::new(&INFO, SR).process(true, &set(&INFO, &[]), &mut l, &mut r);
     assert!(r.iter().all(|y| y.abs() < 1e-9) && db(&l) > -40.0);
+    // one works for both as long as they are the same: to the bit as if each had worked from the start, also when they part later
+    let (one, mut two) = (sounds(0.4)[1].clone(), sounds(0.4)[1].clone());
+    for (y, n) in two[9_001..].iter_mut().zip(&sounds(0.4)[0]) { *y += 0.3 * n }
+    let v = set(&INFO, &[("lowboost", 0.5), ("drive", 12.0)]);
+    let play = |apart: bool| {
+        let (mut e, mut l, mut r) = (Equalizer::new(SR), one.clone(), two.clone());
+        e.alike = !apart;
+        e.run(&v, &mut l[..9_000], &mut r[..9_000]);
+        assert!(e.alike != apart && l[..9_000] == r[..9_000]);
+        e.run(&v, &mut l[9_000..], &mut r[9_000..]);
+        assert!(!e.alike && l[9_100..] != r[9_100..]);
+        [l, r]
+    };
+    assert!(play(false) == play(true));
 }
 /// From a millionth of full scale to a hundredth, the gain is one: no valve or iron has a threshold.
 #[test]
@@ -335,4 +349,16 @@ fn a_pause_a_reset_and_the_switch() {
     let [reset, off] = [left(&mut Slot::clear), left(&mut |s| { run(s, false, &was, &silence); })];
     println!("{reset:e} left after a reset, {off:e} after off and on again");
     assert!(reset < 1e-7 && off < 1e-7);
+}
+#[test]
+#[ignore = "prints how long it takes"]
+fn what_it_costs() {
+    let mut noise = crate::Noise::new(3);
+    let noise: Vec<f32> = (0..96_000).map(|_| noise.next()).collect();
+    for (name, x, apart) in [("a chord", &sounds(2.0)[1], false), ("a chord", &sounds(2.0)[1], true), ("noise at full scale", &noise, false), ("noise at full scale", &noise, true)] {
+        let (mut s, v) = (Slot::new(&INFO, SR), set(&INFO, &[]));
+        let mut times: Vec<f64> = x.chunks(256).map(|x| { let (mut l, mut r) = (x.to_vec(), x.iter().map(|x| if apart { -x } else { *x }).collect::<Vec<_>>()); let t = std::time::Instant::now(); s.process(true, &v, &mut l, &mut r); t.elapsed().as_secs_f64() * SR as f64 / x.len() as f64 }).collect();
+        times.sort_by(f64::total_cmp);
+        println!("{name}, {}: {:.1} % of a core at a quarter of the blocks, {:.1} at half", if apart { "two sides" } else { "mono" }, 100.0 * times[times.len() / 4], 100.0 * times[times.len() / 2]);
+    }
 }

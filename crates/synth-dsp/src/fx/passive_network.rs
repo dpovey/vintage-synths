@@ -135,6 +135,11 @@ impl Path {
     pub fn new(v: &Values) -> Self {
         Self { states: [0.0; STATES], irons: [Iron::new(v.first[0], v.fulls[0], 0.0), Iron::new(v.second[0], v.fulls[1], 0.0)], takes: [0.0; 2] }
     }
+    /// To where the other side's is now.
+    pub fn follow(&mut self, other: &Self) {
+        (self.states, self.takes) = (other.states, other.takes);
+        for (i, o) in self.irons.iter_mut().zip(&other.irons) { i.follow(o) }
+    }
     #[cfg(test)]
     pub fn without_iron(mut self) -> Self { self.irons = [0, 1].map(|_| Iron::new(1e12, 1e12, 0.0)); self }
     pub fn clear(&mut self) {
@@ -241,7 +246,9 @@ impl Network {
         x[STATES] = volts;
         x[STATES + 1..].copy_from_slice(&path.takes);
         let mut y = [0.0; ROWS];
-        for (c, x) in self.columns.iter().zip(x) { for (y, c) in y.iter_mut().zip(c) { *y += c * x } }
+        for (c, x) in self.columns.as_chunks::<4>().0.iter().zip(x.as_chunks::<4>().0) {
+            for r in 0..ROWS { y[r] += c[0][r] * x[0] + c[1][r] * x[1] + c[2][r] * x[2] + c[3][r] * x[3] }
+        }
         path.states.copy_from_slice(&y[..STATES]);
         path.takes = [path.irons[0].process(y[STATES + 1]), path.irons[1].process(y[STATES + 2])];
         y[STATES]
