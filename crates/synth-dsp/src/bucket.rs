@@ -55,7 +55,7 @@ impl Chip {
 
     /// What one stage's worth of sound comes out as.
     #[inline]
-    fn bend(&self, x: f32) -> f32 {
+    pub(crate) fn bend(&self, x: f32) -> f32 {
         let v = (x / self.window).clamp(-1.0, 1.0);
         let (mut left, mut square, mut power) = (self.corner / 2, v * v, v);
         while left > 0 {
