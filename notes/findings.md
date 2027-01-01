@@ -1920,6 +1920,19 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
   processor time (the least of three goes, with the same 60 ms and 1 s); limits that mean a hang are 120 s or more. Evidence: `processor_time` in `crates/synth-samples/src/lib.rs`, `crates/synth-plugin/src/remote/socket/tests.rs`.
 - **F-1003** (2027-01-01, measured) A plain `cargo build` in a second worktree also reuses what another has compiled, now that `.cargo/config.toml` starts rustc through `scripts/rustc.sh`: `synth-schematic` with its dependencies takes 3 s
   with kache and 31 to 35 s without. Not tried on GitHub's machines. Affects: every worktree.
+- **F-1500** (2027-01-01, measured) The figures of an article ask for the same circuit with the same knobs many times over, each for another net. `learn/checks/once.mjs` solves it once and answers the others from what it kept; before it does, it hears whether
+  the sources say the same as then. With the solver of F-1501, the check of all figures takes 479 s of processor time for five articles where it took 1,943 s: Drum-R80 228 and 1,163, Drum-K79 103 and 393, Bass-R81 26 and 129, Mono-K78 52 and 133, String-A74 68 and 126.
+  What is kept costs memory where an article has large circuits: Drum-R80's peak in one process is 940 MB where it was 734, Drum-K79's 548 MB where it was 687. 229 states with every net give the same traces with and without it.
+  Evidence: `learn/checks/figures.mjs`. Affects: a check that runs several of these processes on a machine with little memory.
+- **F-1501** (2027-01-01, measured) The articles' solver made new lists in every round of its iteration, and clearing them away was a quarter of its time. Reusing them takes seven circuits from 7.1 to 5.4 s, with the same traces to the last digit.
+  Evidence: `learn/engine/solver.js`. Affects: a reader's browser too; every `claims.json` has the solver's stamp, so a branch with an article runs its `claims.mjs` again after merging.
+- **F-1502** (2027-01-01, measured) Nearly all the time to open Desk-E71, Grid-E71, Drum-K79 and Drum-R80 goes into bringing their circuits to rest. A part at rest is now kept for each of the last four sample rates and copied (`synth_dsp::made`). Processor time to open a
+  second instance, or to load a project into one: 47 ms before and 2 after, 28 and 1.3, 41 and 1.3, 285 and 2. The first at a rate takes as long as before. Kept until the program ends, for four rates: 312, 206, 137 and 676 kB.
+  Evidence: `bench::copies_are_fresh`, `clap::tests::nothing_slow_is_made_on_the_audio_thread`. Affects: a new synth from whole circuits: give it a `Made` and these tests. What a part depends on, other than its rate, has to be fixed.
+- **F-1503** (2027-01-01, measured) A circuit does to several small tones at once what it does to each alone, as it bends none of them, so the tests against ngspice play all six together (`bench::answers`); `bench::heard` measures folding without a sine for each sample. The same checks take
+  40 s where they took 71, and print the same numbers. Evidence: `crates/synth-dsp/src/fx/*_tests.rs`. Affects: the tests of a new effect.
+- **F-1504** (2027-01-01, measured) Tests, release plug-ins and the Windows check compile the same crates three times, and can't share: tests are built with other settings than a release (no joining of crates at the end), and Windows is another target. The release build of eight plug-ins takes
+  186 s of processor time; compiling the tests anew after a change to `synth-dsp`'s own tests 74 s. The Windows check only checks types, about 30 s by the clock. Evidence: processor time of the same commands that `scripts/check.sh` runs. Affects: nothing to cut there without checking less.
 
 ## History
 
