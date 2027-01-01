@@ -120,7 +120,7 @@ impl Lit {
 /// Whether dragging leaves this alone: it is clicked, or played.
 pub(super) fn still(k: Kind, steps: Option<usize>) -> bool {
     match k {
-        Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Column(_) | Kind::Steps | Kind::Holes(_) => true,
+        Kind::Button | Kind::Choice(_) | Kind::Wave(_) | Kind::Cap(_) | Kind::Pad(_) | Kind::Rocker(_) | Kind::Set(_) | Kind::Latch(_) | Kind::Part(_) | Kind::Pick(_) | Kind::Column(_) | Kind::Steps | Kind::Holes(_) => true,
         Kind::Value => steps.is_some_and(|n| n <= 3),
         _ => false,
     }
