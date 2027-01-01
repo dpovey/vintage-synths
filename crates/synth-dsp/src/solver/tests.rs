@@ -46,18 +46,24 @@ fn a_diode_takes_the_current_that_its_equation_says() {
 #[test]
 fn a_soft_channel_is_a_resistor_that_its_gate_sets() {
     let (amperes, shut, ohms) = (1.25e-3, 2.0, 1000.0);
-    let mut c = Circuit::default();
-    let (input, gate, x) = (c.source(), c.source(), c.node());
-    c.resistor(input, x, ohms);
-    c.soft_p_channel(gate, x, GROUND, amperes, shut);
-    let mut m = Module::<0, 2, 2, 0, 1>::new(&c, [In::Volts(input), In::Volts(gate)], [], [Out::Volts(x, GROUND)], SR);
-    let mut siemens = |volts: f64, gate: f64| { let [x] = m.process([volts, gate]); (volts - x) / ohms / x };
-    for gate in [0.0, 0.5, 1.0, 1.5] {
-        let says = 2.0 * amperes * (shut - gate);
-        for volts in [1e-3, -1e-3] { let is = siemens(volts, gate); assert!((is / says - 1.0).abs() < 2e-3, "gate at {gate}: {is:.3e} for {says:.3e}") }
+    // a p-channel one shuts with its gate above the source, the other kind with its gate below
+    for (way, kind) in [(1.0, Circuit::soft_p_channel as fn(&mut Circuit, Node, Node, Node, f64, f64) -> [Which; 2]), (-1.0, Circuit::soft_n_channel)] {
+        let mut c = Circuit::default();
+        let (input, gate, x) = (c.source(), c.source(), c.node());
+        c.resistor(input, x, ohms);
+        kind(&mut c, gate, x, GROUND, amperes, shut);
+        let mut m = Module::<0, 2, 2, 0, 1>::new(&c, [In::Volts(input), In::Volts(gate)], [], [Out::Volts(x, GROUND)], SR);
+        let mut siemens = |volts: f64, gate: f64| { let [x] = m.process([volts, way * gate]); (volts - x) / ohms / x };
+        for gate in [0.0, 0.5, 1.0, 1.5] {
+            let says = 2.0 * amperes * (shut - gate);
+            for volts in [1e-3, -1e-3] { let is = siemens(volts, gate); assert!((is / says - 1.0).abs() < 2e-3, "gate at {gate}: {is:.3e} for {says:.3e}") }
+        }
+        let (at, above) = (siemens(1e-3, shut), siemens(1e-3, shut + 1.0));
+        assert!(at > 1e-5 && at < 2e-4 && above < 1e-9, "{at:.2e} {above:.2e}");
+        // with more volts across it, it bends as the square law does, the other way for the other kind
+        let is = siemens(way * 2.0, 0.0) / siemens(way * -2.0, 0.0);
+        assert!(is > 1.05, "{is}");
     }
-    let (at, above) = (siemens(1e-3, shut), siemens(1e-3, shut + 1.0));
-    assert!(at > 1e-5 && at < 2e-4 && above < 1e-9, "{at:.2e} {above:.2e}");
 }
 #[test]
 fn a_zener_holds_its_volts() {
