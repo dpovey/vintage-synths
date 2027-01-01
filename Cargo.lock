@@ -824,6 +824,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumr83"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "duoa78"
 version = "0.3.0"
 dependencies = [
@@ -1025,6 +1036,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
+]
+
+[[package]]
+name = "filterma74"
+version = "0.3.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
 ]
 
 [[package]]
@@ -2986,6 +3009,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "eframe",
  "frankensynth26",
@@ -3622,6 +3646,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "frankensynth26",
  "gride71",
@@ -3654,6 +3679,7 @@ dependencies = [
  "druml82",
  "drumob80",
  "drumr80",
+ "drumr83",
  "duoa78",
  "egui_glow",
  "frankensynth26",
