@@ -58,6 +58,7 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Fuzz-Da66 |  | 480 | 371 (4.0 %) | 770 (10.7 %) | 17 (0.1 %) |
 | Fuzz-Se73 |  |  | 337 (4.1 %) | 548 (7.9 %) | 17 (0.1 %) |
 | Fuzz-Ty75 |  |  | 634 (6.4 %) | 2,097 (21.8 %) | 17 (0.1 %) |
+| Fuzz-If75 |  |  | 496 (4.6 %) | 1,504 (12.4 %) | 20 (0.1 %) |
 | Drive-Ib79 |  | 832 | 548 (5.4 %) | 889 (13.7 %) | 17 (0.1 %) |
 | Phase-Se68 | 1,325 | 580 | 577 (4.7 %) | 2,438 (19.1 %) | 48 (0.4 %) |
 | Phase-Mx74 |  | 292 | 244 (2.1 %) | 603 (5.5 %) | 25 (0.2 %) |
@@ -184,6 +185,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
 | done | Fuzz-Se73 | the whole sound path of the [FY-2](fuzz-se73.md), two transistors and a filter, with the guitar before it; 4 steps a sample | S | |
 | done | Fuzz-Ty75 | the whole sound path of the [Octavia](fuzz-ty75.md), three transistors, a transformer as resistors round one coil, and two diodes, with the guitar before it; 4 steps a sample | S | |
+| done | Fuzz-If75 | the whole sound path of the [Harmonic Percolator](fuzz-if75.md) in two sets of values, two transistors and two diodes, with the guitar before it; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |

@@ -1,0 +1,30 @@
+# Fuzz-If75's sound path, after the Interfax Harmonic Percolator, in two sets of values. `measured` is an original that somebody took apart, writing down what each part says and what
+# it measures; the values are those on the parts. `usual` is what clones are mostly built with. Parts are numbered as in madbeanpedals' and Aion FX's drawings, which agree on every
+# one. notes/fuzz-if75.md says where the values are from. The guitar before it isn't a part of the pedal: crates/synth-dsp/src/fx/guitar.rs.
+versions measured usual
+input input IN
+output output OUT
+supply supply 9
+
+HARMONICS pot 100kA input harmonics-wiper ground
+C1 capacitor 100p harmonics-wiper ground
+C2 capacitor 50n harmonics-wiper base1
+R1 resistor 51k/220k base1 collector1
+# 22 k in a layout after George Giblet's drawing of the usual one
+R2 resistor 91k/20k collector1 ground
+Q1 pnp 2N404A base1 collector1 emitters
+C3 capacitor 47u emitters ground
+# 0.1 uF in that layout, which takes lows from small sounds
+C4 capacitor 2.2u/1u base2 collector1
+# not in that layout
+C5 capacitor 1.5n/1n collector1 ground
+R3 resistor 3.9M/750k collector2 base2
+Q2 npn 2N3565 base2 collector2 emitters
+R4 resistor 91k supply collector2
+C6 capacitor 100n collector2 clipped
+D1 diode 1N695 foot clipped
+R5 resistor 4.7k clipped beside
+D2 diode 1N695 beside foot
+# a change that many clones offer: open, it takes both diodes away
+DIODES contact DIODES=on foot ground printed nothing
+BALANCE pot 50kA clipped output ground
