@@ -1,0 +1,80 @@
+# The Solina's bass, its two octaves, envelope, filter and volume: the bass and register circuits of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+input tone LOW-TONE
+input off BASS-OFF
+output strings STRINGS
+
+# cello, 8'
+C1 capacitor 6.8n cello-in cello-edge
+R13 resistor 100k cello-edge ground
+D2 diode small cello-edge cello-spike
+rR14 resistor 100k cello-spike ground
+rR3 resistor 10k cello-spike cello
+CELLO contact CELLO=on cello sum
+# contrabass, 16'
+C4 capacitor 10n contra-in contra-edge
+rR15 resistor 100k contra-edge ground
+D5 diode small contra-edge contra-spike
+R16 resistor 100k contra-spike ground
+R16a resistor 10k contra-spike contra
+CONTRABASS contact CONTRABASS=on contra sum
+# the clipper, a 709 whose bandwidth is an estimate, and half its supply
+IC4 op-amp 3M tone minus square
+R7 resistor 8.2k half tone
+bR8 resistor 8.2k half minus
+bR3 resistor 47 +25 c5
+C5 capacitor 220u c5 ground
+bR6 resistor 1k c5 half
+bR14 resistor 1.2k half ground
+C13 capacitor 220u half ground
+# the 8' gate
+R10 resistor 2.2k square r10
+bR15 resistor 2.2k r10 ground
+D16 diode small r10 d16
+bR17 resistor 100k d16 envelope
+C34 capacitor 1u d16 cello-in
+# the divider: an octave down
+R19 resistor 100k square b1
+bTR1 npn BC172C b1 c1 ground
+R22 resistor 2.2k +25 c1
+C24 capacitor 2.7n c1 divide
+bR20 resistor 3.3k +25 divide
+R23 resistor 3.3k divide c5half
+R21 resistor 3.3k divide c4half
+TR5 npn BC172C b5 c5half ground
+TR4 npn BC172C b4 c4half ground
+R35 resistor 22k c5half b4
+C36 capacitor 2.2n c5half b4
+R35a resistor 10k b4 ground
+R38 resistor 22k b5 c4half
+C37 capacitor 2.2n b5 c4half
+# the 16' gate
+D27 diode small c5half d27
+R32 resistor 100k d27 envelope
+C30 capacitor 1u d27 contra-in
+# the envelope
+TR2 pnp BC260B b2 c2 half
+R25 resistor 33k +25 b2
+R28 resistor 47k b2 off
+R11 resistor 22k c2 envelope
+C29 capacitor 22u envelope ground
+R33 resistor 8.2k envelope c3
+TR3 npn BC172C b3 c3 ground
+R31 resistor 150k off b3
+R26 resistor 220k b3 +25
+# the filter
+rR17 resistor 100k sum ground
+C7 capacitor 1u sum r8
+rR6 resistor 10k +13 r8
+R18 resistor 10k r8 ground
+rR8 resistor 47k r8 r9
+R9 resistor 47k r9 r12
+R12 resistor 1k r12 rb1
+C19 capacitor 5.6n r12 ground
+C10 capacitor 47n r9 re1
+rTR1 npn BC172C rb1 +15 re1
+rR20 resistor 10k re1 ground
+C11 capacitor 10u re1 vol
+# the sheet gives no taper. Ours is logarithmic, as CRESCENDO has
+VOL pot 5kA vol wiper ground
+R57 resistor 10k wiper r57
+C48 capacitor 220n r57 strings

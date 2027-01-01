@@ -23,6 +23,19 @@ diode 1S188FM is=1e-6 slope=1.5
 n-channel 2SK30A-O amperes=1e-3 shut=1.3
 n-channel 2SK30A-Y amperes=2e-3 shut=1.6
 
+# the Solina's transistors. The last letter is the gain's class, and this is its middle. What current they saturate at isn't known, so that is a guess:
+# 1.5e-14 in the two types that String-A74 is solved with, and that of a small one in the others
+npn BC169B is=1.5e-14 gain=350 reverse=4
+npn BC172C is=1.5e-14 gain=550 reverse=4
+npn BC107B is=1e-14 gain=350 reverse=4
+npn BC170B is=1e-14 gain=350 reverse=4
+npn BC173B is=1e-14 gain=350 reverse=4
+pnp BC260B is=1e-14 gain=350 reverse=4
+# the one that makes the crescendo works upside down, and was chosen by hand for it: between the 2.8 and 4.6 that fit the strings of two recorded units best (F-841)
+npn BC173B:select is=1e-14 gain=350 reverse=3.4
+# its delay line. The number of stages is the one in Eminent's patent
+delay-line TCA350Y stages=185
+
 # the TR-909's transistors that turn its drums down. They work backwards for half of every wave, and no source gives their gain that way: 3.3 is fitted to the balance of noise and body in a recorded
 # snare drum, and 60 for the two that open its noise to how that holds and then falls, where 20 to 100 do about equally. Why one type should need both isn't known (F-1122)
 # The drawing names the type only at Q47 and Q48. That the others, which it marks (S), are 2SD1469 too is inferred

@@ -1,0 +1,65 @@
+# One of the Solina's three delay lines, with its clock and its filters: the modulator circuit of Eminent's service information of 1979, sheet 015 0260 E. How to read this: circuits/README.md
+article-only the plug-in's lines are a delay and filters that were fitted to this drawing
+input sweep SWEEP
+input dry DRY
+output wet WET
+
+# the sweep, and the wire that it moves
+R26 resistor 3.3k sweep ground
+C27 capacitor 100n sweep ground
+C25 capacitor 220u sweep c25
+R16 resistor 680 c25 wire
+R10 resistor 10k +21 wire
+C22 capacitor 220n wire ground
+D9 diode small clock+ wire
+# the clock
+R8 resistor 100 +21 clock+
+C1 capacitor 220u clock+ ground
+TR2 pnp BC260B b2 clock-1 clock+
+R2 resistor 5.6k clock+ b2
+D3 diode small b2 run-1
+R4 resistor 1.5k r4 run-1
+D13 diode small r4 wire
+R20 resistor 1k clock-1 ground
+TR1 pnp BC260B b1 clock-2 clock+
+R12 resistor 5.6k clock+ b1
+D11 diode small b1 run-2
+R14 resistor 1.5k r14 run-2
+D15 diode small r14 wire
+R7 resistor 1k clock-2 ground
+C18 capacitor 560p clock-1 run-2
+R19 resistor 39k run-2 ground
+C5 capacitor 560p run-1 clock-2
+R6 resistor 39k run-1 ground
+# the chip, with its bias in front and a steady current behind
+R34 resistor 1k +21 chip
+C33 capacitor 33u chip ground
+R31 resistor 18k chip in
+R29 resistor 22k in ground
+R28 resistor 10k dry r28
+C24 capacitor 10u r28 in
+C23 capacitor 1n in ground
+IC delay-line TCA350Y in clock-1 clock-2 chip-out
+R32 resistor 1k chip b3
+R33 resistor 1k chip e3
+TR3 pnp BC260B b3 chip-out e3
+R35 resistor 15k b3 ground
+# two filters
+R36 resistor 22k chip-out r36
+R52 resistor 22k r36 r52
+R51 resistor 1k r52 b5
+C44 capacitor 47p r52 ground
+C37 capacitor 8.2n r36 e5
+TR5 npn BC169B b5 +21 e5
+R49 resistor 10k e5 ground
+R50 resistor 22k e5 r50
+R48 resistor 22k r50 r48
+R45 resistor 1k r48 b4
+C47 capacitor 560p r48 ground
+C46 capacitor 2.7n r50 e4
+TR4 npn BC169B b4 +21 e4
+# this line's volume, a trimmer. The board has a second resistor of 15k, R17, from a point B to the way out. It is not connected on the sheet: the line from B to A, which is R38's other end, is the board's edge. So it isn't here (F-1705)
+P39 pot 2.2kB e4 p39 ground at 0.7
+C42 capacitor 330n p39 c42
+R41 resistor 10k c42 ground
+R38 resistor 15k c42 wet

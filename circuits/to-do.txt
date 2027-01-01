@@ -50,16 +50,6 @@ drawing monok78/oscillator
 drawing monok78/pitch
 drawing monok78/ring
 drawing monok78/tracker
-drawing stringa74/amplifier
-drawing stringa74/bass
-drawing stringa74/brass
-drawing stringa74/key
-drawing stringa74/line
-drawing stringa74/lowest
-drawing stringa74/output
-drawing stringa74/sweeps
-drawing stringa74/tabs
-drawing stringa74/trigger
 
 typed crates/synth-dsp/src/chip_echo/circuits.rs 48
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
@@ -104,7 +94,6 @@ typed plugins/organh55/src/circuits/vibrato.rs 22
 typed plugins/organvo66/src/circuits/card.rs 39
 typed plugins/organvo66/src/circuits/preamp.rs 23
 typed plugins/organvo66/src/circuits/vibrato.rs 14
-typed plugins/stringa74/src/voicing.rs 66
 
 kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
@@ -113,6 +102,7 @@ kept crates/synth-dsp/src/fx/octave_circuit.rs 4 the transformer as the resistor
 kept crates/synth-dsp/src/fx/overdrive_circuit.rs 1 the output of the first chip, whose inside no drawing has
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
+kept plugins/stringa74/src/voicing.rs 1 the Early effect of three transistors as resistors
 kept plugins/drumr83/src/kit/snare.rs 1 what three transistors' bases are to the line of the pulse, as one resistor made of the list's six (F-1710)
 kept crates/synth-dsp/src/chop.rs 9 it wires a chopper whose values its caller takes from a list, with the transistor and the diode that all of them share
 kept plugins/drumr80/src/kit.rs 6 LEVEL's amplifier as 100 kΩ, which `Level` counts in, turned over by two of 10 kΩ, and a mix of two tones as a source with the resistance that it has
