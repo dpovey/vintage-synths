@@ -76,10 +76,10 @@ export function bite(way, kind, amp) { const t = traces(bitten(way, kind, amp), 
 export const HITS = { hz: 1, wave: Array.from({ length: 4000 }, (_, i) => { const t = i / 4000, u = t % .5; return +((t < .5 ? 5 : 2.5) * Math.exp(-u / .07) * Math.min(1, u / .004) * Math.sin(2 * Math.PI * 50 * u)).toFixed(4); }) };
 export const kept = R1 => netlist([c.keep], { in: HITS }, { values: { R1 } });
 export const level = R1 => traces(kept(R1), ['in', 'out'], 1, 1, 1 / 8, undefined, 2);
-/** The MS-20's saw, `amp` volts each way, through its two diodes. `one`, `two`: a diode turned round. */
 /** A saw whose highest harmonics fade out, so that it doesn't ring at its jumps. */
 const smooth = hz => round(hz, k => { const x = Math.PI * k * hz / 16500; return sawing(k) * Math.sin(x) / x; });
 export const FALLING = amp => ({ hz: A, wave: smooth(A).map(x => +(x * amp).toFixed(5)) });
+/** The MS-20's saw, `amp` volts each way, through its two diodes. `one`, `two`: a diode turned round. */
 export const folded = (one, two, kind, amp) => netlist([made(FOLDS[+one][+two], kind)], { in: FALLING(amp) });
 export function folding(one, two, kind, amp) {
   const t = traces(folded(one, two, kind, amp), ['in', 'out'], A, .0125, 4), y = t.ys[1].slice(0, t.n), h = Array.from({ length: 9 }, (_, k) => harmonic(y, t.n, k + 1)), hi = Math.max(...y), lo = Math.min(...y), tip = Math.abs(hi) < Math.abs(lo) ? hi : lo;

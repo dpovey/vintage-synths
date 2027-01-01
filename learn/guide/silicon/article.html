@@ -18,17 +18,17 @@
 </header>
 
 <section id="diode">
-<p>A <dfn>diode</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="a filled triangle whose tip touches a bar"><path d="M0 8h10M24 8h10M24 1v14"/><path d="M10 1v14l14-7z" fill="currentColor"/></svg> lets current through one way only, the way its arrow points. And it has to be pushed: below about 0.6 V hardly any current flows. Above that the current grows so fast that the diode never takes much more.[^diode]</p>
-<figure class="lesson-figure" data-figure="bite"><figcaption>The same tone, and one diode or two.</figcaption></figure>
-<p>One diode in the tone’s way lets only the upper half through, less the 0.6 V. Two that lead to ground, one for each half, leave only what is too small to open them. The rest is cut off, and that is called <dfn>clipping</dfn>.</p>
-<p><strong>Choose the two diodes and turn the tone up from 0.1 V.</strong> Small, it stays pure. Once its tops flatten it buzzes: new harmonics, only odd ones, because both halves are bent alike. Diodes like these sit in the filters of the MS-20.</p>
-<p>Nearly all diodes are silicon. <dfn>Germanium</dfn> opens from about 0.2 V, and the TR-808’s toms have two of those.</p>
+<p>A <dfn>diode</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="a filled triangle whose tip touches a bar"><path d="M0 8h10M24 8h10M24 1v14"/><path d="M10 1v14l14-7z" fill="currentColor"/></svg> lets current through one way only, the way its arrow points. And it has to be pushed: below about 0.6 V hardly any current flows. Above that the current grows so fast that the volts across the diode hardly rise further.[^diode]</p>
+<figure class="lesson-figure" data-figure="bite"><figcaption>The same tone, and one diode or two. The bars are numbered as in lesson 2.</figcaption></figure>
+<p>One diode in the tone’s way lets only the upper half through, less the 0.6 V. Two that lead to ground, one for each half, leave only what is too small to get through them. They lead the rest to ground, and R1 takes those volts. That is called <dfn>clipping</dfn>.</p>
+<p><strong>Choose the two diodes and turn the tone up from 0.1 V.</strong> Small, it stays pure. Once its tops flatten it buzzes: new harmonics, only odd ones, because both halves are flattened alike. Diodes like these sit in the filters of the MS-20.</p>
+<p>Nearly all diodes are silicon. <dfn>Germanium</dfn> needs only about 0.2 V, and the TR-808’s toms have two of those.</p>
 <h3>Keep a peak</h3>
 <figure class="lesson-figure" data-figure="keep"><figcaption>Two hits on a drum, the second half as loud. When you press Play, the level moves the pitch of a tone.</figcaption></figure>
-<p>The capacitor fills through the diode at each peak, but it can’t empty the same way. Only R1 lets it go. So its voltage follows how loud the sound is, and not each round. This is an <dfn>envelope follower</dfn>. Through one, the MS-20 lets a voice or a guitar play it.[^ms]</p>
+<p>The capacitor fills through the diode at each peak, but it can’t empty the same way. Only R1 lets it go. So its voltage follows how loud the sound is, and not each round. This is an <dfn>envelope follower</dfn>. With one, the MS-20 hears how loud a voice or a guitar is, and when a note starts.[^ms]</p>
 <h3>Fold a saw</h3>
 <p>The MS-20 makes its triangle from its saw, with two diodes. One half of the saw goes to the − input of an op-amp, which turns it over. The other goes to the + input, which copies it.</p>
-<figure class="lesson-figure" data-figure="fold"><figcaption>The parts and their values are the MS-20’s.[^ms]</figcaption></figure>
+<figure class="lesson-figure" data-figure="fold"><figcaption>The parts and their values are the MS-20’s.[^ms] In a triangle, the thin spikes are the saw’s jump, which passes 0 V.</figcaption></figure>
 <p class="try"><strong>Challenge.</strong> Turn the diodes so that a triangle comes out. Then say why one of its tips is flat.</p>
 <details><summary>Why 0.6 V?</summary><p>It isn’t a wall. The silicon diode here carries a millionth of an ampere at {diode.micro:2} V, a thousandth at {diode.milli:2} V and a hundredth at {diode.centi:2} V. Each tenth of a volt makes it about ten times as much. Lesson 13 makes music of that.</p></details>
 <p><strong>You can now find</strong> these two diodes, D2 and D3, in <a href="article:monok78#oscillator">the whole drawing in our article</a>. The rest of it is lesson 12.</p>
@@ -78,23 +78,23 @@
 </section>
 
 <section id="shapes">
-<p>In <a href="lesson:startover">lesson 6</a> a capacitor filled through a resistor, in a curve. Here it hangs from the supply, and something below pulls its foot down.</p>
+<p>In <a href="lesson:startover">lesson 6</a> a capacitor filled through a resistor, in a curve. Here it hangs from the supply, and something below pulls its foot down. So the falling line is C1 filling, and the jump back up is C1 emptying.</p>
 <figure class="lesson-figure" data-figure="saw"><figcaption>An oscillator for 9 V, built like the ones in the TB-303 and the MS-20.</figcaption></figure>
 <p>A resistor pulls ever less as the foot comes down, so the line bends. The transistor of <a href="lesson:amplifier">lesson 11</a> pulls the same all the way: a straight line, and a true <dfn>saw</dfn>. Twice the current is twice the pitch.</p>
-<p>Q2 and Q3 are the latch of <a href="lesson:switch">lesson 10</a>. R5 and R6 hold Q2’s base at half the supply. When the foot is 0.6 V below that, Q2 conducts and switches Q3 on, and each holds the other on until C1 is empty. It takes about {saw.back:0} millionths of a second. If it took longer, high notes would be flat.</p>
+<p>Q2 and Q3 are the latch of <a href="lesson:switch">lesson 10</a>. R5 and R6 hold Q2’s base at half the supply. When the foot is 0.6 V below that, Q2 turns on and switches Q3 on, and each holds the other on until C1 is nearly empty. It takes about {saw.back:0} millionths of a second. If it took longer, high notes would be flat.</p>
 <h3>Look without touching</h3>
 <figure class="lesson-figure" data-figure="hang"><figcaption>The load takes only a few millionths of an ampere.</figcaption></figure>
-<p>Whatever hangs on the capacitor pulls at it too. Q4 is a <dfn>field-effect transistor</dfn>, used as a follower. Its gate takes next to no current.[^fet] Both machines read their saw through one.</p>
+<p>Whatever hangs on the capacitor pulls at it too. Q4 is a <dfn>field-effect transistor</dfn>, used as a follower. Its input, the gate, takes next to no current.[^fet] Both machines read their saw through one.</p>
 <h3>Cut a pulse from it</h3>
-<figure class="lesson-figure" data-figure="pulse"><figcaption>The bars are numbered as in lesson 2. Every third one is red.</figcaption></figure>
+<figure class="lesson-figure" data-figure="pulse"><figcaption>The bars are numbered as in lesson 2. Every third one has another colour.</figcaption></figure>
 <p>The op-amp compares, as in <a href="lesson:opamp">lesson 7</a>: its output is high while the saw is below the knob’s voltage. So the knob sets how much of each round is high, the <dfn>pulse width</dfn>. At half, every second harmonic is gone.</p>
 <p class="try"><strong>Challenge.</strong> Which width removes every third?</p>
 <h3>An op-amp does it alone</h3>
 <figure class="lesson-figure" data-figure="slope"><figcaption>When you press Play, the output moves the pitch of a tone.</figcaption></figure>
-<p>The op-amp holds its − input at 0 V, so R1 always has the same 5 V and the same current. That can only go on into the capacitor, and the output moves in a straight line. This is an <dfn>integrator</dfn>.[^opamp] Let a comparator throw the switch at two marks, and you have the slow triangle of the MS-20’s vibrato.</p>
+<p>The op-amp holds its − input at 0 V, so R1 always has the same 5 V and the same current. That current can only go on into the capacitor, and the output moves in a straight line. This is an <dfn>integrator</dfn>.[^opamp] Let a comparator throw the switch at two marks, and you have the slow triangle of the MS-20’s vibrato.</p>
 <h3>Read one alone</h3>
 <p>This is the first oscillator of the MS-20, with its saw, triangle and pulse.</p>
-<figure class="lesson-figure" data-figure="hunt"><figcaption>The values are the MS-20’s.[^ms]</figcaption></figure>
+<figure class="lesson-figure" data-figure="hunt"><figcaption>The values are the MS-20’s.[^ms] Wires that end in nothing lead to the rest of the machine.</figcaption></figure>
 <p class="try"><strong>Challenge.</strong> Find the five parts that it asks for.</p>
 <p><strong>You can now read</strong> <a href="article:monok78#oscillator">the whole of this drawing in our article</a>.</p>
 </section>
@@ -102,13 +102,13 @@
 <section id="intune">
 <p>An octave doubles the pitch, so it has to double the current too. Something between the keys and the capacitor must do the doubling.</p>
 <figure class="lesson-figure" data-figure="scale"><figcaption>The bars show where the keys’ notes land on a piano.</figcaption></figure>
-<p>Two of the four ways are in tune. In the MS-20 the keys’ volts double, and resistors make the current: so many hertz for each volt.[^ms] In the TB-303 each note is an equal step, and a transistor does the doubling: an octave for each volt.[^tb]</p>
-<p>That is because <strong>a transistor carries twice the current for each 18 mV more at its base</strong>, again and again.[^expo] R1 and R2 cut a volt down to 18 mV.</p>
-<details><summary>An early way</summary><p>In Robert Moog’s paper of October 1964 the oscillator still gives hertz for each volt. The doubling is done by a strip on which one plays: it is wound so that its resistance doubles every 6½ inches.[^moog]</p></details>
+<p>Two of the four ways are in tune. In the MS-20 the keys’ volts double each octave, and resistors make the current: so many hertz for each volt.[^ms] In the TB-303 each note is an equal step, and a transistor does the doubling: an octave for each volt.[^tb]</p>
+<p>That is because <strong>a transistor carries twice the current for each 18 mV more from base to emitter</strong>, again and again.[^expo] R1 and R2 cut a volt down to 18 mV.</p>
+<details><summary>An early way</summary><p>In Robert Moog’s paper of October 1964 the oscillator still gives hertz for each volt. The notes’ doubling has to come from what one plays it with. One such thing is a strip, wound so that its resistance doubles every 6½ inches.[^moog]</p></details>
 <h3>Heat</h3>
-<figure class="lesson-figure" data-figure="heat"><figcaption>Only the converter warms up here.</figcaption></figure>
-<p>A warm transistor carries more current at the same volts. At 37 °C the middle key is {heat.lone:0} cents sharp, more than an octave. The cure is a second transistor just like it and just as warm, a <dfn>matched pair</dfn>. The op-amp keeps the second one’s current steady by moving both emitters, and so makes up for the heat in the first.</p>
-<p>That leaves the 18 mV. At 37 °C they are {heat.step:1}, so each octave comes out {heat.octave:0} cents too small. If R2 also rises by a 300th for each degree, that is gone too. The TB-303 has such a resistor.</p>
+<figure class="lesson-figure" data-figure="heat"><figcaption>Only the transistors warm up here, and R2 in the last choice.</figcaption></figure>
+<p>A warm transistor carries more current at the same volts. At 37 °C the middle key is {heat.lone:0} cents sharp, more than an octave. The cure is a second transistor just like it and just as warm, a <dfn>matched pair</dfn>. Heat shifts both alike. The op-amp moves both emitters until the second one’s current is right again, and that puts the first one right too.</p>
+<p>Heat also stretches the 18 mV. At 37 °C they are {heat.step:1}, so each octave comes out {heat.octave:0} cents too small. If R2’s ohms rise by a 300th for each degree, that is gone too. The TB-303 has such a resistor.</p>
 <h3>Read one alone</h3>
 <p>This is the oscillator of the TB-303: a pair and its op-amp at the left, then a capacitor, a latch, a follower. Two resistors are marked. They are <dfn>trimmers</dfn>, turned once in the factory.</p>
 <figure class="lesson-figure" data-figure="trim"><figcaption>The values are the TB-303’s.[^tb]</figcaption></figure>
