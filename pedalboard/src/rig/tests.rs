@@ -332,8 +332,9 @@ fn hiding_keeps_the_settings_and_undo_brings_everything_back() {
 fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
     let mut b = Bench::playing("off");
     let tone = sine(330.0, 0.2);
-    // Echo-Eh78's foot switch, as the original's, only takes the echoes away
-    let ids: Vec<u32> = pedals::ALL.iter().filter(|k| k.id != "echoeh78").map(|k| b.add(k.id)).collect();
+    // the foot switches of these two, as the originals', only take the echoes away
+    let echoes = ["echoeh78", "echobo81"];
+    let ids: Vec<u32> = pedals::ALL.iter().filter(|k| !echoes.contains(&k.id)).map(|k| b.add(k.id)).collect();
     b.silent(0.3);
     for id in ids { b.r().step_on(id) }
     // the echo and the reverb ring out first
@@ -345,13 +346,16 @@ fn a_pedal_that_is_off_costs_nothing_and_passes_the_sound_as_it_is() {
         let want = tone((at + k) as f32 / 48000.0);
         assert!((x[0] - want).abs() < 2e-4 && x[0] == x[1], "sample {k}: {x:?} instead of {want}");
     }
-    let echo = b.add("echoeh78");
-    for on in [true, false] {
-        b.silent(4.0);
-        assert!(rms(&b.play(0.2, tone)) > 0.05);
-        b.silent(0.1);
-        assert_eq!(peak(&b.silent(1.0)) > 0.01, on, "an echo");
-        b.r().step_on(echo);
+    for id in echoes {
+        let echo = b.add(id);
+        for on in [true, false] {
+            b.silent(4.0);
+            assert!(rms(&b.play(0.2, tone)) > 0.05);
+            b.silent(0.1);
+            assert_eq!(peak(&b.silent(1.0)) > 0.01, on, "an echo of {id}");
+            b.r().step_on(echo);
+        }
+        b.r().hide(echo);
     }
 }
 
@@ -903,6 +907,50 @@ fn howling_is_not_forgotten_when_another_block_is_chosen_at_once() {
     assert_eq!(peak(&b.play(1.0, strum_f)), 0.0);
 }
 
+/// Echo-Bo81 with the echo all the way up, at this place of REPEAT RATE.
+fn runs_away(r: &mut Rig, id: u32, rate: f32) {
+    for (knob, v) in [("intensity", 1.0), ("echo", 1.0), ("rate", rate)] { r.item(id).unwrap().drawn.set(knob, v) }
+}
+
+#[test]
+fn zz_study_crosstalk() {
+    let mut all = Vec::new();
+    for rate in [0.0, 0.5, 1.0] { for back in [0.0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0] { for along in [0.0, 0.3] { for held in [0.0, 4.0] { all.push((rate, Loop { pedals: &["echobo81"], back, along, held, ..LOOP })) } } } }
+    side_by_side(&all, |i, (rate, l)| {
+        let (loud, cut) = l.run(&format!("cross-{i}"), 60, |r, ids| runs_away(r, ids[0], *rate));
+        println!("STUDY rate {rate} back {} along {} held {}: {loud:.1} s loud, {}", l.back, l.along, l.held, if cut { "cut" } else { "on" });
+        Ok(())
+    });
+}
+
+#[test]
+fn an_echo_that_runs_away_stays_within_the_volume_and_is_not_taken_for_a_loop() {
+    for rate in [0.0, 0.5, 1.0] {
+        let mut b = Bench::playing(&format!("runaway-{rate}"));
+        let id = b.add("echobo81");
+        runs_away(b.r(), id, rate);
+        b.silent(0.3);
+        b.play(1.0, strum_f);
+        // by itself, then under somebody who plays loudly
+        let mut over = 0.0_f32;
+        for along in [0.0, 1.0] {
+            for _ in 0..20 {
+                let x = b.play(1.0, |t| 0.0003 * noise((t * 48000.0) as u32) + along * strum_f(t));
+                assert!(peak(&x) <= 1.0);
+                if along == 0.0 { println!("{:.2}", peak(&x)); }
+                over = over.max(b.r().link.over.take());
+            }
+            assert_eq!(b.r().silence, None, "rate {rate}, along {along}");
+        }
+        println!("rate {rate}: up to {:.1} dB over", db(over));
+        // its foot switch ends it
+        b.silent(0.5);
+        b.r().step_on(id);
+        b.silent(0.1);
+        println!("off: {:.1} dB", db(peak(&b.silent(0.5))));
+    }
+}
+
 #[test]
 fn playing_is_not_taken_for_a_loop() {
     // chords, a note that swells, one held by a magnetic bow, and a clipped one
@@ -917,6 +965,20 @@ fn playing_is_not_taken_for_a_loop() {
         println!("{name}: {quiet:.2} s silent of 25");
         assert_eq!(b.r().silence, None, "{name}");
         assert!(quiet < 0.5, "{name}");
+    }
+}
+
+#[test]
+fn two_phasers_side_by_side_come_out_as_two_sides() {
+    let mut b = Bench::playing("sides");
+    let id = b.add("phasemu75");
+    for (input_b, two) in [(1.0, false), (0.0, true), (2.0, true)] {
+        for (k, v) in [("input_b", input_b), ("sync", 1.0)] { b.r().item(id).unwrap().drawn.set(k, v) }
+        b.silent(0.5);
+        let x = b.play(2.0, strum_f);
+        let apart = rms(&x.iter().map(|[l, r]| [l - r; 2]).collect::<Vec<_>>()) / rms(&x);
+        println!("input {input_b}: {apart:.3}");
+        assert_eq!(apart > 0.1, two, "input {input_b}: {apart}");
     }
 }
 
@@ -1392,6 +1454,21 @@ fn a_board_is_found_however_its_name_is_spelt() {
 #[test]
 fn a_midi_switch_steps_on_its_pedal_and_a_treadle_moves_the_wah() {
     let mut b = Bench::playing("midi");
+    // an expression pedal moves the pedals that have one, whatever its channel
+    for (id, knobs) in [("wahdu82", &[][..]), ("phasemu75", &[("sweep_a", 1.0), ("sweep_b", 1.0)])] {
+        let id = b.add(id);
+        for (k, v) in knobs { b.r().item(id).unwrap().drawn.set(k, *v) }
+        let mut at = |k, v| {
+            b.r().ears.send([0xB5, k, v]);
+            b.play(0.5, sine(500.0, 0.05));
+            rms(&b.play(0.5, sine(500.0, 0.05)))
+        };
+        let [heel, toe, again] = [at(4, 0), at(11, 127), at(4, 0)];
+        println!("{:.1}, {:.1} and {:.1} dB", db(heel), db(toe), db(again));
+        assert!((db(toe) - db(heel)).abs() > 2.0 && (db(again) - db(heel)).abs() < 0.5);
+        b.r().hide(id);
+        b.silent(0.1);
+    }
     let (wah, chorus) = (b.add("wahdu82"), b.add("chorusr82"));
     let hit = |b: &mut Bench, m: [u8; 3]| {
         b.r().ears.send(m);

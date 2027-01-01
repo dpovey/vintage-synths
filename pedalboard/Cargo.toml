@@ -15,12 +15,14 @@ compte62 = { path = "../plugins/compte62" }
 driveib79 = { path = "../plugins/driveib79" }
 fuzzda66 = { path = "../plugins/fuzzda66" }
 phasemx75 = { path = "../plugins/phasemx75" }
+phasemx76 = { path = "../plugins/phasemx76" }
 filterma74 = { path = "../plugins/filterma74" }
 fuzzeh70 = { path = "../plugins/fuzzeh70" }
 drivepc79 = { path = "../plugins/drivepc79" }
 phasemx74 = { path = "../plugins/phasemx74" }
 flangeeh78 = { path = "../plugins/flangeeh78" }
 phasese68 = { path = "../plugins/phasese68" }
+phasemu75 = { path = "../plugins/phasemu75" }
 chorusr82 = { path = "../plugins/chorusr82" }
 ensemblea74 = { path = "../plugins/ensemblea74" }
 phasecm74 = { path = "../plugins/phasecm74" }
@@ -32,6 +34,7 @@ chorusr79 = { path = "../plugins/chorusr79" }
 echor77 = { path = "../plugins/echor77" }
 plateet57 = { path = "../plugins/plateet57" }
 echoeh78 = { path = "../plugins/echoeh78" }
+echobo81 = { path = "../plugins/echobo81" }
 fuzzse73 = { path = "../plugins/fuzzse73" }
 fuzzty75 = { path = "../plugins/fuzzty75" }
 compad72 = { path = "../plugins/compad72" }

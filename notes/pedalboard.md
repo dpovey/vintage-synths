@@ -20,7 +20,7 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Eh74, Flange-Eh78, Phase-Se68, Chorus-Bo85 and Echo-Eh78, and the studio units Comp-Te62, Comp-Ad72, Chorus-R79, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75,
+The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Mx76, Phase-Eh74, Flange-Eh78, Phase-Se68, Phase-Mu75, Chorus-Bo85, Echo-Eh78 and Echo-Bo81, and the studio units Comp-Te62, Comp-Ad72, Chorus-R79, Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75,
 Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
@@ -28,7 +28,7 @@ Echo-R77, Plate-Et57 and Tape-70.
 | Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes |
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
-Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC does nothing either.
+Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC and Echo-Bo81's SYNC do nothing either.
 Fuzz-Da66, Fuzz-Se73 and Fuzz-Ty75 are first in the drawer, as their place is right after the guitar: their circuits are calculated with the pickup and the guitar's volume knob, which is GUITAR on their panels. An interface's input keeps the guitar's own volume from loading the pedal as it does in the original.
 The compressor and equaliser inside our synths are not plug-ins and have no panels.
 
