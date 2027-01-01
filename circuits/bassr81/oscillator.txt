@@ -1,0 +1,39 @@
+# The TB-303's oscillator, and the transistor that makes a square of its saw: page 5 of Roland's service notes of 19 February 1982. How to read this: circuits/README.md
+input cv CV
+output saw SAW
+output square SQUARE
+supply +5.3 5.333333333333333
+
+# from a volt for each octave to a current that doubles: TM5 sets the octaves, TM4 the pitch
+TM5 pot 4.7kB cv tm5 at 0.735
+R106 resistor 27k tm5 b26
+R100 resistor 560 b26 +5.3
+Q26a npn small +5.3 c26 e26
+Q26b npn small b26 c33 e26
+R103 resistor 220k +12 c26
+R102 resistor 100k tm4 c26
+# its value is torn on the scan: of the trimmers in the notes' list of parts, only 47k fits what can be read
+TM4 pot 47kB +12 tm4 +5.3 at 0.476 printed nothing
+IC11a op-amp 1M +5.3 c26 o11
+C34 capacitor 1n c26 o11
+R104 resistor 2.2k e26 o11
+R118 resistor 100k b26 vr2
+VR2 pot 50kB +5.3 vr2 ground
+# the saw: Q26b empties C33, and Q25 and Q27 switch each other on to fill it again
+C33 capacitor 10n c33 ground
+Q25 npn small b25 c25 c33
+Q27 pnp small c25 c27 +12
+D25 diode small c27 b25
+Q24 npn small b25 b25 e24
+R101 resistor 10k e24 +5.3
+# a follower for the saw
+Q28 n-channel 2SK30A-O c33 +12 saw
+R105 resistor 10k saw ground
+# the square
+R35 resistor 100k saw b8
+C10 capacitor 10n saw c10
+R34 resistor 10k c10 b8
+Q8 pnp small b8 square e8
+R45 resistor 22k +12 e8
+C11 capacitor 1u e8 ground
+R36 resistor 10k square +5.3

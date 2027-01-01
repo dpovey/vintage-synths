@@ -1258,6 +1258,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuzzse73"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzty75"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2490,6 +2512,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "organvo66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "owned_ttf_parser"
 version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3161,6 +3194,7 @@ dependencies = [
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organvo66",
  "png",
  "polyr82",
  "polys78",
@@ -3766,6 +3800,7 @@ dependencies = [
  "monor82",
  "octaob80",
  "octar81",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",
@@ -3804,6 +3839,7 @@ dependencies = [
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organvo66",
  "polyr82",
  "polys78",
  "quadr78",

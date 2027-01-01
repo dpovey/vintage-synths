@@ -1,0 +1,16 @@
+{
+  "name": "Hollow Low",
+  "basis": "our own",
+  "notes": "16' alone. Below C3 the generators go on beyond the original's keys.",
+  "demo": "36+48:.5 43+55:.5 45+57:.5 41+53:1.2",
+  "values": {
+    "feet16": 8,
+    "feet8": 0,
+    "feet4": 0,
+    "mixture": 0,
+    "flutes": 8,
+    "reeds": 8,
+    "volume": 0.949,
+    "gain": 0.873
+  }
+}

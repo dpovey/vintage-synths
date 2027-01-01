@@ -42,6 +42,7 @@ pub mod modal;
 pub mod multimode;
 pub mod osc;
 pub mod oversample;
+pub mod partials;
 pub mod parts;
 pub mod pattern;
 pub mod phase_distortion;

@@ -1,7 +1,7 @@
 //! Bass-R81's sound: the TB-303's circuits, solved part by part, and a sixteen-step pattern to play them.
 //! What is worked out from the original's circuit, and what is our choice, is in notes/findings.md under Bass-R81.
 
-use crate::circuits::{amplifier::Amplifier, control::{Control, Knobs}, oscillator::Oscillator};
+use crate::circuits::{amplifier::Amplifier, control::{Control, Knobs}, oscillator::Oscillator, pitch};
 use synth_dsp::{
     Smooth,
     arp::Transport,
@@ -49,8 +49,6 @@ pub struct Patch {
 pub const LOW_C: i32 = 36;
 /// Keys struck harder than this are accented: MIDI velocity 105 and up.
 pub const HARD: f32 = 104.5 / 127.0;
-/// A slide is a voltage through 100 k into 0.22 uF, so it takes the same time however far it goes.
-const SLIDE_S: f32 = 0.022;
 /// How long the circuit takes from a key or step until a plain note rises: it is at a tenth of its height just before, at half just after. Accents take 6 ms less.
 const LATE_S: f32 = 0.015;
 /// Semitones at either end of a keyboard's pitch wheel.
@@ -112,6 +110,8 @@ pub struct Voice {
     note: f32,
     target: f32,
     slide: bool,
+    /// Seconds to 1/e of a slide's way.
+    slide_s: f32,
     bend: f32,
     smooth: Smooth<7>,
     /// Samples in a row in which nothing came out.
@@ -187,6 +187,7 @@ impl Engine for Voice {
             note: LOW_C as f32,
             target: LOW_C as f32,
             slide: false,
+            slide_s: pitch::slide_s() as f32,
             bend: 0.0,
             smooth: Smooth::new(sr),
             quiet: 0,
@@ -263,7 +264,7 @@ impl Engine for Voice {
         self.sound.fine(false);
         let sr = self.sr;
         let goal = [p.tuning.0, p.cutoff, p.resonance, p.env_mod, p.decay, p.accent, p.volume];
-        let glide = 1.0 - (-1.0 / (SLIDE_S * sr)).exp();
+        let glide = 1.0 - (-1.0 / (self.slide_s * sr)).exp();
         for o in out.iter_mut() {
             if let Some(e) = self.player.next(&p.pattern, sr) { self.play(e) }
             let [tuning, cutoff, resonance, env_mod, decay, accent, volume] = self.smooth.next(&goal);

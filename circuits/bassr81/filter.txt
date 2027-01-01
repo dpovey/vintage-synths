@@ -1,0 +1,64 @@
+# The TB-303's filter: page 5 of Roland's service notes of 19 February 1982. How to read this: circuits/README.md
+input wave WAVE
+input tail TAIL
+output out OUT
+output res RES
+supply +5.3 5.333333333333333
+
+# the saw or square, a hundredth of it, into one side of the ladder's foot
+R62 resistor 220k wave c17
+C17 capacitor 1u c17 in
+R70 resistor 2.2k in bias12
+Q12a npn small in rung1a foot
+Q12b npn small back rung1b foot
+R69 resistor 2.2k foot tail
+# the ladder's two sides, a and b: each transistor is wired as a diode
+C18 capacitor 18n rung1a rung1b
+Q13 npn small rung2a rung2a rung1a
+Q15 npn small rung2b rung2b rung1b
+C19 capacitor 33n rung2a rung2b
+Q14 npn small rung3a rung3a rung2a
+Q17 npn small rung3b rung3b rung2b
+C24 capacitor 33n rung3a rung3b
+Q16 npn small rung4a rung4a rung3a
+Q23 npn small rung4b rung4b rung3b
+C26 capacitor 33n rung4a rung4b
+Q22a npn small top filter-rail rung4a
+Q22b npn small top filter-rail rung4b
+R115 resistor 10k filter-rail top
+C30 capacitor 10u top ground
+# the amplifier between its sides
+C27 capacitor 100n rung4b b21a
+C25 capacitor 100n rung4a b21b
+R113 resistor 100k b21a bias21
+R114 resistor 100k b21b bias21
+Q21a npn small b21a c21a e21
+Q21b npn small b21b c21b e21
+# with the printed 2.2k there would be next to no resonance, and Roland's own sketch of Q19's wave on that page shows 22k: lower, and ringing
+R111 resistor 22k filter-rail c21a printed 2.2k
+R110 resistor 22k filter-rail c21b printed 2.2k
+Q20 npn small b20 e21 e20
+R108 resistor 2.2k e20 ground
+R116 resistor 10k +5.3 bias21
+C29 capacitor 1u bias21 ground
+R112 resistor 10k bias21 b20
+R109 resistor 10k b20 ground
+Q19 npn small c21b filter-rail e19
+R96 resistor 10k e19 ground
+R95 resistor 100 filter-rail +12
+C28 capacitor 47u filter-rail ground
+C14 capacitor 1u e19 out
+# back to the other side of the foot, as much as RESONANCE lets through
+VR4a pot 50kB out res ground
+C15 capacitor 1u res c15
+R67 resistor 2.2k c15 b18
+Q18 npn small b18 +12 e18
+R99 resistor 100k b18 bias18
+R66 resistor 100k +5.3 bias18
+C22 capacitor 1u bias18 ground
+R94 resistor 10k e18 ground
+C23 capacitor 1u e18 c23
+R97 resistor 10k c23 back
+R98 resistor 2.2k back bias12
+R68 resistor 2.2k +5.3 bias12
+C16 capacitor 10u bias12 ground
