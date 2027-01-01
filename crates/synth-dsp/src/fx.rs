@@ -15,6 +15,7 @@ pub mod echo;
 pub mod ensemble;
 pub mod eq;
 pub mod flange;
+pub mod leveler;
 pub mod muff;
 pub mod ninety;
 pub mod phase;
@@ -35,7 +36,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &flange::INFO, &ninety::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &flange::INFO, &ninety::INFO, &leveler::INFO])
 }
 
 pub struct Info {
@@ -88,6 +89,10 @@ pub trait Effect: Send {
     fn follow(&mut self, _tempo: bool) {}
     /// By how many dB it turns the sound down at the moment, for a meter.
     fn reduction(&self) -> f32 {
+        0.0
+    }
+    /// Where its own meter's needle is: 1 is 0 VU.
+    fn needle(&self) -> f32 {
         0.0
     }
 }
@@ -144,6 +149,10 @@ impl Slot {
     /// As the effect's; 0 while it is off or rests.
     pub fn reduction(&self) -> f32 {
         if self.running { self.effect.reduction() } else { 0.0 }
+    }
+    /// As the effect's, which stays where it is while it rests.
+    pub fn needle(&self) -> f32 {
+        self.effect.needle()
     }
     /// Forgets all sound, for a new start: the next sound has the effect from its first sample.
     pub fn clear(&mut self) {
