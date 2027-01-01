@@ -12,7 +12,7 @@ A string machine: every key can sound at once, through a three-line ensemble. It
 - **SUSTAIN LENGTH** is how long notes last after you let go, from 0.1 to 2 seconds. A new key cuts short the notes that are fading. CONTRABASS and
   CELLO always fade in 0.8 seconds.
 - **CRESCENDO** sets how quietly the strings and bass start before they fade in. Low tones are there almost at once, high ones follow over a second. Only the
-  first key starts a fade: let go of all keys for the next one. The brass comes in at once.
+  first key starts a fade: let go of all keys, and lift the sustain pedal, for the next one. The brass comes in at once.
 - **Wheels:** two semitones of bend either way, and vibrato.
 
 ## The registers
