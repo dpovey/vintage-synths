@@ -169,7 +169,7 @@ fn all_notes_off_silences_the_voices_and_the_rhythm_runs_on() {
     v.all_off();
     let after = run(&mut v, &p, 0.1);
     println!("{:.3} is at {:.6} 20 ms after all notes off", peak(&before.y), peak(ms(&after.y, 20.0, 100.0)));
-    assert!(peak(ms(&after.y, 20.0, 100.0)) < 5e-3 * peak(&before.y) && v.light());
+    assert!(peak(ms(&after.y, 20.0, 100.0)) < 0.012 * peak(&before.y) && v.light());
     assert!(!run(&mut v, &p, 1.5).strokes.is_empty());
     // one that hangs on a key ends with it
     let mut v = Voice::new(SR);

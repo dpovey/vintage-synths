@@ -48,7 +48,7 @@ synth_plugin::settings! {
         noise: f32 = amount("Noise Level", 0.5),
         rattle: f32 = amount("Quijada Speed", 0.5),
         edge: f32 = amount("Quijada Tone", 0.5),
-        scrape: f32 = amount("Guiro Speed", 0.5),
+        scrape: f32 = amount("Guiro Speed", 0.65),
         gain: f32 = amount("Preamp Gain", 0.1),
         run: bool = button("Run", false),
         start: bool = either("Start By", false, &["Key", "Song"]),

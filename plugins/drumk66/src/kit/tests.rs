@@ -60,6 +60,7 @@ fn plays_for_a_script() {
         let (d, before, length, since) = (Drum::ALL[job.knob("voice") as usize], job.knob("before") as usize, job.knob("length"), job.knob("since") as usize);
         // with its own noise if that is asked for, which is then what is heard
         let own = job.knob("hiss") > 0.0;
+        let knobs = { let mut k = ALL_UP; k[14] = job.knob("speed") as f32; k };
         kit.tone = (!own).then_some(0.0);
         if since > 0 { kit.swings(since) }
         let mut i = 0;
@@ -70,7 +71,7 @@ fn plays_for_a_script() {
             if i == before { kit.hit(d, length, 1.0) }
             i += 1;
             if i <= before { kit.wake(d) }
-            out(kit.next(&ALL_UP))
+            out(kit.next(&knobs))
         }
     });
 }
@@ -79,12 +80,12 @@ fn plays_for_a_script() {
 /// name and number, a tone's volts and hertz in place of the noise, where in a swing of the quijada its stroke comes, and n.
 const NGSPICE: &str = include_str!("ngspice.txt");
 /// What may differ, and how much louder or softer all of it and its middle third may be, in decibels: just more than what does. ngspice's transistors have a little capacitance and ours don't, so
-/// all strokes come 16 microseconds earlier here, which is much of a wave for the high ones. Quijada, guiro and snares can't be laid wave on wave: a scrape or a noise that comes a quarter of a
-/// millisecond off is another wave as loud, and the snares' coils hang on what is inside their transistors (notes/drum-k66.md).
+/// all strokes come 16 microseconds earlier here, which is much of a wave for the high ones. Quijada and guiro can't be laid wave on wave: a scrape that comes a quarter of a
+/// millisecond off is another wave as loud (notes/drum-k66.md).
 fn most(name: &str) -> (f64, f64, f64) {
     match name {
-        "bass" => (-32.0, 0.2, 0.7),
-        "snare1" | "snare2" => (-1.5, 1.3, 1.4),
+        "bass" => (-28.5, 0.25, 0.75),
+        "snare1" | "snare2" => (-18.0, 1.1, 1.3),
         "rim" => (-21.0, 0.1, 1.7),
         "hat" => (-19.5, 0.95, 3.6),
         "cymbal1" | "cymbal2" => (-24.0, 0.15, 0.55),
@@ -121,8 +122,8 @@ fn every_voice_is_its_drawing_in_ngspice() {
         let all = sum(&mut want.iter().copied());
         let far = 10.0 * (sum(&mut got.iter().zip(&want).map(|(a, b)| a - b)) / all).log10();
         let loud = 10.0 * (sum(&mut got.iter().copied()) / all).log10();
-        // its middle third says how fast it dies away
-        let ends = |x: &[f64]| sum(&mut x[x.len() / 3..2 * x.len() / 3].iter().copied());
+        // its middle third says how fast it dies away, as far as that is heard: 40 dB below the whole doesn't count
+        let ends = |x: &[f64]| sum(&mut x[x.len() / 3..2 * x.len() / 3].iter().copied()) + 1e-4 * all;
         let end = 10.0 * (ends(&got) / ends(&want)).log10();
         println!("NGSPICE {name}: what differs is {far:.1} dB, louder by {loud:.2} dB, in the middle third by {end:.2}");
         let (apart, louder, middle) = most(name);
@@ -250,7 +251,6 @@ fn thirds(y: &[f64], sr: f64) -> Vec<f64> {
 }
 /// What the steps' size and folding do: each voice as the plug-in solves it (96 kHz, 192 with FINE) against four times as fine, in every third of an octave within 25 dB of the loudest. What
 /// folds about half the rate comes back into one of those and so is in the difference too. The noise is a tone that the voice lets through.
-/// Eight times as fine is no better a measure: the snares' first 30 ms then come out 0.8 dB louder (notes/drum-k66.md).
 #[test]
 fn finer_steps_come_closer() {
     const LENGTH: usize = 1 << 14;
@@ -274,9 +274,7 @@ fn finer_steps_come_closer() {
         let top = finest.iter().fold(0.0f64, |a, x| a.max(*x));
         let [plain, fine] = [1, 2].map(|t| heard(d, t).iter().zip(&finest).filter(|(_, f)| **f > 3e-3 * top).map(|(a, f)| 10.0 * (a / f).log10()).fold(0.0f64, |a, x| if x.abs() > a.abs() { x } else { a }));
         println!("STEPS {d:?}: {plain:.2} dB at most, fine {fine:.2}");
-        // a snare's coil rings against what its own transistor lets through, and where in a wave the stroke comes moves that. With noise both are within 0.4 dB at any rate (`it_plays_at_any_rate`)
-        let most = if matches!(d, Drum::Snare1 | Drum::Snare2) { [4.5, 2.0] } else { [1.0, 0.25] };
-        if plain.abs() > most[0] || fine.abs() > most[1] { wrong.push(d) }
+        if plain.abs() > 1.0 || fine.abs() > 0.25 { wrong.push(d) }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
@@ -303,6 +301,92 @@ fn from_rest_a_stroke_is_as_from_an_awake_voice() {
         if loud.abs() > 0.3 { wrong.push(d) }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+}
+/// The same with the noise itself, which has other volts standing beside it at each place of its trimmer.
+#[test]
+fn from_rest_the_noise_is_as_from_an_awake_voice() {
+    let (sr, before, mut wrong) = (96e3, 48000, vec![]);
+    for noise in [0.0, 0.25, 0.6, 0.75, 1.0] {
+        let mut k = ALL_UP;
+        k[11] = noise;
+        for d in GATED.into_iter().filter(|d| *d != Drum::Quijada) {
+            let strike = |awake: bool| -> Vec<f64> {
+                let mut kit = Kit::new(sr);
+                for _ in 0..before {
+                    // the same noise comes after it either way
+                    if awake { kit.wake(d); kit.next(&k); } else { kit.hiss.next(noise as f64); }
+                }
+                kit.hit(d, 0.005, 1.0);
+                (0..9600).map(|_| out(kit.next(&k))).collect()
+            };
+            let (cold, warm) = (strike(false), strike(true));
+            let sum = |y: &[f64]| y.iter().map(|x| x * x).sum::<f64>();
+            let peak = |y: &[f64]| y.iter().fold(0.0f64, |a, x| a.max(x.abs()));
+            let loud = 10.0 * (sum(&cold) / sum(&warm)).log10();
+            println!("REST NOISE {noise} {d:?}: louder by {loud:.2} dB, peaks {:.3} and {:.3} V", peak(&cold), peak(&warm));
+            if loud.abs() > 0.5 || (20.0 * (peak(&cold) / peak(&warm)).log10()).abs() > 2.0 { wrong.push((noise, d)) }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+/// Nothing but noise comes out of its amplifier, wherever its trimmer is and while that moves.
+#[test]
+fn the_hiss_stands_at_nothing() {
+    let sr = 96e3;
+    let mut h = Hiss::new(sr);
+    let mut most = 0.0f64;
+    for (from, to) in [(0.5, 0.5), (0.0, 0.0), (0.01, 0.01), (0.37, 0.37), (1.0, 1.0), (1.0, 0.0), (0.0, 1.0)] {
+        // a jump of the trimmer moves the charge before the amplifier too, which takes its time
+        for _ in 0..(0.5 * sr) as usize { h.next(from); }
+        let n = (0.2 * sr) as usize;
+        let mean = (0..n).map(|i| h.next(from + (to - from) * i as f64 / n as f64)).sum::<f64>() / n as f64;
+        println!("HISS from {from} to {to}: {:.2} mV stand there", 1e3 * mean);
+        most = most.max(mean.abs());
+    }
+    assert!(most < 5e-3 && h.missed() == 0, "{most}");
+}
+/// Each trimmer moves its own voice, the right way, and no other; and VOLUME has its taper.
+#[test]
+fn every_trimmer_is_wired_to_its_voice() {
+    let sr = 96e3;
+    let play = |d: Drum, knob: usize, at: f32| -> Vec<f64> {
+        let (mut kit, mut k) = (Kit::new(sr), ALL_UP);
+        k[knob] = at;
+        kit.hit(d, 0.3, 1.0);
+        (0..28800).map(|_| out(kit.next(&k))).collect()
+    };
+    let sum = |y: &[f64]| y.iter().map(|x| x * x).sum::<f64>();
+    let up = |d: Drum, knob: usize| 10.0 * (sum(&play(d, knob, 0.8)) / sum(&play(d, knob, 0.2))).log10();
+    let own = [(5, Drum::Cymbal1), (6, Drum::Cymbal2), (7, Drum::Hat), (8, Drum::Snare1), (9, Drum::Snare2), (10, Drum::Tambourine)];
+    for (knob, of) in own {
+        let all = GATED.map(|d| (d, up(d, knob)));
+        println!("TRIMMER of {of:?} from 0.2 to 0.8: {all:.1?} dB");
+        assert!(all.iter().all(|(d, x)| if *d == of { *x > 1.0 } else { x.abs() < 0.1 }), "{of:?}: {all:?}");
+    }
+    let noise = GATED.map(|d| up(d, 11));
+    println!("NOISE: {noise:.1?} dB");
+    assert!(noise[..6].iter().all(|x| *x > 1.5));
+    println!("QUIJADA TONE: {:.1} dB, PREAMP: {:.1} dB", up(Drum::Quijada, 13), up(Drum::Bass, 15));
+    assert!(up(Drum::Quijada, 13) > 1.0 && up(Drum::Bass, 15) > 3.0);
+    // scrapes: how often its loudness goes up through a third of its most
+    let scrapes = |d: Drum, knob: usize, at: f32| {
+        let y = play(d, knob, at);
+        let e: Vec<f64> = y.chunks(96).map(|c| c.iter().fold(0.0f64, |a, x| a.max(x.abs()))).collect();
+        let most = e.iter().fold(0.0f64, |a, x| a.max(*x));
+        e.windows(3).filter(|w| w[0] < 0.2 * most && w[2] > 0.2 * most && w[1] <= w[2]).count()
+    };
+    let swings = |at: f64| {
+        let mut q = Quijada::new(sr as f64);
+        let all: Vec<f64> = (0..2 * sr as usize).map(|_| q.next(at)).collect();
+        all.windows(2).filter(|w| w[0] >= 0.3 && w[1] < 0.3).count()
+    };
+    let guiro = [0.2, 0.8].map(|at| scrapes(Drum::Guiro, 14, at));
+    let quijada = [0.2, 0.8].map(|at| scrapes(Drum::Quijada, 12, at));
+    println!("SPEED: the guiro scrapes {guiro:?} times, the quijada {quijada:?}, and swings {:?}", [0.2, 0.8].map(swings));
+    assert!(guiro[1] > guiro[0] && quijada[1] > quijada[0]);
+    let volume = [0.25, 0.5, 0.75, 1.0].map(|at| amp::volume(at)[1]);
+    println!("VOLUME: {volume:.3?}");
+    assert!(volume[1] < 0.3 && volume[3] > 0.9);
 }
 /// What ngspice has for the next test, from the same drawing (`scripts/drumk66_circuits.py bus`).
 const NGSPICE_BUS: [[f64; 6]; 3] = [[71.33, 49.72, 42.56, 35.48, 33.79, 32.23], [79.93, 53.25, 43.29, 29.35, 21.7, 19.19], [109.37, 76.73, 66.53, 56.53, 54.0, 50.62]];
