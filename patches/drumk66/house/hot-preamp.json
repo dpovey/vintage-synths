@@ -1,0 +1,19 @@
+{
+  "name": "Hot Preamp",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 7,
+    "row": 1,
+    "tempo": 132,
+    "volume": 0.33,
+    "balance": 0.5,
+    "quijada": 0,
+    "guiro": 0,
+    "tambourine": 0.6,
+    "gain": 0.75,
+    "noise": 0.7,
+    "snare1": 0.7,
+    "snare2": 0.7
+  }
+}

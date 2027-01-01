@@ -20,11 +20,11 @@ and patches you made are in your projects.
 | 1 | Put the `.pkg` somewhere private, such as Google Drive, and download it with Safari, so that macOS treats it as a stranger's. Then open it. Write down the words of any window that comes before the installer's own | the installer starts, with our logo on its first page, and macOS blocks nothing. A click on the padlock at the top right of its window shows your certificate | |
 | 2 | Choose to install for all users, and install everything | it ends with "successful" | |
 | 3 | While you do the rows below, watch for warnings. **No script could test this** | macOS doesn't warn about the app or a synth | |
-| 4 | Open Vintage Synths from Applications > Vintage Synths. Play each of the 30 synths from the Launchkey for a moment | every panel opens, every synth sounds, and About says 0.5.0 | |
+| 4 | Open Vintage Synths from Applications > Vintage Synths. Play each of the 31 synths from the Launchkey for a moment | every panel opens, every synth sounds, and About says 0.5.0 | |
 | 5 | In MainStage, open Table-P82, then Poly-S78, then five others, without quitting it in between | all of their panels show: in 0.2.0 only the first did | |
 | 6 | Only on a Mac that had 0.3.0: install over it with the same choice, for everyone or only for you. Open a project or concert that you saved with 0.3.0 | the synths are listed, and it sounds as it did, apart from the seven synths that the release notes name; Grid-E71 is much louder. No CLAP of ours is left | |
 | 7 | In Logic, make a track with Mono-R82 (AU Instruments > Dpvy). Play it, change three controls, record a few notes and an automation move | it plays without clicks or delay you notice | |
-| 8 | On a second track, put each of the other 29 synths in the Instrument slot in turn and play a few notes: most have never been opened in Logic | each panel opens at its full size, and the synth sounds | |
+| 8 | On a second track, put each of the other 30 synths in the Instrument slot in turn and play a few notes: most have never been opened in Logic | each panel opens at its full size, and the synth sounds | |
 | 9 | On an audio track, put each of the 30 effects that aren't vocoders in an Audio FX slot in turn | each panel opens, and each changes the sound | |
 | 10 | Save, quit Logic, open the project again | the three controls, the notes and the automation are as before | |
 | 11 | In that project, close Mono-R82's window. Turn the Launchkey's first knob, CUTOFF, until you hear it change. Save (if Logic thinks nothing has changed, move a region first), quit, and open the project again | it sounds as you left it, and CUTOFF is where you turned it | |
@@ -44,7 +44,7 @@ No script could test the first two: only a signed app that was downloaded asks a
 
 Not heard by you yet, as far as we know:
 
-- [ ] Octa-R81, Drum-R83, Digi-C84, Organ-H55, Organ-Vo66, Mono-Ob74 and Drum-R78, the new synths
+- [ ] Octa-R81, Drum-R83, Digi-C84, Organ-H55, Organ-Vo66, Mono-Ob74, Drum-R78 and Drum-K66, the new synths
 - [ ] The 25 new effects: most for a guitar; Comp-Te62, Comp-Ad72 and Plate-Et57 for a voice, and Chorus-R79, Echo-R77 and Rotor-Le63 for a synth
 - [ ] Grid-E71, Mono-K78, String-A74, Bass-R81 and Drum-R80, which changed most since 0.3.0
 - [ ] Desk-E71, Pitch-Ev75, Talk-E76, Wire-Om75, Sample-F83 and Hybrid-R87's own 27 patches

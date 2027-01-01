@@ -20,6 +20,7 @@ In the order of the originals' years, which end each name. (Sources differ on th
 |---|---|---|---|
 | [<img src="demo/small/organh55.png" width="200" alt="Organ-H55">](plugins/organh55/README.md) | [Organ-H55](plugins/organh55/README.md) | Hammond B-3 with a Leslie 122 | a tonewheel organ: every key at once, drawbars, pedals, vibrato and percussion, and a cabinet whose horn and drum turn; its valves are calculated part by part; not yet tried in Logic |
 | [<img src="demo/small/organvo66.png" width="200" alt="Organ-Vo66">](plugins/organvo66/README.md) | [Organ-Vo66](plugins/organvo66/README.md) | Vox Continental | a transistor organ: every key at once, and drawbars; its generators are solved from their circuit; not yet tried in Logic |
+| [<img src="demo/small/drumk66.png" width="200" alt="Drum-K66">](plugins/drumk66/README.md) | [Drum-K66](plugins/drumk66/README.md) | Korg Mini Pops 7 | a rhythm box of the sixties whose fifteen voices play from their circuits: twenty rhythms of our own, and the trimmers from inside its lid; not yet tried in Logic |
 | [<img src="demo/small/monom70.png" width="200" alt="Mono-M70">](plugins/monom70/README.md) | [Mono-M70](plugins/monom70/README.md) | Minimoog Model D | one note at a time; three oscillators |
 | [<img src="demo/small/deske71.png" width="200" alt="Desk-E71">](plugins/deske71/README.md) | [Desk-E71](plugins/deske71/README.md) | EMS Synthi 100 | one note at a time on each of two keyboards; a studio of modules, two matrices of pins and a sequencer of 256 events |
 | [<img src="demo/small/gride71.png" width="200" alt="Grid-E71">](plugins/gride71/README.md) | [Grid-E71](plugins/gride71/README.md) | EMS Synthi A, with the AKS's keyboard and sequencer | one note at a time; pins instead of cables, a joystick, and drones that play themselves |
@@ -86,7 +87,7 @@ In the order of the originals' years, which end each name. (Sources differ on th
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-R78, Drum-K79, Drum-R80, Drum-R83, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Phase-Mx75, Fuzz-Eh70, Wah-Du82, Drive-Pc79, Drive-Ib79, Flange-Eh78, Plate-Et57 and Comp-Te62 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K66, Drum-R78, Drum-K79, Drum-R80, Drum-R83, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Phase-Mx75, Fuzz-Eh70, Wah-Du82, Drive-Pc79, Drive-Ib79, Flange-Eh78, Plate-Et57 and Comp-Te62 have been
 [checked against recordings of the originals](notes/recordings.md), and the drums of Drum-Ob80 and Drum-L82 fitted to measurements of the originals' sounds. The rest have not been compared with an original, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 

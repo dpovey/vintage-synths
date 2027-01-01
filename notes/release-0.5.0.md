@@ -5,11 +5,11 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 30 synths and 32 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 31 synths and 32 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
 
 An independent project, not made or endorsed by the makers of the originals.
 
-New since 0.3.0 are seven synths, 25 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+New since 0.3.0 are eight synths, 25 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
 
 ### Before you install it over an older version
 
@@ -27,6 +27,7 @@ New since 0.3.0 are seven synths, 25 effects, an app for guitarists and a hands-
 - **[Organ-Vo66](https://github.com/dpovey/vintage-synths/blob/main/plugins/organvo66/README.md),** a transistor organ based on the American version of the Vox Continental: every key at once, and six drawbars. Its generators are solved from the original's circuit diagrams. Ten keys with all drawbars out take 3 to 4 % of a core.
 - **[Mono-Ob74](https://github.com/dpovey/vintage-synths/blob/main/plugins/monoob74/README.md),** based on the Oberheim SEM 1A, for one note or four. Its filter is calculated part by part from the original's circuit diagram. One note takes 4 to 6 % of a core, four take up to 24.
 - **[Drum-R78](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr78/README.md),** a rhythm box based on the Roland CR-78. All fourteen voices are calculated from the parts of their circuits. It has 34 rhythms of our own in the styles that the original's buttons name, variations, fills and four programs that you draw. It takes 5 to 13 % of a core with a rhythm running.
+- **[Drum-K66](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk66/README.md),** a drum machine based on the Korg Mini Pops 7 of 1966: fifteen voices calculated from its circuit, and twenty rhythms of our own. How long its coils ring is partly fitted to a recording of one unit. With VOLUME near the top, many voices struck together are rounded off. It takes about 8 % of a core with a rhythm running, 17 at most.
 
 The two organs and Mono-Ob74 haven't been compared with a real one.
 
@@ -171,7 +172,7 @@ To see that your copy is the one we published, run `shasum -a 256` in Terminal w
 
 ## How close to the originals
 
-- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K79, Drum-R78, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68, Plate-Et57 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
+- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68, Plate-Et57 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
 - **Fitted to measurements of the originals' sounds:** the drums of Drum-Ob80 and Drum-L82.
 - **Made from manuals, circuits and descriptions, and not compared with an original:** the others.
 - **No sound is copied from an original.** The waves of Table-P82, the sampled sounds of Hybrid-R87 and Sample-F83, and Drum-R83's hi-hats, crash and ride are ours; the drums of Drum-Ob80 and Drum-L82 are ours or free recordings of other drums.
@@ -181,7 +182,7 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 30 synths and 32 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 31 synths and 32 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
 
 It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet, and Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files there.
 

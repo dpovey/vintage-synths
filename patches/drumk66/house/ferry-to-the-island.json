@@ -1,0 +1,15 @@
+{
+  "name": "Ferry to the Island",
+  "basis": "our own",
+  "demo": "24:9.95:.05",
+  "values": {
+    "rhythm": 1,
+    "row": 0,
+    "tempo": 104,
+    "volume": 1,
+    "balance": 0.5,
+    "quijada": 0.4,
+    "guiro": 0.5,
+    "tambourine": 0.5
+  }
+}

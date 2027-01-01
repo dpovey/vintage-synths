@@ -837,6 +837,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumk66"
+version = "0.5.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumk79"
 version = "0.5.0"
 dependencies = [
@@ -3268,6 +3279,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
@@ -3883,6 +3895,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
@@ -3920,6 +3933,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
