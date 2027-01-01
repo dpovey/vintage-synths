@@ -82,6 +82,27 @@ SPEED goes from 0.095 to 8.15 turns a second. At the fastest the wide sweep goes
 
 ## What was checked
 
-@CHECKED@
+By the tests in `crates/synth-dsp/src/fx/hundred_tests.rs`, `led_cell.rs` and `parts.rs`, `scripts/phase100_circuit.py` and `plugins/phasemx76/checks.sh`:
+
+- **The sound path against ngspice,** a simulator that shares no code with ours, from a netlist that was typed from the drawing before the lists of parts were: with the sensors at 1, 10 and 100 k, with and without feedback, at six pitches from 30 Hz to 8 kHz, a small sound is as loud within 0.08 dB, or in a notch within 1 % of what went in. At the plug-in's own rate the top notch lies about half a percent lower. Tones at full scale agree within 1 %. At twice that, where op-amps are at their ends, the tone is within 5 % and the louder harmonics within 2 dB: the formulas leave out the 100 Ω of an op-amp's output.
+- **The formulas against the circuit solver,** which has only the list of parts, with the light moving and the feedback going on and off: within 0.06 % until an op-amp comes to its end.
+- **The sweep against ngspice,** at both ends and the middle of SPEED, wide and narrow: the speed is within 0.5 %, and the LEDs' current at eight moments of a turn too.
+- **Folding,** a tone at full scale without feedback: nothing above -150 dB. With feedback, from half of full scale an op-amp can come to its end, and then a tone of 5 kHz on a peak brings back -58 dB, one of 1 kHz -84.
+- **What could throw it off:** noise far over full scale with the knobs jumping, at 8, 48 and 384 kHz. Every sample was solved.
+- **Sample rates:** as loud within 0.02 dB at 44.1 to 192 kHz.
+- **Loudness** with pink noise: 1.1 dB quieter than what comes in at 1 and 3, 1.8 dB louder at 2 and 4.
+- **Cost,** in percent of one core of an M5 Pro, on a busy Mac:
+
+  | Host's rate | INTENSITY at 1 or 3, whatever plays | At 2 or 4, a chord | White noise at 2 or 4 |
+  |---|---|---|---|
+  | 48 kHz | 4.3 | 7 | 7 to 9 |
+  | 96 kHz | 4.3 | 7 | 7 to 8 |
+  | 192 kHz | 4.0 | 7 | 7 to 8 |
+  | 384 kHz | 7.8 | 14 | 14 to 15 |
+
+  Silence costs as much as a chord until it rests.
+
+- **Rests:** two seconds after the sound ends the sound path is no longer worked out, and only the sweep goes on. What comes after is the same within 0.001 mV as without the rest.
+- **Left and right:** with a sound of its own each side plays as it does alone.
 
 **What this doesn't show:** nobody has heard it or tried it in Logic. It isn't compared with a real one: no recording was found that has its dry sound and may be used. EGFxSet's phaser is a Phase 45, and ToneTwist has none.
