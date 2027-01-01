@@ -9,7 +9,7 @@ use ninety::Ninety;
 mod circuit;
 
 /// What the circuit's pot goes from and to.
-pub const SPEED: [f32; 2] = [0.141, 7.87];
+pub const SPEED: [f32; 2] = [0.139, 7.77];
 pub const TAIL_S: f32 = ninety::TAIL_S;
 
 pub const INFO: Info = Info {

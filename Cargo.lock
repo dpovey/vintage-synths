@@ -837,6 +837,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumk66"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumk79"
 version = "0.4.0"
 dependencies = [
@@ -2954,6 +2965,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rotorle63"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "rustc-demangle"
 version = "0.1.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3256,6 +3279,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
@@ -3871,6 +3895,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",
@@ -3908,6 +3933,7 @@ dependencies = [
  "deske71",
  "digic84",
  "digiy83",
+ "drumk66",
  "drumk79",
  "druml82",
  "drumob80",

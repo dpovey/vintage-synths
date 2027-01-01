@@ -26,6 +26,7 @@ twiny77 = { path = "../plugins/twiny77" }
 drumk79 = { path = "../plugins/drumk79" }
 drumr80 = { path = "../plugins/drumr80" }
 drumr78 = { path = "../plugins/drumr78" }
+drumk66 = { path = "../plugins/drumk66" }
 drumr83 = { path = "../plugins/drumr83" }
 drumob80 = { path = "../plugins/drumob80" }
 druml82 = { path = "../plugins/druml82" }

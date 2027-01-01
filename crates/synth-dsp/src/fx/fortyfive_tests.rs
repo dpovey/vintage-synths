@@ -53,33 +53,33 @@ fn standing(above: f64, rate: f64) -> Path {
 }
 //TABLES
 const CURVES: [(f64, [f64; 6]); 3] = [
-    (0.02, [-2.54, -0.7, -10.13, 2.04, 2.94, 3.04]),
-    (0.1, [-2.33, 1.72, -3.33, -1.62, 2.54, 2.98]),
-    (0.3, [-2.28, 2.26, 1.86, -12.39, 0.28, 2.67]),
+    (0.02, [-2.57, -1.05, -8.4, 2.14, 2.95, 3.04]),
+    (0.1, [-2.35, 1.53, -5.4, -0.54, 2.66, 3.0]),
+    (0.3, [-2.29, 2.21, 1.41, -40.68, 1.08, 2.78]),
 ];
 const TONES: [(f64, f64, f64, [f64; 5]); 15] = [
-    (0.02, 200.0, 0.3, [0.1502, -28.3, -25.6, -41.4, -55.6]),
-    (0.02, 1000.0, 0.1, [0.1236, -50.4, -46.4, -78.8, -82.4]),
-    (0.02, 1000.0, 0.5, [0.4748, -39.0, -33.8, -65.8, -55.3]),
-    (0.02, 1000.0, 1.0, [0.5982, -32.4, -36.0, -74.1, -39.5]),
-    (0.02, 3000.0, 1.0, [1.2647, -52.2, -33.8, -73.1, -58.9]),
-    (0.1, 200.0, 0.3, [0.3047, -51.1, -58.4, -93.4, -105.0]),
-    (0.1, 1000.0, 0.1, [0.0831, -47.2, -97.0, -132.2, -133.2]),
-    (0.1, 1000.0, 0.5, [0.3370, -35.5, -42.3, -65.8, -60.3]),
-    (0.1, 1000.0, 1.0, [0.3734, -28.8, -39.0, -53.6, -37.7]),
-    (0.1, 3000.0, 1.0, [1.2035, -50.6, -34.8, -73.3, -63.7]),
-    (0.3, 200.0, 0.3, [0.3949, -88.8, -90.2, -153.5, -168.1]),
-    (0.3, 1000.0, 0.1, [0.0240, -49.8, -103.5, -138.7, -136.2]),
-    (0.3, 1000.0, 0.5, [0.1182, -35.6, -75.3, -117.3, -159.5]),
-    (0.3, 1000.0, 1.0, [0.2602, -31.1, -32.5, -50.0, -48.2]),
-    (0.3, 3000.0, 1.0, [0.9721, -47.1, -41.8, -79.9, -71.2]),
+    (0.02, 200.0, 0.3, [0.1263, -26.9, -25.4, -41.3, -53.3]),
+    (0.02, 1000.0, 0.1, [0.1256, -52.1, -47.9, -80.3, -83.1]),
+    (0.02, 1000.0, 0.5, [0.5138, -40.7, -34.5, -67.2, -61.2]),
+    (0.02, 1000.0, 1.0, [0.7276, -34.6, -33.4, -65.4, -43.9]),
+    (0.02, 3000.0, 1.0, [1.3016, -53.8, -35.2, -75.4, -59.3]),
+    (0.1, 200.0, 0.3, [0.2773, -46.9, -57.6, -92.0, -102.4]),
+    (0.1, 1000.0, 0.1, [0.0940, -49.0, -100.0, -131.3, -131.5]),
+    (0.1, 1000.0, 0.5, [0.4022, -37.7, -40.3, -70.7, -63.9]),
+    (0.1, 1000.0, 1.0, [0.5338, -32.0, -43.9, -62.6, -42.4]),
+    (0.1, 3000.0, 1.0, [1.2561, -52.3, -36.0, -75.2, -63.1]),
+    (0.3, 200.0, 0.3, [0.3861, -83.7, -87.0, -128.9, -129.5]),
+    (0.3, 1000.0, 0.1, [0.0009, -19.3, -75.2, -121.5, -126.9]),
+    (0.3, 1000.0, 0.5, [0.0036, -3.2, -45.0, -87.9, -125.3]),
+    (0.3, 1000.0, 1.0, [0.0428, -13.8, -17.2, -33.6, -29.4]),
+    (0.3, 3000.0, 1.0, [1.0819, -49.0, -41.9, -79.7, -77.6]),
 ];
 const SPEEDS: [(f64, f64, [f64; 4]); 5] = [
-    (0.0, 7.8787, [3.402, 5.597, -2.0732, -1.9385]),
-    (5000.0, 5.0400, [3.444, 5.555, -2.1001, -1.9114]),
-    (20000.0, 2.4503, [3.489, 5.510, -2.1495, -1.8617]),
-    (100000.0, 0.6634, [3.528, 5.470, -2.1959, -1.8153]),
-    (500000.0, 0.1407, [3.545, 5.453, -2.2061, -1.8050]),
+    (0.0, 7.7781, [3.159, 5.840, -2.0423, -1.8767]),
+    (5000.0, 4.9657, [3.210, 5.789, -2.0757, -1.8431]),
+    (20000.0, 2.4085, [3.262, 5.736, -2.1364, -1.7821]),
+    (100000.0, 0.6506, [3.309, 5.690, -2.1927, -1.7257]),
+    (500000.0, 0.1385, [3.329, 5.671, -2.2052, -1.7131]),
 ];
 /// `scripts/phase45_circuit.py tested` prints these.
 #[test]
@@ -99,8 +99,21 @@ fn it_is_the_circuit_that_ngspice_has() {
         let y: [f64; 5] = bench::harmonics(4.0 * RATE, hz, volts, 1.0, |x| path.process([x; 2])[0]);
         let ours: Vec<f64> = y[1..].iter().map(|x| db(x / y[0])).collect();
         println!("{above} V, {hz} Hz, {volts} V: {:.4} {ours:.1?}, ngspice {theirs:?}, {:?}", y[0], path.troubles());
-        assert!((y[0] / theirs[0] - 1.0).abs() < 0.005 && path.troubles()[1] == 0);
+        // in a notch little comes out, so the least that is allowed goes by what went in
+        assert!((y[0] - theirs[0]).abs() < 0.005 * theirs[0].max(0.2 * volts) && path.troubles()[1] == 0);
         for (ours, theirs) in ours.iter().zip(&theirs[1..]) { if *theirs > -60.0 { assert!((ours - theirs).abs() < 0.5) } }
+    }
+}
+
+/// At 3 V the input's chip stops: ngspice has one there that is as fast as a TL072 and stops at once, 1 V from either end. With 1.5 V the first harmonic is 10 and 23 % smaller.
+#[test]
+fn the_input_stops_where_a_tl072_does() {
+    for (hz, theirs) in [(200.0, [3.4224, -24.4, -27.3]), (1000.0, [0.9555, -19.2, -12.0])] {
+        let mut path = standing(0.3, 4.0 * RATE);
+        let y: [f64; 3] = bench::harmonics(4.0 * RATE, hz, 3.0, 1.0, |x| path.process([x; 2])[0]);
+        let ours = [y[0], db(y[1] / y[0]), db(y[2] / y[0])];
+        println!("{hz} Hz, 3 V: {ours:.4?}, ngspice {theirs:?}");
+        assert!((ours[0] / theirs[0] - 1.0).abs() < 0.03 && (1..3).all(|k| (ours[k] - theirs[k]).abs() < 1.0) && path.troubles()[1] == 0);
     }
 }
 
@@ -128,7 +141,7 @@ fn the_oscillator_is_the_one_that_ngspice_has() {
         for (ohms, hz, ends) in SPEEDS {
             let (got, ours) = turn(rate, ohms);
             println!("{ohms} ohms: {got:.4} Hz and {ours:.4?}; ngspice {hz} and {ends:?}");
-            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.01));
+            assert!((got / hz - 1.0).abs() < 0.005 && ours.iter().zip(ends).all(|(a, b)| (a - b).abs() < 0.005));
         }
     }
 }
@@ -178,15 +191,18 @@ fn a_microvolt_is_not_heard() {
 /// Noise far too loud, of which the effect lets ten times full scale in, the knobs jumping, and the loudest samples that are let in: it always finds an answer, and is at rest again after `clear`.
 #[test]
 fn nothing_throws_it_off() {
-    let mut p = new(48e3);
+    let (mut p, mut peak) = (new(48e3), 0.0f32);
     let mut noise = crate::Noise::new(3);
     for i in 0..300 {
         let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
         if i % 10 == 0 { (x[7], y[9]) = (crate::door::MOST, -crate::door::MOST) }
         p.run(&[if noise.next() > 0.0 { SPEED[1] } else { SPEED[0] }], &mut x, &mut y);
-        assert!(x.iter().chain(&y).all(|x| x.abs() < 10.0));
+        peak = peak.max(most(&x)).max(most(&y));
     }
+    // the amplifier stops 3.5 V from the middle, and each stage behind it can give three times what it gets when that turns round
+    println!("at most {peak:.2} V");
+    assert!(peak < 0.5 * 3.5 * (1.0 + 9.0));
     println!("strayed and missed: {:?}", p.path.troubles());
     assert_eq!(p.path.troubles()[1], 0);
     p.clear();

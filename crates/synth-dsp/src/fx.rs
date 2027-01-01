@@ -41,6 +41,7 @@ mod table;
 pub mod threefold;
 pub mod throb;
 pub mod touch;
+pub mod turning;
 pub mod twofold;
 pub mod wah;
 
@@ -56,7 +57,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &twofold::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &hundred::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &threefold::INFO, &shunt::INFO, &scoop::INFO, &plate::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &twofold::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &hundred::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &threefold::INFO, &shunt::INFO, &scoop::INFO, &plate::INFO, &turning::INFO])
 }
 
 pub struct Info {
@@ -129,6 +130,10 @@ pub trait Effect: Send {
     fn needle(&self) -> f32 {
         0.0
     }
+    /// Where what turns in it points to, in turns.
+    fn points(&self) -> [f32; 2] {
+        [0.0; 2]
+    }
     /// How bright its lamps are, 0 to 1.
     fn lamps(&self) -> [f32; 2] {
         [0.0; 2]
@@ -199,6 +204,10 @@ impl Slot {
     /// As the effect's, which stays where it is while it rests.
     pub fn needle(&self) -> f32 {
         self.effect.needle()
+    }
+    /// As the effect's, also while it is off or rests.
+    pub fn points(&self) -> [f32; 2] {
+        self.effect.points()
     }
     /// As the effect's; dark while it is off or rests.
     pub fn lamps(&self) -> [f32; 2] {

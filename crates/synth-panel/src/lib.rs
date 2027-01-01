@@ -8,6 +8,7 @@
 //! else to take it out. Right-click a control, then move a hardware knob, to bind it; Shift-right-click removes the binding.
 
 mod boxed;
+mod slabs;
 mod buttons;
 mod cables;
 pub mod check;
@@ -36,6 +37,8 @@ use clock::Instant;
 use synth_surface::{Shared, cables::Board};
 
 pub use boxed::Boxed;
+pub use slabs::Slabs;
+pub use draw::slabs::CAPS as SLAB_CAPS;
 pub use buttons::Buttons;
 pub use circuit::{Circuit, Ready, Wiring};
 pub use deck::Membrane;
@@ -184,6 +187,8 @@ enum Look {
     /// An effect on its own: a small aluminium unit printed with its block diagram, between dark handles.
     Bench,
     Sheet,
+    /// An organ's loudspeaker cabinet of walnut, looked into from above.
+    Louvred,
     /// An effect on its own: a black plate in a grey steel case, and a pedal beside it.
     Treadle,
     Wedge,
@@ -227,6 +232,8 @@ enum Look {
     /// A black face with white print in a dark wooden box: knobs with printed positions, ivory sliders, and two rows of coloured buttons that choose a rhythm. A drawer has the
     /// programs.
     Boxed(&'static Boxed),
+    /// A silver-green plate between wooden cheeks, with flat sliders and two rows of names over ten white slabs of keys, and a board with trimmers behind it.
+    Slabs(&'static Slabs),
     /// A sampled drum machine in one of two cases: a black one with faders, buttons in columns and a keypad, or a brown one with a mixer.
     /// A drawer below has the whole pattern.
     Machines(&'static Machine),
@@ -398,6 +405,11 @@ pub const BENCH: Style = Style {
 pub const SHEET: Style = Style {
     top: Color32::from_rgb(0xa9, 0xb1, 0xac), bottom: Color32::from_rgb(0x8c, 0x95, 0x90), ink: Color32::from_rgb(0x14, 0x18, 0x17), look: Look::Sheet,
 };
+/// Walnut with slots, for the rotating loudspeaker's own plug-in, of 740 by 376. The first two readings are where the horn and the drum point, in turns. A `Silver` knob is the large
+/// one, a `Switch` with three places is a lever on half a moon, and the `Knob`s with the labels DISTANCE and WIDTH also place the microphones in the picture.
+pub const LOUVRED: Style = Style {
+    top: Color32::from_rgb(0x26, 0x22, 0x1e), bottom: Color32::from_rgb(0x18, 0x15, 0x12), ink: Color32::from_rgb(0xf0, 0xe4, 0xc8), look: Look::Louvred,
+};
 /// Black with white print in grey hammered steel, with a foot pedal beside it, of 760 by 418. It draws its name as script and the jacks where the
 /// original has them. `Knob`, a `Switch` that is a rocker with two positions, a `Fader` that is the pedal and a `Button` that is its heel switch.
 pub const TREADLE: Style = Style {
@@ -525,6 +537,10 @@ pub const fn buttoned(b: &'static Buttons) -> Style {
 /// See `draw/boxed.rs`.
 pub const fn boxed(b: &'static Boxed) -> Style {
     draw::boxed::style(b)
+}
+/// See `draw/slabs.rs`.
+pub const fn slabs(b: &'static Slabs) -> Style {
+    draw::slabs::style(b)
 }
 
 /// See `draw/machines.rs`.
@@ -871,7 +887,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -881,7 +897,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Sheet | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Louvred | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),
@@ -895,6 +911,7 @@ impl Look {
             Look::Gridded(_) => draw::gridded::frame(w),
             Look::Buttoned(_) => draw::buttoned::frame(w),
             Look::Boxed(_) => draw::boxed::frame(w),
+            Look::Slabs(_) => draw::slabs::frame(w),
             Look::Machines(m) => draw::machines::frame(m),
             Look::Patchbay => draw::patchbay::frame(w, h),
             Look::Suitcase => draw::suitcase::frame(w, h),
@@ -959,7 +976,7 @@ enum Hit {
     Deck(deck::Part),
     /// A button of the `plated` look.
     Write(writer::Part),
-    /// A button of the `gridded`, the `buttoned` or the `boxed` look.
+    /// A button of the `gridded`, the `buttoned`, the `boxed` or the `slabs` look.
     Grid(grid::Part),
     /// A button of the `machines` look.
     Machines(machines::Part),
@@ -1163,6 +1180,7 @@ impl Layout {
         if let Look::Gridded(g) = look && let Some(part) = grid::at(p, self.size.y >= g.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Buttoned(b) = look && let Some(part) = buttons::at(p, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
         if let Look::Boxed(b) = look && let Some(part) = boxed::at(p, b, self.size.y >= b.open as f32) { return Some(Hit::Grid(part)) }
+        if let Look::Slabs(b) = look && let Some(part) = slabs::at(p, b) { return Some(Hit::Grid(part)) }
         if let Look::Machines(m) = look && let Some(part) = machines::at(p, m, self.size.y >= m.open as f32) { return Some(Hit::Machines(part)) }
         if let Look::Keyed(_) = look && let Some(part) = keypad::at(p) { return Some(Hit::Keypad(part)) }
         if let Look::Sparse(_) = look && let Some(part) = menu::at(p) { return Some(Hit::Menu(part)) }
@@ -1772,6 +1790,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                 Look::Gridded(g) => grid::press(s, ed, g, ps, l, &mut v.chosen, part),
                 Look::Buttoned(b) => buttons::press(s, ed, b, ps, l, &mut v.chosen, part),
                 Look::Boxed(b) => boxed::press(s, ed, b, ps, l, &mut v.chosen, part),
+                Look::Slabs(b) => slabs::press(ed, b, part),
                 _ => {}
             },
             Hit::Machines(part) => if let Look::Machines(m) = ed.panel.style.look { machines::press(s, ed, m, ps, l, &mut v.drums, part) }
