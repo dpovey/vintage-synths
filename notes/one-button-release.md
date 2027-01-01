@@ -117,7 +117,7 @@ Nothing in `scripts/check.sh` needs our Mac any more: `scripts/check.sh --mac` s
 | How a panel looks with a graphics processor | no: GitHub's Macs have none, so Apple's software draws | no, for the same reason |
 | Logic and MainStage: loading, automation, an old project | no: they aren't there | no |
 | Real MIDI keyboards and controllers, sound devices, how it sounds | no | no |
-| Apple's `auval`, and installing and removing | [the Mac installers workflow](../.github/workflows/mac-installers.yml), started by hand | the same |
+| Installing and removing, and Apple's `auval` on one synth | [the Mac installers workflow](../.github/workflows/mac-installers.yml), started by hand | the same |
 
 ## The build you try
 

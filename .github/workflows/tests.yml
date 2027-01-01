@@ -146,14 +146,14 @@ jobs:
           path: target/bundle
           retention-days: 1
           compression-level: 1
-      - if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && (github.event_name == 'push' || github.head_ref == 'ci-each-push') }}
+      - if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && github.event_name == 'push' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: passes
           key: passes-${{ matrix.part }}.${{ github.run_id }}-${{ github.run_attempt }}
       # only main's are kept, or the branches' would push them out of the 10 GB that GitHub gives us
       - id: trim
-        if: ${{ steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || github.head_ref == 'ci-each-push') }}
+        if: ${{ steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
         run: scripts/parts.py --trim; du -sh target ~/.cargo/registry/cache ~/.cargo/git/db
       - if: ${{ steps.trim.outcome == 'success' }}
         continue-on-error: true   # another part with the same libraries may have been quicker
