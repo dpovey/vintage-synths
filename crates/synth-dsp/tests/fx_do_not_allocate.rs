@@ -28,7 +28,7 @@ fn effects_neither_allocate_nor_free_while_they_run() {
         let (mut l, mut r) = ([0.1; 512], [0.1; 512]);
         let before = COUNT.get();
         for i in 0..1400 {
-            s.process(i % 50 < 40 || i > 600, &settings[i / 7 % 2], &mut l, &mut r);
+            s.process(i % 50 < 40 || i > 600, &settings[if i > 600 { 0 } else { i / 7 % 2 }], &mut l, &mut r);
             if i == 300 { s.clear() }
             (l, r) = ([if i < 400 { 0.1 } else { 0.0 }; 512], [if i < 600 { 0.1 } else { 0.0 }; 512]);
         }
