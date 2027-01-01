@@ -47,6 +47,7 @@ pub mod oversample;
 pub mod partials;
 pub mod parts;
 pub mod pattern;
+pub mod pedal_echo;
 pub mod phase_distortion;
 pub mod pitch_reader;
 pub mod rhythm;

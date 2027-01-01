@@ -12,7 +12,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 |---|---|---|
 | A | ARP | String-A74, Ensemble-A74, Duo-A78 |
 | Ad | Audio & Design | Comp-Ad72 |
-| Bo | Boss | Chorus-Bo85 |
+| Bo | Boss | Chorus-Bo85, Echo-Bo81 |
 | C | Casio | Digi-C84 |
 | Cm | Countryman | Phase-Cm74 |
 | Da | Dallas Arbiter | Fuzz-Da66 |
