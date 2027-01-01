@@ -50,10 +50,13 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 |---|---|---|---|---|---|
 | Drive-Pc79 | 1,825 | 2,131 | 964 (8 %) | 2,843 (28 %) | 16 |
 | Fuzz-Eh70, whose "before" is main at 6ad4b5ae | 1,488 | | 612 (7 %) | 1,433 (16 %) | 16 |
-| Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,322 (23 %) | 16 |
-| Phase-Mx74 | | 706 | 287 (3 %) | 745 (8 %) | 16 |
+| Fuzz-Da66 | | | 469 (4 %) | 1,057 (13 %) | 16 |
+| Drive-Ib79 | | | 815 (6 %) | 1,482 (15 %) | 16 |
+| Phase-Se68 | 1,325 | 1,092 | 566 (5 %) | 2,319 (23 %) | 47 (0.4 %) |
+| Phase-Mx74 | | 706 | 287 (3 %) | 743 (8 %) | 23 (0.2 %) |
+| Phase-Mx75 | | | 186 (2 %) | 307 (3 %) | 24 (0.2 %) |
 | Filter-Ma74 | | 366 | 239 (2 %) | 469 (4 %) | 17 |
-| Flange-Eh78, which has no part that bends | | 272 | 274 (2 %) | 292 (2 %) | 16 |
+| Flange-Eh78, which has no part that bends | | 272 | 278 (2 %) | 292 (2 %) | 19 (0.2 %) |
 | Wah-Du82 | 543 | 458 | 226 (2 %) | 570 (6 %) | 16 |
 | Bass-R81 | 1,415 | 1,265 | 945 (8 %) | 1,046 (9 %) | 185 (1.5 %) |
 | Octa-R81 | 1,264 | 1,346 | 696 (5.5 %) | 1,415 (11 %) | 128 (0.9 %) |
@@ -62,8 +65,9 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Grid-E71, whose oscillators and output channels also changed | 1,166 | 951 | 740 (8 %) | 762 (8 %) | 762 (9 %) |
 | Drum-K79 | 450 | 450 | 397 (4 %) | 1,894 (20 %) | 69 (0.5 %) |
 | Drum-R80, with more whole circuits than before | 56 | 54 | 54 | 3,964 (41 %) | 52 (0.4 %) |
+| Drum-R83 | | | 86 (0.6 %) | 2,946 (30 %) | 84 (0.6 %) |
 
-"Before" and "between" are for music. Drum-R80 opens with an empty pattern, so its everything counts: 3,187 before, 4,511 between.
+"Before" and "between" are for music. Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: for Drum-R80 3,187 before, 4,511 between. The sweeps of the phasers and the flanger go on at rest.
 
 Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,994 all the time, 18 % of a core.
 
@@ -111,7 +115,7 @@ A valve, for example. What it does is a `Curve` in `crates/synth-dsp/src/solver/
 | `Curve::still` | the voltage below which it carries nothing that counts; minus infinity if there is none. If its size moves, `Steps::size` has to work that out again, as it does for diodes |
 | `Kind::of` in `steps.rs` | a `Kind` of its own, unless its sums are exactly another's |
 | `steps.rs`, where `slots` is filled | the new `Kind` at the end of the row, and where it ends in `kinds`. Left out, the circuit isn't made: a check counts the parts |
-| `Steps::bend` | a loop over its bunches. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower. A build for tests checks each circuit's parts against `Curve::since`, as a part in another kind's loop carries the wrong current |
+| `Steps::bend` | a loop over its bunches, behind a check that there are any: an empty one costs every other circuit 1 to 2 %. The one for `Kind::Mean` asks `Curve::since` part by part, which is right for every curve and slower. A build for tests checks each circuit's parts against `Curve::since`, as a part in another kind's loop carries the wrong current |
 | `Steps::compare` | the jumps of its `step`, for the quick rounds |
 | `a_bunch_of_parts_is_as_each_by_itself`, `a_still_part_conducts_next_to_nothing` | the new curve in their lists |
 
@@ -142,10 +146,10 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 4 steps a sample | S | |
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |
-| done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 5 to 9 % of a core for a chord, at 4 steps a sample | S | |
+| done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
-| done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 8 to 10 % of a core for a chord, at 4 steps a sample | S | |
-| done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator; 2 to 3 % of a core | S | |
+| done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
+| done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |
 

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silicon: how to make music with circuits</title>
+<meta name="claude:search" content="The third part of How to make music with circuits, a hands-on guide for people who know no electronics. The transistor as a switch and as an amplifier, each as a circuit that can be turned, heard and seen on an oscilloscope, up to the pitch circuit of the TB-303 and the trigger of the TR-808.">
+<meta name="description" content="The transistor as a switch and as an amplifier, as circuits to turn, hear and see: the third part of a hands-on guide for people who know no electronics.">
+<style>/*style*/</style>
+</head>
+<body>
+<nav class="contents" aria-label="Lessons"><strong><a href="page:sound">How to make music with circuits</a></strong><!--guide--></nav>
+<main id="top">
+<header>
+<p class="which">How to make music with circuits, part 3: Silicon</p>
+<h1>A small current moves a large one</h1>
+<p class="lead">The transistor is in every drawing of the TB-303. Here it is a switch first, then an amplifier. At the end of each lesson you read a real circuit without its names.</p>
+<p>Lesson 9, on the diode, comes before these two and isn’t written yet. You can do without it here.</p>
+</header>
+
+<section id="switch">
+<p>A <dfn>transistor</dfn> <svg class="sym" viewBox="0 0 30 26" role="img" aria-label="a bar with one line on one side and two slanting lines on the other, one with an arrow"><path d="M0 13h11M11 5v16M11 10L22 4V0M11 16l11 6v4M17 22.500l5-.5-2.600-4.300"/></svg> has three legs. The <dfn>emitter</dfn> has the arrow. The <dfn>base</dfn> is alone on its side of the bar. The third is the <dfn>collector</dfn>. With the arrow pointing out, it is an <dfn>NPN</dfn>.</p>
+<figure class="lesson-figure" data-figure="lamp"><figcaption>The dots move as fast as the currents flow. Those at the base do move, only some 200 times as slowly.</figcaption></figure>
+<p>Until the base is about 0.6 V above the emitter, hardly any current flows. Then a small one runs from base to emitter and lets a large one through from the collector: here some {lamp.times:-1} times as much. That number differs a lot from one to the next, so good circuits don’t count on it.[^bjt] The base never gets far past 0.7 V above the emitter. R1 takes the rest, and without it the transistor would burn out.</p>
+<p><strong>On, it joins its collector to its emitter, here to ground. Off, whatever is above pulls the collector up.</strong> So the collector says the opposite of the base.</p>
+<p>A <dfn>PNP</dfn> is the same thing upside down. Its arrow points in, and it is on when its base is pulled <em>down</em>.</p>
+<h3>A switch for sound</h3>
+<figure class="lesson-figure" data-figure="gate"><figcaption>A <dfn>gate</dfn> is a voltage that says when.</figcaption></figure>
+<p>Put a switch in the tone’s way, and it has to close for the tone to pass. Let it lead to ground, and it has to open.</p>
+<p>The <dfn>4066</dfn> <svg class="sym" viewBox="0 0 34 16" role="img" aria-label="two triangles, tip to tip"><path d="M0 8h6M28 8h6M6 1v14L28 1v14z"/></svg> is a chip with four switches. A high voltage at the middle leg closes one, a low voltage opens it.[^4066]</p>
+<details><summary>What is in a 4066</summary><p><dfn>Field-effect</dfn> transistors: a voltage moves them, and they take almost no current for it. The leg that does this is called a gate too. There are also single ones, and many of those are on until that leg is pulled down.[^fet]</p></details>
+<h3>A push that stays</h3>
+<figure class="lesson-figure" data-figure="latch"><figcaption>A touch closes W1 for a moment. Q1, an NPN, then pulls down the base of Q2, a PNP, and Q2 lights the lamp.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Make the lamp stay lit after a single touch.</p>
+<p>Two transistors that keep each other on are a <dfn>latch</dfn>.[^latch] In the oscillators of the TB-303 and the MS-20, such a pair throws the capacitor back to its start, then lets go.</p>
+<h3>Read one alone</h3>
+<p>This turns the TB-303’s notes into a voltage. On the left are the resistors of <a href="lesson:volts">lesson 4</a>, without their switches. At the top right is the copier of <a href="lesson:opamp">lesson 7</a>. The four that are marked are switches, and the processor has just pushed the slide line up to 5 V.</p>
+<figure class="lesson-figure" data-figure="slide"><figcaption>The values are the TB-303’s.[^tb] Numbers 2 and 4 are switches of a 4066.</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Which of the four are on?</p>
+<p><strong>You can now read</strong> <a href="article:bassr81#pitch">the whole of this drawing in our article</a>.</p>
+</section>
+
+<section id="amplifier">
+<p>In between off and on, a transistor follows every movement at its base.</p>
+<figure class="lesson-figure" data-figure="stage"><figcaption>C1 lets the tone in and keeps the resting voltage apart, as in <a href="lesson:capacitor">lesson 5</a>.</figcaption></figure>
+<p>R1 and R2 set how far on it rests. That is <dfn>bias</dfn>, and many of a schematic’s resistors are there for it. Halfway is best, and this one isn’t there yet.</p>
+<p>The emitter follows the base, so the tone appears across R4 and moves its current. The same current runs through R3, ten times as large, which takes ten times the volts. The collector gets what is left. So it goes <em>down</em> when the base goes up, and nearly ten times as far, whichever transistor it is.[^bjt]</p>
+<p class="try"><strong>Challenge.</strong> Get {rest.size:1} V each way at the collector from the pure tone, bent by less than {rest.bent:0} %. Bent is what comes out that wasn’t in the tone.</p>
+<p><strong>Now ruin it.</strong> Switch to the saw and turn the tone up to 2 V. Most of the time the transistor is off or fully on: the saw has become a pulse. <a href="article:bassr81#oscillator">The TB-303’s Q8</a> makes its square like this.</p>
+<h3>Listen at the emitter</h3>
+<figure class="lesson-figure" data-figure="copier"><figcaption>The knob and the load of lesson 4 again, with a load ten times as heavy.</figcaption></figure>
+<p>The tone is no larger there. But the emitter stays about 0.7 V below the base, however much current the load draws. Every wiggle is copied whole. This is an <dfn>emitter follower</dfn>.[^bjt] To spot one: its collector goes to the supply, and its output is the emitter.</p>
+<h3>A current that stays the same</h3>
+<figure class="lesson-figure" data-figure="steady"><figcaption>Turn the load, first with the resistor below it, then with the transistor.</figcaption></figure>
+<p>Hold the base still, and the emitter stays still too. So R2 always has the same volts and the same current, until the load leaves too few. Fill a capacitor with it, and its curve becomes a straight line. Let a latch throw it back each time, and you have a saw: lesson 12, still to come.</p>
+<details><summary>The sums</summary><p>R3 ÷ R4 is 10. In fact the amplifier gives {rest.times:1} times, because the transistor resists a little as well.</p><p>The steady current: the divider gives about 1.6 V, the emitter sits 0.7 V lower, and 0.9 V ÷ 1 kΩ is 0.9 mA.</p></details>
+<h3>Read one alone</h3>
+<p>This makes the pulse that strikes the TR-808’s drums. Of its six transistors, five are switches and one is a follower.</p>
+<figure class="lesson-figure" data-figure="find"><figcaption>The values are the TR-808’s.[^tr]</figcaption></figure>
+<p class="try"><strong>Challenge.</strong> Find the follower.</p>
+<p><strong>You can now read</strong> <a href="article:drumr80#trigger">this drawing in our article</a>, but for one part: D1, a diode. That is lesson 9.</p>
+</section>
+
+<h2 id="sources">Sources</h2>
+<!--references-->
+<p class="fine">Every number here is calculated from the drawings on this page, and the circuits are checked against ngspice, a circuit simulator that shares no code with ours. All transistors here are one middling type.</p>
+</main>
+<!--program-->
+</body>
+</html>

@@ -52,9 +52,9 @@ impl Mirrors {
     }
 }
 
-struct Host<'a> {
-    events: &'a mut VecDeque<NoteEvent<()>>,
-    transport: &'a nih_plug::prelude::Transport,
+pub(crate) struct Host<'a> {
+    pub events: &'a mut VecDeque<NoteEvent<()>>,
+    pub transport: &'a nih_plug::prelude::Transport,
 }
 impl<I: Instrument> InitContext<Synth<I>> for Host<'_> {
     fn plugin_api(&self) -> PluginApi { PluginApi::Clap }

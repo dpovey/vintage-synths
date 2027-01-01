@@ -64,7 +64,7 @@ impl Effect for Wah {
             self.level += (level - self.level) * self.glide.1;
             self.path.wiper(share(foot[1]));
             // both sides are under the same foot, so the picture stays where it was
-            let [a, b] = [(&*l, 0), (&*r, 1)].map(|(x, i)| self.rate[i].up(if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 }));
+            let [a, b] = [(&*l, 0), (&*r, 1)].map(|(x, i)| self.rate[i].up(x.clamp(-MOST, MOST)));
             let mut out = [[0.0; 2]; 2];
             for k in 0..2 {
                 let y = self.path.process([a[k], b[k]].map(|x| (x * FULL_V) as f64));

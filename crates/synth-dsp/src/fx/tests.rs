@@ -50,6 +50,67 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     }
 }
 
+/// Whatever was played, and however the knobs were: reset in the middle of a sound, and while it rests, when a sweep may still go on.
+#[test]
+fn after_a_reset_it_is_as_a_new_one() {
+    let x = &sounds(0.25)[0];
+    for info in every() {
+        let v = set(info, &[]);
+        let moved: Vec<f32> = info.knobs.iter().zip(&v).map(|(k, v)| if v - k.min < 0.5 * (k.max - k.min) { k.max } else { k.min }).collect();
+        let first = run(&mut Slot::new(info, SR), true, &v, x);
+        for rests in [false, true] {
+            let mut s = Slot::new(info, SR);
+            run(&mut s, true, &moved, &x[..7001]);
+            run(&mut s, true, &v, &x[..3001]);
+            if rests {
+                // as long as it may be silent within a sound, after up to 20 s in which the sound dies away
+                let gap = (info.make)(SR).gap_s(&v);
+                let mut waited = 0.0;
+                while s.sounding() && waited < gap + 20.0 { run(&mut s, true, &v, &[0.0; 4_800]); waited += 4_800.0 / SR; }
+                assert!(!s.sounding(), "{} doesn't rest", info.name);
+                println!("{} rests after {waited:.1} s, its gap is {gap:.1} s", info.name);
+                run(&mut s, true, &v, &[0.0; 11_111]);
+            }
+            s.clear();
+            let again = run(&mut s, true, &v, x);
+            let off = (0..2).flat_map(|i| first[i].iter().zip(&again[i])).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+            println!("{}, {}: {off:e}", info.name, if rests { "resting" } else { "playing" });
+            // what is solved in steps comes back to its rest only as near as it was to begin with
+            assert!(off < 1e-6, "{}: {off:e} off a new one's, resting: {rests}", info.name);
+        }
+    }
+}
+
+/// It breaks at a sample of 0.5, for good.
+struct Fragile(bool);
+impl Effect for Fragile {
+    fn run(&mut self, _: &[f32], left: &mut [f32], _: &mut [f32]) {
+        self.0 |= left.iter().any(|x| *x > 0.4);
+        if self.0 { left[0] = f32::NAN }
+    }
+    fn levels(&self, _: &[f32]) -> [f32; 2] { [0.0, 1.0] }
+    fn gap_s(&self, _: &[f32]) -> f32 { 0.0 }
+    fn clear(&mut self) { self.0 = false }
+}
+#[test]
+fn a_bad_sample_is_silence_to_every_effect() {
+    let mut x = sounds(0.2)[1].clone();
+    for info in every() {
+        let mut play = |odd: [f32; 4]| {
+            for (i, odd) in odd.into_iter().enumerate() { x[500 + 700 * i] = odd }
+            for (x, odd) in x[4000..6000].iter_mut().zip(odd.into_iter().cycle()) { *x = odd }
+            run(&mut Slot::new(info, SR), true, &set(info, &[]), &x)
+        };
+        assert!(play([f32::NAN, f32::INFINITY, -1e30, f32::NEG_INFINITY]) == play([0.0; 4]), "{}", info.name);
+    }
+    // and one that breaks all the same is heard again after the 32 samples in which it did
+    let mut s = Slot::new(&Info { id: "", name: "", knobs: &[], make: |_| Box::new(Fragile(false)) }, SR);
+    let mut x = vec![0.1; 9600];
+    x[4800] = 0.5;
+    let y = &run(&mut s, true, &[], &x)[0];
+    assert!(y[..4800] == x[..4800] && y[4800..4832] == [0.0; 32] && y[4832..] == x[4832..]);
+}
+
 #[test]
 fn switched_off_at_a_mix_of_0_it_forgets_its_sound() {
     let x = &sounds(0.5)[0];

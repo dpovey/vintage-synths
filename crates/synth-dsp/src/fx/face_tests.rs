@@ -170,7 +170,7 @@ fn a_microvolt_is_not_heard() {
         }
     }
 }
-/// Noise far too loud, of which the effect lets ten times full scale in, the knobs and the circuit jumping, and what is no number: it always finds an answer, and is at rest again after `clear`.
+/// Noise far too loud, of which the effect lets ten times full scale in, the knobs and the circuit jumping, and the loudest samples that are let in: it always finds an answer, and is at rest again after `clear`.
 #[test]
 fn nothing_throws_it_off() {
     let mut r = Face::new(48_000.0);
@@ -178,7 +178,7 @@ fn nothing_throws_it_off() {
     for i in 0..200 {
         let mut x: Vec<f32> = (0..480).map(|_| 30.0 * noise.next()).collect();
         let mut y: Vec<f32> = x.iter().map(|x| 0.01 * x).collect();
-        if i % 10 == 0 { (x[7], y[9]) = (f32::NAN, f32::INFINITY) }
+        if i % 10 == 0 { (x[7], y[9]) = (1e3, -1e3) }
         // half of the time the circuit changes as it would by hand, and half of the time all jumps
         if i % 40 < 20 { r.hands = None }
         let [a, b, c, d] = std::array::from_fn(|_| 0.5 + 0.5 * noise.next());

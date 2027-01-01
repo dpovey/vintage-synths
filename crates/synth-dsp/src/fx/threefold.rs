@@ -242,7 +242,7 @@ impl Effect for Threefold {
                 }
                 self.set(&now);
             }
-            let mut x = [&*l, &*r].map(|x| if x.is_finite() { x.clamp(-MOST, MOST) } else { 0.0 });
+            let mut x = [&*l, &*r].map(|x| x.clamp(-MOST, MOST));
             for (x, still) in x.iter_mut().zip(&mut self.still) {
                 *still += (*x - *still) * self.settle;
                 *x -= *still;
