@@ -62,10 +62,6 @@ drawing monok78/oscillator
 drawing monok78/pitch
 drawing monok78/ring
 drawing monok78/tracker
-drawing stringa74/amplifier
-drawing stringa74/bass
-drawing stringa74/brass
-drawing stringa74/tabs
 
 typed crates/synth-dsp/src/chop.rs 7
 typed crates/synth-dsp/src/fx/crossed_circuit.rs 67
@@ -111,10 +107,10 @@ typed plugins/drumr83/src/kit/toms.rs 66
 typed plugins/organvo66/src/circuits/card.rs 39
 typed plugins/organvo66/src/circuits/preamp.rs 23
 typed plugins/organvo66/src/circuits/vibrato.rs 14
-typed plugins/stringa74/src/voicing.rs 66
 
 kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a list has as data, and types no value
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
+kept plugins/stringa74/src/voicing.rs 1 the Early effect of three transistors as resistors
