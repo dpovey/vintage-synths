@@ -18,6 +18,7 @@ In the order of the originals' years, which end each name. Click a name for its 
 
 | | Synth | Based on | What it is |
 |---|---|---|---|
+| [<img src="demo/small/organh55.png" width="200" alt="Organ-H55">](plugins/organh55/README.md) | [Organ-H55](plugins/organh55/README.md) | Hammond B-3 with a Leslie 122 | a tonewheel organ: every key at once, drawbars, pedals, vibrato and percussion, and a cabinet whose horn and drum turn; its valves are calculated part by part; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/organvo66.png" width="200" alt="Organ-Vo66">](plugins/organvo66/README.md) | [Organ-Vo66](plugins/organvo66/README.md) | Vox Continental | a transistor organ: every key at once, and drawbars; its generators are solved from their circuit; newer than the 0.3.0 installers, and not yet tried in Logic |
 | [<img src="demo/small/monom70.png" width="200" alt="Mono-M70">](plugins/monom70/README.md) | [Mono-M70](plugins/monom70/README.md) | Minimoog Model D | one note at a time; three oscillators |
 | [<img src="demo/small/deske71.png" width="200" alt="Desk-E71">](plugins/deske71/README.md) | [Desk-E71](plugins/deske71/README.md) | EMS Synthi 100 | one note at a time on each of two keyboards; a studio of modules, two matrices of pins and a sequencer of 256 events |

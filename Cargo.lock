@@ -2523,6 +2523,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "organh55"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "organvo66"
 version = "0.4.0"
 dependencies = [
@@ -3206,6 +3217,7 @@ dependencies = [
  "objc2-foundation 0.2.2",
  "octaob80",
  "octar81",
+ "organh55",
  "organvo66",
  "png",
  "polyr82",
@@ -3812,6 +3824,7 @@ dependencies = [
  "monor82",
  "octaob80",
  "octar81",
+ "organh55",
  "organvo66",
  "polyr82",
  "polys78",
@@ -3852,6 +3865,7 @@ dependencies = [
  "nih_plug_egui",
  "octaob80",
  "octar81",
+ "organh55",
  "organvo66",
  "polyr82",
  "polys78",

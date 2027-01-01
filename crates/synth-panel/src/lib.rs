@@ -250,11 +250,18 @@ enum Look {
     Sparse(&'static Menu),
     /// A wooden table with a ring on a wire over six octaves of keys, an ivory drawer for the left hand, and loudspeakers standing behind it.
     Table,
-    /// A combo organ: a lid of orange-red leathercloth, a dark strip with drawbars that come out towards the player, and four octaves of keys
-    /// with black and white the wrong way round.
-    Drawbars,
+    /// An organ: a lid, a dark strip with drawbars that come out towards the player, and its keys.
+    Drawbars(Organ),
     /// A flat black plastic case with outlined blocks, small grey rubber buttons, a display, and four octaves of short keys.
     Compact,
+}
+/// What an organ with drawbars is dressed in.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Organ {
+    /// A lid of orange-red leathercloth, and four octaves of keys with black and white the wrong way round.
+    Combo,
+    /// A console of walnut: five octaves of white keys, and below them twelve the wrong way round.
+    Console,
 }
 /// The face of a section in `RACK`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -534,7 +541,12 @@ pub const TABLE: Style = Style {
 /// A dark strip with white print between a leathercloth lid and the keys, for a panel of 1360 by 520. Every control has a place of its own around y 216, where
 /// `Paddle`s are drawbars with a tip of that colour, a `Cap` is a rocker switch, and a `Tuning` a small knob.
 pub const DRAWBARS: Style = Style {
-    top: Color32::from_rgb(0x2e, 0x2f, 0x33), bottom: Color32::from_rgb(0x1e, 0x1f, 0x22), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Drawbars,
+    top: Color32::from_rgb(0x2e, 0x2f, 0x33), bottom: Color32::from_rgb(0x1e, 0x1f, 0x22), ink: Color32::from_rgb(0xf0, 0xee, 0xe6), look: Look::Drawbars(Organ::Combo),
+};
+/// The same in a walnut case with five octaves of keys and an octave for the pedals. A `Cap` is a tablet that shows its parameter's two names, and a `Rotary` a
+/// larger knob with its places round it.
+pub const WALNUT: Style = Style {
+    top: Color32::from_rgb(0x2a, 0x26, 0x23), bottom: Color32::from_rgb(0x1b, 0x18, 0x16), ink: Color32::from_rgb(0xf0, 0xea, 0xdc), look: Look::Drawbars(Organ::Console),
 };
 /// Black plastic with white print, for a panel of 1360 by 600: `Field`s, `Button`s, `Choice`s, a `Fader` and figures, each at a place of its own in outlined
 /// blocks below 48 and above 424. A display and two buttons for files lie in the block from 202 to 518 across. A `rule` is an arrow.
@@ -873,7 +885,7 @@ impl Look {
             Look::Keyed(_) => draw::keyed::frame(w),
             Look::Sparse(_) => draw::sparse::frame(w),
             Look::Table => draw::table::frame(w, h),
-            Look::Drawbars => draw::drawbars::frame(w, h),
+            Look::Drawbars(organ) => draw::drawbars::frame(organ, w, h),
             Look::Compact => draw::compact::frame(w, h),
         }
     }
@@ -1773,7 +1785,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
                     k => {
                         let travel = match k {
                             Kind::Fader | Kind::Centred | Kind::Slider(..) => draw::fader_travel(ed.panel.style.look, c.rect),
-                            Kind::Paddle(..) if ed.panel.style.look == Look::Drawbars => draw::drawbars::THROW,
+                            Kind::Paddle(..) if matches!(ed.panel.style.look, Look::Drawbars(_)) => draw::drawbars::THROW,
                             Kind::Paddle(..) => draw::touring::THROW,
                             // a long scale moves at least 1.5 points a step
                             Kind::Stepper => (1.5 * p.steps().unwrap_or(0) as f32).max(180.0),

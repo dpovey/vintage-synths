@@ -98,6 +98,7 @@ typed crates/synth-dsp/src/fx/wah_circuit.rs 30
 typed crates/synth-dsp/src/jet_filter.rs 3
 typed crates/synth-dsp/src/matrix_filter.rs 43
 typed crates/synth-dsp/src/matrix_ring.rs 44
+typed crates/synth-dsp/src/rotary_circuit.rs 23
 typed crates/synth-dsp/src/state_filter.rs 23
 typed crates/synth-dsp/src/tape_echo/circuits.rs 95
 typed crates/synth-dsp/src/transconductance.rs 1
@@ -122,6 +123,11 @@ typed plugins/drumr83/src/kit/metal.rs 7
 typed plugins/drumr83/src/kit/rim.rs 33
 typed plugins/drumr83/src/kit/snare.rs 68
 typed plugins/drumr83/src/kit/toms.rs 66
+typed plugins/organh55/src/circuits.rs 7
+typed plugins/organh55/src/circuits/mixer.rs 34
+typed plugins/organh55/src/circuits/output.rs 26
+typed plugins/organh55/src/circuits/percussion.rs 24
+typed plugins/organh55/src/circuits/vibrato.rs 22
 typed plugins/organvo66/src/circuits/card.rs 39
 typed plugins/organvo66/src/circuits/preamp.rs 23
 typed plugins/organvo66/src/circuits/vibrato.rs 14
