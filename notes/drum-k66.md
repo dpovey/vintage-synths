@@ -1,7 +1,7 @@
 # Drum-K66: how it is made
 
 A drum machine based on the Korg Mini Pops 7 (MP-7) of 1966. Its fifteen voices, the noise and the preamplifier are solved from Korg's drawing; the rhythms are our own, in the styles that the original's keys name.
-All voices agree with the drawing in ngspice within 1 dB in loudness, and those that hiss or scrape with a recording of one unit within 2 dB rms, over the thirds of an octave that are within 20 dB of the loudest; only the tambourine is further off, 3.4 dB. **How long the coils ring is fitted to that recording,** because the drawing doesn't give their losses.
+All voices agree with the drawing in ngspice within 1 dB in loudness, and those that hiss or scrape with a recording of one unit within 2 dB rms, over the thirds of an octave that are within 20 dB of the loudest; only the tambourine is further off, 3.3 dB. **How long the coils ring is fitted to that recording,** because the drawing doesn't give their losses.
 How to use it is in the [manual](../plugins/drumk66/README.md).
 Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the original does there and what ours does.
 
@@ -91,7 +91,7 @@ One unit's voices from KB6's set beside ours, each with a stroke of its own nois
 | Cymbal 1 | 0.9 dB, 1 at most | 120 and 305 ms | 110 and 295 ms |
 | Cymbal 2 | 0.9 dB, 2 at most | 65 and 120 ms | 65 and 130 ms |
 | Hi-hat | 1.2 dB, 2 at most | 20 and 30 ms | 10 and 15 ms |
-| Tambourine | 3.4 dB, 4 at most: ours is some 400 Hz higher | 15 and 35 ms | 40 and 70 ms |
+| Tambourine | 3.3 dB, 4 at most: ours is some 400 Hz higher | 15 and 35 ms | 40 and 70 ms |
 | Quijada | 1.2 dB, 2 at most | each tooth 5 ms | 5 ms |
 | Guiro | 0.5 dB, 1 at most | each scrape 5 ms | 5 ms |
 
@@ -112,7 +112,7 @@ One stroke of each, from a netlist typed from the sheet apart from our lists, wi
 | Small bongo | 21.8 | +0.11 dB | -0.09 dB |
 | Hi-hat | 20.2 | -0.85 dB | too soft to count |
 | Snare 1 | 20.0 | -0.83 dB | -0.95 dB |
-| Tambourine | 18.7 | -0.41 dB | -0.48 dB |
+| Tambourine | 19.5 | -0.32 dB | -0.56 dB |
 | Snare 2 | 18.7 | -1.00 dB | -1.15 dB |
 | Claves | 11.9 | +0.28 dB | -0.45 dB |
 | Cow bell | 9.7 | +0.16 dB | +0.13 dB |
@@ -147,6 +147,7 @@ Where each coil gives the most volts for a small current into it, with all that 
 - **Strokes** of any strength and length after any other, knobs that jump, and noise from a microvolt to 30 V: every sample had an answer. From true rest a stroke is as loud as on a voice long awake, within 0.3 dB, wherever NOISE stands.
 - **Hosts from 8 to 384 kHz:** from 44.1 kHz up each voice is as loud as at 48, within 1.5 dB; the cymbals are 1.2 and 1.5 dB softer at 384. At 8 and 11 kHz most of the noise is above what the host can carry.
 - **Finer steps:** at 48 kHz the circuits are solved at 96, with FINE at 192. Against 384, no third of an octave within 25 dB of the loudest is off by more than 1 dB, or 0.2 with FINE.
+- **Another computer:** the noise a billionth louder changes no voice by more than a 100,000th of its height, so the last digit, which differs between kinds of processor, can't be heard. The tambourine used to turn into another sound of the same kind (F-1865).
 - **The snares at 768 kHz,** which only a host at 384 asks for: with noise 0.3 and 0.4 dB louder than at 96 in their first 30 ms, with a tone the same.
 - **The trimmers:** each moves its own voice, up for louder or faster, and no other.
 - **All notes off** brings what sounds to one percent within 20 ms, and the rhythm runs on.
