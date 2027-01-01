@@ -113,8 +113,14 @@ impl<const N: usize> Maker for Making<N> {
 struct Inner {
     /// What the project has.
     now: Made,
-    /// The last of these that could be played, for when the next one can't.
+    /// The last that the thread made.
     good: Made,
+    /// Where a change that can't be played goes back to: what was there before the latest step, or the last of a drag that could be played. It may not have been made yet, or not any more.
+    safe: Made,
+    /// Counts the steps, as what is at work may belong to one before, or to one that was taken back.
+    steps: usize,
+    /// `now` is `safe` again after a refusal, which goes on being said.
+    back: bool,
     /// What the player has: another than `good` while that has failed.
     plays: Made,
     said: Said,
@@ -143,7 +149,11 @@ impl Inner {
     }
     /// `new`: it can be undone by itself. Otherwise it belongs to the step before, which may have been taken back meanwhile: it couldn't be played, or the value was for a moment what it had been.
     fn step(&mut self, to: Made, new: bool) {
-        if new { self.before = Some(self.now.clone()) }
+        if new {
+            self.before = Some(self.now.clone());
+            self.safe = self.now.clone();
+            self.steps += 1;
+        }
         self.now = to;
         if let Some(before) = &self.before && self.now != *before && self.undo.last() != Some(before) {
             self.undo.push(before.clone());
@@ -220,8 +230,8 @@ impl Workbench {
             g.now = plays.clone();
             g.said = if !told.is_empty() { Said::LeftOut(told) } else if plays.changes.is_empty() { Said::Nothing } else { Said::Plays(report) };
         }
-        g.wanted = g.now != plays;
-        (g.good, g.plays) = (plays.clone(), plays);
+        (g.wanted, g.back) = (g.now != plays, false);
+        (g.good, g.safe, g.plays) = (plays.clone(), plays.clone(), plays);
         self.work(g);
         player
     }
@@ -248,7 +258,8 @@ impl Workbench {
                 if !late.timed_out() { continue }
             }
             let Some(mut maker) = g.maker.take() else { continue };
-            let (which, tried) = (g.makers, g.now.clone());
+            let (which, tried, step) = (g.makers, g.now.clone(), g.steps);
+            let back = making && std::mem::take(&mut g.back);
             (g.wanted, g.busy) = (g.wanted && !making, making);
             drop(g);
             let open = self.open.load(Relaxed);
@@ -269,13 +280,20 @@ impl Workbench {
             if made.is_none() { g.plays.changes = has }
             match made {
                 Some(Ok(report)) => {
+                    if g.steps == step { g.safe = tried.clone() }
                     (g.good, g.plays) = (tried.clone(), tried);
                     // a knob may have been the reason, and not the player
-                    if !matches!(g.said, Said::LeftOut(_)) { g.said = Said::Plays(report) }
+                    if !back && !matches!(g.said, Said::LeftOut(_)) { g.said = Said::Plays(report) }
                 }
                 Some(Err(fault)) => {
-                    if g.now == tried { g.now = g.good.clone() }
-                    g.said = Said::Refused(fault);
+                    if g.safe == tried { g.safe = g.good.clone() }
+                    if g.now == tried {
+                        g.now = g.safe.clone();
+                        // another than what sounds is made, and if that can't be either, it is what sounds after all
+                        g.back = g.now != g.good;
+                        g.wanted |= g.back;
+                    }
+                    if !back { g.said = Said::Refused(fault) }
                     g.tidy();
                 }
                 // a knob may have made it louder than the stock circuit
@@ -370,11 +388,14 @@ impl Workbench {
         let Some(to) = (if back { g.undo.pop() } else { g.redo.pop() }) else { return };
         let was = std::mem::replace(&mut g.now, to);
         g.before = None;
+        g.safe = g.now.clone();
+        g.steps += 1;
         if back { g.redo.push(was) } else { g.undo.push(was) }
         self.want(g);
     }
     fn want(self: &Arc<Self>, mut g: MutexGuard<'_, Inner>) {
         g.wanted = g.started;
+        g.back = false;
         if matches!(g.said, Said::LeftOut(_)) { g.said = Said::Nothing }
         if g.now.changes.is_empty() { self.sings.store(false, Relaxed) }
         self.work(g);
