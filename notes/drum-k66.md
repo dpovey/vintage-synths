@@ -24,7 +24,7 @@ Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the ori
 | Coil | bass drum, conga, both bongos, claves, rim shot, cow bell | a stroke pulls a charge into a coil with capacitors, which rings. In the conga and the cow bell a transistor gives back part of what the coil loses |
 | Gate | hi-hat, both cymbals, both snares, tambourine, quijada | the stroke shuts a transistor for a moment, which lets a capacitor charge; then it runs down into the next transistor's base |
 | Noise | the same seven | the transistor that the gate opens, with a coil behind it. All seven stand on the same two diodes, so they are one circuit, and what sounds together bends together |
-| Scrapes | quijada, guiro | two transistors that switch each other: the quijada's always, 23 times a second, the guiro's as long as its stroke lasts, 56 times |
+| Scrapes | quijada, guiro | two transistors that switch each other: the quijada's always, 23 times a second, the guiro's as long as its stroke lasts, 65 times |
 | Bus | all | every voice's last resistor and what is behind it, the three sliders, BALANCE, and the preamplifier's two transistors |
 
 **Voices and bus are solved apart, and come to the same as one circuit:** a voice plays into ground through its last resistor, and that current goes into the bus, which has the same resistor with the capacitors behind it. With plain resistors in their place the bass drum was 4 to 10 dB too soft (F-1849).
@@ -120,7 +120,7 @@ One stroke of each, from a netlist typed from the sheet apart from our lists, wi
 | Guiro | — | +0.24 dB | -0.05 dB |
 
 - **Claves and cow bell:** every stroke comes 16 microseconds earlier here, because our transistors have no capacitance and ngspice's do. Moved by that, what differs in the two is 28 and 22.6 dB below the sound.
-- **The last two** can't be laid wave on wave: a scrape a quarter of a millisecond off is another wave, as loud. So only their loudness is compared. The guiro's scrapes come 17.9 ms apart, and 18.15 in ngspice.
+- **The last two** can't be laid wave on wave: a scrape a quarter of a millisecond off is another wave, as loud. So only their loudness is compared. With its trimmer in the middle the guiro's scrapes come 17.9 ms apart, and 18.15 in ngspice.
 - **The bus alone,** from CT, BT and PRE-IN to the preamplifier's output, is within 0.4 dB from 63 Hz to 8 kHz.
 
 ### Pitches, by ngspice
