@@ -15,7 +15,7 @@ Not tried in Logic yet.
 
 **Things to know:**
 
-- **It works in the lower middle.** The notch moves between about 170 Hz and 1.4 kHz. Guitars, electric pianos and organs show it; hi-hats hardly do.
+- **It works in the lower middle.** The notch moves between about 170 Hz and 1.5 kHz. Guitars, electric pianos and organs show it; hi-hats hardly do.
 - **For a stronger sweep** use [Phase-Mx74](../phasemx74/README.md), or two of these in a row.
 - **It bends loud sounds much less than Phase-Mx74 does.** The original's circuit has parts that cancel most of it.
 

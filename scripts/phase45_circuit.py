@@ -17,15 +17,15 @@ from spice import db, run, together
 
 # The zener is a 4.7 V one at 20 mA, and gets half a milliampere. Two builders' units rest at 4.0 and 3.6 V; the first has the drawing's zener. From its two points, 0.194 V for each factor e
 HALF, ZENER = 4.0, 0.194 / 0.5e-3
-# how low and how high a TL072 goes with 10 k on it: 1.5 V short of its supplies by its data sheet
-LOW, HIGH = 1.5, 7.5
+# how low and how high a TL072 goes on 9 V with 10 k on it: 1 V short of its supplies, by figure 5-44 of TI's data sheet, whose line is 1.5 V short at +-15 V
+LOW, HIGH = 1.0, 8.0
 # what the transistors conduct, amperes for a volt squared, and how far above what shuts them the gates are at their lowest, by the trimmer: as fitted to one real pedal by
 # scripts/phase45_recording.py. phase_circuit.py's transistor is from another's
-BETA, LEAST = .47e-3, -.03
+BETA, LEAST = .41e-3, -.03
 # from the trimmer's wiper to the gates: 1 M, and what the trimmer itself comes to where it is set
 TO_WIPER = 1e6 + 60e3
 # the capacitor's lowest volts at the slowest speed
-LOWEST = 3.495
+LOWEST = 3.328
 
 def wiper(least, half=HALF, shut=SHUT, lowest=LOWEST):
     """Volts of the trimmer without its load, that let the gates down to so far above what shuts the transistors."""
@@ -112,7 +112,7 @@ def turns():
     print("the pot's ohms: how it turns")
     speeds = (500e3, 200e3, 50e3, 20e3, 5e3, 0)
     for s, x in zip(speeds, together(say, [(s,) for s in speeds])): print(f"  {s:8.0f}: {x}")
-    changes = {"chip to 1 and 8 V": dict(swing=(1, 8)), "to 0.5 and 8.5 V": dict(swing=(.5, 8.5)), "to 1.5 and 8.5 V": dict(swing=(1.5, 8.5)), "half at 3.6 V": dict(half=3.6), "8 uF for 10": dict(farads=8e-6)}
+    changes = {"chip to 1.5 and 7.5 V": dict(swing=(1.5, 7.5)), "to 0.5 and 8.5 V": dict(swing=(.5, 8.5)), "to 1.5 and 8.5 V": dict(swing=(1.5, 8.5)), "half at 3.6 V": dict(half=3.6), "8 uF for 10": dict(farads=8e-6)}
     jobs = [(s, k) for k in changes.values() for s in (500e3, 0)]
     found = together(lambda s, k: say(s, **k), jobs)
     for i, n in enumerate(changes): print(f"  {n}:\n    500 k: {found[2 * i]}\n    0:     {found[2 * i + 1]}")
@@ -138,7 +138,7 @@ def spread():
     print("the notch at the ends of a turn, with one value changed")
     rows = {"as played": {}, "shut by 1.3 V (least by the data sheet)": dict(shut=1.3), "shut by 3.5 V (most)": dict(shut=3.5), "a volt squared gives 0.33 mA": dict(beta=.33e-3), "0.75 mA": dict(beta=.75e-3), "1.21 mA, as in the Phase 90's clone": dict(beta=1.21e-3),
             "the trimmer 20 mV lower": dict(least=LEAST - .02), "20 mV higher": dict(least=LEAST + .02), "100 mV higher": dict(least=LEAST + .1), "two that differ by 25 mV": dict(shuts=[SHUT - .0125, SHUT + .0125]),
-            "by 100 mV": dict(shuts=[SHUT - .05, SHUT + .05]), "the chip to 1 and 8 V, the trimmer as it is": dict(swing=(1, 8)), "half at 3.6 V": dict(half=3.6)}
+            "by 100 mV": dict(shuts=[SHUT - .05, SHUT + .05]), "the chip to 1.5 and 7.5 V, the trimmer as it is": dict(swing=(1.5, 7.5)), "half at 3.6 V": dict(half=3.6)}
     for n, e in zip(rows, together(lambda k: ends(**k), [(k,) for k in rows.values()])): print(f"  {n}: {e[0]} to {e[1]}")
 def bend():
     print("harmonics 2 to 5, dB, as drawn and with the gates' capacitors at half the supply instead")
