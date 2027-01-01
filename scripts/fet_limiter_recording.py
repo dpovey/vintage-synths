@@ -7,7 +7,7 @@
   uv run scripts/fet_limiter_recording.py FOLDER [NAME:START ...]     after scripts/check.sh compur70 has built the plug-in
 
 FOLDER is the unpacked set. NAME is one of its dry sounds, such as gtr6, and START a second in it; ten seconds are compared. The real one had ATTACK and RELEASE at their slowest
-and all four buttons in. How loud the sound went in isn't said, so INPUT is tried from -42 to -18 dB for each ratio,
+and all four buttons in, with INPUT at 4 and OUTPUT at 7. How loud the sound is in volts isn't said, so INPUT is tried from -42 to -18 dB for each ratio,
 and how loud it came out is taken out of the comparison. Then, at the INPUT that fits best, the times and OUTPUT elsewhere, and by how much ours is louder in each octave. Each line: dB rms off over octaves and moments as `fxmatch.py pair` counts them, and how the loudness moves: dB rms
 between the two in blocks of 50 ms.
 """
@@ -44,12 +44,19 @@ def off(dry, wet, ours):
     gap = (o - w)[use]
     return sound.compared(dry, wet, ours, RATE)["rms"], float(np.std(gap))
 
+def octaves(x, size=2048):
+    """Power by blocks and octaves."""
+    f = np.fft.rfftfreq(size, 1 / RATE)
+    p = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, size)[::size // 2] * np.hanning(size), axis=1)) ** 2
+    return np.stack([p[:, (f >= b / 2 ** .5) & (f < b * 2 ** .5)].sum(1) for b in sound.BANDS], 1)
+
 def one(root, name, start, run, folder):
     dry, = root.glob(f"DRY/*/idmt-afx-{name}.input.wav"); wet, = root.glob(f"1176LN-Limiter/*/*/*idmt-afx-{name}.target.wav")
     (dry, wet), rate = sound.loads([dry, wet], start=start, seconds=SECONDS)
+    full = np.abs(wet) >= .9999
     dry, wet = (signal.resample_poly(x, 160, 147) for x in (dry, wet))
     by, _, _ = sound.delay(dry, wet, RATE)
-    wet = np.roll(wet, -by)
+    wet = np.roll(wet, -by); full = np.roll(full[np.minimum(np.arange(len(wet)) * 147 // 160, len(full) - 1)], -by)
     file = f"{folder}/{name}-{start}.wav"
     wavfile.write(file, RATE, np.round(np.clip(dry, -1, 1) * 32767).astype(np.int16))
     def tried(settings):
@@ -67,12 +74,16 @@ def one(root, name, start, run, folder):
     at, best, got = best_of("all buttons")
     print("    by INPUT: " + ", ".join(f"{db} {g[0]:.1f} {g[1]:.1f}" for db, g in zip(LEVELS, got)))
     for i, ratio in enumerate(("4:1", "8:1", "12:1", "20:1")): best_of(ratio, Ratio=i)
-    others = {"ATTACK at 7": dict(Attack=1), "RELEASE at 3": dict(Release=.333), "RELEASE at 7": dict(Release=1), "OUTPUT 12 dB": dict(Output=.75), "OUTPUT 0 dB": dict(Output=1)}
+    others = {"ATTACK at 7": dict(Attack=1), "RELEASE at 3": dict(Release=.333), "RELEASE at 5": dict(Release=.667), "RELEASE at 7": dict(Release=1), "OUTPUT 12 dB": dict(Output=.75), "OUTPUT 0 dB": dict(Output=1)}
     for what, g in zip(others, run.map(lambda c: tried({**at, **c}), others.values())): say(f"all buttons, INPUT {best} dB, {what}", g)
     ours = played(folder, file, at)[:len(dry)]
     c = sound.compared(dry, wet, np.roll(ours, -sound.delay(dry, ours, RATE)[0]), RATE)
     print(sound.row("octaves, Hz", []) + "".join(f"{b:>7.0f}" for b in sound.BANDS))
     print(sound.row("ours - real", c["bands"]))
+    # the recording stands at digital full scale in some blocks, and that makes treble
+    w, o = octaves(wet), octaves(np.roll(ours, -sound.delay(dry, ours, RATE)[0])); cut = np.lib.stride_tricks.sliding_window_view(full, 2048)[::1024].any(1)
+    third = w.sum(1) >= np.quantile(w.sum(1), 2 / 3); gap = lambda k: 10 * np.log10(w.sum() / o.sum() * o[k].sum(0) / w[k].sum(0))
+    print(f"  {(cut & third).sum()} of {third.sum()} blocks of the loudest third stand at full scale"); print(sound.row("with them", gap(third))); print(sound.row("without them", gap(third & ~cut)))
     for k, v in (*c["level"].items(), *c["time"].items()): print(sound.row(k, v))
 
 if __name__ == "__main__":

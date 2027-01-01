@@ -71,10 +71,111 @@ fn it_is_as_fast_as_ngspice_says() {
         let end = *y.last().unwrap();
         println!("{name}: {a:.3}, {b:.3} ms, {first:.3} to {end:.3} V; in ngspice {want:.3?}");
         // a step is 0.01 ms; and with all buttons in it comes up in steps, one for each half of a turn
-        for (is, want) in [a, b].into_iter().zip(want) { assert!((is - want).abs() < 0.07 + 0.03 * want, "{name}: {is} for {want}") }
+        for (is, want) in [a, b].into_iter().zip(want) { assert!((is - want).abs() < if name.starts_with("all") { 0.07 } else { 0.02 } + 0.03 * want, "{name}: {is} for {want}") }
         assert!((end - want[2]).abs() < 0.01, "{name}: {end}");
     }
 }
+/// What the side chain holds at each of these seconds after a tone of 4 kHz jumped from one level in dBm to another, `before` seconds after the start. `rate`: high, for the first hundredths of a millisecond.
+fn held_after(rate: f32, v: &[f32], dbm: [f64; 2], before: f64, at: &[f64]) -> Vec<f64> {
+    let mut it = Shunt::new(rate);
+    through(&mut it, v, &tone(rate as f64, 4000.0, dbm[0], before));
+    let y: Vec<f64> = tone(rate as f64, 4000.0, dbm[1], at[at.len() - 1] + 1e-4).iter().map(|x| { through(&mut it, v, &[*x]); it.side.volts[0] }).collect();
+    at.iter().map(|at| y[(at * rate as f64) as usize]).collect()
+}
+/// The first half of a millisecond: how fast it is hangs on the diodes' way through ATTACK, and on the small capacitor beside it. ngspice's: `early`.
+#[test]
+fn it_starts_as_ngspice_says() {
+    let all = [
+        ("4:1", with(&[]), [-1.8183, -1.7352, -1.6662, -1.6306, -1.6002, -1.5746]), ("20:1", with(&[(RATIO, 3.0)]), [-1.8245, -1.7341, -1.6625, -1.6515, -1.6488, -1.6422]),
+        ("4:1, ATTACK at a tenth", with(&[(ATTACK, 1.0 - 0.1 * (1.0 - OFF))]), [-1.8234, -1.8061, -1.7769, -1.7374, -1.6966, -1.6345]), ("all", with(&[(RATIO, 4.0)]), [-3.0651, -2.4184, -1.682, -0.9346, -0.2665, -0.2144]),
+    ];
+    for (name, v, want) in all {
+        let y = held_after(384e3, &v, [-50.0, -15.0], 0.02, &[20e-6, 40e-6, 60e-6, 100e-6, 200e-6, 500e-6]);
+        println!("{name}: {y:.4?}, in ngspice {want:.4?}");
+        let most = y.iter().zip(want).fold(0.0f64, |m, (y, want)| m.max((y - want).abs()));
+        // with all buttons in it goes 0.03 V in a step of ngspice's
+        assert!(most < if name == "all" { 0.06 } else { 0.02 }, "{name}: {most}");
+    }
+}
+/// After a second and a half of a loud tone the threshold has followed, and it lets go otherwise than after a stroke. ngspice's: `long`.
+#[test]
+fn it_lets_go_as_ngspice_says() {
+    for (name, ratio, want) in [("20:1", 3.0, [-1.6767, -1.7358, -1.7836, -1.8103, -1.8165]), ("all", 4.0, [-2.0061, -2.5155, -2.9275, -3.1572, -3.2101])] {
+        let y = held_after(96e3, &with(&[(RATIO, ratio)]), [-10.0, -60.0], 1.5, &[0.02, 0.05, 0.1, 0.2, 0.4]);
+        println!("{name}: {y:.4?}, in ngspice {want:.4?}");
+        for (y, want) in y.iter().zip(want) { assert!((y - want).abs() < 0.005, "{name}: {y} for {want}") }
+    }
+}
+/// A tone of 20 Hz, limited: the capacitors between the parts are heard most there. ngspice's: `low`.
+#[test]
+fn low_tones_bend_as_ngspice_says() {
+    for (name, ratio, want) in [("4:1", 0.0, [14.37, -58.2, -49.7, -67.5, -59.1]), ("20:1", 3.0, [18.87, -45.1, -50.0, -56.2, -57.2]), ("all", 4.0, [15.87, -38.0, -30.1, -45.9, -37.6])] {
+        let mut it = Shunt::new(96e3);
+        let v = with(&[(1, 0.875), (RELEASE, 0.5), (RATIO, ratio)]);
+        let h = bench::harmonics::<5>(96e3, 20.0, peak(-15.0), 4.0, |x| through(&mut it, &v, &[x as f32])[0] as f64);
+        let y = [db(h[0] * FULL_V / DBM / 2f64.sqrt()), db(h[1] / h[0]), db(h[2] / h[0]), db(h[3] / h[0]), db(h[4] / h[0])];
+        println!("{name}: {y:.1?}, in ngspice {want:.1?}");
+        // the output transformer makes 20 Hz 0.4 dB louder, and a curve doesn't
+        assert!((y[0] - want[0]).abs() < 0.5, "{name}: {y:?}");
+        for (y, want) in y.iter().zip(want).skip(1).filter(|w| w.1 > -51.0) { assert!((y - want).abs() < 2.0, "{name}: {y} for {want}") }
+    }
+}
+/// 20 Hz at -10 dBm through the cell alone, while the side chain holds so much: dBm before OUTPUT, and the second harmonic. With little of it left, the capacitor at the transistor's source
+/// counts. ngspice's: `held`.
+#[test]
+fn the_cell_passes_low_tones_as_ngspice_says() {
+    for (held, want) in [(-1.6, [0.72, -53.6]), (-1.3, [-5.73, -61.4]), (-0.5, [-13.11, -69.6])] {
+        let mut c = Cell::new(96e3, -1.827);
+        c.rest(held);
+        let h = bench::harmonics::<2>(96e3, 20.0, peak(-10.0) * FULL_V, 2.0, |x| c.process([x; 2], [held; 2])[0]);
+        let y = [db(h[0] / DBM / 2f64.sqrt()), db(h[1] / h[0])];
+        println!("{held} V: {y:.2?}, in ngspice {want:.2?}");
+        assert!((y[0] - want[0]).abs() < 0.3 && (y[1] - want[1]).abs() < 2.0);
+    }
+}
+/// The line amplifier is a curve, so what its first capacitor takes isn't heard in ours. That is right only as long as it takes nothing: below 2 Hz.
+#[test]
+fn the_line_amplifier_has_no_low_cut() {
+    let hz = 1.0 / (std::f64::consts::TAU * circuit::LINE_OHMS * circuit::line_list().part("C8").number());
+    println!("{hz:.2} Hz");
+    assert!(hz < 2.0);
+}
+/// Where each ratio begins to turn down: dBm behind INPUT at which the sound is 1 dB softer than it would be.
+#[test]
+fn it_begins_above_the_printed_thresholds() {
+    for (ratio, want) in [(0, -25.2), (1, -21.8), (2, -20.6), (3, -18.7)] {
+        let (mut a, mut b) = (-32.0, -14.0);
+        let gain = |dbm: f64| steady(&with(&[(1, 0.5), (RATIO, ratio as f32)]), 1000.0, dbm, 1.5) - dbm;
+        let whole = gain(-45.0);
+        for _ in 0..8 { let m = 0.5 * (a + b); if gain(m) < whole - 1.0 { b = m } else { a = m } }
+        println!("{ratio}: {a:.1} dBm");
+        assert!((a - want).abs() < 0.3, "{ratio}: {a}");
+    }
+}
+/// A steady tone while the buttons change: peaks in 2 ms, in dB against those before. ngspice's: `switch`.
+#[test]
+fn the_buttons_change_as_ngspice_says() {
+    const AT: [f64; 9] = [2.0, 6.0, 10.0, 20.0, 50.0, 100.0, 200.0, 400.0, 800.0];
+    let all = [
+        (3.0, 0.0, [0.71, 1.49, 2.29, 4.33, 9.14, 11.04, 9.66, 5.75, 1.08]), (0.0, 3.0, [-3.28, -5.59, -6.4, -6.84, -6.85, -6.34, -4.96, -2.43, 0.81]), (4.0, 0.0, [-0.01, 0.23, 0.5, 1.14, 2.79, 4.76, 5.75, 3.55, 1.18]),
+        (0.0, 4.0, [-3.28, -4.4, -4.73, -4.95, -4.81, -4.34, -3.42, -2.18, -1.11]), (3.0, 4.0, [0.71, 1.5, 2.31, 3.51, 3.26, 2.71, 1.64, 0.02, -1.63]),
+    ];
+    let y = many(all.into_iter(), |(from, to, _)| {
+        let v = |ratio: f32| with(&[(1, outlet(0.2)), (ATTACK, 1.0 - 0.5 * (1.0 - OFF)), (RELEASE, 0.75), (RATIO, ratio)]);
+        let mut it = Shunt::new(96e3);
+        let x = tone(96e3, 1000.0, -8.0, 1.0);
+        let before = most(&through(&mut it, &v(from), &x)[95_040 - 960..]) as f64;
+        let y = through(&mut it, &v(to), &x);
+        AT.map(|ms| db(most(&y[(ms * 96.0) as usize..][..192]) as f64 / before))
+    });
+    for ((from, to, want), y) in all.iter().zip(y) {
+        println!("{from} to {to}: {y:.2?}, in ngspice {want:.2?}");
+        // while the buttons move, both go over by a law of their own
+        for (y, want) in y.iter().zip(want).skip(1) { assert!((y - want).abs() < 0.7, "{from} to {to}: {y} for {want}") }
+    }
+}
+/// Where OUTPUT lets so much through.
+fn outlet(share: f64) -> f32 { let (mut a, mut b) = (0.0f32, 1.0f32); for _ in 0..40 { let m = 0.5 * (a + b); if attenuator(m) < share { a = m } else { b = m } } a }
 /// The harmonics of a tone at the output, in dB below it. ngspice's: `dirt`.
 #[test]
 fn it_bends_as_ngspice_says() {
@@ -212,6 +313,42 @@ fn silence_stays_silent() {
         assert!(loudest < if buttons { 0.1 } else { 1e-3 });
     }
 }
+/// With one sound in both sides it makes no difference whether they are joined: neither goes further nor faster.
+#[test]
+fn joined_sides_are_as_fast() {
+    for ratio in [0.0, 3.0, 4.0] {
+        let x: Vec<f32> = tone(96e3, 400.0, -45.0, 0.02).into_iter().chain(tone(96e3, 400.0, -12.0, 0.05)).collect();
+        let [apart, joined] = [0.0, 1.0].map(|link| through(&mut Shunt::new(96e3), &with(&[(6, link), (RATIO, ratio)]), &x));
+        let most = apart.iter().zip(&joined).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        println!("{ratio}: {:.1} dB apart", db(most as f64));
+        assert!(most < 1e-4);
+        // with the sound in one of them, both hold the same at every step
+        let mut it = Shunt::new(96e3);
+        let v = with(&[(6, 1.0), (RATIO, ratio)]);
+        let mut apart = 0.0f64;
+        for x in &x { it.run(&v, &mut [*x], &mut [0.0]); apart = apart.max((it.side.volts[0] - it.side.volts[1]).abs()) }
+        println!("  one sided: {apart:.1e} V apart");
+        assert!(apart < 1e-3);
+    }
+}
+/// A button pressed at the top of a low tone's wave makes no edge.
+#[test]
+fn the_buttons_go_over() {
+    let sr = 48e3;
+    let x = tone(sr, 100.0, -20.0, 0.5);
+    for (from, to) in [(0, 3), (3, 0), (4, 0), (0, 4), (3, 4), (4, 3)] {
+        let v = |ratio: i32| with(&[(1, 0.6), (ATTACK, 0.5), (RELEASE, 0.2), (RATIO, ratio as f32)]);
+        let mut it = Shunt::new(sr as f32);
+        through(&mut it, &v(from), &x);
+        // what three differences leave of it
+        let sharp = |y: &[f32]| y.windows(4).map(|w| (w[3] - 3.0 * w[2] + 3.0 * w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+        through(&mut it, &v(from), &x[..120]);
+        let y = through(&mut it, &v(to), &x[120..4920]);
+        let edge = db((sharp(&y) / most(&y)) as f64);
+        println!("{from} to {to}: {edge:.1} dB");
+        assert!(edge < -80.0);
+    }
+}
 /// Two units that are joined turn down alike; else each goes by its own side.
 #[test]
 fn the_link_joins_both_sides() {
@@ -234,19 +371,33 @@ fn every_rate_sounds_the_same() {
         for x in &y { assert!((x - y[3]).abs() < 0.25) }
     }
 }
-/// What folds back of a tone that is limited and of one that clips.
+/// What folds back of tones that are limited and that clip, at the rate where it is worst.
 #[test]
 fn little_folds_back() {
-    for (name, v, dbm, most) in [("limited", with(&[]), -15.0, -60.0), ("all buttons", with(&[(RATIO, 4.0)]), -15.0, -50.0), ("clips", with(&[(ATTACK, 0.0)]), -17.0, -25.0)] {
-        let hz = 5390.0;
-        let y = through(&mut Shunt::new(48e3), &v, &tone(48e3, hz, dbm, 2.0));
-        let y = &y[y.len() - 4800..];
-        let part = |hz: f64| { let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| { let (s, c) = (std::f64::consts::TAU * hz * i as f64 / 48e3).sin_cos(); (a + *y as f64 * s, b + *y as f64 * c) }); a.hypot(b) };
-        let whole = part(hz);
-        // every 10 Hz but the tone and its harmonics
-        let folded = (2..2200).map(|i| 10.0 * i as f64).filter(|f| f % hz != 0.0).map(|f| part(f).powi(2)).sum::<f64>().sqrt();
-        println!("{name}: {:.1} dB", db(folded / whole));
-        assert!(db(folded / whole) < most);
+    const TONES: [f64; 11] = [1010.0, 3010.0, 5390.0, 7010.0, 9010.0, 11_010.0, 12_010.0, 13_010.0, 15_010.0, 17_010.0, 19_010.0];
+    let sr = 44.1e3;
+    for (name, v, dbm, limit) in [("limited", with(&[]), -15.0, -50.0), ("all buttons", with(&[(RATIO, 4.0)]), -15.0, -33.0), ("clips", with(&[(ATTACK, 0.0)]), -17.0, -25.0)] {
+        let y = many(TONES.into_iter(), |hz| {
+            let y = through(&mut Shunt::new(sr as f32), &v, &tone(sr, hz, dbm, 2.5));
+            let y = &y[y.len() - 4410..];
+            let part = |hz: f64| { let (a, b) = y.iter().enumerate().fold((0.0, 0.0), |(a, b), (i, y)| { let (s, c) = (std::f64::consts::TAU * hz * i as f64 / sr).sin_cos(); (a + *y as f64 * s, b + *y as f64 * c) }); a.hypot(b) };
+            // every 10 Hz but the tone and its harmonics
+            db((2..2200).map(|i| 10.0 * i as f64).filter(|f| f % hz != 0.0).map(|f| part(f).powi(2)).sum::<f64>().sqrt() / part(hz))
+        });
+        println!("{name}: {y:.1?}");
+        for (hz, y) in TONES.iter().zip(&y) { assert!(*y < limit, "{name}, {hz} Hz: {y}") }
+    }
+}
+/// White noise at full scale with INPUT full up and nothing limited is more than the solver can follow: it misses a few steps, and stays in bounds.
+#[test]
+fn full_scale_noise_misses_few() {
+    for seed in [1, 3, 5] {
+        let mut noise = crate::Noise::new(seed);
+        let mut it = Shunt::new(48e3);
+        let x: Vec<f32> = (0..48_000).map(|_| noise.next()).collect();
+        let y = through(&mut it, &with(&[(ATTACK, 0.0)]), &x);
+        println!("{seed}: {} of 96000 missed, at most {:.2}", it.cell.steps.missed, most(&y));
+        assert!(it.cell.steps.missed < 1000 && most(&y) < 4.0);
     }
 }
 /// A step of any knob in a steady tone makes no jump between two samples that the tone itself doesn't.
@@ -353,7 +504,7 @@ fn what_shunt_costs() {
         let mut noise = crate::Noise::new(3);
         let mut sound = |f: &mut dyn FnMut(f32, f32) -> f32| (0..sr as usize).map(|i| f(i as f32 / sr, noise.next())).collect::<Vec<f32>>();
         let sounds = [
-            ("silence", sound(&mut |_, _| 0.0)),
+            ("silence after a sound", sound(&mut |t, _| if t == 0.0 { 1e-9 } else { 0.0 })),
             ("a chord", sound(&mut |t, _| 0.1 * (-(t % 0.5) * 6.0).exp() * [110.0, 220.3, 277.1, 329.9, 659.0].iter().map(|f| (6.2832 * f * t).sin()).sum::<f32>())),
             ("drums", sound(&mut |t, n| { let at = t % 0.25; if t % 0.5 < 0.25 { 0.6 * (-at * 14.0).exp() * (6.2832 * 60.0 * at).sin() } else { 0.35 * (-at * 22.0).exp() * (n + (1194.0 * at).sin()) } })),
             ("noise", sound(&mut |_, n| 2.0 * n)),

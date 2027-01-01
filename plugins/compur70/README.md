@@ -29,11 +29,13 @@ Not tried in Logic yet.
 
 - **Fast settings bend the bass.** With RELEASE near 7 the gain follows the waves of a low note themselves, most of all with ALL. Turn RELEASE to the left if you don't want that.
 - **How fast it lets go depends on what came before.** After a long loud passage it takes longer than after one stroke.
-- **It adds up to 45 dB.** With INPUT and OUTPUT far to the right it gets loud.
+- **Changing RATIO during a sound can jump.** From 20 to 4 a steady tone gets up to 11 dB louder for about a third of a second, as in the original circuit. Change it in a pause.
+- **It adds up to 46 dB.** With INPUT and OUTPUT far to the right it gets loud.
 
 ## What differs from the original
 
 - It is calculated from the maker's drawing of revision D. It agrees with a circuit simulator to within 0.1 dB in how far it turns a tone down.
+- It begins to turn down 4 to 5 dB higher than the manual prints, −25 dBm for 4:1 instead of −30. That manual is for a later revision, and says that the threshold was lowered by 6 dB before it.
 - Against [recordings of a real one](https://zenodo.org/records/10798151), a later unit to nearly the same circuit, with all buttons in and both times at their slowest: in four passages of guitar and bass the loudness moves alike within 0.7 to 1 dB. On bass the real one is dirtier: around 1 kHz it has 2 to 4 dB more. No recordings of other settings were found.
 - The transistor that turns the sound down was picked by hand at the factory. Ours has the numbers that give the curves printed in the manual. Real units differ.
 - The original has no ALL button: one pressed all four at once. Two units were linked by an adapter at the back.
@@ -41,6 +43,6 @@ Not tried in Logic yet.
 - Driven far into clipping, above full scale, it comes out up to 3.6 dB softer than the circuit would.
 - The sound comes out about 4 samples late at 48 kHz, 0.09 ms. Your music software isn't told, so mixing it with the dry sound takes a little off the highest treble.
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
-- It takes 4 to 5 % of one core of an M5 Pro for music in stereo at 48 or 96 kHz, and 9 to 12 % for loud noise.
+- It takes 4 to 6 % of one core of an M5 Pro for music in stereo at 48 or 96 kHz, and 9 to 16 % for loud noise.
 
 [Where each value is from, and how well it fits](../../notes/comp-ur70.md).

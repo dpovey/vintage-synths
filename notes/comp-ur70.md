@@ -31,6 +31,7 @@ We link the manual and copy nothing from it: no permission from the maker was fo
 
 [The circuit solver](circuit-solver.md) solves what bends and remembers at once; what only bends is solved when the plug-in starts.
 **The sound runs at twice the host's rate** below 80 kHz. The side chain hears the sound behind the cell, one step late, so the gate's volts go on by as much as they moved in the last step, as in [Comp-Ad72](comp-ad72.md#the-circuit).
+**After a silence** it stands where the circuit comes to rest by itself, with the buttons and times that are set by then. So a button pressed in a pause isn't heard afterwards, and nothing hangs on how long the pause was.
 **The delay** is 3.8 to 4.5 samples at 48 kHz up to 10 kHz. The host isn't told.
 
 ### Why all four buttons at once sound different
@@ -49,6 +50,10 @@ Each button picks one place on both ladders. All four short most of both, and th
 The FET's gate has two sides. The side chain drives one; the other follows through 2.2 MΩ and a capacitor (C9), within about a second. So a loud stroke gets only half of its volts at first, and the rest as it lasts.
 The level from which it rectifies follows the sound within a third of a second too (C19, C20, C21). Both make the release depend on what came before.
 
+### When the buttons change during a sound
+
+Each ratio has its own threshold, from −2 V to −7, and one capacitor of 80 µF (C21) holds it. A new button must first charge that. So going from 20:1 to 4:1 in a steady tone makes it up to 11 dB louder for about a third of a second, and from all buttons to 4:1 up to 6 dB. The circuit in ngspice does the same.
+
 ### What the drawing leaves open
 
 | Question | Ours | Why |
@@ -60,11 +65,13 @@ The level from which it rectifies follows the sound within a third of a second t
 | The trimmers | by the manual's procedure: 1 dB turned down at rest, least second harmonic, needle at 0 and right at 10 dB | |
 | The output transformer's 2 H | a guess | it shows below 20 Hz only |
 | Resistors dashed or marked as picked at the factory (R30, R83, a second R46) | R30 as printed, the others left out | no values, or none that belong to D |
+| A box marked UA4706 across the contact of 20:1 (S4A), picked at the factory | left out | no value is given. A resistor there would let the side chain hear more at the lower ratios, and turn down earlier |
+| CR2 and CR3, FD 333, diodes that leak little | our general small diode | no data sheet was used. What leaks goes through RELEASE: with ours the gate rests up to 0.02 V lower with the fastest time than with the slowest |
 | What full scale in music software is | a peak of 13.8 V, so −18 dB is +4 dBu | the same as in Comp-Te62 and Comp-Ad72 |
 
 ## Against ngspice
 
-**Levels:** dBm out for 1 kHz at −40, −30, −25, −20, −15 and −10 dBm behind INPUT. The manual allows its thresholds 2 dB either way.
+**Levels:** dBm out for 1 kHz at −40, −30, −25, −20, −15 and −10 dBm behind INPUT.
 
 | | In ngspice | Ours |
 |---|---|---|
@@ -73,6 +80,8 @@ The level from which it rectifies follows the sound within a third of a second t
 | 12:1, the last three | 23.5, 24.0, 24.4 | 23.5, 24.0, 24.5 |
 | 20:1, the last three | 24.9, 25.5, 25.7 | 25.0, 25.5, 25.7 |
 | All buttons | 6.0, 16.0, 21.0, 22.6, 22.9, 23.4 | 6.1, 16.1, 21.1, 22.7, 23.0, 23.4 |
+
+**Thresholds:** ours begins to turn down (by 1 dB) at −25.2, −21.9, −20.6 and −18.8 dBm. The manual prints −30, −26, −25 and −24, ±2 dB, so ours are 4 to 5 dB higher. That manual is for revision H, and its log of changes says "threshold lower by 6 dB" at revision G. That would explain it; no threshold of a D was found.
 
 **Times,** in milliseconds to 63 and 90 % of the way in dB:
 
@@ -99,12 +108,16 @@ The manual's "less than 20 microseconds" to 800 is the time of the side chain's 
 
 Second harmonics are within about 1 dB.
 
+**The first half millisecond** after a jump: the gate's volts within 0.02 V with one button, and within 0.05 with all, where they rise by 2.9.
+**When the buttons change** in a steady tone: within 0.7 dB from 6 ms on. In the first milliseconds as much as 2 dB apart, because how the contacts go over is a guess in both: ours take 4 ms.
+**Bass:** at 20 Hz the harmonics above −51 dB are within 2 dB. Ours is 0.4 dB softer there, because the real output transformer lifts the lowest bass a little and a curve doesn't.
+
 **Clipping:** the same up to +25 dBm out. Above, ours is softer, by 0.8 dB at −17 dBm behind INPUT and 3.6 dB at −10: a real amplifier's capacitors move when it clips, and a curve's don't.
 **The meter** is within 0.002 of its swing.
 
 ## Against recordings of a real one
 
-The unit is the 1176LN inside a Universal Audio 6176, a later make that is said to follow revisions D and E. It had all buttons in and both times at their slowest; how loud the sound went in isn't said. [`fet_limiter_recording.py`](../scripts/fet_limiter_recording.py) tries INPUT from −42 to −18 dB and keeps what fits best, in ten seconds each of two guitars and two basses. dB rms off, by octaves and moments, and in loudness alone (blocks of 50 ms):
+The unit is the 1176LN inside a Universal Audio 6176, a later make that is said to follow revisions D and E. It had all buttons in and both times at their slowest; INPUT was at 4 and OUTPUT at 7. How many volts the sound had isn't said. [`fet_limiter_recording.py`](../scripts/fet_limiter_recording.py) tries INPUT from −42 to −18 dB and keeps what fits best, in ten seconds each of two guitars and two basses. dB rms off, by octaves and moments, and in loudness alone (blocks of 50 ms):
 
 | | Guitar 6 | Guitar 7 | Bass 1 | Bass 2 |
 |---|---|---|---|---|
@@ -117,32 +130,34 @@ So the recordings tell all buttons from any single one, and all four passages pu
 
 **Where it differs:**
 
-- **The real one is dirtier on bass.** Its octave at 1 kHz is 3.8 dB louder than ours in bass 1 and 1.8 in bass 2; the guitars agree there within 0.1. RELEASE at 3 instead of the slowest fits the basses better (2.1 and 1.9 dB instead of 2.5 and 2.1). So its release may be faster than the drawing's, or something else in it bends. We didn't tune ours to it.
-- **In the loudest third** the real one has more treble in three passages: 6 and 8 dB at 8 and 16 kHz in guitar 6, 11 and 6 in bass 2, and 10 at 16 kHz in bass 1, where there is little sound at all. Distortion, hiss or the recorder's own clipping would do that; which it is, we can't tell.
+- **The real one is dirtier on bass.** Its octave at 1 kHz is 3.8 dB louder than ours in bass 1 and 1.8 in bass 2; the guitars agree there within 0.2. Something in it bends more than in ours. We didn't tune ours to it.
+- **RELEASE isn't certain.** The recordings' description gives "10" for it and calls that the slowest. By octaves, ours fits better with RELEASE at 5 than at its slowest in three of the four passages (basses 1.8 dB instead of 2.5 and 2.2), and in six of eight when four more are added. By loudness the slowest fits better.
+- **Treble agrees.** In the loudest third of each passage the real one seems to have 2 to 4 dB more at 8 and 16 kHz. That is the recording itself: 6 to 9 of the 156 blocks there stand at digital full scale. Without those the gap is 0.0 to 0.5 dB.
 - **ATTACK can't be told** from these: at its fastest the fit changes by 0.2 dB or less.
 
-**What this doesn't show:** single buttons, fast times, and how a revision D made in the 1970s behaves. Moore measured one: for instance 2.49 % third harmonic and distortion in all at 50 Hz, 20:1 and the fastest times, where ours has 1.9 %; his levels aren't ours.
+**What this doesn't show:** single buttons, fast times, and how a revision D made in the 1970s behaves. Moore measured one: for instance 2.49 % distortion in all at 50 Hz, 20:1 and the fastest times, where ours has 1.9 %; his levels aren't ours.
 
 ## What was checked
 
-- **Loud noise** with every knob jumping, twelve runs at each of four rates: no sample missed. That needs the limit of 12 V behind INPUT, +21 dBm; above 18 V the solver goes round in circles between two transistors that are both full on.
-- **A microvolt** more or less is at most −136 dB at the output, so nothing howls. Silence stays below −111 dB, and the thump of changing the ratio below −77 dB; the original's buttons thump too.
+- **Loud noise** with every knob jumping, twelve different runs at each of four rates: no sample missed. But it does miss some with steady white noise at full scale, INPUT full up and ATTACK off: about 350 of 96,000 steps, and the sound stays in bounds. There the solver goes round in circles between two transistors that are both full on. A limit of 12 V behind INPUT, +21 dBm, keeps that rare.
+- **A microvolt** more or less is at most −136 dB at the output, so nothing howls. With nothing coming in, turning the knobs stays below −99 dB, and the thump of changing the ratio below −77 dB; the original's buttons thump too.
 - **Every rate from 8 to 384 kHz** gives the same levels within 0.05 dB.
-- **What folds back** of a high tone is 69 dB below it when limited, 58 with all buttons, and 46 in clipping.
+- **What folds back,** the worst of eleven tones at 44.1 kHz: 53 dB below the tone when limited and 34 with all buttons (both at 11 kHz), and 26 in clipping (at 15 to 19 kHz). Most other tones are 20 dB better when limited.
+- **Planted faults:** of thirteen wrong parts and wrong steps, the tests catch all.
 - **Left out:** hum and hiss, the transformers' distortion in the bass, three small capacitors that act above 20 kHz (C2, C11, C13 to C15).
 
 ## What it costs
 
 Shares of one core of an M5 Pro, in stereo, in a release build:
 
-| | Silence | A chord | Drums | White noise above full scale |
+| | Silence after a sound | A chord | Drums | White noise above full scale |
 |---|---|---|---|---|
-| 48 kHz, as it opens | 3.9 % | 3.7 % | 4.8 % | 8.7 % |
-| 48 kHz, all buttons, loud | 3.8 % | 3.7 % | 4.9 % | 11.8 % |
-| 96 kHz, as it opens | 3.6 % | 3.5 % | 5.0 % | 9.0 % |
-| 96 kHz, all buttons, loud | 3.5 % | 3.3 % | 4.8 % | 12.4 % |
+| 48 kHz, as it opens | 4.2 % | 4.1 % | 5.4 % | 9.2 % |
+| 48 kHz, all buttons, loud | 4.4 % | 4.0 % | 5.7 % | 13.0 % |
+| 96 kHz, as it opens | 4.0 % | 3.9 % | 5.6 % | 10.6 % |
+| 96 kHz, all buttons, loud | 4.3 % | 4.0 % | 5.8 % | 15.7 % |
 
-The slowest block of 64 samples took 35 %. When nothing has come in for 10 s it rests and costs nothing. Measured with `what_shunt_costs`.
+The slowest block of 64 samples took 62 %, in noise at 96 kHz; in drums 14 %. Before the first sound, and when nothing has come in for 10 s, it rests and costs nothing. Measured with `what_shunt_costs`, while the Mac had other work.
 
 ## Not checked
 

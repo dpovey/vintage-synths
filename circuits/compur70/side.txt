@@ -11,6 +11,7 @@ S1A contact RATIO=4 tap4 tapped
 S2A contact RATIO=8 tap8 tapped
 S3A contact RATIO=12 tap12 tapped
 S4A contact RATIO=20 tap20 tapped
+# left out: a box beside S4A, marked UA4706 and as picked at the factory. Its value isn't given
 # the foot of this ladder is at the bias trimmer's wiper. So with all buttons in, which shorts most of it, the transistor shuts further too
 R58 resistor 150 bias level4
 R61 resistor 470 level4 level8
@@ -51,6 +52,7 @@ C19 capacitor 6.8u up half1
 C20 capacitor 6.8u down half2
 R52 resistor 47k half1 threshold
 R53 resistor 47k half2 threshold
+# on the drawing both are FD 333, which leak little; ours are the general small diode
 CR2 diode small half1 rectified
 CR3 diode small half2 rectified
 # ATTACK and RELEASE

@@ -305,5 +305,51 @@ def clip():
     levels = (-26, -23, -20, -17, -10)
     for l, y in zip(levels, spice.together(lambda l: tone(l, settle=.5, turns=4, fine=200, off=True)[0], [(l,) for l in levels])):
         h = harmonics(y, 4); print(f"{l}: {float(spice.db(h[0] / DBM)):.2f} dBm, {float(spice.db(h[1] / h[0])):.1f} and {float(spice.db(h[2] / h[0])):.1f} dB, {y.max():.2f} and {y.min():.2f} V")
+# what happens in the first tenths of a millisecond, and how it lets go after long
+EARLY = {"4:1": dict(), "20:1": dict(taps=(20,)), "4:1, ATTACK at a tenth": dict(attack=.1), "all": dict(taps=(4, 8, 12, 20))}
+EARLY_US = (20, 40, 60, 100, 200, 500)
+LONG = {"20:1": dict(taps=(20,)), "all": dict(taps=(4, 8, 12, 20))}
+LONG_MS = (-1, 20, 50, 100, 200, 400)
+def early():
+    """k after a tone of 4 kHz jumped from -50 to -15 dBm."""
+    for name, (t, k) in zip(EARLY, spice.together(lambda more: jump(-50, -15, .02, .001, fine=400, **more), [(m,) for m in EARLY.values()])):
+        print(f"{name}: {np.round(np.interp(np.array(EARLY_US) * 1e-6, t, k), 4).tolist()} V")
+def long():
+    """k after 1.5 s of 4 kHz at -10 dBm fell to -60, with the fastest times: the rectifiers' threshold has followed by then."""
+    def one(more):
+        net = whole("", **more).replace("Vi in 0 DC 0 ", f"Vi in between SIN(0 {DBM * 10 ** -.5} 4000)\nVj between 0 SIN(0 {DBM * (10 ** -3 - 10 ** -.5)} 4000 1.5)")
+        got = spice.run(net, "tran 5u 1.95 1.49 5u", "v(k) v(thr)")
+        return [np.interp(1.5 + np.array(LONG_MS) * 1e-3, got[:, 0], got[:, i]) for i in (-2, -1)]
+    for name, (k, thr) in zip(LONG, spice.together(one, [(m,) for m in LONG.values()])): print(f"{name}: k {np.round(k, 4).tolist()}, threshold {np.round(thr, 4).tolist()} V")
+LOW = {"4:1": dict(), "20:1": dict(taps=(20,)), "all": dict(taps=(4, 8, 12, 20))}
+def low():
+    """A tone of 20 Hz, limited, with OUTPUT 6 dB down and RELEASE in the middle: dBm and harmonics 2 to 5."""
+    for name, y in zip(LOW, spice.together(lambda more: tone(-15, 20, settle=4, turns=4, fine=400, outlet=.5, release=.5, **more)[0], [(m,) for m in LOW.values()])):
+        h = harmonics(y, 4); print(f"{name}: {float(spice.db(h[0] / DBM)):.2f} dBm,", ", ".join(f"{float(spice.db(x / h[0])):.1f}" for x in h[1:]))
+def held():
+    """20 Hz at -10 dBm through the cell while k is held: dBm before OUTPUT, and the second harmonic."""
+    def one(k):
+        got = spice.run(whole(f"SIN(0 {DBM * 10 ** -.5} 20)", off=True, outlet=.5).replace("C22 k 0 .22u", f"Vk k 0 {k}"), "tran 125u 1.7 1.5 125u", "v(pre)")
+        h = harmonics(np.interp(np.linspace(1.5, 1.7, 3200, endpoint=False), got[:, 0], got[:, -1]), 4, 2); return float(spice.db(h[0] / DBM)), float(spice.db(h[1] / h[0]))
+    for k, (level, second) in zip((-1.6, -1.3, -.5), spice.together(one, [(-1.6,), (-1.3,), (-.5,)])): print(f"{k}: {level:.2f} dBm, {second:.1f} dB")
+def bass():
+    """Nothing limited: dB out at low tones, beside 1 kHz."""
+    hz = (10, 20, 30, 50, 100); got = spice.run(whole(off=True, outlet=.5), "ac dec 40 5 2000", "vdb(pre) vdb(out)"); at = lambda i, f: np.interp(np.log(f), np.log(got[:, 0]), got[:, i])
+    print(hz, "before OUTPUT", np.round(at(1, hz) - at(1, 1000), 2).tolist(), "behind the transformer", np.round(at(2, hz) - at(2, 1000), 2).tolist())
+SWITCHES = (("20", "4"), ("4", "20"), ("all", "4"), ("4", "all"), ("20", "all"))
+SWITCH_MS = (-10, 2, 6, 10, 20, 50, 100, 200, 400, 800)
+def switch():
+    """A tone of 1 kHz at -8 dBm while the buttons change within 4 ms: the peaks in 2 ms, in dB against those before."""
+    def one(a, b):
+        net = whole(f"SIN(0 {DBM * 10 ** -.4} 1000)", taps=(), attack=.5, release=.25, outlet=.2) + "Vgo go 0 PWL(0 0 1 0 1.004 1)\n"
+        for n in (4, 8, 12, 20):
+            is_, will = n in RATIOS[a], n in RATIOS[b]
+            if is_ or will:
+                share = "1" if is_ and will else "(1 - v(go))" if is_ else "v(go)"
+                for pole, x, y in (("a", f"a{n}", "tapped"), ("d", f"d{n}", "thr")): net += f"Bw{pole}{n} {x} {y} i = v({x}, {y}) * (100 * {share} + 1n)\n"
+        got = spice.run(net, "tran 10u 1.81 .98 10u", "v(out)"); t, y = got[:, 0] - 1, abs(got[:, -1])
+        top = [spice.db(y[(t >= m / 1e3) & (t < m / 1e3 + .002)].max()) for m in SWITCH_MS]
+        return np.round(np.array(top) - top[0], 2).tolist(), float(spice.db(y[t < 0].max() / DBM))
+    for (a, b), (line, first) in zip(SWITCHES, spice.together(one, SWITCHES)): print(f"{a} to {b}: {line}, from {first:.2f} dBm")
 if __name__ == "__main__":
     for name in sys.argv[1:] or ["rest", "gain"]: globals()[name]()
