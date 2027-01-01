@@ -1,7 +1,7 @@
-# Sourced by bundle.sh, app.sh and release/mac.sh: makes Mac bundles from what cargo built. They still have to be signed.
+# Sourced by bundle.sh, app.sh, pedalboard.sh and release/mac.sh: makes Mac bundles from what cargo built. They still have to be signed.
 #   named monor82                                          first: which plug-in
 #   bundle component|vst3|clap LIBRARY FOLDER VERSION     makes FOLDER/<Name>.<format>
-#   app_bundle PROGRAM APP VERSION
+#   app_bundle PROGRAM APP VERSION [FOLDER [WHY]]         FOLDER has icon/icon.icns; WHY: for what it asks macOS for the microphone
 bundle() {
   local B="$3/$NAME.$1" v=$4 maj min patch key
   IFS=. read -r maj min patch <<< "$v"
@@ -42,19 +42,19 @@ named() {
 }
 version() { sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml; }
 app_bundle() {
-  local v=$3
+  local v=$3 name=${2:t:r}
   rm -rf "${2:?}"; mkdir -p "$2/Contents/MacOS" "$2/Contents/Resources"
-  cp "$1" "$2/Contents/MacOS/Vintage Synths"; cp app/icon/icon.icns "$2/Contents/Resources/"
+  cp "$1" "$2/Contents/MacOS/$name"; cp "${4:-app}/icon/icon.icns" "$2/Contents/Resources/"
   cat > "$2/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleExecutable</key><string>Vintage Synths</string>
+  <key>CFBundleExecutable</key><string>$name</string>
   <key>CFBundleIconFile</key><string>icon</string>
-  <key>CFBundleIdentifier</key><string>dev.dpvy.vintage-synths</string>
+  <key>CFBundleIdentifier</key><string>dev.dpvy.${(L)name// /-}</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Vintage Synths</string>
+  <key>CFBundleName</key><string>$name</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$v</string>
   <key>CFBundleVersion</key><string>$v</string>
@@ -63,5 +63,6 @@ app_bundle() {
 </dict>
 </plist>
 P
+  [[ -z ${5:-} ]] || plutil -insert NSMicrophoneUsageDescription -string "$5" "$2/Contents/Info.plist"
   plutil -lint "$2/Contents/Info.plist" >/dev/null
 }

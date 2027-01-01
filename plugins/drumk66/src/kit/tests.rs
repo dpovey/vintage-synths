@@ -95,7 +95,7 @@ fn most(name: &str) -> (f64, f64, f64) {
         "claves" => (-11.5, 0.35, 0.55),
         "quijada" => (1.0, 0.55, 0.3),
         "guiro" => (2.5, 0.35, 0.2),
-        "tambourine" => (-18.5, 0.45, 0.6),
+        "tambourine" => (-19.3, 0.4, 0.6),
         _ => panic!("{name}"),
     }
 }
@@ -448,4 +448,35 @@ fn the_bus_and_its_amplifier_are_as_loud_at_each_pitch() {
         let apart = all.iter().zip(NGSPICE_BUS[way]).map(|(a, b)| 20.0 * (a / b).log10().abs()).fold(0.0, f64::max);
         assert!(apart < 0.4, "{name}: {apart:.2} dB");
     }
+}
+/// The circuits forget what is a little off, as Korg's do: with the noise a billionth louder, a stroke stays the same. Otherwise each kind of computer plays another sound. No noise gets
+/// into the quijada, whose trimmer moves by the last digit instead.
+#[test]
+fn a_last_digit_does_not_grow() {
+    let mut wrong = vec![];
+    for sr in [88.2e3f32, 96e3, 192e3] {
+        for d in GATED {
+            for hiss in [true, false] {
+                let play = |more: f64| -> Vec<f64> {
+                    let mut knobs = ALL_UP;
+                    if more > 0.0 && d == Drum::Quijada { knobs[13] = knobs[13].next_down() }
+                    let (mut kit, mut noise) = (Kit::new(sr), Hiss::new(sr as f64));
+                    kit.hit(d, 0.005, 1.0);
+                    (0..(0.1 * sr) as usize).map(|i| {
+                        // noise, or forty tones, which are the same at each rate
+                        let t = TAU * i as f64 / sr as f64;
+                        let x = if hiss { noise.next(0.5) } else { (0..40).map(|n| 0.006 * ((700.0 + 311.7 * n as f64) * t + (n * n) as f64).sin()).sum() };
+                        kit.tone = Some(x * (1.0 + more));
+                        kit.next(&knobs) as f64
+                    }).collect()
+                };
+                let (a, b) = (play(0.0), play(1e-9));
+                let (most, off) = a.iter().zip(&b).fold((0.0f64, 0.0f64), |(m, o), (x, y)| (m.max(x.abs()), o.max((x - y).abs())));
+                let off = 20.0 * (off / most).log10();
+                println!("DIGIT {sr} {d:?} {}: {off:.0} dB", if hiss { "noise" } else { "tones" });
+                if off > -100.0 { wrong.push((sr, d, hiss)) }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }

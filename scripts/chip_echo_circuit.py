@@ -216,9 +216,10 @@ def tones():
     for (volts, hz), y in zip(jobs, together(lambda v, hz: play(v, hz, level=500e3 if v > 1 else 78e3, columns="v(wet) v(dry)"), jobs)):
         print(f"({volts}, {hz:.1f}, " + ", ".join(f"[{h[0]:.5f}, {db(h[1] / h[0]):.1f}, {db(h[2] / h[0]):.1f}]" for h in y) + "),", flush=True)
 def repeats():
-    """A burst of 410 Hz, 20 ms long, 60 ms between echoes, at four places of FEEDBACK: how loud each of the first eight is, as volts rms at the last amplifier, without what is slower than the sound."""
+    """A burst of 410 Hz, 20 ms long, 60 ms between echoes, at four places of FEEDBACK: how loud each of the first eight is, as volts rms at the last amplifier, without what is slower than the sound.
+    It begins at rest, as ngspice finds it: from typed volts the capacitors would still be settling."""
     def one(back):
-        y = run(sound_net("PWL(0 0 1 0)", back=back, delay=60e-3, start=(1e-7, 1e-7)).replace("Vin in 0 PWL(0 0 1 0)", "Bin in 0 V = .4*sin(2*pi*410*time)*(time < 20/1000 ? 1 : 0)"), "tran 20u .56 0 20u uic", "v(wet)")
+        y = run(sound_net("PWL(0 0 1 0)", back=back, delay=60e-3).replace("Vin in 0 PWL(0 0 1 0)", "Bin in 0 V = .4*sin(2*pi*410*time)*(time < 20/1000 ? 1 : 0)"), "tran 20u .56 0 20u", "v(wet)")
         # the capacitors that hold the chip's amplifiers at rest settle meanwhile: that slow part is no echo
         t = np.arange(0, .06, 2e-5)
         def loud(k):

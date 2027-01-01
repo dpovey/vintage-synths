@@ -56,6 +56,7 @@ standalone wrappers, which stay switched off. It is used through the same `[patc
 - A plug-in can say how long its tail is (`ClapPlugin::tail`), before the first block too, and the host is told when that changes, from inside `process`, where CLAP has it. Upstream says 0 s
   until the first block and never tells. Synths have no such tail: theirs comes and goes with each note, and the host is told nothing. clap-wrapper's part is above.
 - `Transport::new` and `ParamPtr::set_normalized_value` are public. The browser version hosts a synth without a wrapper: `crates/synth-plugin/src/apart.rs`.
+- `Wrapper::gui_context` and `Wrapper::with_plugin` are new: a program that hosts a plug-in and draws its panel itself, as the pedalboard does, moves the knobs through them.
 
 `Cargo.toml` is changed to stand outside nih-plug's own workspace, and takes `nih_plug_derive` from git: raise its rev with the copy.
 
