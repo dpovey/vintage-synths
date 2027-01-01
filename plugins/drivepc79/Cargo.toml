@@ -18,5 +18,6 @@ plugin = ["dep:clap-wrapper"]
 synth-dsp.workspace = true
 synth-panel.workspace = true
 synth-plugin.workspace = true
+synth-schematic.workspace = true
 nih_plug.workspace = true
 clap-wrapper = { workspace = true, optional = true }

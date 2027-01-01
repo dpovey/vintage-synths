@@ -1,16 +1,21 @@
 //! The circuit as data, and what may be changed in it, both also as text.
 use super::{Channel, Chip, Diode, Fault, Transistor, Why};
+use crate::parts::Parts;
 use std::fmt::{self, Write};
 
 /// The net that everything is measured against.
 pub const GROUND: &str = "ground";
 /// So many parts can be added at most. Working out a circuit takes longer than in proportion to them: a project that is full of them has to open within a second.
-pub(super) const MOST: usize = 40;
+pub const MOST: usize = 40;
 /// So many lines can change a circuit at most: enough for each of its parts, and each that is added, to be changed in every way.
 pub(super) const LINES: usize = 300;
 /// What a text begins with, and the version of its form that is written here.
-const FORM: &str = "breadboard";
-const VERSION: u32 = 1;
+pub(super) const FORM: &str = "breadboard";
+pub(super) const VERSION: u32 = 1;
+/// The word in the first line for a circuit that is brought to the stock circuit's loudness.
+const EVEN: &str = "even";
+/// So much of a text is read, in bytes. A circuit in which everything is changed needs a third of it.
+const TEXT: usize = 1 << 16;
 
 /// What a part is, with its value or type.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -139,10 +144,15 @@ pub enum Change {
     Add(Kind, Vec<String>),
 }
 
+/// By the names of the parts, in the order they were made.
+pub type Changes = Vec<(String, Change)>;
+
 /// One for each line: `D1 = 1N34A`, `C3 out`, `C4 bridged`, `R3.2 > ground`, `X1 + capacitor 47n clipped ground`. The first line has the version; without changes there is nothing.
 pub fn write_changes(changes: &[(String, Change)]) -> String {
-    let first = if changes.is_empty() { String::new() } else { format!("{FORM} {VERSION}\n") };
-    changes.iter().fold(first, |mut t, (name, change)| {
+    write(changes, false, &Left::default())
+}
+fn write_lines(changes: &[(String, Change)]) -> String {
+    changes.iter().fold(String::new(), |mut t, (name, change)| {
         match change {
             Change::Be(kind) => writeln!(t, "{name} = {}", kind.value()),
             Change::Out => writeln!(t, "{name} out"),
@@ -154,25 +164,78 @@ pub fn write_changes(changes: &[(String, Change)]) -> String {
     })
 }
 fn lines(text: &str) -> impl Iterator<Item = &str> {
-    text.lines().map(str::trim).filter(|l| !l.is_empty() && l.split_whitespace().next() != Some(FORM))
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && !is_first(l))
+}
+fn is_first(line: &str) -> bool {
+    line.split_whitespace().next() == Some(FORM)
 }
 /// `X1 + capacitor 47n clipped ground`
 fn read_part(words: &[&str]) -> Option<Part> {
     let [name, "+", word, value, ends @ ..] = words else { return None };
     Kind::read(word, value).map(|kind| Part { name: name.to_string(), kind, ends: ends.iter().map(|e| e.to_string()).collect() })
 }
+
+/// What of a project's text isn't played: lines that say nothing to this version or to this circuit, and what was found not to play. The project keeps them for a later version, for other
+/// places of the knobs or for a faster computer, until the player changes those parts or wants the stock circuit.
+#[derive(Clone, PartialEq, Default, Debug)]
+pub struct Left {
+    /// The text's first line, if it isn't the one that this version writes.
+    first: Option<String>,
+    /// Each with the part that it is about.
+    lines: Vec<(String, String)>,
+    /// There was more than anybody reads, and that is gone.
+    more: bool,
+}
+impl Left {
+    /// Whether there is any change among it.
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty()
+    }
+    /// For a person to read.
+    pub(super) fn told(&self) -> Vec<String> {
+        let all = self.first.iter().chain(self.lines.iter().map(|l| &l.1)).map(|l| l.chars().take(100).collect());
+        all.take(LINES).chain(self.more.then(|| "…".into())).collect()
+    }
+    fn add(&mut self, part: String, line: &str) {
+        if self.lines.len() < LINES { self.lines.push((part, line.into())) } else { self.more = true }
+    }
+    /// What of `all` isn't in `played`, which has the rest of it in the same order.
+    pub(super) fn add_all(&mut self, all: &[(String, Change)], played: &[(String, Change)]) {
+        let mut played = played.iter().peekable();
+        for c in all { if played.next_if(|p| *p == c).is_none() { self.add(c.0.clone(), write_lines(std::slice::from_ref(c)).trim_end()) } }
+    }
+    /// The player has changed these parts.
+    pub(super) fn forget(&mut self, parts: impl Fn(&str) -> bool) {
+        self.lines.retain(|l| !parts(&l.0));
+        if self.lines.is_empty() { *self = Self::default() }
+    }
+}
+/// What a project keeps of a circuit. Nothing for the stock circuit.
+pub(super) fn write(changes: &[(String, Change)], even: bool, left: &Left) -> String {
+    if changes.is_empty() && !even && left.lines.is_empty() && left.first.is_none() { return String::new() }
+    let first = left.first.clone().unwrap_or(format!("{FORM} {VERSION}"));
+    let first = first.split_whitespace().filter(|w| *w != EVEN).chain(even.then_some(EVEN)).collect::<Vec<_>>().join(" ");
+    left.lines.iter().fold(format!("{first}\n{}", write_lines(changes)), |t, l| t + &l.1 + "\n")
+}
 /// The changes, and the lines that say nothing to this version, or that this circuit can't have after those before them: one of them doesn't take the others with it. The first line is among
 /// the lost if a later version wrote it: what can be read of such a text is read.
 pub fn read_changes(text: &str, stock: &List) -> (Vec<(String, Change)>, Vec<String>) {
-    let (mut changes, mut lost): (Vec<(String, Change)>, Vec<String>) = (vec![], vec![]);
-    let text = text.trim_start_matches('\u{feff}');
-    let mut lose = |line: &str| match lost.len() {
-        // nobody reads more, and a text may be anything
-        0..LINES => lost.push(line.chars().take(100).collect()),
-        LINES => lost.push("…".into()),
-        _ => {}
-    };
-    if let Some(first) = text.lines().map(str::trim).find(|l| l.split_whitespace().next() == Some(FORM) && *l != format!("{FORM} {VERSION}")) { lose(first) }
+    let (changes, _, left) = read(text, stock);
+    (changes, left.told())
+}
+/// The same, with whether it is brought to the stock circuit's loudness.
+pub(super) fn read(text: &str, stock: &List) -> (Vec<(String, Change)>, bool, Left) {
+    let (mut changes, mut left): (Vec<(String, Change)>, Left) = Default::default();
+    let mut text = text.trim_start_matches('\u{feff}');
+    if text.len() > TEXT {
+        // a text may be anything. The line that is cut off there goes too
+        text = &text[..text.floor_char_boundary(TEXT)];
+        text = &text[..text.rfind('\n').unwrap_or(0)];
+        left.more = true;
+    }
+    let first = text.lines().map(str::trim).find(|l| is_first(l));
+    let even = first.is_some_and(|l| l.split_whitespace().any(|w| w == EVEN));
+    left.first = first.filter(|l| l.split_whitespace().nth(1) != Some(&VERSION.to_string())).map(Into::into);
     let now = |name: &str| stock.old.iter().find(|o| o.0 == name).map_or(name, |o| o.1).to_string();
     let mut all = stock.placed();
     for line in lines(text) {
@@ -187,10 +250,11 @@ pub fn read_changes(text: &str, stock: &List) -> (Vec<(String, Change)>, Vec<Str
         };
         match read {
             Some((name, change)) if changes.len() < LINES && stock.change(&mut all, &name, &change).is_ok() => changes.push((name, change)),
-            _ => lose(line),
+            // no part has a dot in its name
+            _ => left.add(now(words[0].split('.').next().unwrap_or_default()), line),
         }
     }
-    (changes, lost)
+    (changes, even, left)
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -207,10 +271,65 @@ pub(super) fn is_name(x: &str) -> bool {
 }
 
 impl List {
+    /// A circuit's list as `circuits` has it. Each of its supplies is a part too, with its net's name. `input` and `output` are what its drawing calls them. A part that the
+    /// breadboard hasn't got stops here, by its name: a kind or type that it lacks, a pot with its wiper, a trimmer.
+    pub fn of(parts: &Parts, input: &str, output: &str) -> Self {
+        let net = |n: &str| if n == "gnd" { GROUND.to_string() } else { n.to_string() };
+        let supplies = parts.supplies().iter().map(|(n, volts)| Part { name: n.to_string(), kind: Kind::Supply(*volts), ends: vec![n.to_string(), GROUND.into()] });
+        let others = parts.all().iter().map(|p| {
+            // what a pot's track is like, its knob knows
+            let kind = Kind::read(p.kind, if p.kind == "pot" { p.value.trim_end_matches(['A', 'B', 'C']) } else { p.value }).unwrap_or_else(|| panic!("{}: there is no {} {} to play", p.name, p.kind, p.value));
+            // a pot with its wiper, for one, would be another circuit without it
+            assert!(p.ends.len() == kind.ends(), "{}: a {} with {} ends can't be played, only one with {}", p.name, p.kind, p.ends.len(), kind.ends());
+            assert!(p.at.is_none(), "{}: a trimmer can't be played", p.name);
+            Part { name: p.name.into(), kind, ends: p.ends.iter().map(|n| net(n)).collect() }
+        });
+        Self { parts: supplies.chain(others).collect(), input: net(parts.edge(input)), output: net(parts.edge(output)), old: &[] }
+    }
     /// A whole circuit as text: a line for each part, as one is added. None if there is a line that can't be read.
     pub fn read(text: &str, input: &str, output: &str) -> Option<Self> {
         let parts = lines(text).map(|l| read_part(&l.split_whitespace().collect::<Vec<_>>())).collect::<Option<_>>()?;
         Some(Self { parts, input: input.into(), output: output.into(), old: &[] })
+    }
+    /// These changes with one more: what it takes the place of goes, and so does what leaves a part as it was.
+    pub fn with(&self, changes: &[(String, Change)], part: &str, change: Change) -> Changes {
+        let mut all = changes.to_vec();
+        let stock = self.parts.iter().find(|p| p.name == part);
+        if let Some((_, Change::Add(kind, ends))) = all.iter_mut().find(|c| c.0 == part && matches!(c.1, Change::Add(..))) {
+            // a part that was added has no way that it was before
+            match &change {
+                Change::Be(other) => { *kind = *other; return all }
+                Change::Move(end, net) => { if let Some(e) = ends.get_mut(*end) { *e = net.clone() } return all }
+                Change::Out => { all.retain(|c| c.0 != part); return all }
+                _ => {}
+            }
+        }
+        all.retain(|(name, old)| name != part || match (&change, old) {
+            (Change::Be(_), Change::Be(_)) | (Change::Out | Change::Bridged, Change::Out | Change::Bridged) => false,
+            (Change::Move(a, _), Change::Move(b, _)) => a != b,
+            _ => true,
+        });
+        let same = stock.is_some_and(|p| match &change { Change::Be(kind) => *kind == p.kind, Change::Move(end, net) => p.ends.get(*end) == Some(net), _ => false });
+        if !same { all.push((part.into(), change)) }
+        all
+    }
+    /// The first name that a new part can have: none that is taken, also by one that can't be played here.
+    pub fn free_name(changes: &[(String, Change)], left: &Left) -> String {
+        (1..).map(|i| format!("X{i}")).find(|n| changes.iter().all(|c| c.0 != *n) && left.lines.iter().all(|l| l.0 != *n)).unwrap()
+    }
+    /// The part as these changes leave it: its kind, its ends, and `Out` or `Bridged` if it is that.
+    pub fn after(&self, changes: &[(String, Change)], part: &str) -> Option<(Part, Option<Change>)> {
+        let mut it = self.parts.iter().find(|p| p.name == part).cloned().map(|p| (p, None));
+        for (_, change) in changes.iter().filter(|c| c.0 == part) {
+            match (change, &mut it) {
+                (Change::Add(kind, ends), None) => it = Some((Part { name: part.into(), kind: *kind, ends: ends.clone() }, None)),
+                (Change::Be(kind), Some((p, _))) => p.kind = *kind,
+                (Change::Move(end, net), Some((p, _))) => if let Some(e) = p.ends.get_mut(*end) { *e = net.clone() },
+                (Change::Out | Change::Bridged, Some((_, place))) => *place = Some(change.clone()),
+                _ => {}
+            }
+        }
+        it
     }
     /// Every net's name, once.
     pub fn nets(&self) -> Vec<&str> {
