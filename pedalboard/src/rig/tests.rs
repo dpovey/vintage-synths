@@ -636,7 +636,7 @@ fn a_loop_through_the_mixer_is_cut_and_stays_cut() {
         let on = heard.iter().rposition(|x| x[0] != 0.0).unwrap() as f32 / 48000.0;
         println!("gain {gain}, {late} samples: silent after {on:.2} s, {:.2} s of them loud", loud(&heard));
         assert_eq!(b.r().silence, Some(Silence::Howled));
-        assert!(on < 7.0 && loud(&heard) < 0.7);
+        assert!(on < 7.0 && loud(&heard) < 2.0);
         assert_eq!(ASKED.get(), 0);
         assert_eq!(peak(&b.play(1.0, strum_f)), 0.0, "until the player turns it on");
         // without the loop it then goes on
@@ -710,8 +710,10 @@ struct Loop<'a> {
     told: bool,
     /// Seconds of a held note before, which the guard believes.
     held: f32,
+    /// How loud somebody plays chords all the while.
+    along: f32,
 }
-const LOOP: Loop = Loop { pedals: &[], trim: 12.8, volume: 0.0, back: 1.0, late: 700, told: true, held: 0.0 };
+const LOOP: Loop = Loop { pedals: &[], trim: 12.8, volume: 0.0, back: 1.0, late: 700, told: true, held: 0.0, along: 0.0 };
 
 impl Loop<'_> {
     /// Seconds of it that were loud, and whether it was cut, in so many. `set` may turn knobs.
@@ -733,7 +735,7 @@ impl Loop<'_> {
         }
         b.world.world().devices[0].loops = Some((0, self.back / 2.0, self.late));
         let mut heard = Vec::new();
-        while heard.len() < seconds * 48000 && b.r().silence.is_none() { heard.extend(b.play(0.1, |t| 0.0003 * noise((t * 48000.0) as u32))) }
+        while heard.len() < seconds * 48000 && b.r().silence.is_none() { heard.extend(b.play(0.1, |t| 0.0003 * noise((t * 48000.0) as u32) + self.along * strum_f(t))) }
         let of_volume = 10.0_f32.powf(self.volume / 20.0);
         let loud = heard.chunks(960).filter(|w| peak(w) > 0.5 * of_volume).count() as f32 * 0.02;
         (loud, b.r().silence == Some(Silence::Howled))
@@ -744,12 +746,14 @@ fn noise(k: u32) -> f32 {
     let x = (k ^ 0x9E37_79B9).wrapping_mul(0x85EB_CA6B);
     (x ^ (x >> 15)).wrapping_mul(0xC2B2_AE35) as f32 / u32::MAX as f32 * 2.0 - 1.0
 }
-/// Does each of these on threads of their own: as many as the tests may have, or a third of the computer's.
-fn side_by_side<T: Sync>(all: &[T], one: impl Fn(usize, &T) + Sync) {
+/// Does each of these, and then fails with all that is wrong. On threads of their own: as many as the tests may have, or a third of the computer's.
+fn side_by_side<T: Sync>(all: &[T], one: impl Fn(usize, &T) -> Result<(), String> + Sync) {
+    let bad = std::sync::Mutex::new(Vec::new());
     let next = std::sync::atomic::AtomicUsize::new(0);
     let told = std::env::var("RUST_TEST_THREADS").ok().and_then(|n| n.parse().ok());
     let threads = told.unwrap_or_else(|| std::thread::available_parallelism().map_or(2, |n| n.get().div_ceil(3)));
-    std::thread::scope(|s| for _ in 0..threads { s.spawn(|| while let Some((i, x)) = { let i = next.fetch_add(1, Relaxed); all.get(i).map(|x| (i, x)) } { one(i, x) }); });
+    std::thread::scope(|s| for _ in 0..threads { s.spawn(|| while let Some((i, x)) = { let i = next.fetch_add(1, Relaxed); all.get(i).map(|x| (i, x)) } { if let Err(e) = one(i, x) { bad.lock().unwrap().push(e) } }); });
+    assert!(bad.lock().unwrap().is_empty(), "{}", bad.lock().unwrap().join("\n"));
 }
 
 #[test]
@@ -765,7 +769,22 @@ fn a_loop_is_cut_whatever_pedals_are_in_it() {
         let (loud, cut) = l.run(&format!("through-{i}"), 60, |_, _| {});
         println!("{:?} after {} s, volume {}, back {}: {loud:.1} s loud, {}", l.pedals, l.held, l.volume, l.back, if cut { "cut" } else { "still on" });
         // what never gets loud may go on
-        assert!(if cut { loud < 12.0 } else { loud < 0.5 }, "{:?} after {} s: {loud} s loud, cut: {cut}", l.pedals, l.held);
+        if if cut { loud < 10.0 } else { loud < 0.5 } { Ok(()) } else { Err(format!("{:?} after {} s: {loud} s loud, cut: {cut}", l.pedals, l.held)) }
+    });
+}
+
+#[test]
+fn a_loop_is_cut_that_dies_down_or_jumps_or_has_somebody_playing_along() {
+    // dies down altogether when it is asked; jumps by 20 dB from one look to the next; and never falls below what somebody plays
+    let all = [
+        Loop { volume: -12.0, back: 6.0, trim: 0.0, late: 450, held: 4.0, ..LOOP }, Loop { back: 3.0, trim: 6.0, late: 450, held: 4.0, ..LOOP }, Loop { pedals: &["phasecm74"], back: 1.5, late: 200, ..LOOP }, Loop { pedals: &["ensemblea74"], trim: 0.0, back: 1.5, late: 200, held: 4.0, ..LOOP },
+        Loop { pedals: &["filterma74"], trim: 0.0, back: 1.5, held: 4.0, ..LOOP }, Loop { pedals: &["filterma74"], back: 0.5, late: 1700, ..LOOP }, Loop { pedals: &["filterma74", "pitchev75", "phaseeh74"], back: 6.0, late: 200, held: 4.0, ..LOOP },
+        Loop { along: 1.0, ..LOOP }, Loop { along: 1.0, held: 4.0, ..LOOP },
+    ];
+    side_by_side(&all, |i, l| {
+        let (loud, cut) = l.run(&format!("hard-{i}"), 30, |_, _| {});
+        println!("{:?} after {} s, volume {}, back {}, along {}: {loud:.1} s loud, {}", l.pedals, l.held, l.volume, l.back, l.along, if cut { "cut" } else { "still on" });
+        if cut && loud < 7.0 { Ok(()) } else { Err(format!("{i}, {:?}: {loud} s loud, cut: {cut}", l.pedals)) }
     });
 }
 
@@ -776,23 +795,40 @@ fn a_loop_that_comes_back_late_is_cut_whether_the_devices_say_so_or_not() {
     side_by_side(&all, |i, l| {
         let (loud, cut) = l.run(&format!("late-{i}"), 60, |_, _| {});
         println!("{} samples late, told: {}, after {} s, back {}: {loud:.1} s loud", l.late, l.told, l.held, l.back);
-        assert!(cut && loud < 12.0, "{} samples late, told: {}, after {} s, back {}: {loud} s loud, cut: {cut}", l.late, l.told, l.held, l.back);
+        if cut && loud < 5.0 { Ok(()) } else { Err(format!("{} samples late, told: {}, after {} s, back {}: {loud} s loud, cut: {cut}", l.late, l.told, l.held, l.back)) }
     });
 }
 
+/// Every dip in a tone that is held: by how many dB, and for how many seconds.
+fn dips(x: &[[f32; 2]]) -> Vec<(f32, f32)> {
+    // three waves of 330 Hz are 436 samples
+    let level: Vec<f32> = x.windows(436).step_by(48).map(|w| (w.iter().map(|x| x[0] * x[0]).sum::<f32>() / 436.0).sqrt()).collect();
+    let most = level.iter().fold(0.0_f32, |m, x| m.max(*x));
+    level.chunk_by(|a, b| (*a < 0.8 * most) == (*b < 0.8 * most)).filter(|c| c[0] < 0.8 * most).map(|c| (db(c.iter().fold(most, |m, x| m.min(*x)) / most), c.len() as f32 / 1000.0)).collect()
+}
+
 #[test]
-fn a_held_note_is_asked_about_for_as_long_as_the_devices_take() {
-    for (late, want) in [(200, 0.13), (9600, 0.33)] {
+fn a_held_note_is_asked_about_with_one_dip_and_no_silence() {
+    let mut b = Bench::playing("held-note");
+    b.silent(0.3);
+    let d = dips(&b.play(3.0, sine(330.0, 0.05))[4800..]);
+    assert!(d.len() == 1 && (d[0].0 + 5.0).abs() < 0.2 && (d[0].1 - 0.13).abs() < 0.02, "{d:?}");
+}
+
+#[test]
+fn a_silence_lasts_for_as_long_as_the_devices_take() {
+    for (late, want) in [(200, 0.97), (9600, 1.12)] {
         let mut box_ = Nature::new("Box", 2, 2, 48000.0);
         box_.delay = (late / 2, late / 2);
+        box_.loops = Some((0, 1.0, 200));
         let mut b = Bench::new(&format!("as-long-{late}"), vec![box_]);
         b.r().choose(Some(BOX.into()), Some(BOX.into()));
         b.r().choose_level(Level::Own(0.0));
+        b.r().set_volume(0.0);
         b.r().sound(true);
-        b.silent(0.3);
-        let x = b.play(3.0, sine(330.0, 0.05));
-        let silent = x[4800..].windows(2).filter(|w| w.iter().all(|x| *x == [0.0; 2])).count() as f32 / 48000.0;
-        assert!((silent - want).abs() < 0.03, "{late} samples: {silent} s");
+        let x = b.play(4.0, |t| 0.01 * strum_f(t));
+        let silent = x[9600..].chunk_by(|a, b| (*a == [0.0; 2]) == (*b == [0.0; 2])).find(|c| c[0] == [0.0; 2] && c.len() > 2400).map_or(0.0, |c| c.len() as f32 / 48000.0);
+        assert!((silent - want).abs() < 0.05, "{late} samples: {silent} s");
     }
 }
 
@@ -816,10 +852,12 @@ fn more_volume_or_another_level_ends_the_belief_in_a_player() {
         let mut b = Bench::playing(&format!("belief-{what}"));
         b.r().set_volume(-20.0);
         let note = sine(330.0, 0.05);
-        let silent = |x: &[[f32; 2]]| x.windows(2).filter(|w| w.iter().all(|x| *x == [0.0; 2])).count() > 2400;
-        assert!(silent(&b.play(3.0, note)) && !silent(&b.play(2.5, note)));
+        b.silent(0.3);
+        assert!(dips(&b.play(3.0, note)[4800..]).len() == 1 && dips(&b.play(2.5, note)).is_empty());
         change(b.r());
-        assert_eq!(silent(&b.play(0.5, note)), asks, "{what}");
+        // once the change itself is over
+        b.play(0.03, note);
+        assert_eq!(dips(&b.play(0.5, note)).len(), asks as usize, "{what}");
     }
 }
 

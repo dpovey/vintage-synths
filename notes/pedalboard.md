@@ -185,34 +185,51 @@ If one core isn't enough, first calculate one side only as far as the first ster
 
 An input below −50 dB counts only if it makes the output loud, as a distortion all the way up does with a faint loop.
 
-Played notes can look the same, so suspicion only starts a test: the output is silent for 0.12 s, and for as much longer as the devices say that the sound is on its way.
+Played notes can look the same, so suspicion only starts a question, and a silence comes only after an answer.
 
-- **The input stays up:** somebody is playing. The guard believes them for 30 s, later for 2 minutes. From the third such test on, the times in the last column double with each, up to 32 s (40 s for the fourth sign).
-- **It falls by 10 dB:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more, and longer while a note swells; if the input comes up again, it was the player. If not, the sound returns, and for ten seconds of sound the guard is in doubt.
-- **The same again:** it waits for 2 s, and the third time for 3 s. If nobody has played by then, the sound goes off and stays off. Most of the time that this takes is silent.
-- **The silence comes back late,** as a hole in the input after the test, or the input falls just after it: then the devices say too little. The guard is in doubt and tests again, longer by as much as it has found, up to half a second.
+1. **A dip.** The output goes down by 5 dB for 0.12 s, with edges of 9 ms. The guard keeps what it has sent and what the pedals have given. It looks for a delay, up to half a second, at which the input goes as the output went, and not just as the pedals did.
+   It also counts if the input falls by 25 dB with the dip and comes back after it: some loops die down altogether. The mono sum is compared as well as each side.
+2. **If that isn't clear,** two more dips follow, of 0.08 and 0.16 s. A player is seldom hit by chance twice.
+3. **A full input** hides 5 dB, so there the dip is 18 dB deep. If the input stays full even then, and nobody is known to play, there is one at −40 dB.
+4. **The input didn't follow:** somebody is playing. The guard believes them for 30 s, later for 2 minutes. From the third such answer on, the times in the last column double with each, up to 32 s (40 s for the fourth sign).
+5. **It followed:** the output is silent for 0.12 s, and for as much longer as the devices say, or the question found, that the sound is on its way. If the input stays up, somebody is playing after all.
+6. **It falls by 10 dB in the silence:** that was our own sound, or the player muted the strings just then. The output stays silent for up to 0.8 s more, and longer while a note swells; if the input comes up again, it was the player. If not, the sound returns, and for ten seconds of sound the guard is in doubt: the next sign brings the silence without a question.
+7. **The same again:** it waits for 2 s, and the third time for 3 s. If nobody has played by then, the sound goes off and stays off. Most of the time that this takes is silent.
 
 Another input, output, block length, level or more volume ends the belief at once. What it was suspicious of stays, so turning a knob doesn't hold it off.
 
-**What holds,** with a made-up device whose output comes back at its input, and noise at −70 dB as the only guitar (F-1395). "Loud" is over half of what the volume allows:
+A look during a question takes about 4 µs, 0.3 % of a block of 64 samples. It comes once in 20 ms and allocates nothing.
+
+**What holds,** with a made-up device whose output comes back at its input, and noise at −70 dB as the only guitar (F-1399). "Loud" is over half of what the volume allows:
 
 | In the loop | Loud before the sound stays off, at most | After a held note of 4 s |
 |---|---|---|
-| no pedals, 10 to 92 ms late | 0.4 s | 1.6 s |
-| no pedals, 100 to 300 ms late, whether the device says so or not | 1.4 s | 2.1 s |
-| each pedal alone at its usual setting | 5.2 s (Comp-Te62) | 7.3 s (Comp-Te62) |
+| no pedals, 4 to 92 ms late | 1.4 s | 1.6 s |
+| no pedals, 100 to 300 ms late, whether the device says so or not | 1.6 s | 2.4 s |
+| each pedal alone at its usual setting | 6.0 s (Comp-Te62) | 8.2 s (Phase-Cm74) |
 | wah, Drive-Ib79, phaser and chorus; or compressor, chorus and plate | 6.1 s | 5.4 s |
-| Drive-Pc79 all the way up, a loop 46 to 54 dB down | 3.8 s | 4.8 s |
+| Drive-Pc79 all the way up, a loop 30 to 54 dB down | 3.9 s | 4.8 s |
+| no pedals, with chords played softly along | 0.6 s | 1.3 s |
+
+720 loops of random kinds, with up to three pedals, were loud for 1 s on average. 12 of them, all after a held note and 11 with Phase-Se68, Filter-Ma74 or Fuzz-Ty75, were still on after 30 s and had been loud for 1.5 to 14 s.
 
 **What doesn't hold:**
 
 - While somebody plays loudly, a loop is hard to tell from them. It was still on after 30 s of loud chords, and went off 4 s after they ended.
-- A loop that falls silent again and again, up to eight times a second, as through an amplifier's tremolo, was still on after 20 s. So was one with somebody turning a fuzz's volume to and fro.
-- A loop that never gets loud may go on: Fuzz-Ty75 alone holds one there. Fuzz-Eh70 all the way up, with a loop 54 dB down after a held note, was still on after 15 s, 5 of them loud.
-- A player gets gaps: see below.
+- A loop that falls silent again and again, up to eight times a second, as through an amplifier's tremolo, was still on after 20 s. So was one with somebody turning a fuzz's volume to and fro, after a held note.
+- A loop that never gets loud may go on. Fuzz-Eh70 all the way up, with a loop 54 dB down after a held note, was still on after 15 s, 5 of them loud.
+- Not measured, but it follows from how the guard asks: it can miss a loop that comes back later than half a second, or one that drives the input more than 36 dB beyond full, or 14 dB while it believes a player.
+- A player gets dips: see below.
 
-**What it costs a player** (F-1396): no "off" in 279 minutes of made-up playing: phrases, muted notes, swells, chords into a full input, long fuzz notes, a magnetic bow and an echo that rings without end, with nothing on the board, Comp-Te62, Fuzz-Eh70, Echo-R77 and two pairs of them.
-The gaps came three to five times in the first minute on average, and then once or twice a minute; together they take 1 % of the time, and 3.5 % with the worst board and phrases. Most last 0.12 s. If the player mutes the strings just then, the gap lasts up to a second.
+**What it costs a player** (F-1399): no "off" in 279 minutes of made-up playing: phrases, muted notes, swells, chords into a full input, long fuzz notes, a magnetic bow and an echo that rings without end, with nothing on the board, Comp-Te62, Fuzz-Eh70, Echo-R77 and two pairs of them.
+
+| | How often | How deep | How long |
+|---|---|---|---|
+| dips | 2.7 a minute; five in the first minute of steady playing, then one or two a minute | 5 dB | 0.08 to 0.16 s |
+| deep dips, only while the input is full | one in two minutes | 18 dB | 0.08 to 0.16 s |
+| silences | 11, one in 25 minutes | | 0.12 to 0.2 s, one of them 0.5 s |
+
+The edges of a dip make a click 64 dB or more below a steady low note.
 
 **A mixer** sends many inputs and can take the sound back on any pair of channels. The page lists every input with its name, if the device gives one, and its level, and remembers the choice for each device.
 
@@ -234,7 +251,7 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 |---|---|
 | Each effect against the same one alone; every change while a tone plays, without a click or an allocation; a soft note after silence; a pedal that fails, or mends itself | tests with a made-up device behind the interface that Core Audio has here |
 | The start, a board being opened, a device that goes, returns or stops calling, 44.1 kHz, a device with 28 inputs, strips and blocks of other sizes, loops of many kinds, setting the level by playing | the same |
-| That the tests see a fault: 86 planted ones, each alone, in the sound, the guard, the routing, the files and the window | each makes a test fail |
+| That the tests see a fault: 109 planted ones, each alone, in the sound, the guard, the routing, the files and the window | each makes a test fail |
 | The board's mouse, keys and pages | a tour that clicks and types through the window, without a screen |
 | Core Audio's callback, and two devices joined | by hand, with silence, on devices that have no input |
 | **Not checked:** a real input, the guitar's level against a real pedal, the delay by a cable, the interface pulled out while playing, macOS's question for permission | needs somebody with a guitar: [what to try](#what-to-try-with-a-guitar) |
@@ -250,7 +267,7 @@ Start with the amplifier or the headphones turned down.
 5. Hold a chord, and step pedals on and off, drag one to another place, hide it and undo. *No click, no gap.*
 6. Look at the delay in the bar and play fast. *It feels immediate at 64 samples; try 32 and 128.*
 7. Pull the interface's cable out while you play, and put it back. *Silence and a line, then the sound comes back by itself, without a bang.*
-8. Hold one note as long as it lasts, with the distortion high. *A few gaps of an eighth of a second, ever further apart.*
+8. Hold one note as long as it lasts, with the distortion high. *The note goes down a little for an eighth of a second, a few times, ever further apart. It never falls silent.*
 9. With a mixer: choose its main mix as the input. *The sound stays off and says why.*
 10. Quit and open it again. *The board is as it was, at −12 dB.*
 

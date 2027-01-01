@@ -39,8 +39,9 @@ so a quiet pickup drives the pedals as hard as a loud one. You can also set the 
 
 If our own sound comes back all the same, the program turns itself off and says so. Such a loop can still be loud for some seconds, longest with a compressor or a phaser on the board, so try a new connection with the volume low.
 
-**What you may notice of that:** loud playing without rests, and a long or steady note, can look like a loop. The program then goes silent for an eighth of a second and listens whether you are still there: a few times in the first minute, then once or twice a minute.
-With a slow device, such as Bluetooth headphones, the gap is longer by its delay. If you mute the strings at that moment, the silence lasts up to a second, or until you play again.
+**What you may notice of that:** loud playing without rests, and a long or steady note, can look like a loop. The program then turns the sound down a little for an eighth of a second and listens whether the guitar follows: about five times in the first minute, then once or twice a minute.
+While the input is full, it turns it down a lot. So set the interface's gain low enough that the clip lamp stays off.
+Only if the guitar seems to follow, which happened to our made-up player once in 25 minutes, does it go silent for an eighth of a second, and longer with a slow device, such as Bluetooth headphones. If you mute the strings at that moment, the silence lasts up to a second, or until you play again.
 It turns itself off only if the input falls silent with it three times in a row and nobody plays on. If that was you, press **Turn the sound on**.
 
 **What it can't tell:** while you play loudly, a loop can hide behind you, and one that a tremolo cuts off several times a second goes on. Turn the volume down if something rings that you don't play.

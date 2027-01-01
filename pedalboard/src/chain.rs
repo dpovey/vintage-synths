@@ -440,10 +440,12 @@ impl Chain {
             // the limit comes before the volume, so that the volume is the loudest that can come out
             let most = self.left[k].abs().max(self.right[k].abs());
             self.over = (1.0 + (self.over - 1.0) * let_go).max(most);
-            let g = self.volume * self.risen * self.open * self.guard.gain();
+            let g = self.volume * self.risen * self.open;
+            let asks = self.guard.gain();
             (a[k], b[k]) = ((self.left[k] / self.over).clamp(-1.0, 1.0) * g, (self.right[k] / self.over).clamp(-1.0, 1.0) * g);
+            if self.guard.hear(guitar[k], [a[k], b[k]], most / self.over) { link.howled.store(true, Release) }
+            (a[k], b[k]) = (a[k] * asks, b[k] * asks);
             let loud = a[k].abs().max(b[k].abs());
-            if self.guard.hear(guitar[k], loud, most / self.over) { link.howled.store(true, Release) }
             peak = peak.max(loud);
             over = over.max(self.over);
             self.silent = if loud == 0.0 { self.silent.saturating_add(1) } else { 0 };
