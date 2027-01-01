@@ -71,3 +71,30 @@ Run on 2 January 2027 with [`variable_mu_circuit.py`](../scripts/variable_mu_cir
 ### What is assumed about the iron
 
 Nothing yet: the transformers are ideal. When they get losses, their values come only from the chart's end without limiting; the rest of the chart stays a test.
+
+## The second run: 24 mA
+
+### Is there an independent figure for the idle current?
+
+None that settles it. Searched on 2 January 2027: the book and its drawing, a later redrawing, the manuals of two of today's replicas with the same valve, and what repairers write. What was found, for each half of one channel:
+
+| Source | Says | So |
+|---|---|---|
+| The meter on the drawing | 30 Ω against 4700 Ω and the movement. A VU meter without its rectifier stands at 0 with 0.142 mA | at least 22.2 mA; 27 if the movement has 1 kΩ |
+| ZERO on the drawing | its track goes from about −19 V to ground | in our circuit 15.7 to 27.1 mA |
+| A repairer on GroupDIY | replacement valves drew 14 to 20 mA at rest, and 14 was "not too far off the original" | 28 mA, if that is for a whole valve in this circuit; the page couldn't be opened, and the search's summary doesn't say how it was measured |
+| The book, the drawing, the replicas | no amperes | nothing |
+
+So it is between 22 and 27 mA. The 28 mA of the first run was already at the end of ZERO's track, and its curve 2 failed. **We take 24 mA, chosen to fit curves 2 and 3.** These two are no longer a test.
+
+### What counts as a pass now
+
+Written before this run. The limits are those of the first table, unchanged. What was seen at 24 mA before: the gain of 10.4 dB, and curves 2 and 3.
+
+| | Pass | If it fails |
+|---|---|---|
+| Curve 1 | straight within 0.3 dB up to 20 dBm | stop |
+| E, positions 1 to 4 | within 30 % of 0.3, 0.8, 2 and 5 s | stop |
+| Curves 4 and 5 | within 1 dB, DC THRESHOLD set at 10 dBm in | stop |
+| C2 | curves 3, 4 and 5 rise by less than 0.5 dB from 20 to 25 dBm | say so |
+| C3 | the knobs' order for curves 3, 4 and 5, and "a little" under a quarter | say so |

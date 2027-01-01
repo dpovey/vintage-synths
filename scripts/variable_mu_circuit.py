@@ -12,9 +12,9 @@ import spice
 from valve_stages import AX7, BH7, soft, triode
 from variable_mu_valves import POWER, REMOTE, SHARE
 
-# What neither the drawing nor the book says, and why it is so here. None of it was changed after the curves were seen.
+# What neither the drawing nor the book says, and why it is so here. Only `idle` was changed after the curves were seen: 28 mA in the first run.
 GIVEN = dict(
-    idle=28e-3,      # amperes in each half with ZERO set: 0 on a VU meter without its rectifier is 0.15 mA, through R106's 4700 ohms and the movement's own 1 to 3 k, from 30 ohms
+    idle=24e-3,      # amperes in each half with ZERO set, chosen to fit curves 2 and 3. The meter allows 22.2 and more, and ZERO's track up to 27.1
     tail=-7.,        # volts at C303: the -31 V before the choke L302, by the book's -17 V behind R301, through a choke of 85 ohms, as Sowter has one
     raw=435.,        # the supply ahead of the regulator: 420 to 450 V on the drawing
     bias=-13.75,     # of the 6973: -13 to -14.5 V on the drawing
@@ -187,7 +187,13 @@ def straight(**other):
     print(f"B1 gain without limiting {gain:.2f} dB, {'passes' if 6 <= gain <= 11 else 'FAILS'}\nB2 in {x}\n   off a straight line {np.round(off, 2)}, {'passes' if abs(off[:6]).max() < .3 else 'FAILS'} up to 20\n   distortion % {np.round(got[:, 2], 2)}", flush=True)
 def times():
     """D and E, with the knobs where curve 3 has them."""
-    z, loss, dc = zero_for(), 11.53, .598
+    z = zero_for()
+    loss = stairs([-10], ac=0., loss=0., zero=z)[0, 0] + 10.45
+    lo, hi = .3, .9
+    for _ in range(6):
+        dc = (lo + hi) / 2
+        lo, hi = (dc, hi) if stairs([0, 10], loss=loss, zero=z, dc=dc)[1, 0] > CHART[3][10] else (lo, dc)
+    print(f"ZERO at {z:.2f} V, attenuator {loss:.2f} dB, DC THRESHOLD {dc:.3f}")
     k = np.array([0, 2, 4, 6, 8, 12, 16, 20, 25, 30, 36, 42, 50, 58, 66, 74.])
     gain = spice.db([spice.run(channel("0", zero=z - v, ac=0., loss=loss).replace("Bi s 0 V=0", "Vi s 0 DC 0 AC 1"), "ac lin 1 1000 1000", "vm(o)")[0][1] for v in k])
     turned = gain[0] - gain
@@ -237,7 +243,7 @@ def curves(**other):
 
 def others():
     """What hangs on each thing that had to be assumed: gain, and how far curves 2 and 3 are off at worst, each knob set again at 10 dBm in."""
-    for name, other in {"as assumed": {}, "R115 of 100 k": dict(track=100e3), "its tap at a quarter": dict(tap=.25), "at three quarters": dict(tap=.75), "R101 of 150": dict(across=150.), "24 mA in a half": dict(idle=24e-3),
+    for name, other in {"as assumed": {}, "R115 of 100 k": dict(track=100e3), "its tap at a quarter": dict(tap=.25), "at three quarters": dict(tap=.75), "R101 of 150": dict(across=150.), "the first run's 28 mA in a half": dict(idle=28e-3),
                         "C303 at -12 V": dict(tail=-12.), "windings of twice the ohms": dict(t102=(540, 40), t103=(80, 6000), t104=(400, 50, 100))}.items():
         z = zero_for(**other)
         gain = stairs([-10], ac=0., loss=0., zero=z, **other)[0, 0] + 10
