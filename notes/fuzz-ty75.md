@@ -109,7 +109,7 @@ Millions of instructions for a second of stereo sound at 48 kHz, the whole plug-
 | The first 3 s of silence | 475 | |
 | Silence after that | 20 | |
 
-By the plug-ins with as many instructions in [the table of costs](circuit-solver.md#what-it-costs), a guitar takes some 6 to 8 % of one core of an M5 Pro. Noise at full scale takes some 30 %, over the 10 % that we aim for. The Mac was too busy to time it better.
+By the plug-ins with as many instructions in [the table of costs](circuit-solver.md#what-it-costs), a guitar takes some 6 to 8 % of one core of an M5 Pro. Noise at full scale takes some 30 %, over the 10 % that we aim for. Both shares are worked out from the counts, not timed.
 
 Folding is the loudest tone that isn't in the sound, against the louder of the tone and its octave. With BOOST all the way up, which is the worst:
 
