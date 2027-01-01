@@ -27,7 +27,7 @@ GIVEN = re.compile(rb"""(?:passw(?:or)?d|passphrase|secret|(?<!publickey)token|a
 WORDS = re.compile(rb"""(?:passw(?:or)?d|passphrase)["']?\s*(?::|=|=>)\s*(?:"(?![$<{(%])[^"]{6,}"|'(?![$<{(%])[^']{6,}'|(?![$<{(%"'\[])(?=\S*\d)[^\s(){};,]{8,}(?=\s|$))|(?-i:\b[A-Z][A-Z0-9_]*_PASS)=["']?(?![$<{(%"'])[^\s(){};]{6,}|--(?:password|passphrase|token|secret|api-key)[ =](?![$<{(%"'\[\\-])(?=\S*[\d\W])\S{6,}|--(?:password|passphrase)[ =]["'](?![$<{(%])[^"']{6,}["']""", re.I)
 KEY_FILES = re.compile(r"(?:.*/)?(?:\.env[^/]*|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]*\.(?:p12|pfx|p8|pem|key|jks|keychain(?:-db)?|ppk))", re.I)
 # (a file's path, its largest size) for kinds that main hasn't got in such a folder yet
-KINDS = []
+KINDS = [(r"pedalboard/icon/icon\.icns", 400_000)]   # the board's own icon, made by scripts/icon.py from the drawing beside it
 LICENCES = r"THIRD-PARTY\.txt|vendor/.*|(.*/)?(LICENSE|OFL)[^/]*"   # these name their authors
 TEXT = 1_000_000   # bytes: no document or table is near that
 MAGIC = [(b"\x89PNG", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF8", "gif"), (b"%PDF", "pdf"), (b"RIFF", "riff"), (b"FORM", "aiff"), (b"fLaC", "flac"), (b"ID3", "mp3"), (b"OggS", "ogg"), (b"II*\0", "tiff"), (b"MM\0*", "tiff"),

@@ -32,6 +32,11 @@ pub(super) fn noises(sr: f64) -> Drawn<MOVES> {
     let trims = ["VRCY1", "VRCY2"].map(|t| { let (t, ohms) = trimmer(&list, &mut b, t, "B"); assert!(ohms == CYMBALS); t });
     let tone = divider(&list, &mut b, "VRQT", TONE);
     let loads = [("tambourine-out", "VRVT", "RVT1"), ("quijada-out", "VRVQ", "RVQ1")].map(|(net, pot, on)| { let a = listed("amplifier"); knobs_load(&mut b, net, a.part(pot).number(), a.part(on).number()) });
+    // The tambourine's transistor shorts its collector at the top of the noise and lets it go within a few samples. Stepped by the trapezoidal rule, what was off in a number's last digit then grew
+    // in this capacitor until two strokes alike were two sounds (F-1865).
+    let [x, y] = list.part("CTAM4").ends[..] else { panic!("CTAM4 has two ends") };
+    let (x, y) = (b.at(x), b.at(y));
+    b.c.emptied(x, y);
     list.place(&mut b, &[]);
     let [tambourine, quijada] = ["VRVT RVT1", "VRVQ RVQ1"].map(|n| { let (pot, on) = n.split_once(' ').unwrap(); let a = listed("amplifier"); knob(a.part(pot).number(), a.part(on).number(), 0.5)[0] });
     let rest = Moves::new([0.5; 3], tambourine, quijada).0;

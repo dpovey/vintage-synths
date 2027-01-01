@@ -411,6 +411,25 @@
      }
  
      fn set_current_voice_capacity(&self, capacity: u32) {
+--- upstream/src/wrapper/clap/wrapper.rs
++++ vendor/nih_plug/src/wrapper/clap/wrapper.rs
+@@ -735,6 +735,16 @@ impl<P: ClapPlugin> Wrapper<P> {
+         wrapper
+     }
+ 
++    // Patch (vintage-synths): for a program that hosts the plug-in and draws its panel itself
++    pub fn gui_context(self: Arc<Self>) -> Arc<dyn crate::prelude::GuiContext> {
++        self.make_gui_context()
++    }
++
++    // Patch (vintage-synths): see `gui_context()`. Not while it plays: this takes the plug-in's lock
++    pub fn with_plugin<T>(&self, f: impl FnOnce(&P) -> T) -> T {
++        f(&self.plugin.lock())
++    }
++
+     fn make_gui_context(self: Arc<Self>) -> Arc<WrapperGuiContext<P>> {
+         Arc::new(WrapperGuiContext {
+             wrapper: self,
 --- upstream/src/wrapper/util/buffer_management.rs
 +++ vendor/nih_plug/src/wrapper/util/buffer_management.rs
 @@ -316,6 +316,18 @@ impl BufferManager {
