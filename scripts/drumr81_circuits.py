@@ -1,9 +1,13 @@
 # /// script
-# dependencies = ["numpy"]
+# dependencies = ["numpy", "scipy"]
 # ///
 """The TR-606's voices in ngspice, from a netlist typed from Roland's service notes by itself, before the plug-in's lists were written. notes/drum-r81.md has the sources and what was left open.
 
-  uv run scripts/drumr81_circuits.py drawing [voice ...]  the drawing alone: pitch, loudness, and how it dies away
+  uv run scripts/drumr81_circuits.py [drum ...]           the plug-in's circuits beside it, plain and with an accent
+  uv run scripts/drumr81_circuits.py drawing [drum ...]   the drawing alone: pitch, loudness, and how it dies away
+  uv run scripts/drumr81_circuits.py parts                what is soldered to what, in this netlist and in the plug-in's lists
+  uv run scripts/drumr81_circuits.py recording FOLDER    the plug-in beside recorded hits, named as in the set that notes/drum-r81.md names
+  uv run scripts/drumr81_circuits.py numbers              writes what the plug-in's tests compare with
 
 Noise and the six oscillators are a tone here, for two noises can't be compared.
 """
@@ -334,7 +338,7 @@ R219 x10 0 47k
 R218 x10 jack 1k
 """,
 }
-import sys
+import re, sys
 import numpy as np
 import spice
 
@@ -419,8 +423,84 @@ def compare(names):
         d, louder, middle = far(x, y)
         print(f"{v:7} {'accent' if a else 'plain ':6} what differs is {d:6.1f} dB, louder by {louder:+.2f} dB, in the middle third by {middle:+.2f}; peaks {np.abs(x).max():.3f} and {np.abs(y).max():.3f} V", flush=True)
 
+def numbers(names):
+    """What the tests compare with: every n-th sample of a plain stroke and of an accented one. 41 keeps clear of the tones."""
+    jobs = [(v, a) for v in VOICES for a in (0, 1)]
+    with open(spice.ROOT / "plugins/drumr81/src/kit/ngspice.txt", "w") as f:
+        for (v, a), x in zip(jobs, spice.together(lambda v, a: drawn(v, MS[v], accent=a), jobs)):
+            f.write(f"{v} {DRUMS[v]} {a} {size(v):.6g} {(VOICES[v][2] or (0, 0))[1]} 41: " + " ".join(f"{y:.4g}" for y in x[::41]) + "\n")
+
+# the plug-in's lists that make up each block, with the nets that go by another name in the one beside it
+LISTS = {"trigger": {"trigger": {}}, "bass": {"bass": {}}, "snare": {"snare": {}}, "toms": {"toms": {}, "swell": {"low": "low-struck", "high": "high-struck"}}, "cymbal": {"cymbal": {}}, "hats": {"hats": {}}, "output": {"output": {}}}
+MODEL = {"npn": "qn", "pnp": "qp", "diode": "dsi"}
+def listed(name, other):
+    """One of the plug-in's lists as lines for ngspice: each pot as the two halves that it has, or the one. Without op-amps, which `spice.differences` can't tell."""
+    lines, rails = [], {}
+    def at(n):
+        n = other.get(n, n)
+        if n[0] == "+": rails[n.replace("+", "p")] = float(n[1:])
+        return "0" if n == "ground" else n.replace("+", "p")
+    for l in (spice.ROOT / f"circuits/drumr81/{name}.txt").read_text().splitlines():
+        w = l.split("#")[0].split()
+        if len(w) < 4 or w[0] in ("input", "output"): continue
+        who, kind, value, *pins = w; pins = [at(x) for x in pins if x != "falls"]; value = value.replace("M", "meg")
+        if kind in ("resistor", "capacitor"): lines.append(f"{kind[0]}{who} {pins[0]} {pins[1]} {value}")
+        elif kind == "pot": lines += [f"r{who}{i} {a} {b} {value[:-1]}" for i, (a, b) in enumerate(zip(pins[:-1], pins[1:]))]
+        elif kind == "diode": lines.append(f"d{who} {pins[0]} {pins[1]} dsi")
+        # a list has base, collector, emitter
+        elif kind in MODEL: lines.append(f"q{who} {pins[1]} {pins[0]} {pins[2]} {MODEL[kind]}")
+        elif kind != "op-amp": sys.exit(f"{name}: what is {l}")
+    return lines, rails
+def parts(names):
+    """Each block of this netlist beside the plug-in's lists of it: what is soldered to what. A pot counts by its ohms. What the op-amps are soldered to isn't compared."""
+    for block, lists in LISTS.items():
+        text = "\n".join(l for l in BLOCKS[block].splitlines() if l[0] not in "XV"); text = re.sub(r"\{[^}]*?\*([\d.]+k)\+1\}", r"\1", text)
+        used = set(text.split()); text += "\n" + "".join(f"V{n} {n} 0 {v}\n" for n, v in (("v15", 15), ("v5", 5)) if n in used)
+        lines, rails = [], {}
+        for name, other in lists.items(): l, r = listed(name, other); lines += l; rails |= r
+        models = "\n".join(l for l in MODELS.splitlines() if l.startswith(".model"))
+        found = spice.differences(text + models, "\n".join(lines + [f"v{n} {n} 0 {v}" for n, v in rails.items()]) + "\n" + models)
+        print(f"{block}: " + ("the same" if not found else "\n  " + "\n  ".join(found)))
+
+# the recordings' names of the drums
+RECORDED = {"bass": "bass", "snare": "snare", "low": "ltom", "high": "htom", "cymbal": "cymbal", "open": "ohat", "closed": "chat"}
+THIRDS = [200, 252, 317, 400, 504, 635, 800, 1000, 1260, 1587, 2000, 2520, 3175, 4000, 5040, 6350, 8000, 10080, 12700]
+def thirds(y, rate):
+    """What is in each third of an octave, in dB."""
+    n = int(rate * .046) // 2 * 2; y = np.r_[y, np.zeros(n)]
+    p = sum(np.abs(np.fft.rfft(y[i:i+n] * np.hanning(n))) ** 2 for i in range(0, len(y) - n, n // 2)); f = np.fft.rfftfreq(n, 1 / rate)
+    return np.array([10 * np.log10(p[(f >= c / 2 ** (1/6)) & (f < c * 2 ** (1/6))].sum() + 1e-30) for c in THIRDS])
+def fades(y, rate, db):
+    """Milliseconds from its loudest 5 to so many dB below them."""
+    b = int(.005 * rate); e = np.array([np.sqrt(np.mean(y[i:i+b] ** 2)) for i in range(0, len(y) - b, b)]); k = int(e.argmax()); under = np.nonzero(e[k:] < e[k] * 10 ** (-db / 20))[0]
+    return 5 * under[0] if len(under) else np.nan
+def tones(y, rate, many):
+    """Its strongest tones, at least a third of an octave apart: hertz, and the milliseconds in which each falls to a third, from 2 to 20 dB below its top."""
+    from scipy.signal import butter, hilbert, sosfiltfilt
+    n = 1 << 19; f = np.fft.rfftfreq(n, 1 / rate); p = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], n)); p[f < 40] = 0; found = []
+    for _ in range(many):
+        hz = f[int(p.argmax())]; p[(f > hz / 1.26) & (f < hz * 1.26)] = 0
+        e = 20 * np.log10(np.abs(hilbert(sosfiltfilt(butter(2, [hz * .75, min(hz * 1.25, .49 * rate)], "band", fs=rate, output="sos"), np.r_[y, np.zeros(2000)])))[:len(y)] + 1e-9)
+        k = int(e.argmax()); t = np.arange(len(y)) / rate; end = k + np.argmax(np.r_[e[k:], -999] < e[k] - 20); used = np.arange(len(y)); used = (used > k + rate / hz) & (used < end) & (e < e[k] - 2)
+        found.append((hz, -8686 / np.polyfit(t[used], e[used], 1)[0] if used.sum() > 20 else np.nan))
+    return sorted(found)
+def recording(names):
+    import wave
+    folder, *names = names
+    jobs = [(v, a) for v in names or RECORDED for a in (0, 1)]
+    for (v, a), y in zip(jobs, ours([(v, 1400 if v in ("cymbal", "open") else 500, dict(own=1, accent=a)) for v, a in jobs])):
+        with wave.open(f"{folder}/606{RECORDED[v]}{'acc' if a else ''}.wav") as w: x, rate = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768, w.getframerate()
+        x = x[np.argmax(np.abs(x) > np.abs(x).max() / 50):]; what = f"{v:7} {'accent' if a else 'plain ':6}"
+        if v in ("bass", "low", "high"):
+            say = lambda y, rate: ", ".join(f"{hz:.0f} Hz {ms:.1f} ms" for hz, ms in tones(y, rate, 2 if v == "bass" else 1))
+            print(f"{what} recorded {say(x, rate)}; ours {say(y, RATE)}", flush=True)
+        else:
+            p, q = thirds(x, rate), thirds(y, RATE); near = p > p.max() - 20; off = q - p; off -= np.mean(off[near])
+            print(f"{what} ours less the recording in thirds from 200 Hz to 12.7 kHz: {' '.join(f'{o:+.0f}' if n else '.' for o, n in zip(off, near))}, {np.sqrt(np.mean(off[near] ** 2)):.1f} dB; "
+                  f"ms to -10, -20 and -30 dB: recorded {' '.join(f'{fades(x, rate, d):.0f}' for d in (10, 20, 30))}, ours {' '.join(f'{fades(y, RATE, d):.0f}' for d in (10, 20, 30))}", flush=True)
+
 if __name__ == "__main__":
-    does = {"drawing": drawing}
+    does = {"drawing": drawing, "numbers": numbers, "parts": parts, "recording": recording}
     names = sys.argv[1:]
     if names[:1] and names[0] in does: does[names[0]](names[1:])
     else: compare(names)
