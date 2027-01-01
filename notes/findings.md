@@ -1485,6 +1485,8 @@ The tests named are in `plugins/stringa74/src/voice/tests.rs` unless a path is g
 - **F-1670** (2027-01-01, measured) At host rates from about 9.4 to 18.7 kHz the sine of Desk-E71's oscillators 1 to 6 ran off and was heard as silence. Its last filter, C52 at 18.7 kHz, was matched without a limit, as in F-845. What was no number became 0 at the matrix, so nothing but
   the level showed it: 7 of the 21 patches lost 13 to 77 dB somewhere between 10 and 17 kHz, and Observatory was silent. The corner now stops at 0.45 of the synth's rate. From 22.05 kHz up every sample is the same as before, with all patches at 11 rates.
   Evidence: `a_sine_is_as_high_at_every_rate` in `plugins/deske71/src/circuits/tests.rs`. Affects: the release after 0.4.0.
+- **F-1671** (2027-01-01, measured) Three more filters grew without end at low host rates, with settings that no patch has: Digi-Y83's 16 kHz low-pass with the clean sound, from 8 to 16 kHz; Poly-R82's high-pass at its top, below 2.2 kHz; and the low shelf of Hybrid-R87's equaliser
+  at its top, below 1.7 kHz. Each now stops at 0.45 of its rate. From 22.05 kHz up every sample is the same as before, with all patches at 11 rates. Evidence: `check_panel_and_presets` in each. Affects: the release after 0.4.0.
 - **F-125** (2026-12-29, unverified) String-74's five song patches: the instrument is documented for each
   ([Wikipedia](https://en.wikipedia.org/wiki/ARP_String_Ensemble), and [MusicBrainz](https://musicbrainz.org/instrument/54fc9c17-b16f-4d10-a372-c3f1bb6da70f/recordings)
   for "Heroes"), but no source gives settings, so those are guesses. None has been compared with its record. Evidence: `patches/stringa74/songs/`.
