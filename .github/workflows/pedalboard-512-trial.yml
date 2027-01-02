@@ -63,11 +63,11 @@ jobs:
           ours() { "$b" --cable "$1" "$2" --frames "$3" --for 20 2>&1 || true; }
           play() {
             case $1 in
-              256|480|960) ours "CABLE Output" "CABLE Input" "$1";;
-              spare) TRIAL_SPARE=0.004 ours "CABLE Output" "CABLE Input" 480;;
+              256|480) ours "CABLE Output" "CABLE Input" "$1";;
+              old) TRIAL_PATIENCE=0 ours "CABLE Output" "CABLE Input" 480;;
+              far) TRIAL_FAR=0.008 ours "CABLE Output" "CABLE Input" 480;;
               flex) ours FlexASIO FlexASIO 480;;
-              shared|alone) python trial/reference.py "$1" 2>&1 | tail -2 || true;;
             esac
           }
-          arms=(256 480 shared 960 alone spare flex)
-          for r in 0 1 2 3 4 5; do for k in "${!arms[@]}"; do a=${arms[(k+r)%7]}; echo "== round $r arm $a"; play "$a"; done; done
+          arms=(old 480 far 256 flex)
+          for r in 0 1 2 3 4 5 6 7; do for k in "${!arms[@]}"; do a=${arms[(k+r)%5]}; echo "== round $r arm $a"; play "$a"; done; done

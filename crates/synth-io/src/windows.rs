@@ -500,6 +500,10 @@ struct Duplex {
     packet: f64,
     gave: f64,
     woke: f64,
+    /// Since when it has had room for so many samples, while the input has too few.
+    waits: Option<(f64, u32)>,
+    /// Whether it can look again before the next signal.
+    timer: bool,
 }
 
 impl Duplex {
@@ -515,7 +519,7 @@ impl Duplex {
         let keep = if long { (2 * output.period).min(output.buffer) } else { output.period };
         let d = Self {
             call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep, since: Instant::now(),
-            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), misses: 0, next: 0, packet: 0.0, gave: 0.0, woke: 0.0, input, output,
+            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), misses: 0, waits: None, timer: false, next: 0, packet: 0.0, gave: 0.0, woke: 0.0, input, output,
         };
         d.tell();
         // nothing that the buffer happens to hold is to be heard
@@ -569,6 +573,7 @@ impl Duplex {
         let mut all = vec![self.shared.stop.0, self.output.event.0, self.input.event.0];
         let soon = Soon::new();
         all.extend(soon.as_ref().map(|s| s.0.0));
+        self.timer = soon.is_some();
         // how often to look again for the room that the output has signalled, and for what the input has
         let mut again = [0; 2];
         loop {
@@ -667,11 +672,26 @@ impl Duplex {
         if quiet || self.misses.is_multiple_of(3) { self.keep = (keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(keep) }
     }
 
+    /// Seconds to wait for an input that is late.
+    fn patience(&self) -> f64 {
+        static SHARE: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+        *SHARE.get_or_init(|| std::env::var("TRIAL_PATIENCE").ok().and_then(|x| x.parse().ok()).unwrap_or(0.5)) * self.output.period as f64 / self.output.format.rate as f64
+    }
+
     /// Fills what the output has room for, and says whether it had any.
     fn give(&mut self) -> Result<bool> {
         let now = self.since.elapsed().as_secs_f64();
-        let n = if self.output.alone { self.output.buffer } else { self.keep.saturating_sub(unsafe { self.output.client.GetCurrentPadding()? }) };
+        let queued = if self.output.alone { 0 } else { unsafe { self.output.client.GetCurrentPadding()? } };
+        let n = if self.output.alone { self.output.buffer } else { self.keep.saturating_sub(queued) };
         if n == 0 { return Ok(false) }
+        // the input is late, and the mixer has a whole block to go on with: that is worth half a block of patience, and costs no delay
+        let asked = self.waits.filter(|w| w.1 == n).map_or(now, |w| w.0);
+        if self.timer && queued >= self.output.period && self.follower.short(n as usize) && now - asked < self.patience() {
+            self.waits = Some((asked, n));
+            return Ok(false);
+        }
+        if now > asked { self.note("waited", 1000.0 * (now - asked), if self.follower.short(n as usize) { 1.0 } else { 0.0 }) }
+        self.waits = None;
         let p = match unsafe { self.to.GetBuffer(n) } {
             // not now; it is asked again
             Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => return Ok(false),
@@ -684,7 +704,8 @@ impl Duplex {
         }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
-        self.follower.pull(ins, now);
+        // by the time when it was due, or the follower would take the wait for a clock that differs
+        self.follower.pull(ins, asked);
         (self.call)(&[Strip { samples: ins, channels: ic }], &mut [StripMut { samples: outs, channels: of.channels }], n as usize);
         // Safety: the system gives room for so many samples of this format, ours until they are given back
         unsafe {
