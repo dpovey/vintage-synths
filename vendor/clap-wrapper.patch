@@ -305,3 +305,68 @@
    deactivateCLAP();
    releaseHostMIDIOutput();
    Base::Cleanup();
+--- detail/vst3/plugview.h.orig
++++ detail/vst3/plugview.h
+@@ -97,6 +97,7 @@
+  private:
+   void ensure_ui();
+   void drop_ui();
++  void destroy_ui();
+   void releaseAdditionalReferences();
+   const clap_plugin_t *_plugin = nullptr;
+   const clap_plugin_gui_t *_extgui = nullptr;
+@@ -106,6 +107,8 @@
+   IPlugFrame *_plugFrame = nullptr;
+   ViewRect _rect = {0, 0, 0, 0};
+   bool _created = false;
++  // vintage-synths patch: _created is whether there is an editor now; this is whether there ever was, and with it what _onDestroy has to undo
++  bool _everCreated = false;
+   bool _attached = false;
+ 
+ #if LIN
+--- detail/vst3/plugview.cpp.orig
++++ detail/vst3/plugview.cpp
+@@ -39,12 +39,22 @@
+     if (_extgui->is_api_supported(_plugin, api, false)) _extgui->create(_plugin, api, false);
+ 
+     _created = true;
++    _everCreated = true;
+   }
+ }
+ 
+-void WrappedView::drop_ui()
++void WrappedView::destroy_ui()
+ {
+   if (_created)
++  {
++    _extgui->destroy(_plugin);
++    _created = false;
++  }
++}
++
++void WrappedView::drop_ui()
++{
++  if (_everCreated)
+   {
+     releaseAdditionalReferences();
+     _attached = false;
+@@ -52,8 +62,7 @@
+     {
+       _onDestroy(true);
+     }
+-    _extgui->destroy(_plugin);
+-    _created = false;
++    destroy_ui();
+   }
+   else
+   {
+@@ -138,6 +147,9 @@
+   releaseAdditionalReferences();
+   _attached = false;
+   _window.ptr = nullptr;
++  // vintage-synths patch: the editor goes with its parent, which the host may free from here on, and the next attached() makes another. Upstream kept
++  // it, in the old parent. Not drop_ui(): the view lives on, so it stays known to the wrapper and keeps its run loop until it is released.
++  destroy_ui();
+   return kResultOk;
+ }
+ 

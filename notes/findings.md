@@ -2103,6 +2103,13 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   Our VST3s, by reading: `setActive` leaves the editor open, but stops the wrapper's timer, so what is moved on the panel meanwhile reaches the host only when the plug-in is active again. And one whose view a host
   removes and attaches again would stay empty, as `removed` keeps the editor and the second `attached` gets none. Not tried: Logic, and whether it uninitialises on the main thread; a window in front; an Intel Mac.
   Evidence: `rates` and `back` in `scripts/panels.m`, `reopen` in `scripts/auhost.m`, `closing` in `scripts/check.sh`, `vendor/README.md`.
+  Superseded in part by F-2080 (2027-01-02): a VST3's panel that is removed and attached again.
+- **F-2080** (2027-01-02, measured) A VST3's panel can be taken out of its parent and put back. clap-wrapper kept the editor in the old parent when a host called `removed()` on its view, and `attached()` then made none. With
+  Mono-R82 and Phase-Mu75, moved three times to another parent, the panel was empty every time, on a Mac and on Windows (under Wine). If the host freed the old parent in between, as it may, both plug-ins ended it on
+  a Mac: the panel's timer still asked the old parent whether it can be seen. Now `removed()` closes the editor and `attached()` makes another, and the panel is drawn each time: in the same parent or another, at
+  once or later, and after the host has asked for its size and given it another frame in between. Its corner can then still be dragged, which the host hears of. The same with freed memory unmapped (`libgmalloc`).
+  By reading, Linux's run loop is registered and released as before. Not tried: whether any host does this to one view (many make a new one each time), Microsoft's build, Linux.
+  Evidence: `scripts/vst3view.cpp`, `panels` in `scripts/check.sh`, `scripts/release/check-windows.sh`, `vendor/README.md`.
 - **F-476** (2026-12-29, measured) On a Mac a closed panel now leaves memory. baseview held two references to its OpenGL view, the one it was made with and a `retain`, and let go of one, so every panel ever opened stayed, in a
   DAW too. After 24 rounds of opening and closing Mono-82 as an Audio Unit, 38 of 38 views and 425 MB were left; now none, and under 1 MB. The app's tour of 22 synths ended at 873 MB with 19 views; now at 401 MB with
   the one that is open. Closed by taking the view away, with the host's window first, before it has drawn, with its own menu open and a button down, and by a second window on the same synth: 48 times each, no view left and no growth. The
