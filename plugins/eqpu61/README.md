@@ -70,6 +70,6 @@ Nobody has tried these by ear; they come from the curves.
 - At 20 kHz it is 1.4 dB softer than at 1 kHz with its knobs at 0. The maker promises 1 dB at most. The second transformer's leakage, which no source gives, could be the difference.
 - **Left out:** hum, noise, and the supply's sag.
 - **Ours:** DRIVE and LEVEL.
-- It takes about 6 % of one core of an M5 Pro for a mono track, 11 % where left and right differ and 0.1 % in silence, at 48 and at 192 kHz. Loud noise takes more, and most with DRIVE full up and two different sides: 45 % at 48 kHz, 60 % at 192, where single blocks can take too long and the sound breaks up.
+- It takes about 6 % of one core of an M5 Pro for a mono track, 11 % where left and right differ and 0.1 % in silence, at 48 and at 192 kHz. Loud noise takes more, and most with DRIVE full up and two different sides: 45 % at 48 kHz, 62 % at 192, where single blocks take nearly all the time there is, so the sound can break up.
 
 [How it is made](../../notes/eq-pu61.md).

@@ -143,12 +143,12 @@ What it costs by a test in `synth-dsp` (`what_it_costs`), in per cent of that co
 
 | | 48 kHz, mono | two sides | 192 kHz, mono | two sides |
 |---|---|---|---|---|
-| a chord | 6 (7) | 11 (13) | 5 (6) | 10 (12) |
-| noise | 8 (11) | 17 (21) | 9 (11) | 18 (21) |
-| noise, treble BOOST 10 | 17 (23) | 35 (43) | 13 (16) | 26 (32) |
-| noise, DRIVE +18 dB | 23 (27) | 45 (53) | 29 (58) | 60 (133) |
+| a chord | 5 (8) | 11 (13) | 5 (13) | 11 (16) |
+| noise | 8 (10) | 15 (20) | 10 (20) | 21 (45) |
+| noise, treble BOOST 10 | 15 (21) | 35 (41) | 14 (24) | 28 (52) |
+| noise, DRIVE +18 dB | 23 (31) | 45 (58) | 31 (49) | 62 (98) |
 
-In the last corner a block took longer than it lasts, and the sound would break up. That was with up to 200 places for a sample that isn't found. With today's 50 such a sample should take about 0.5 ms, by calculation; the table hasn't been measured again since.
+Each is the lower of two runs, as other work on the Mac can only add to it. In the last corner the slowest block takes nearly all the time that it lasts, which leaves nothing for the rest of a song.
 
 **Against recordings:** none. We found no recording of a real one together with the dry sound that went into it under a licence we can use.
 
