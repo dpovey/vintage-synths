@@ -1630,7 +1630,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
             i.events.iter().map(|e| match e { egui::Event::MouseWheel { unit, delta, .. } if delta.y == 0.0 => -delta.x / if *unit == egui::MouseWheelUnit::Line { 1.0 } else { 20.0 }, _ => 0.0 }).sum()
         };
         let wheel = if wheel == 0.0 && i.modifiers.shift && matches!(ed.panel.style.look, Look::Studio(_)) { aside(i) } else { wheel };
-        (i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.secondary_pressed(),
+        // a button that came up outside the window, when the same look hears that the mouse has left
+        let up = || i.events.iter().rev().find_map(|e| match e { egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, .. } => Some(*pos), _ => None });
+        (i.pointer.latest_pos().or_else(up), i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.secondary_pressed(),
          i.modifiers.shift || i.modifiers.command, wheel, i.key_pressed(egui::Key::Escape))
     });
     if escape {
@@ -1646,7 +1648,9 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
         monitor::typed(ctx, s, ed, m, ps, &mut v.monitor);
         monitor::attend(ctx, s, ed, m, ps, &mut v.monitor);
     }
-    let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else {
+    // without a mouse too, what it held is let go
+    let held = v.drag.as_ref().filter(|_| !down).map(|d| d.from);
+    let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()).or(held) else {
         // it has left the window
         (v.under, v.over_item, v.over_asks, v.hover) = (None, None, false, v.drag.as_ref().map(|d| d.hit));
         return None;

@@ -13,6 +13,7 @@ static DWORD WINAPI limit(void *_) { Sleep(90000); puts("FAIL the app never quit
 static HWND app; static int failed; static double k;
 static const char *ok(int good) { failed |= !good; return good ? "ok  " : "FAIL"; }
 
+static int hurry; // the button comes up with the last step, and not a moment after it
 static void click(HWND w, int x, int y, int tox, int toy) {
   POINT a = {x, y}, b = {tox, toy};
   ClientToScreen(w, &a); ClientToScreen(w, &b);
@@ -25,7 +26,7 @@ static void click(HWND w, int x, int y, int tox, int toy) {
     printf("     clicking at %ld, %ld: the pointer is at %ld, %ld over \"%s\", %s\n", a.x, a.y, c.x, c.y, t, GetForegroundWindow() == under ? "in front" : "not in front");
   }
   i.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &i, sizeof i); Sleep(150);
-  for (int s = 1; s <= 10 && (x != tox || y != toy); s++) { SetCursorPos(a.x + (b.x - a.x) * s / 10, a.y + (b.y - a.y) * s / 10); Sleep(40); }
+  for (int s = 1; s <= 10 && (x != tox || y != toy); s++) { SetCursorPos(a.x + (b.x - a.x) * s / 10, a.y + (b.y - a.y) * s / 10); if (s < 10 || !hurry) Sleep(40); }
   i.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &i, sizeof i); Sleep(1200);
 }
 
@@ -73,6 +74,28 @@ static void resized(SIZE was) {
   }
 }
 
+// Drags the corner out of the window and lets go at once, and back again. Windows then says that the button came up and that the mouse has left almost
+// together, and the panel once heard only the second: it kept its size until the mouse came back. Returns how many of the drags took, up to the first that didn't.
+static int let_go_outside(int goes) {
+  int took = 0;
+  for (int i = 0; i < goes && took == i; i++) {
+    HWND place = GetWindow(app, GW_CHILD), p = place ? GetWindow(place, GW_CHILD) : NULL; RECT r = {0};
+    if (!p || !GetClientRect(p, &r) || !r.right) break;
+    SIZE was = {r.right, r.bottom}; int by = was.cx / 8;
+    hurry = 1; click(p, was.cx - 6 * k, was.cy - 6 * k, was.cx - 6 * k + by, was.cy - 6 * k + by * was.cy / was.cx); hurry = 0;
+    resized(was);
+    GetClientRect(p, &r);
+    if (r.right > was.cx) took++;
+    // one that didn't take does so now
+    else { POINT in = {was.cx / 2, 4}; ClientToScreen(p, &in); SetCursorPos(in.x, in.y); Sleep(1500); }
+    GetClientRect(p, &r);
+    SIZE now = {r.right, r.bottom};
+    click(p, now.cx - 6 * k, now.cy - 6 * k, was.cx, was.cy);
+    resized(now);
+  }
+  return took;
+}
+
 int main(int argc, char **argv) {
   if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
   char line[1024], said[4096] = "";
@@ -114,6 +137,9 @@ int main(int argc, char **argv) {
     resized(b);
     p = panel("made larger", &a);
     printf("%s it is larger\n", ok(a.cx > b.cx));
+    int goes = 3, took = let_go_outside(goes);
+    printf("%s let go outside the window at once, %d of %d drags took\n", ok(took == goes), took, goes);
+    p = panel("after them", &a);
     int high = GetSystemMetrics(SM_CYSCREEN); RECT before; GetWindowRect(app, &before);
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k + high, a.cy - 6 * k + high);
     resized(a);

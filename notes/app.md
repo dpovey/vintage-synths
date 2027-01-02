@@ -66,6 +66,8 @@ signing.
 - Windows doesn't open a window in the middle of the screen, and lets it hang over the edges. The app learns the screen's size only after it
   has opened, and then takes another. So when the page or the synth changes, it also puts the window between the screen's edges and above the taskbar
   (`embed::desk`), but not when the player drags the panel to another size. The first page leaves room for the 16 points that Windows adds to a window's width.
+- When the button comes up outside the window, Windows may say so and that the mouse has left between two looks of a panel. The panel then lets go of what it
+  held all the same (`input` in `crates/synth-panel/src/lib.rs`). It once didn't: a key sounded on, and a dragged corner had no effect, until the mouse came back.
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.
 - `cpal`'s default there is WASAPI, with more delay than Core Audio. ASIO needs Steinberg's SDK, whose licence must be checked first.
 - `app/tests/midi.rs` makes its own MIDI ports, which Windows' MIDI interface can't.
