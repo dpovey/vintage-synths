@@ -501,9 +501,9 @@ where
                         modifiers: self.egui_input.modifiers,
                     });
                 }
-                // Patch (vintage-synths): Windows reports this during a drag that leaves the window, though the mouse is still
-                // ours. Forgetting its place then lost the button's release, and the control stayed held.
-                baseview::MouseEvent::CursorLeft if cfg!(target_os = "windows") && !self.buttons_down.is_empty() => {
+                // Patch (vintage-synths): Windows and a Mac report this during a drag that leaves the window, though the mouse is still
+                // ours. Forgetting its place then lost the button's release, on a Mac if nothing moved before it, and the control stayed held.
+                baseview::MouseEvent::CursorLeft if !self.buttons_down.is_empty() => {
                     self.left_while_down = true;
                 }
                 baseview::MouseEvent::CursorLeft => {

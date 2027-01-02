@@ -55,6 +55,25 @@ static void drawn(Panel *p) {
   NSSize s = p->view.frame.size; char t[99]; snprintf(t, sizeof t, "its panel is %.0f x %.0f with %d colours", s.width, s.height, n);
   if (n < 100 || s.width < 300 || s.height < 200) fail(p, t);
 }
+// The mouse leaves during a drag at the corner, and the button comes up with no movement between: the panel takes its new size all the same. The view is
+// told of it directly, so the Mac's own mouse has no part in it.
+static void lets_go(Panel *p) { @autoreleasepool {
+  NSView *v = p->view;
+  while (v && [v.class instanceMethodForSelector:@selector(mouseExited:)] == [NSView instanceMethodForSelector:@selector(mouseExited:)]) v = v.subviews.firstObject;
+  if (!v) return fail(p, "no view that takes the mouse");
+  NSSize s = v.bounds.size, was = p->view.frame.size;
+  NSEvent *(^at)(NSEventType, double) = ^(NSEventType t, double in) {
+    NSPoint q = [v convertPoint:NSMakePoint(s.width - 6 - in, s.height - 6 - in * s.height / s.width) toView:nil];
+    return [NSEvent mouseEventWithType:t location:q modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:p->win.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1];
+  };
+  [v mouseMoved:at(NSEventTypeMouseMoved, 0)]; look(.3);
+  [v mouseDown:at(NSEventTypeLeftMouseDown, 0)]; look(.3);
+  [v mouseDragged:at(NSEventTypeLeftMouseDragged, s.width / 8)]; look(.3);
+  [v mouseExited:at(NSEventTypeLeftMouseDragged, s.width / 8)]; look(.3);
+  [v mouseUp:at(NSEventTypeLeftMouseUp, s.width / 8)];
+  for (int i = 0; i < 30 && p->view.frame.size.width >= was.width; i++) look(.1);
+  if (p->view.frame.size.width >= was.width) fail(p, "its corner is still held after the mouse left and the button came up");
+} }
 static void hide(Panel *p) { @autoreleasepool {
   [p->view removeFromSuperview]; p->view = nil; [p->win orderOut:nil]; p->win = nil; look(.02);
   if (p->au) { AudioUnitUninitialize(p->au); AudioComponentInstanceDispose(p->au); p->au = 0; }
@@ -79,6 +98,7 @@ int main(int argc, char **argv) { @autoreleasepool {
   }
   for (Panel *p in all) show(p);
   for (Panel *p in all) drawn(p);
+  if (all.count) lets_go(all[0]);
   for (Panel *p in all) hide(p);
   for (Panel *p in all.reverseObjectEnumerator) { show(p); drawn(p); hide(p); }
   if (!bad) printf("ok   %d panels in one process, open together and one after the other\n", (int)all.count);

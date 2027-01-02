@@ -103,8 +103,8 @@ in `../Cargo.toml`. Five patches, in `egui-baseview.patch`:
 - Key presses go to the host unless a text field has focus. egui-baseview reported every key as handled, so the
   plug-in window swallowed Logic's key commands (Space and the rest); now it takes keys only while a knob value is
   being typed.
-- On Windows a drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped
-  the release, so the control stayed held (F-135). `scripts/winapp.c` checks it.
+- A drag that leaves the panel still ends when the button is let go. egui-baseview forgot where the mouse was and dropped the release, on a Mac
+  only if nothing moved before it, so the control stayed held (F-135). `scripts/winapp.c` checks it on Windows and `scripts/panels.m` on a Mac.
 - Files can be dragged onto an editor that asks for them, by setting egui's temporary value "takes files" to true. egui-baseview had
   the window refuse every file. All other editors still refuse them. `scripts/check.sh` drops a file on Mono-R82 to see it refused.
 - Closing an editor deletes nothing of the host's drawing (F-469). egui-baseview deleted its OpenGL objects by number when its own context was

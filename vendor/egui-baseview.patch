@@ -14,7 +14,7 @@ diff -ruN upstream/egui-baseview/src/renderer/opengl/renderer.rs vendor/egui-bas
 +// numbers in the context that was, which can be the host's own. Our objects end with our context.
 diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.rs
 --- upstream/egui-baseview/src/window.rs	2026-12-29 08:30:15
-+++ vendor/egui-baseview/src/window.rs	2026-12-29 08:30:15
++++ vendor/egui-baseview/src/window.rs	2027-01-02 20:55:28
 @@ -87,6 +87,9 @@
      start_time: Instant,
      egui_input: egui::RawInput,
@@ -88,9 +88,9 @@ diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.r
                          modifiers: self.egui_input.modifiers,
                      });
                  }
-+                // Patch (vintage-synths): Windows reports this during a drag that leaves the window, though the mouse is still
-+                // ours. Forgetting its place then lost the button's release, and the control stayed held.
-+                baseview::MouseEvent::CursorLeft if cfg!(target_os = "windows") && !self.buttons_down.is_empty() => {
++                // Patch (vintage-synths): Windows and a Mac report this during a drag that leaves the window, though the mouse is still
++                // ours. Forgetting its place then lost the button's release, on a Mac if nothing moved before it, and the control stayed held.
++                baseview::MouseEvent::CursorLeft if !self.buttons_down.is_empty() => {
 +                    self.left_while_down = true;
 +                }
                  baseview::MouseEvent::CursorLeft => {
@@ -114,15 +114,15 @@ diff -ruN upstream/egui-baseview/src/window.rs vendor/egui-baseview/src/window.r
                  _ => {}
              },
              baseview::Event::Keyboard(event) => {
-@@ -511,6 +551,11 @@
-                         // prevent `rustfmt` from breaking this
-                     }
+@@ -513,6 +553,11 @@
                      _ => (),
-+                }
-+
+                 }
+ 
 +                // Rsup patch: keys go to the host (Logic's key commands) unless a text field has focus
 +                if !self.egui_ctx.wants_keyboard_input() {
 +                    return EventStatus::Ignored;
-                 }
- 
++                }
++
                  if let Some(key) = crate::translate::translate_virtual_key(&event.key) {
+                     self.egui_input.events.push(egui::Event::Key {
+                         key,
