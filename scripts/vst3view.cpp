@@ -146,13 +146,18 @@ struct Frame : IPlugFrame {
 static Frame frame;
 
 static bool pictures = true;   // whether this computer gives one: the first panel tells
+#ifdef _WIN32
+static const bool MAY_SKIP = true;    // winhost.c has looked already whether it draws
+#else
+static const bool MAY_SKIP = false;   // a blank panel is a fault
+#endif
 static void attach(IPlugView *v, Place *p, const char *when) {
 #ifdef _WIN32
   seen.clear();
 #endif
   frame.in = p; NEED(v->attached(p->parent(), KIND) == kResultOk);
   static bool first = true; int n = 0; for (int i = 0; i < (pictures ? 40 : 10) && n < 100; i++) { look(.1); n = p->colours(); }
-  if (first && n < 2 && !p->empty()) { puts("skip what the VST3's panel shows: its first picture is blank, though it is in its place"); pictures = false; }
+  if (MAY_SKIP && first && n < 2 && !p->empty()) { puts("skip what the VST3's panel shows: its first picture is blank, though it is in its place"); pictures = false; }
   first = false; if (!pictures) { if (p->empty()) { printf("FAIL %s: nothing is in its place\n", when); failed = 1; } return; }
   char t[160]; snprintf(t, sizeof t, "%s: the panel has %d colours%s", when, n, p->empty() ? ", and nothing is in its place" : ""); if (n < 100) fail(t);
 }
