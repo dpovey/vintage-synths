@@ -104,8 +104,9 @@ Tests, which run now, then all three installers unsigned, which are still to be 
 | `mac-1`, `mac-2` | the plug-ins: built and handed over, then their panels, their sound, CLAP against VST3 | Mac |
 | `mac-tests` | the crates whose tests need a Mac | Mac |
 | `app` | the app and every synth's panel in it | Mac |
+| `app-then` | some of the plug-ins' own checks, with the plug-ins that `mac-1` and `mac-2` have built | the same Mac, when `app` is done |
 | `numbers` | every number in the articles, and the guide | Mac. One for this and `together`: GitHub gives us five at a time |
-| `together` | all plug-ins in one process, the order of their parameters, and a third of the plug-ins' own checks. It waits until the others have built the plug-ins, not until they have checked them | the same Mac |
+| `together` | all plug-ins in one process, the order of their parameters, and some of the plug-ins' own checks. It waits until the others have built the plug-ins, not until they have checked them | the same Mac |
 
 ### What GitHub can't check
 
