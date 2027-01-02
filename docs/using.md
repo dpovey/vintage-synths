@@ -49,8 +49,8 @@ lists its options for testing.
   - **The MK2's transport buttons,** which act when you press them. PLAY and STOP start and stop what a synth runs by itself: the pattern of Drum-K66, Drum-K79, Drum-L82, Drum-Ob80, Drum-R78, Drum-R80, Drum-R81, Drum-R83, Bass-R81 and Sample-F83,
     the arpeggio of Table-P82 and the sequencer of Desk-E71 (forward). If your host uses the two buttons for its own transport, they start the song instead and the synth may not see them;
     a drum machine with START BY at SONG then runs with it. Not on the MK3 or MK4 yet, whose buttons nobody has tried.
-  - **On the five drum machines** its loop button also asks for a fill, and REWIND and FAST FORWARD load the patch before and the next, while the window is open. A
-    new patch stops the pattern: press PLAY again.
+  - **On the drum machines** REWIND and FAST FORWARD also load the patch before and the next, while the window is open. A new patch stops the pattern: press PLAY again. The loop button asks for a fill, except on
+    Drum-K66 and Drum-R78.
 - **Pitch and mod wheels, sustain:** pitch bend, vibrato and hold, unless the mod wheel is bound to something else.
   The manuals say where a synth differs. Wheels and benders on the panel work with the mouse.
 

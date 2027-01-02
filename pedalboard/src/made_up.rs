@@ -20,7 +20,7 @@ pub struct Nature {
 
 impl Nature {
     pub fn new(name: &str, inputs: usize, outputs: usize, rate: f64) -> Self {
-        let device = Device { id: name.to_lowercase(), name: name.into(), inputs: vec![String::new(); inputs], outputs: vec![String::new(); outputs], built_in: false };
+        let device = Device { id: name.to_lowercase(), name: name.into(), unit: name.to_lowercase(), inputs: vec![String::new(); inputs], outputs: vec![String::new(); outputs], built_in: false };
         Self { device, rate, delay: (118, 73), loops: None, limit: 1e9 }
     }
 }

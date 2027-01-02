@@ -1540,3 +1540,36 @@ fn more_midi_than_a_block_has_room_for_takes_no_memory() {
     }
     assert_eq!(ASKED.get(), 0);
 }
+
+#[test]
+fn an_input_brings_its_own_interfaces_output_along() {
+    // as Windows has them: an interface is an input and an output
+    let half = |name: &str, unit: &str, i, o| { let mut n = Nature::new(name, i, o, 48000.0); n.device.unit = unit.into(); n };
+    let all = vec![half("Box in", "box", 2, 0), half("Desk out", "desk", 0, 2), half("Box out", "box", 0, 2), half("Desk in", "desk", 2, 0), half("Lone in", "lone", 1, 0), Nature::new("Both", 2, 2, 48000.0)];
+    let b = Bench::new("partner", all);
+    let id = |n: &str| Some(n.to_lowercase());
+    let rig = b.rig.as_ref().unwrap();
+    let go = |to: &str, was: Option<String>, out: Option<String>| rig.partner(rig.device(&id(to)).unwrap(), &was, &out);
+    assert_eq!(go("Box in", None, None), id("Box out"), "the first choice");
+    assert_eq!(go("Desk in", id("Box in"), id("Box out")), id("Desk out"), "both move together");
+    assert_eq!(go("Box in", id("Box in"), id("Desk out")), id("Desk out"), "the player has the sound go elsewhere");
+    assert_eq!(go("Lone in", id("Box in"), id("Box out")), id("Box out"), "it has no output of its own");
+    assert_eq!(go("Desk in", id("Gone in"), id("Gone out")), id("Desk out"), "the old one is unplugged");
+    assert_eq!(go("Both", id("Box in"), id("Box out")), id("Both"), "one device that is both");
+}
+
+#[test]
+fn a_device_that_stops_as_soon_as_it_starts_is_not_opened_again_and_again() {
+    let mut b = Bench::playing("stops");
+    for _ in 0..3 {
+        assert!(b.world.runs());
+        b.world.set_rate("Box", 48000.0);
+        b.r().tick();
+    }
+    assert!(!b.world.runs() && matches!(&b.r().silence, Some(Silence::Trouble(e)) if e.contains("as soon as it starts")), "{:?}", b.r().silence);
+    b.r().tick();
+    assert!(!b.world.runs(), "it waits");
+    let since = Instant::now();
+    while !b.world.runs() && since.elapsed() < Duration::from_secs(20) { b.r().tick(); std::thread::sleep(Duration::from_millis(20)); }
+    assert!(b.world.runs() && b.r().silence.is_none() && since.elapsed() > Duration::from_secs(2), "it comes back by itself");
+}

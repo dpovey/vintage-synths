@@ -3,7 +3,9 @@
 //! `notes/pedalboard.md` says why it is built this way.
 
 pub mod board;
+pub mod cable;
 pub mod chain;
+pub mod follow;
 mod guard;
 pub mod io;
 pub mod levels;
@@ -15,4 +17,6 @@ mod picture;
 mod place;
 pub mod rig;
 pub mod store;
+#[cfg(windows)]
+pub mod windows;
 pub mod window;

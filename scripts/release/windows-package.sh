@@ -1,8 +1,8 @@
 #!/bin/bash
 # Makes the Windows installer from the built files. It compiles nothing, so the job that can sign runs it alone.
-#   scripts/release/windows-package.sh BUILT OUT    BUILT holds the app and each CRATE.dll, from windows.sh; OUT is made anew
+#   scripts/release/windows-package.sh BUILT OUT    BUILT holds the two apps and each CRATE.dll, from windows.sh; OUT is made anew
 # It takes only the files it knows from BUILT; everything else comes from this repository. Needs SYNTH_TOOLS (tools.sh).
-# CERT=THUMBPRINT signs, on Windows: the plug-ins and the app, then the uninstaller and the installer. The certificate must be in
+# CERT=THUMBPRINT signs, on Windows: the plug-ins and the apps, then the uninstaller and the installer. The certificate must be in
 # the user's store, where certum.py puts it. TEST=1 says in the name that the certificate is a stand-in.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -12,10 +12,10 @@ version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/
 [[ $(uname) == Darwin ]] && trial=-trial || trial=
 [[ -z ${CERT:-} || $CERT =~ ^[0-9A-F]{40}$ && -z $trial ]] || { echo "CERT must be 40 digits and capitals A to F, and signing needs Windows" >&2; exit 1; }
 
-cp "$built/Vintage Synths.exe" app/icon/icon.ico "$F/"
+cp "$built/Vintage Synths.exe" "$built/Vintage Pedalboard.exe" app/icon/icon.ico "$F/"
 { cat LICENSE; printf '\n\n'; cat THIRD-PARTY.txt; } > "$F/Licences.txt"; cp LICENSE "$F/LICENSE.txt"
 # the lists of synths and effects for windows.iss
-programs=("Vintage Synths.exe")
+programs=("Vintage Synths.exe" "Vintage Pedalboard.exe")
 for env in plugins/*/bundle.env; do
   unset KIND; . "$env"
   cp "$built/$CRATE.dll" "$F/"; programs+=("$CRATE.dll")
@@ -41,7 +41,7 @@ else
   how=(sign /sha1 "$CERT" /fd sha256 /tr http://time.certum.pl /td sha256)
   for try in 1 2 3; do
     (cd "$F" && "$signtool" "${how[@]}" /d "Vintage Synths" "${programs[@]}") && break
-    (( try < 3 )) || { echo "FAIL signing the plug-ins and the app" >&2; exit 1; }
+    (( try < 3 )) || { echo "FAIL signing the plug-ins and the apps" >&2; exit 1; }
     sleep $((try * 15))
   done
   # Inno Setup's own words: $q is a quotation mark, $f the file

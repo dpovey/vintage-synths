@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 
 pub const LEAST: Vec2 = vec2(760.0, 480.0);
 pub const SIZE: Vec2 = vec2(1400.0, 820.0);
+/// Save, save as, undo, redo.
+const KEYS: [&str; 4] = if cfg!(target_os = "macos") { ["⌘S", "⇧⌘S", "⌘Z", "⇧⌘Z"] } else { ["Ctrl+S", "Ctrl+Shift+S", "Ctrl+Z", "Ctrl+Shift+Z"] };
 /// The ends of the board.
 const END: f32 = 96.0;
 const SAY: Duration = Duration::from_secs(5);
@@ -309,8 +311,8 @@ impl Window {
                     if ui.selectable_label(here, n).clicked() { open = Some(Some(n.clone())) }
                 });
                 if !all.is_empty() { ui.separator(); }
-                if ui.add(Button::new("Save").shortcut_text("⌘S")).clicked() { self.save(); ui.close_menu() }
-                if ui.add(Button::new("Save as a new board").shortcut_text("⇧⌘S")).clicked() { self.name_it(); ui.close_menu() }
+                if ui.add(Button::new("Save").shortcut_text(KEYS[0])).clicked() { self.save(); ui.close_menu() }
+                if ui.add(Button::new("Save as a new board").shortcut_text(KEYS[1])).clicked() { self.name_it(); ui.close_menu() }
                 if ui.button("New, empty board").clicked() { open = Some(None) }
                 if let Some(n) = &self.rig.settings.board && ui.button(format!("Delete \"{n}\"")).clicked() { self.page = Some(Page::Delete(n.clone())); ui.close_menu() }
                 if let Some(to) = open {
@@ -319,8 +321,8 @@ impl Window {
                 }
             });
             let (undo, redo) = self.rig.can_undo();
-            if ui.add_enabled(undo, Button::new("Undo")).on_hover_text("Undo (⌘Z)").clicked() { self.rig.undo() }
-            if ui.add_enabled(redo, Button::new("Redo")).on_hover_text("Redo (⇧⌘Z)").clicked() { self.rig.redo() }
+            if ui.add_enabled(undo, Button::new("Undo")).on_hover_text(format!("Undo ({})", KEYS[2])).clicked() { self.rig.undo() }
+            if ui.add_enabled(redo, Button::new("Redo")).on_hover_text(format!("Redo ({})", KEYS[3])).clicked() { self.rig.redo() }
             let n = self.rig.order.hidden.len();
             let add = if n > 0 { format!("Add a pedal ({n} hidden)") } else { "Add a pedal".into() };
             if ui.add(Button::new(add).selected(self.drawer)).on_hover_text("All effects (A)").clicked() { self.drawer = !self.drawer }
@@ -612,8 +614,8 @@ impl Window {
         ComboBox::from_id_salt("input").width(330.0).selected_text(name(self, &i)).show_ui(ui, |ui| for d in self.rig.devices.iter().filter(|d| !d.inputs.is_empty()) {
             let n = d.inputs.len();
             if ui.selectable_label(i.as_ref() == Some(&d.id), format!("{} ({n} input{})", d.name, if n == 1 { "" } else { "s" })).clicked() {
-                // as quick as it gets: the same device for both, if it can
-                if o.is_none() || o == i && !d.outputs.is_empty() { o = (!d.outputs.is_empty()).then(|| d.id.clone()).or(o.take()) }
+                // as quick as it gets: the same interface for both, if it can
+                o = self.rig.partner(d, &i, &o);
                 i = Some(d.id.clone());
             }
         });
@@ -772,24 +774,37 @@ impl Window {
                 levels::HARD,
             ),
         };
+        // what `windows.rs` does
+        let level = if cfg!(windows) { format!("{level}\n\nWith short blocks, most devices play for this program alone. With blocks of 10 ms or longer, such as 512 samples at 48 kHz, other programs can play along.") } else { level };
         let mixer = self.rig.device(&self.rig.settings.input).is_some_and(|d| d.inputs.len() > 4);
         if mixer { format!("{level}\n\nA mixer: choose the guitar's own channel, not the main mix, or our sound comes back in and howls. Turn that channel's fader down on the mixer, or you hear the guitar twice.") } else { level }
     }
 
     fn refused(&mut self, ui: &mut Ui) {
-        ui.label(medium("macOS keeps the guitar out", 22.0));
-        ui.label("To macOS every sound input is a microphone, an audio interface too, and this program isn't allowed to use one.");
+        let windows = cfg!(windows);
+        let system = if windows { "Windows" } else { "macOS" };
+        ui.label(medium(format!("{system} keeps the guitar out"), 22.0));
+        ui.label(format!("To {system} every sound input is a microphone, an audio interface too, and this program isn't allowed to use one."));
         ui.add_space(6.0);
-        for t in [
-            "1.  Open System Settings, Privacy & Security, Microphone.",
-            "2.  Turn on Vintage Pedalboard.",
-            "3.  Come back. If macOS offers to quit and reopen the program, accept: the board is saved.",
-        ] { ui.label(t); }
+        let steps = if windows {
+            [
+                "1.  Open Settings, Privacy & security, Microphone.",
+                "2.  Turn on \"Microphone access\" and, further down, \"Let desktop apps access your microphone\".",
+                "3.  Come back. The board goes on a moment later.",
+            ]
+        } else {
+            [
+                "1.  Open System Settings, Privacy & Security, Microphone.",
+                "2.  Turn on Vintage Pedalboard.",
+                "3.  Come back. If macOS offers to quit and reopen the program, accept: the board is saved.",
+            ]
+        };
+        for t in steps { ui.label(t); }
         ui.add_space(6.0);
         ui.label(dim("It listens only while it is open. It records nothing but what you put on Tape-70, and sends nothing anywhere."));
         ui.add_space(10.0);
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-            if ui.add(go("Open System Settings")).clicked() { self.rig.show_setting() }
+            if ui.add(go(if windows { "Open Settings" } else { "Open System Settings" })).clicked() { self.rig.show_setting() }
             if ui.button("Look at the board without sound").clicked() { self.page = None }
         });
     }

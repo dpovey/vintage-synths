@@ -1,6 +1,6 @@
 # Vintage Pedalboard
 
-A Mac program to play an electric guitar through our [effects](../README.md), set up as pedals on a board: change their order, hide them, add more, while you play.
+A program for Mac and Windows to play an electric guitar through our [effects](../README.md), set up as pedals on a board: change their order, hide them, add more, while you play.
 
 ![The board: pedals in two rows with cables between them, the guitar at the right and the amplifier at the left](../demo/pedalboard.png)
 
@@ -8,7 +8,7 @@ You need an audio interface or a mixer with an instrument input, and an amplifie
 
 ## Get it
 
-The [Mac installer](../README.md#download) puts it among your applications. To build it instead, with the code and the tools from [Build and hear one](../README.md#build-and-hear-one):
+The [installer](../README.md#download) for Mac or Windows puts it among your applications. The Windows one is newer: [what has been tried there](#on-windows). To build it on a Mac instead, with the code and the tools from [Build and hear one](../README.md#build-and-hear-one):
 
 ```sh
 scripts/pedalboard.sh
@@ -19,7 +19,7 @@ open "target/Vintage Pedalboard.app"
 
 1. Plug the guitar into the interface's **instrument input**, marked INST or Hi-Z. A line or microphone input takes the treble and some of the level off a passive pickup. Without such an input, put a DI box between.
 2. Choose where the guitar comes in and where the sound goes, on the same device if it has both. That is the quickest way.
-3. Press **Let the guitar in**. macOS asks whether the program may use the microphone: to macOS every sound input is one.
+3. On a Mac, press **Let the guitar in**. macOS asks whether the program may use the microphone: to macOS every sound input is one. Windows doesn't ask.
 4. Play, and choose the input whose level moves. Choose the interface by name and give the gain that is set on it, as it shows it. (A Scarlett 2i2's lowest gain with INST on is +7 dB.)
 5. Use headphones the first time, or turn the loudspeakers down: see [If it howls](#if-it-howls). Press **Turn the sound on**. The volume starts at −12 dB every time.
 
@@ -76,7 +76,7 @@ The guitar comes in at the right and the sound runs to the left, as on a real bo
 | Move | take it by bare metal and drag; the others make room | Shift with ← or → |
 | Hide | its Hide button, or drag it into the drawer | H |
 | Add, or put back | a card in the drawer: click it or drag it out | A opens the drawer |
-| Undo, redo | the buttons | ⌘Z, ⇧⌘Z |
+| Undo, redo | the buttons | ⌘Z, ⇧⌘Z; on Windows Ctrl+Z, Ctrl+Shift+Z |
 | Size | −, Fit, + | −, 0, + |
 | Sound on or off | **Turn on** or **Turn off**, under the volume | M |
 
@@ -102,15 +102,39 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 
 - With an interface for both and blocks of 64 samples, expect 6 to 10 ms. A longer block crackles less and adds delay.
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
-- If input and output are two devices, macOS keeps them in step.
+- If input and output are two devices, they are kept in step.
+- On Windows expect more: [the next section](#on-windows).
 
 **Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78, Echo-Bo81, Chorus-Bo79 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 15 % and most pedals under 9; Comp-Ad72 takes 23 now and then, and Rotor-Le63 14. All 31 effects at once are too much for it.
+
+## On Windows
+
+An interface shows up as two devices, its input and its output. Choose the input, and the program takes the output of the same interface with it.
+
+**Short blocks take the device for this program alone.** Windows mixes the sound of all programs in blocks of 10 ms, too long to play through. So with shorter blocks the program asks for the device without that mixer, and other programs are silent on it meanwhile.
+To play along with a song from a browser, take blocks of 10 ms or longer (512 samples at 48 kHz, 1024 at 96), or play the song on another device. If a device doesn't allow a short block, the program takes the shortest that it does allow; the bar shows the delay that results.
+
+It doesn't use ASIO, the drivers that music programs on Windows usually offer. With ASIO an interface can be quicker than it is here.
+
+**Measure the real delay** with a cable from the interface's first output to its first input, and loudspeakers off. In a command window:
+
+```bat
+cd "C:\Program Files\Vintage Synths"
+"Vintage Pedalboard.exe" --devices | more
+"Vintage Pedalboard.exe" --cable "PART OF THE INPUT'S NAME" "PART OF THE OUTPUT'S NAME" | more
+```
+
+The sound starts about a second after you turn it on or change the device: the program first watches how evenly the device works.
+
+**Not yet tried** with a real interface and a guitar on a Windows computer. [What has been checked](../notes/pedalboard.md#windows).
 
 ## When there is no sound
 
 | The program says | Do |
 |---|---|
 | macOS keeps the guitar out | System Settings > Privacy & Security > Microphone: turn on Vintage Pedalboard |
+| Windows keeps the guitar out | Settings > Privacy & security > Microphone: turn on "Microphone access" and "Let desktop apps access your microphone" |
+| Another program has the device to itself | close that program, often music software |
 | The input is this computer's own microphone | choose an interface, or put headphones on and press "I wear headphones" |
 | Input 13 is the mixer's own output | choose the guitar's channel |
 | The sound went off because our own sound was coming back | the same; with a microphone, use headphones |
@@ -118,7 +142,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 | The device has stopped answering | it is tried again by itself; if that doesn't help, unplug it and plug it in |
 | The device is gone | plug it in again; the board goes on by itself |
 
-Settings and boards are in `~/Library/Application Support/vintage-synths/pedalboard`. A file that can't be read is kept under another name, and the program starts without it.
+Settings and boards are in `~/Library/Application Support/vintage-synths/pedalboard`, on Windows in `%APPDATA%\vintage-synths\pedalboard`. A file that can't be read is kept under another name, and the program starts without it.
 It records nothing but what you put on Tape-70, and sends nothing anywhere.
 
 [How it is made](../notes/pedalboard.md).
