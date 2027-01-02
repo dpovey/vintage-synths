@@ -174,6 +174,44 @@ jobs:
             ~/.cargo/git/db
             target
           key: ${{ env.KEPT }}
+      # A Mac that has done its own part checks plug-ins that others have made
+      - &wait
+        name: Wait for the plug-ins
+        if: ${{ !cancelled() && (matrix.part == 'app' || github.job == 'together') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for part in $(scripts/parts.py --makers); do
+            until gh api "$RUN/artifacts?name=made-$part" --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; do
+              ended=$(gh api "$RUN/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$part\") | .conclusion // empty") || ended=
+              case $ended in ''|success) sleep 10 ;; *) echo "FAIL $part ended without plug-ins: $ended"; exit 1 ;; esac
+            done
+            echo "$part has made its plug-ins"
+          done
+      - &fetch
+        if: ${{ !cancelled() && (matrix.part == 'app' || github.job == 'together') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: made-*
+          path: target/bundle
+          merge-multiple: true
+      - &then
+        name: Check them
+        if: ${{ !cancelled() && (matrix.part == 'app' || github.job == 'together') }}
+        run: |
+          chmod +x target/bundle/*/Contents/MacOS/*   # an artifact doesn't keep that
+          SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --part ${{ github.job == 'together' && 'together' || 'app-then' }}
+      - &said_then
+        if: ${{ !cancelled() && (matrix.part == 'app' || github.job == 'together') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: said-${{ github.job == 'together' && 'together' || 'app-then' }}
+          path: |
+            target/check/*.txt
+            target/check/*.png
+            target/check/jobs/*
+          retention-days: 5
 
   mac:
     needs: what
@@ -185,6 +223,9 @@ jobs:
     name: ${{ matrix.part }}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 45
+    permissions: &reads
+      contents: read
+      actions: read
     steps: *steps
 
   # The articles' numbers, and what needs all the plug-ins in one place. On one Mac, because GitHub gives us five at a time: while it works out the numbers, the
@@ -198,9 +239,7 @@ jobs:
     name: ${{ matrix.part || 'without numbers' }}, together
     runs-on: ${{ inputs.intel && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 45
-    permissions:
-      contents: read
-      actions: read
+    permissions: *reads
     steps:
       - *source
       - *needs
@@ -208,38 +247,10 @@ jobs:
       - *check
       - *said
       - *keep_passes
-      - name: Wait for the plug-ins
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          for part in $(scripts/parts.py --makers); do
-            until gh api "$RUN/artifacts?name=made-$part" --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; do
-              ended=$(gh api "$RUN/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$part\") | .conclusion // empty") || ended=
-              case $ended in ''|success) sleep 10 ;; *) echo "FAIL $part ended without plug-ins: $ended"; exit 1 ;; esac
-            done
-            echo "$part has made its plug-ins"
-          done
-      - if: ${{ !cancelled() }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: made-*
-          path: target/bundle
-          merge-multiple: true
-      - if: ${{ !cancelled() }}
-        run: |
-          chmod +x target/bundle/*/Contents/MacOS/*   # an artifact doesn't keep that
-          SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --part together
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: said-together
-          path: |
-            target/check/*.txt
-            target/check/*.png
-            target/check/jobs/*
-          retention-days: 5
+      - *wait
+      - *fetch
+      - *then
+      - *said_then
 
   # The one to look at, and to require. A job that was skipped counts for GitHub as if it had passed, so this one looks at each
   passed:
