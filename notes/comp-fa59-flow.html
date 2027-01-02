@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp-Fa59: valves that give less, and the amplifier that pulls them down</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span><i style="color:var(--unk)"></i>No change of sound</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 752 264" role="group" aria-label="The sound goes through INPUT GAIN and the mode switch into the valves between two transformers, and out. What comes out also goes through THRESHOLD into the control amplifier, whose rectified volts TIME CONSTANT holds; they pull the valves' grids down. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*92;
+// id, column, row, title, subtitle, kind, the original, Comp-Fa59, inputs, outputs, decision, check
+const N=[
+["in",0,0,"Sound in","INPUT GAIN","ok","A studio line of 600 ohms and an attenuator with a step for each dB.","The same steps. Digital full scale is a sine of +22 dBu.","The track, INPUT GAIN","Mode switch","The same scale as Comp-Te62's","a step to another gain doesn't click"],
+["mode",1,0,"Mode switch","L-R or LAT-VERT","ok","Passes left and right on, or makes their sum and difference of them with coils.","The same as sums, without the coils. GANG, which gives both channels the same knobs, is ours.","Sound in","Valves","INPUT GAIN comes before it, as the front in the maker's book names the knobs","a loud left side takes the right one down alike, within 0.5 dB"],
+["valves",2,0,"Valves","four 6386 in push-pull","ok","Eight halves that amplify less the further their grids are pulled down. Nothing else turns the sound.","Solved part by part at 88 kHz or more. Each half is four triodes, fitted to the maker's sheet.","Mode switch, TIME CONSTANT","Transformers","27.1 mA at rest in each half, set before any printed curve was seen","ngspice within 0.1 dB at 22 levels; four of five printed curves within 1 dB"],
+["iron",3,0,"Transformers","their iron","split","One in front of the valves and one behind.","All assumed: the turns are those of present-day replacements, as the drawing has none.","Valves","Sound out, THRESHOLD","Nothing was moved to fit a curve","0.20 dB less at 40 Hz; the book promises 1 at most"],
+["out",3,1,"Sound out","OUTPUT","unk","The line, and the mode switch's coils back to left and right.","The same, and then OUTPUT, which is ours.","Transformers","The host","The original has no knob behind the valves","opens as loud as it went in at the usual level"],
+["threshold",3,2,"THRESHOLD","a double pot","ok","How much of what comes out the control amplifier hears. Its tracks have fixed taps.","The same. The tap is taken to be in the middle.","Transformers","Control amplifier","180 k, as three places in the book say, and not 100 k, as one does","the knobs' places for the printed curves"],
+["control",2,2,"Control amplifier","six halves and bottles","ok","A 12AX7, a 12BH7 and two 6973 with a transformer. DC THRESHOLD sets what the first lets through.","Solved part by part, a step behind the valves, whose next volts are drawn on in a line.","THRESHOLD, DC THRESHOLD","TIME CONSTANT","How a 6973 gives way near its cathode is assumed","ngspice, as one circuit with the valves"],
+["time",1,2,"TIME CONSTANT","rectifiers, capacitors","ok","Four rectifiers charge what the switch hangs on the control line, and resistors let it go.","The same parts. The attack is 1.2 ms where the book has 0.2, which these parts don't reach at any turns we tried.","Control amplifier","Valves, Meter","The drawing was followed, and not the book's figure","release within 2 % of ngspice; the book's within 25 % in positions 1 to 4"],
+["meter",0,2,"Meter","current, not loudness","ok","Shows the valves' current: at 0 VU nothing is turned down.","The same, by a VU needle's own speed.","Valves","The panel","The switch to adjust ageing valves is left out","the needle's standard, in vu.rs"]
+];
+const E=[["in","mode"],["mode","valves"],["valves","iron"],["iron","out"],["iron","threshold"],["threshold","control"],["control","time"],["time","valves"],["time","meter"]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose",unk:"No change of sound"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:0)}H${x2}`}
+ if(a=="iron"&&b=="threshold")d=`M${x+W} ${y+H/2}H${x+W+12}V${v+H/2}H${u+W}`;
+ if(a=="time"&&b=="valves")d=`M${x+W/2} ${y}V${y-46}H${u+W/2}V${v+H}`;
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Comp-Fa59",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("valves");
+</script>
+</body>
+</html>

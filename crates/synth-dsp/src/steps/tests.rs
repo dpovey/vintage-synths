@@ -873,6 +873,124 @@ fn a_part_that_moves_has_a_range() {
     assert_eq!([1e-4, 2e-4].map(|size| moved(None, size)), [true, false]);
     assert_eq!([0.0, 1e-5, 2e-4, 3e-4].map(|size| moved(Some([1e-5, 2e-4]), size)), [true, true, true, false]);
 }
+
+/// A coil's ends always move together, so most of what one end does to another part cancels what the other does. The sums are the same ones at every rate, though there the last digit isn't.
+#[test]
+fn what_cancels_is_gone_at_every_rate() {
+    let mut c = Circuit::default();
+    let x = c.source();
+    let [core, a, b, d, e, held, load] = std::array::from_fn(|_| c.node());
+    let coils = [(a, b, 1.0, 200.0), (d, e, 0.5, 25.0), (held, load, 0.2, 50.0)];
+    for (from, to, turns, ohms) in coils {
+        c.resistor(from, to, ohms);
+        c.resistor(core, GROUND, ohms / (turns * turns));
+        for (by, out, g) in [(core, from, -1.0), (core, to, 1.0), (from, core, -1.0), (to, core, 1.0)] { c.transistors.push((by, out, GROUND, g * turns / ohms)) }
+    }
+    c.inductor(core, GROUND, 15.0);
+    c.resistor(x, a, 1234.0);
+    c.resistor(b, GROUND, 2700.0);
+    c.resistor(held, GROUND, 560.0);
+    c.resistor(load, GROUND, 560.0);
+    c.resistor(d, GROUND, 1e9);
+    for end in [d, e] { c.capacitor(end, GROUND, 40e-12) }
+    c.diode(d, e, 1e-9, 0.05);
+    let marks: std::collections::BTreeSet<u64> = (0..400).map(|i| Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(e, GROUND)], 16e3 * 1.01f64.powi(i)).unwrap().mark()).collect();
+    assert_eq!(marks.len(), 1);
+}
+/// Two voices that ask the same get one answer, and it is the one that each would have got by itself. And what is left out changes nothing that counts. Without `saves_rounds` each voice costs its own rounds.
+#[test]
+fn the_slow_way_saves_what_it_can() {
+    let (mut strayed, mut rounds, mut apart, mut odd, mut samples) = ([0; 4], [0; 4], 0.0f64, 0, 0);
+    for seed in (1..800).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let mut alone = Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+        let mut two = Steps::<2>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+        let mut narrow = alone.clone();
+        narrow.saves_rounds();
+        let mut both = two.clone();
+        two.saves_rounds();
+        let mut noise = Noise::new(seed + 1000);
+        for i in 0..1500 {
+            // the second voice differs for a while, and is then the same again once both have been emptied
+            let x = noise.next() as f64 * 10.0;
+            let apart_now = (500..700).contains(&i);
+            if i == 700 { for l in 0..2 { two.empty(l); both.empty(l) } alone.empty(0); narrow.empty(0) }
+            for l in 0..2 { for t in [&mut two, &mut both] { t.input(0, l, if l == 1 && apart_now { 0.5 * x } else { x }) } }
+            alone.input(0, 0, x);
+            narrow.input(0, 0, x);
+            two.process(); both.process(); alone.process(); narrow.process();
+            let y = [two.output(0)[0], two.output(0)[1], alone.output(0)[0], narrow.output(0)[0]];
+            assert_eq!(y[0].to_bits(), y[3].to_bits(), "{seed} at {i}");
+            assert!(apart_now || y[1].to_bits() == y[3].to_bits(), "{seed} at {i}: {y:?}");
+            let off = (y[3] - y[2]).abs();
+            // a circuit with a memory may fall to another side
+            if off > 1e-6 { odd += 1 } else { apart = apart.max(off) }
+        }
+        samples += 1500;
+        for (k, (s, r)) in [(two.strayed, two.slow_rounds), (alone.strayed, alone.slow_rounds), (narrow.strayed, narrow.slow_rounds), (both.strayed, both.slow_rounds)].into_iter().enumerate() { strayed[k] += s; rounds[k] += r }
+    }
+    println!("of {samples} samples strayed: two voices that save, one that doesn't, one that does, two that don't {strayed:?}, in {rounds:?} rounds; the last at most {apart:.1e} V from the one before, and elsewhere in {odd}");
+    assert!(strayed[1] > 100 && odd <= samples / 1000);
+    assert!(rounds[0] < rounds[2] * 14 / 10, "only what differs is asked twice");
+    assert!(rounds[3] > rounds[1] * 17 / 10, "each asks for itself where nothing is saved");
+}
+/// One answer serves two voices only if nothing differs that the slow way goes by: the inputs, the states, where the parts stood, a swept and another part's size, and the rounds that are left.
+/// Here the second voice becomes the first one to the last bit, but for one thing that the slow way goes by. Each voice has to play what it plays in a `Steps` of its own.
+#[test]
+fn one_answer_serves_both_only_if_nothing_differs() {
+    let (mut strayed, mut wrong) = ([0usize; 8], [0usize; 8]);
+    for seed in (1..800).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
+        let mut two = Steps::<2>::new(&c, ends.0, ends.1, SR).unwrap();
+        let mut one = Steps::<1>::new(&c, ends.0, ends.1, SR).unwrap();
+        two.saves_rounds();
+        one.saves_rounds();
+        let mut own = [one.clone(), one];
+        let mut noise = Noise::new(seed + 1000);
+        let mut dice = Noise::new(seed + 5000);
+        let swept = (0..c.bends.len()).find(|i| two.sizes[*i].1).unwrap();
+        let bending = (0..c.bends.len()).find(|i| !two.sizes[*i].1).unwrap();
+        for i in 0..1500 {
+            let x = noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 3.0 };
+            let mut xs = [x; 2];
+            let ohms = 1e3 * (5.0 * (0.5 + 0.5 * (i as f64 * 0.01).sin())).exp();
+            for l in 0..2 { two.size(swept, l, 1.0 / ohms); own[l].size(swept, 0, 1.0 / ohms) }
+            // 0: as they come, apart or not; 1: all the same; 2..: but for one
+            let what = if i % 3 == 0 { 1 + ((0.5 + 0.499 * dice.next()) * 7.0) as usize } else { 0 };
+            let size = c.bends[bending].size;
+            for l in 0..2 { two.size(bending, l, size); own[l].size(bending, 0, size) }
+            if what == 0 { if dice.next() > 0.6 { xs[1] *= 0.9 } } else {
+                for r in &mut two.r { r[1] = r[0] }
+                for x in two.v.iter_mut().chain(&mut two.before).chain(&mut two.gone).chain(&mut two.more).chain(&mut two.told) { x[1] = x[0] }
+                (two.breath[1], two.silent[1], two.odd[1]) = (two.breath[0], two.silent[0], two.odd[0]);
+                own[1] = own[0].clone();
+                match what {
+                    2 => xs[1] *= 1.5,
+                    3 => for k in 0..two.states.len() { let (s, t) = (two.states[k].0 as usize, own[1].states[k].0 as usize); two.r[s][1] *= 1.2; own[1].r[t][0] *= 1.2 },
+                    4 => for k in (0..c.bends.len()).filter(|k| !two.sizes[*k].1).collect::<Vec<_>>() {
+                        let (a, b) = (two.parts.iter().position(|p| p.index == Some(k)).unwrap(), own[1].parts.iter().position(|p| p.index == Some(k)).unwrap());
+                        two.before[a][1] += 0.3; own[1].before[b][0] += 0.3;
+                    },
+                    5 => { two.size(swept, 1, 3.0 / ohms); own[1].size(swept, 0, 3.0 / ohms) }
+                    6 => { two.size(bending, 1, 2.0 * size); own[1].size(bending, 0, 2.0 * size) }
+                    7 => { two.breath[1].spent(390); own[1].breath[0].spent(390) }
+                    _ => {}
+                }
+            }
+            let was = two.strayed;
+            for l in 0..2 { two.input(0, l, xs[l]); own[l].input(0, 0, xs[l]) }
+            two.process();
+            for o in &mut own { o.process() }
+            let same = (0..2).all(|l| two.output(0)[l].to_bits() == own[l].output(0)[0].to_bits() && two.breath[l] == own[l].breath[0] && two.states.iter().zip(&own[l].states).all(|(a, b)| two.r[a.0 as usize][l].to_bits() == own[l].r[b.0 as usize][0].to_bits()));
+            if two.strayed == was + 2 { strayed[what] += 1 }
+            if !same { wrong[what] += 1; for l in 0..2 { two.empty(l); own[l].empty(0); two.breath[l] = Breath::default(); own[l].breath[0] = Breath::default() } }
+        }
+    }
+    println!("both strayed, by what differed (as they come; nothing; inputs; states; where the parts stood; a swept size; another size; rounds left): {strayed:?}; of these not as alone: {wrong:?}");
+    assert!(strayed.iter().all(|n| *n > 20), "{strayed:?}");
+    assert_eq!(wrong, [0; 8]);
+}
 /// What a `damped` capacitor is for. A switch shorts it to a source that jumps, and lets it go: nothing of the jump is left, as with an `emptied` one, where the trapezoidal rule has all of it
 /// still swinging. And a coil rings on through it, which `emptied` ends.
 #[test]

@@ -46,6 +46,7 @@
     "pitchev75": [["pitchev75-shimmer", ["Arpeggio, off", "Shimmer, clean", "Shimmer, 1975"]], ["pitchev75-settings", ["String, off", "Wide", "A fifth, 1975", "A fifth, clean", "Ladder"]]],
     "plateet57": [["plateet57-settings", ["String, off", "2 s, bright", "2 s, dark", "Chords, off", "1 s", "4.5 s", "Only the plate"]], ["plateet57-low-and-backwards", ["Bass, off", "2.5 s", "Bass cut 3", "Backwards note, off", "Into the plate"]]],
     "eqpu61": [["eqpu61-settings", ["Drums and bass, off", "Bass boosted and cut", "Broad treble", "Both, DRIVE up", "Voice, off", "Less bass, 5 kHz up"]]],
+    "compfa59": [["compfa59-settings", ["Drums and bass, off", "A few dB", "Hard", "Voice, off", "Voice, limited"]]],
     "rotorle63": [["rotorle63-guitar", ["Clean guitar, off", "SLOW", "FAST", "SLOW, DRIVE up"]], ["rotorle63-speeds", ["Chord, off", "SLOW, FAST, SLOW", "STOP, FAST, STOP"]]],
     "tape70": [["tape70-motor", ["Motor and reverse"]], ["tape70-gulp", ["Backwards reverb"]]],
     "filtermu72": [["filtermu72-guitar", ["Clean guitar, off", "LP", "Overdriven, off", "BP"]], ["filtermu72-settings", ["String, off", "BP", "LP", "HP", "LP, DRIVE down", "Chords, off", "Chords, BP"]]],

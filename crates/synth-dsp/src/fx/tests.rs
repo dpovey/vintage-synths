@@ -217,10 +217,10 @@ fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
-        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45; the rotating speaker's valves 34; the passive equalizer 30.
+        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45; the rotating speaker's valves 34; the passive equalizer 30, and the valve limiter 32.
         // The compressor with a limiter and an expander adds 37, and its limiter takes a peak down within 0.1 ms, which is a corner at any sample rate: a sine that the limiter leaves alone. So does the limiter with one transistor, which adds 45.
         // The flanger with the wide sweep has diodes, which bend a full sine once its feedback is up: one that they leave alone
-        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "touch" => 0.002, "comp" => 0.1, "leveler" => 0.002, "threefold" => 0.004, "shunt" => 0.001, "scoop" => 0.0005, "rotor" => 0.1, "widest" => 0.3, "percolator" => 0.0005, "passive" => 0.03, _ => 1.0 };
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "touch" => 0.002, "comp" => 0.1, "leveler" => 0.002, "threefold" => 0.004, "shunt" => 0.001, "scoop" => 0.0005, "rotor" => 0.1, "widest" => 0.3, "percolator" => 0.0005, "passive" => 0.03, "variable" => 0.01, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
@@ -777,5 +777,23 @@ fn what_resting_costs() {
             from.elapsed().as_secs_f64() / (188.0 * 256.0 / SR as f64)
         }).fold(1.0, f64::min);
         println!("{}: {:.3} % of a core at rest", info.id, 100.0 * best);
+    }
+}
+/// What the manuals of the three say: the sound comes some samples late at 44.1 and 48 kHz and hardly at 96, so half of it with half of the dry sound, as loud, loses treble.
+#[test]
+fn a_dry_half_takes_treble_off_what_comes_late() {
+    for info in [&shunt::INFO, &threefold::INFO, &variable::INFO] {
+        for rate in [44.1e3, 48e3, 96e3_f64] {
+            let lost = [1e3, 5e3, 10e3].map(|hz| {
+                // too soft to be turned down
+                let x: Vec<f32> = (0..rate as usize / 2).map(|i| (0.003 * (std::f64::consts::TAU * hz * i as f64 / rate).sin()) as f32).collect();
+                let y = { let (mut l, mut r) = (x.clone(), x.clone()); let (mut s, v) = (Slot::new(info, rate as f32), set(info, &[])); l.chunks_mut(100).zip(r.chunks_mut(100)).for_each(|(l, r)| s.process(true, &v, l, r)); l };
+                let (mut re, mut im) = (0.0, 0.0);
+                for i in x.len() / 2..x.len() { let w = std::f64::consts::TAU * hz * i as f64 / rate; re += y[i] as f64 * w.sin(); im += y[i] as f64 * w.cos() }
+                let angle = f64::atan2(im, re);
+                (-angle.to_degrees(), 20.0 * (angle / 2.0).cos().abs().log10())
+            });
+            println!("{} at {rate}: late by {:.2} samples at 1 kHz; the angle and the dB lost at 1, 5 and 10 kHz {lost:.1?}", info.name, lost[0].0 / 360.0 * rate / 1e3);
+        }
     }
 }

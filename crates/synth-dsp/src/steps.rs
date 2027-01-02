@@ -199,7 +199,11 @@ impl Maker {
     fn add(&mut self, a: Val, b: Val) -> Val {
         if a.is_nothing() { return b }
         if b.is_nothing() { return a }
-        if let (Some(x), Some(y)) = (a.number(), b.number()) { return Known(x + y) }
+        if let (Some(x), Some(y)) = (a.number(), b.number()) {
+            // what cancels comes to exactly 0 at some sample rates and to a last digit at others, and then these would have other lists than those
+            let sum = x + y;
+            return if sum.abs() <= 1e-14 * x.abs() { NOTHING } else { Known(sum) };
+        }
         let (t, u) = (self.trial(a), self.trial(b));
         let sum: Trial = std::array::from_fn(|i| t[i] + u[i]);
         let ((a, m), (b, n)) = (self.hold(a), self.hold(b));
@@ -270,6 +274,10 @@ struct Slow {
     rest: Vec<f64>,
     x: Vec<f64>,
     m: Vec<f64>,
+    /// See `Steps::saves_rounds`; and which parts are open in this round, if so.
+    narrow: bool,
+    open: Vec<usize>,
+    got: Vec<f64>,
 }
 
 /// The lists of one circuit as Rust code, made by `Steps::write`: the same sums, without looking each of them up. For `Steps::by`.
@@ -812,6 +820,10 @@ impl<const N: usize> Steps<N> {
         for p in &mut self.parts { if let Curve::Diode(volts) = p.curve { p.knee = volts * (amperes / self.r[p.size as usize][0]).ln() } }
         for (b, parts) in self.bunches.iter_mut().zip(0..) { b.knee = std::array::from_fn(|l| self.parts[(parts * LANES + l) / N].knee) }
     }
+    /// The slow way then solves only for the parts that conduct, and works out the others from those. The answer is the same to about the twelfth digit, and the quicker the more parts are shut: for a circuit
+    /// with many grids and rectifiers. And voices that ask the same get one answer.
+    /// Each circuit asks for it: the answer isn't the same to the bit, and its rounds with two voices alike no longer say what it costs with two that differ, by which the breadboard judges a circuit.
+    pub fn saves_rounds(&mut self) { self.slow.narrow = true }
     pub fn is_written(&self) -> bool {
         self.written.is_some()
     }
@@ -967,12 +979,20 @@ impl<const N: usize> Steps<N> {
         // an answer that doesn't last is none
         let odd = self.odd(shape.side);
         for l in 0..N { going[l] |= odd[l] != self.odd[l] }
-        let mut lost = [false; N];
+        let [mut lost, mut asked] = [[false; N]; 2];
         // the same whatever the other voices do
         for l in 0..N { if !going[l] { self.breath[l].spent(1) } }
         if going != [false; N] {
+            let breath = self.breath;
             for voice in (0..N).filter(|l| going[*l]) {
                 self.strayed += 1;
+                // both sides of a sound in the middle ask the same question
+                if let Some(l) = (0..voice).find(|l| self.slow.narrow && asked[*l] && breath[*l] == breath[voice] && self.asks_as(voice, *l)) {
+                    for v in &mut self.v { v[voice] = v[l] }
+                    (self.breath[voice], lost[voice]) = (self.breath[l], lost[l]);
+                    continue;
+                }
+                asked[voice] = true;
                 lost[voice] = !self.slowly(voice);
             }
             self.bend(shape);
@@ -1147,6 +1167,12 @@ impl<const N: usize> Steps<N> {
         }
         false
     }
+    /// Everything that `slowly` goes by but for the breath is the same to the bit in both voices: then its answer is too.
+    fn asks_as(&self, a: usize, b: usize) -> bool {
+        let same = |x: &[f64; N]| x[a].to_bits() == x[b].to_bits();
+        self.inputs.iter().all(|r| same(&self.r[*r as usize])) && self.states.iter().all(|s| same(&self.r[s.0 as usize]))
+            && self.before.iter().all(same) && self.slow.moving.iter().map(|m| m.1).chain(self.slow.bending.iter().map(|b| b.2)).all(|r| same(&self.r[r as usize]))
+    }
     /// Finds where one voice's parts come to rest, or false.
     #[cold]
     fn slowly(&mut self, voice: usize) -> bool {
@@ -1164,6 +1190,10 @@ impl<const N: usize> Steps<N> {
     }
 }
 
+/// A part is shut for the slow way if what a volt over it changes anywhere is no more volts than this.
+const SHUT: f64 = 1e-13;
+/// Rounds of the slow way after which everything is held again.
+const AGAIN: usize = 40;
 /// How large a divisor has to be, beside the largest that could be taken in its place. Smaller ones lose that much of every number's precision.
 const SOUND: f64 = 1e-3;
 /// The same where the order is given: less, because a part may have changed since. Then it goes by the lists. With parts taken out, bridged or changed up to 1000 times,
@@ -1349,7 +1379,7 @@ impl Slow {
             slots: bending.iter().map(|b| parts.iter().position(|p| p.index == Some(b.0)).expect("each has one")).collect(),
             bending,
             folded: vec![0.0; all * (b + 1)], a: vec![0.0; all * all],
-            v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b],
+            v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b], narrow: false, open: Vec::with_capacity(b), got: vec![0.0; b],
         })
     }
     /// Works out `folded` for these capacitors, inputs and moving resistors.
@@ -1365,18 +1395,26 @@ impl Slow {
         }
         self.moving.is_empty() || solve_slices(&mut self.a, &mut self.folded, n, b + 1) != 0.0
     }
-    /// As a `Module` does it after `PATIENT` rounds, from what is in `v`: how many rounds it took.
+    /// As a `Module` does it after `PATIENT` rounds, from what is in `v`, but that all is held again after every `AGAIN`: how many rounds it took.
     fn solve(&mut self, size: impl Fn(Reg) -> f64, most: usize) -> Option<usize> {
         let b = self.bending.len();
         let mut hold = Hold::all();
         for round in 1..=most {
+            // once nothing is held any more the lines may go to and fro between the same places for ever; held again from there, they get on
+            if round % AGAIN == 0 { hold = Hold::all() }
             for (i, (_, curve, r)) in self.bending.iter().enumerate() {
                 let size = size(*r);
                 let (amps, slope) = curve.since(self.was[i], self.v[i], size);
                 self.slope[i] = size * slope;
                 self.rest[i] = size * amps - self.slope[i] * self.v[i];
             }
-            loop {
+            if self.narrow {
+                self.open.clear();
+                // what is no number counts as open
+                for j in 0..b { if !(self.bending.iter().all(|(at, ..)| (self.folded[at * (b + 1) + j] * self.slope[j]).abs() <= SHUT)) { self.open.push(j) } }
+            }
+            while self.narrow && !self.narrowly(hold.share()) { if !hold.more() { return None } }
+            while !self.narrow {
                 for (i, (at, ..)) in self.bending.iter().enumerate() {
                     let row = &self.folded[at * (b + 1)..(at + 1) * (b + 1)];
                     let held = hold.share() * row.iter().zip(&self.slope).map(|(k, g)| (k * g).abs()).sum::<f64>();
@@ -1393,6 +1431,25 @@ impl Slow {
             hold.less();
         }
         None
+    }
+    /// The same sums for the parts in `open` alone, and then what the others see of them; false if that can't be solved or points away from an answer.
+    fn narrowly(&mut self, share: f64) -> bool {
+        let (b, n) = (self.bending.len(), self.open.len());
+        let row = |at: usize| &self.folded[at * (b + 1)..(at + 1) * (b + 1)];
+        for (k, i) in self.open.iter().enumerate() {
+            let row = row(self.bending[*i].0);
+            let held = share * self.open.iter().map(|j| (row[*j] * self.slope[*j]).abs()).sum::<f64>();
+            for (l, j) in self.open.iter().enumerate() { self.m[k * n + l] = (k == l) as u8 as f64 * (1.0 + held) - row[*j] * self.slope[*j] }
+            self.got[k] = row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + held * self.v[*i];
+        }
+        if !(solve_slices(&mut self.m[..n * n], &mut self.got[..n], n, 1) > 0.0) { return false }
+        for (i, (at, ..)) in self.bending.iter().enumerate() {
+            let row = row(*at);
+            let (held, sum) = self.open.iter().zip(&self.got).fold((0.0, 0.0), |(held, sum), (j, x)| { let y = row[*j] * self.slope[*j]; (held + y.abs(), sum + y * x) });
+            self.x[i] = (row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + share * held * self.v[i] + sum) / (1.0 + share * held);
+        }
+        for (k, i) in self.open.iter().enumerate() { self.x[*i] = self.got[k] }
+        true
     }
 }
 

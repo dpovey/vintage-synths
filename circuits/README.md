@@ -19,7 +19,7 @@ Its name in the original's schematic, its kind, its value or type, and the nets 
 |---|---|---|
 | `resistor`, `capacitor`, `coil` | ohms, farads, henries | two |
 | `pot` | ohms and taper, as `500kB`: `A` logarithmic, `B` linear (also without a letter), `C` the reverse of `A` | top, wiper, bottom; or two, if it is wired as a resistor, and then `falls` after them if it gets less as the knob goes up. A trimmer: also `at` and where it stands, 0 to 1 |
-| `transformer` | type | the first coil's two ends, the second's first end, tap and last end. Between two plates and a load, with a third coil: the load's two ends, then first end, tap and last end of the plates' coil and of the third |
+| `transformer` | type | the first coil's two ends, the second's first end, tap and last end. Between two plates and a load, with a third coil: the load's two ends, then first end, tap and last end of the plates' coil and of the third. With six or seven ends, the coils one after the other, a tap between its coil's ends: what each name is stands in `circuits/types.txt` at the type |
 | `diode` | type | anode, cathode |
 | `npn`, `pnp` | type | base, collector, emitter |
 | `triode` | type: one half, where a bottle has two | grid, plate, cathode |

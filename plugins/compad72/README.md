@@ -46,7 +46,7 @@ Not tried in Logic yet.
 - It is calculated from the maker's drawings of 1974. It agrees with a circuit simulator to within 0.1 dB in how far the compressor and the limiter turn down, and 0.6 dB for the expander and the gate. We found no recording of a real one to compare it with.
 - The original's trimmers inside are set as its maker would, and its transistors are typical ones. Real units differ.
 - RANGE is marked 0 to 20 dB, which is what the circuit does.
-- The sound comes out about 4 samples late at 48 kHz, 0.09 ms. Your music software isn't told, so mixing it with the dry sound takes a little off the highest treble.
+- **Don't mix it with the dry sound at 44.1 or 48 kHz:** it comes out about 4 samples late, 0.09 ms, and your music software isn't told. Half and half, 5 kHz drops by 17 dB at 48 kHz and by 36 at 44.1, while 1 kHz and 10 kHz stay. At 96 kHz nothing is lost.
 - It doesn't hum or hiss, and has no transformers, which were an option.
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
 - It takes 7 to 9 % of one core of an M5 Pro for music in stereo at 48 or 96 kHz, 10 to 11 % for loud noise with all three on, and about twice that at 192 kHz.

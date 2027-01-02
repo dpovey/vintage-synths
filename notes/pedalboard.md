@@ -27,6 +27,7 @@ Echo-R77, Plate-Et57 and Tape-70.
 |---|---|
 | Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes; the synth app plays them |
 | Mono-K78's insert | it is a synth's filter, opened by notes |
+| Comp-Fa59 | our guard takes too long to cut a howl through it: 14.3 s of loud sound in the pedalboard's own test, which allows 10. Why, and what would help: [trials](guard-limiters.md) |
 
 Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC and Echo-Bo81's SYNC do nothing either.
 Fuzz-Da66, Fuzz-Se73 and Fuzz-Ty75 are first in the drawer, as their place is right after the guitar: their circuits are calculated with the pickup and the guitar's volume knob, which is GUITAR on their panels. An interface's input keeps the guitar's own volume from loading the pedal as it does in the original.
@@ -275,6 +276,8 @@ A look during a question takes about 4 µs, 0.3 % of a block of 64 samples. It c
 - A loop that never gets loud may go on. Fuzz-Eh70 all the way up, with a loop 54 dB down after a held note, was still on after 15 s, 5 of them loud.
 - A loop that comes back later than half a second: still on after 60 s at 0.6 s.
 - A player gets dips and short silences: see below.
+
+Whether it could cut a howl through a limiter sooner, and for how many silences: [trials and advice](guard-limiters.md).
 
 **What it costs a player** (F-1906): no "off" in 459 minutes of made-up playing: phrases, muted notes, palm mutes, tapping, swells, tremolo, chords into a full input, long fuzz notes, a magnetic bow, feedback and an echo that rings without end, with nothing on the board and with eleven boards of one or two pedals. Nor in 150 minutes of chords, held notes and phrases through Rotor-Le63, Phase-Mu75 and Echo-Bo81 as it runs away, each also after Fuzz-Eh70 (F-1908).
 

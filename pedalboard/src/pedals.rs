@@ -83,6 +83,7 @@ pedals! {
 pub const LEFT_OUT: &[(&str, &str)] = &[
     ("talke76", "a vocoder needs a voice and a synth"),
     ("talke77", "a vocoder needs a voice and a synth"),
+    ("compfa59", "its slow limiting makes a howl fall too far at the guard's dips or come and go, so it is loud for 14 s before it is cut, where 10 are allowed, and some aren't cut in 40"),
 ];
 
 pub fn find(kept: &str) -> Option<&'static Kind> {
