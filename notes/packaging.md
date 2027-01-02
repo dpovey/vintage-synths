@@ -5,7 +5,7 @@ terms were read at their source on 28 Dec 2026.
 
 | | Mac | Windows |
 |---|---|---|
-| Formats | Audio Unit, VST3, the app, the [pedalboard](pedalboard.md) | VST3, the app, the pedalboard |
+| Formats | Audio Unit, VST3, the app; the [pedalboard](pedalboard.md) isn't in 0.5.0 | VST3, the app |
 | Processor | a file for Apple silicon and one for Intel | x64 |
 | System | macOS 15 and later; the files allow macOS 11 | Windows 11; the files allow Windows 10 |
 | Installer | `.pkg` | Inno Setup `.exe` |

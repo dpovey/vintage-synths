@@ -79,7 +79,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
      folder, `shasum -a 256 NAME.pkg > NAME.pkg.sha256`: stapling changes the file. Do this for both processors.
 
    **Without the pedalboard:** put `BOARD=no` before `mac.sh` and `check-mac.sh`. Then it has to go from the [README](../README.md#download)'s "It installs", from the release notes (the first paragraph, "New since", its section, "The apps are in"),
-   and from "Get it" in [its manual](../pedalboard/README.md), which then only tells how to build it. Run Actions > Mac installers with "no" as well: it really installs both.
+   and from "Get it" in [its manual](../pedalboard/README.md), which then only tells how to build it. Choose "no" for it in Actions > Windows installer and Actions > Mac installers too.
 5. **Windows:** on GitHub, Actions > Windows installer > Run workflow, and choose what to sign with: "our certificate" once there is [one](#once-a-year-the-windows-certificate), otherwise "nothing". When it is green, download `windows-installer` from the run's page.
 6. **By hand,** on a Mac and a PC without the synths: install, open a project saved with the last release, play it, run the uninstaller. Follow the [Mac sheet](mac-test.md) and the [Windows sheet](windows-test.md).
    **Publish the very files you tried:** a second build of the same commit is another file. Compare their SHA-256 with the `.sha256` files.

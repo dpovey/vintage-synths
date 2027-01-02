@@ -5,11 +5,11 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 32 synths and 38 effects as plug-ins, an app that plays the synths without other music software, and one to play a guitar through the effects, for the Mac and Windows. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 32 synths and 38 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
 
 An independent project, not made or endorsed by the makers of the originals.
 
-New since 0.3.0 are nine synths, 31 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+New since 0.3.0 are nine synths, 31 effects and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
 
 ### Before you install it over an older version
 
@@ -79,17 +79,6 @@ Each is calculated part by part from its original's circuit, apart from some par
 As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal to its parameter there.
 
 **You can change [Drive-Pc79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drivepc79/README.md)'s circuit while you play.** CIRCUIT opens its drawing. Put in one of eight known changes, such as the Turbo RAT's red LEDs, or click a part and change its value, take it out, bridge it or add another. Your project keeps what you did.
-
-### Vintage Pedalboard
-
-[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app for the Mac and Windows to play an electric guitar through 36 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
-
-- **macOS asks whether it may use the microphone,** because to macOS every sound input is one. Windows doesn't ask. The app records nothing but what you put on Tape-70, and sends nothing anywhere.
-- **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds, sometimes more than a minute, and it misses some cases, above all with Rotor-Le63 at FAST or a fast square sweep of Phase-Mu75. So use headphones, or keep the loudspeakers well away from the guitar and any microphone. It doesn't protect your hearing. [What it misses](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#if-it-howls).
-- **Loud playing without rests can look like such a loop, and the app then tests it:** it turns the sound down for an eighth of a second. Every third time it goes silent instead, for as long, or for up to a second if you mute the strings just then. You may hear such a silence up to four times in the first minute, and about once a minute after.
-- **A usual board of four pedals takes about 15 % of one core of an M5 Pro.** All 36 switched on at once are too much for it.
-- **On Windows** it uses Windows' own way to the sound device. With short blocks it takes the device for itself, so other programs are silent meanwhile. [More about it](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#on-windows).
-- **Nobody has played a real guitar through it yet,** and the Windows one has never run on a real PC or with a real interface, only through a virtual cable.
 
 ### Settings to change in your own projects
 
@@ -176,9 +165,9 @@ Two installers are for the Mac. To see which one you need, choose Apple menu > A
 
 Open the `.pkg`. It is signed, and [Apple has checked it for malicious software](https://support.apple.com/en-au/102445), so macOS should let it open. If macOS blocks your copy, don't go around the block: delete the file, download it again from this page, and [tell us](https://github.com/dpovey/vintage-synths/issues) if it happens twice.
 
-The installer lists the apps, synths, effects and formats: untick what you don't want. If your music software doesn't list them, restart it or let it scan for plug-ins again.
+The installer lists the app, synths, effects and formats: untick what you don't want. If your music software doesn't list them, restart it or let it scan for plug-ins again.
 
-In Logic a synth is under AU Instruments > Dpvy, and an effect under Audio Units > Dpvy. Talk-E76 and Talk-E77 go in the Instrument slot, from AU MIDI-controlled Effects > Dpvy ([the steps](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md#set-it-up)). The apps are in Applications > Vintage Synths; if you installed only for yourself, that is the Applications folder inside your home folder.
+In Logic a synth is under AU Instruments > Dpvy, and an effect under Audio Units > Dpvy. Talk-E76 and Talk-E77 go in the Instrument slot, from AU MIDI-controlled Effects > Dpvy ([the steps](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md#set-it-up)). The app is in Applications > Vintage Synths; if you installed only for yourself, that is the Applications folder inside your home folder.
 
 To see that your copy is the one we published, run `shasum -a 256` in Terminal with the file's name, for example `shasum -a 256 ~/Downloads/vintage-synths-0.5.0-mac-apple-silicon.pkg`. It shows
 
@@ -197,7 +186,7 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 32 synths and 38 effects, as VST® 3, and both apps. Vintage Pedalboard was tried there only through a virtual sound cable: no interface, no guitar.
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 32 synths and 38 effects, as VST® 3, and the app.
 
 It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet, and Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files there.
 
@@ -216,7 +205,7 @@ If Smart App Control is on, Windows blocks the installer without offering *Run a
 - **Knobs on your controller:** a move made while the synth's window is closed is heard and saved with the project. But your music software records no automation from it, and may not ask you to save.
 - **Novation Launchkey MK3 and MK4:** their knobs and faders are bound by the numbers in Novation's guides, and not tried on either keyboard. The MK2's are what one really sends, but its transport buttons haven't been tried with the synths yet, and may start your music software's song instead. [Any controller's can be learned](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#controllers).
 - **Changing format:** a project saved with the Audio Unit doesn't find its settings in the VST 3.
-- **The app** plays one synth at a time and has no sound input, so the vocoders and Mono-K78 Insert are plug-ins only. The other effects are in Vintage Pedalboard.
+- **The app** plays one synth at a time and has no sound input, so the effects, the vocoders and Mono-K78 Insert are plug-ins only.
 - **A bounce with another buffer size isn't an exact copy** in 19 of our 34 synths and vocoders. Drift, noise and slow sweeps fall a little differently, and Duo-A78's sample and hold plays other notes.
 - **Soft strokes by hand on Drum-R80 and Drum-R83:** one after a louder stroke of the same drum turns down what still rings, and starts too loud itself. On Drum-R83 a soft closed hi-hat does the same to the open one.
 
@@ -244,7 +233,7 @@ If they are still missing, use Full Audio Unit Reset in the Plug-in Manager, the
 
 **The Windows installer** is not signed yet. We mean to sign it with a certificate in the maintainer's name.
 
-- **What gets signed:** only the plug-ins and both apps, built from the source in this repository, and the installer made from them.
+- **What gets signed:** only the plug-ins and the app, built from the source in this repository, and the installer made from them.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 

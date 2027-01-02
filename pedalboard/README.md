@@ -8,7 +8,7 @@ You need an audio interface or a mixer with an instrument input, and an amplifie
 
 ## Get it
 
-The [installer](../README.md#download) for Mac or Windows puts it among your applications. The Windows one is newer: [what has been tried there](#on-windows). To build it on a Mac instead, with the code and the tools from [Build and hear one](../README.md#build-and-hear-one):
+It isn't in the installers yet: with the first mixer that we tried, on a Mac, the guitar came later and later the longer it ran, until the sound was started again. The Windows one is newer: [what has been tried there](#on-windows). To build it on a Mac, with the code and the tools from [Build and hear one](../README.md#build-and-hear-one):
 
 ```sh
 scripts/pedalboard.sh
@@ -39,7 +39,7 @@ so a quiet pickup drives the pedals as hard as a loud one. You can also set the 
 
 ### With a Zoom L-12
 
-From Zoom's manual; not tried with a real one.
+From Zoom's manual. Tried once with a real one, on a Mac: [the guitar came later and later](#get-it).
 
 1. Connect it by USB with its mode switch at AUDIO INTERFACE, and install Zoom's driver for the Mac.
 2. Plug the guitar into channel 1 or 2 and press **Hi-Z**.

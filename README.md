@@ -109,7 +109,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 - **On a Mac it needs** macOS 15 or later. We have run it on macOS 27.2 with Apple silicon only, and the Intel version under Rosetta.
 - **Only tried briefly in Logic so far,** with 0.2.1's Bass-R81 and Wire-Om75, whose panels opened. Saving and reopening a project there is untried, and so are the others. All plug-ins pass Apple's validator.
 - **On Windows,** Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files yet.
-- **It installs** every synth and effect as VST 3, on a Mac also as an Audio Unit, the app, and [Vintage Pedalboard](#play-a-guitar-through-the-effects). The installer lists them all, so you can untick what you don't want.
+- **It installs** every synth and effect as VST 3, on a Mac also as an Audio Unit, and the app. The installer lists them all, so you can untick what you don't want.
 - **To remove it** from a Mac, open `Uninstall.command` in Applications > Vintage Synths, in your home folder if you installed only for yourself. Your settings stay.
 
 <img src="docs/vst-compatible.png" width="100" alt="VST Compatible">
@@ -120,7 +120,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 **The Windows installer** is not signed yet. We mean to sign it with a certificate in the maintainer's name.
 
-- **What gets signed:** only the plug-ins and both apps, built from the source in this repository, and the installer made from them.
+- **What gets signed:** only the plug-ins and the app, built from the source in this repository, and the installer made from them.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
@@ -164,7 +164,7 @@ The [installer](#download) brings the app; [building](#build-and-hear-one) makes
 
 ## Play a guitar through the effects
 
-[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. Nobody has played a real guitar through it yet, and on Windows it has only run through a virtual cable. The [installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
+[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. **It isn't in the installers yet.** With the first mixer that we tried, on a Mac, the guitar came later and later the longer it ran. You can [build it](pedalboard/README.md#get-it) from the source code.
 
 ## Play
 
