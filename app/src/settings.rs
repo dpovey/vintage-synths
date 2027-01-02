@@ -15,13 +15,16 @@ pub struct Settings {
     pub device: Option<String>,
     /// In samples.
     pub buffer: u32,
+    /// The input that a vocoder hears the voice at, by its id, and which channel of it, from 0. None until one is chosen.
+    pub input: Option<String>,
+    pub channel: u32,
     /// Names of the keyboards not to listen to.
     pub midi_off: Vec<String>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { synth: None, device: None, buffer: 128, midi_off: Vec::new() }
+        Self { synth: None, device: None, buffer: 128, input: None, channel: 0, midi_off: Vec::new() }
     }
 }
 

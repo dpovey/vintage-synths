@@ -13,13 +13,29 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
 
 ![Quad-R78 in the app, with the menu of synths open under its name](../demo/app-menu.png)
 
-- **Sound:** goes to the Mac's sound output with a 128-sample buffer until you choose others. The first page shows the
+- **Sound out:** goes to the Mac's sound output with a 128-sample buffer until you choose others. The first page shows the
   delay the output adds. If the chosen output is unplugged, the app uses the Mac's until it is back.
-- **Keyboards:** every connected MIDI keyboard plays, including one plugged in later. Untick one to ignore it.
+- **Sound in:** the voice for a vocoder, see [below](#a-vocoder-in-the-app). Nothing else uses it.
+- **MIDI in:** every connected MIDI keyboard plays, including one plugged in later. Untick a keyboard in the menu to ignore it. To hear only one of several, untick All keyboards
+  and tick that one.
 - **Without a keyboard:** the computer's keys A to P play, laid out as in Logic's Musical Typing. Z and X change octave.
 - **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
   `~/Library/Application Support/vintage-synths`.
 - **Glow on played keys:** a tick box on the first page, for all synths; see [On the panel](#on-the-panel).
+
+### A vocoder in the app
+
+Talk-E76 and Talk-E77 need a voice as well as notes:
+
+1. On the first page, choose the microphone or the interface under **Sound in**, and the channel if it has several.
+2. Click Talk-E76 or Talk-E77. The first time, macOS asks whether the app may use the microphone.
+3. With the computer's own microphone, put headphones on and press **I wear headphones**. Through loudspeakers it would hear the vocoder and could howl, so it stays out until then.
+   With any other microphone, use headphones too, or turn the loudspeakers down.
+4. Hold a chord and speak. The meter above the panel shows the voice.
+
+The input is open only while a vocoder is on. If you refused the microphone, press **Allow the microphone** above the panel: it opens the page of System Settings where you can turn it on.
+
+### Without a song
 
 There is no song to follow, so Table-P82's arpeggio, Sample-F83's patterns and an echo set to a note keep 120 beats a minute. So do the arpeggiators of
 Mono-R82, Quad-R78 and Octa-R81 when their clock is set to the song's instead of their own. Once the pattern of Bass-R81, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-R81, Drum-Ob80,

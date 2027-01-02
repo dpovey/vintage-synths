@@ -253,11 +253,16 @@ use Mono-R82 Mo82
 local got; got=$(MallocScribble=1 host reopen 24 600 255 | tail -1) || got="the host ended: $got"
 [[ $got =~ '^reopen: 0 views and 0 contexts left, (-?[0-9.]+) MB more, (-?[0-9.]+) of it on the heap$' ]] && (( match[1] < 200 && match[2] < 3 )) && echo "ok   closed panels leave memory: $got" || { echo "FAIL closed panels stay in memory: $got"; exit 1; }
 }
+# a program needs both to ask for the microphone, which to macOS every input is
+allowed_to_hear() {
+  plutil -extract NSMicrophoneUsageDescription raw "$1/Contents/Info.plist" > /dev/null && codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -q com.apple.security.device.audio-input
+}
 app() {
 echo "-- the app"
 for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -qE "^    $p [A-Za-z]+,$" app/src/synths.rs || { echo "FAIL $p is not in app/src/synths.rs"; exit 1; }; done
 # with no sound device, every synth's panel in turn; then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
+allowed_to_hear "target/Vintage Synths.app" || { echo "FAIL macOS wouldn't let the app hear a voice"; exit 1; }
 local tour=$("$APP" --silent --data $D --tour --for 6)
 [[ $tour =~ 'bar drawn over ([0-9]+) of ([0-9]+) synths'$'\n''peak' && $match[1] == $match[2] ]] && echo "ok   every panel, and the bar over it" || { echo "FAIL the tour: $tour"; exit 1; }
 # it runs until this end of the pipe is closed
@@ -275,7 +280,7 @@ exec 8>&-; wait $pid
 pedalboard() {
 echo "-- the pedalboard"
 local B="target/Vintage Pedalboard.app" d=target/check/pedalboard said; rm -rf $d; mkdir -p $d
-plutil -extract NSMicrophoneUsageDescription raw "$B/Contents/Info.plist" > /dev/null && codesign -d --entitlements - --xml "$B" 2>/dev/null | grep -q com.apple.security.device.audio-input \
+allowed_to_hear "$B" \
   && echo "ok   it may ask for the guitar" || { echo "FAIL macOS wouldn't let it hear a guitar"; exit 1; }
 said=$("$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data $d/data --every --picture $d/board.png --for 4)
 [[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( match[3] > 0 && match[2] == match[3] && match[1] > 0 )) && [[ -s $d/board.png ]] && echo "ok   $said" || { echo "FAIL its window: $said"; exit 1; }

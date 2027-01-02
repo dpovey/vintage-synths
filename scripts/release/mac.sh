@@ -87,7 +87,8 @@ bundles() {
     for f in component vst3; do bundle $f "$O/lib/$CRATE" "$O/$dir[$f]" $v; finish "$O/$dir[$f]/$NAME.$f"; done
     bundle clap "$O/lib/$CRATE" "$O/CLAP" $v; codesign --force --sign - --timestamp=none "$O/CLAP/$NAME.clap" 2>/dev/null || { echo "FAIL signing $NAME.clap" >&2; exit 1; }
   done
-  app_bundle "$D/app/$rust[$a]/release/synth-app" "$O/App/Vintage Synths.app" $v; finish "$O/App/Vintage Synths.app"
+  app_bundle "$D/app/$rust[$a]/release/synth-app" "$O/App/Vintage Synths.app" $v app "For the voice that you play through a vocoder."
+  finish "$O/App/Vintage Synths.app" app/entitlements.plist
   (( board )) || return 0
   # a guitar's input is a microphone to macOS: the bundle says why it asks, and the signature lets it
   app_bundle "$D/app/$rust[$a]/release/synth-pedalboard" "$O/App/Vintage Pedalboard.app" $v pedalboard "To hear the guitar that is plugged into your audio interface."

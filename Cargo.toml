@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 synth-dsp = { path = "crates/synth-dsp" }
 synth-host = { path = "crates/synth-host" }
+synth-io = { path = "crates/synth-io" }
 synth-kit = { path = "crates/synth-kit" }
 synth-panel = { path = "crates/synth-panel" }
 synth-parts = { path = "crates/synth-parts" }

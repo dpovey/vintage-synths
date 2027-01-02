@@ -1,6 +1,9 @@
 //! Sound out. One `Player` holds the synth being played; whichever output is open calls it: a device through cpal, or a
 //! thread that keeps time and throws the sound away, so that a synth always runs. Notes reach it through `Link`.
 //!
+//! A vocoder also hears a voice. While one is on, and an input is chosen and allowed, `synth_io` opens input and output as one stream instead, so that nothing
+//! waits between them. At any other time no input is open.
+//!
 //! Nothing here allocates, locks or waits on the audio thread: messages and the synth itself come and go through
 //! lock-free queues. Changing synth: `take` has the audio thread fade the old one out and hand it back, `put` sends the next.
 
@@ -12,6 +15,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+use synth_io::{Allowed, Call, Device, Stream, System};
 
 /// How long a synth takes to fade when another is picked, in samples.
 const FADE: f32 = 480.0;
@@ -35,6 +39,10 @@ pub struct Link {
     delay: AtomicU32,
     /// The device has gone or changed.
     lost: AtomicBool,
+    /// Which channel of the input has the voice, whether it is let in, and the loudest sample of it since last looked at, as f32 bits.
+    channel: AtomicU32,
+    let_in: AtomicBool,
+    voice: AtomicU32,
 }
 
 impl Default for Link {
@@ -42,6 +50,7 @@ impl Default for Link {
         Self {
             midi: ArrayQueue::new(1024), heard: AtomicU32::new(0), enter: ArrayQueue::new(1), left: ArrayQueue::new(1), leave: AtomicBool::new(false),
             between: AtomicBool::new(false), load: AtomicU32::new(0), peak: AtomicU32::new(0), delay: AtomicU32::new(0), lost: AtomicBool::new(false),
+            channel: AtomicU32::new(0), let_in: AtomicBool::new(false), voice: AtomicU32::new(0),
         }
     }
 }
@@ -70,17 +79,21 @@ pub struct Player {
     left: [f32; MAX_FRAMES],
     right: [f32; MAX_FRAMES],
     midi: [[u8; 3]; MAX_EVENTS],
+    /// How far the voice is let in.
+    voice: f32,
 }
 
 impl Player {
     fn new() -> Self {
-        Self { synth: None, gain: 1.0, left: [0.0; MAX_FRAMES], right: [0.0; MAX_FRAMES], midi: [[0; 3]; MAX_EVENTS] }
+        Self { synth: None, gain: 1.0, left: [0.0; MAX_FRAMES], right: [0.0; MAX_FRAMES], midi: [[0; 3]; MAX_EVENTS], voice: 0.0 }
     }
 
     /// The audio thread: fills `out`, which has frames of `channels` samples. More than two get silence after the first two.
-    pub fn render(&mut self, link: &Link, out: &mut [f32], channels: usize) {
-        for out in out.chunks_mut(MAX_FRAMES * channels) {
+    /// `voice` is what comes in meanwhile, or nothing.
+    pub fn render(&mut self, link: &Link, voice: &[f32], out: &mut [f32], channels: usize) {
+        for (i, out) in out.chunks_mut(MAX_FRAMES * channels).enumerate() {
             let n = out.len() / channels;
+            let voice = voice.get(i * MAX_FRAMES..).unwrap_or(&[]);
             if self.synth.is_none() && let Some(mut s) = link.enter.pop() {
                 s.start();
                 self.synth = Some(s);
@@ -98,6 +111,17 @@ impl Player {
                 events += 1;
             }
             let (l, r) = (&mut self.left[..n], &mut self.right[..n]);
+            if synth.hears() {
+                // it changes what is in them, so without a voice they must be emptied
+                let (to, mut loudest) = (link.let_in.load(Acquire) as u32 as f32, 0.0_f32);
+                for (k, (l, r)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
+                    self.voice += (to - self.voice).clamp(-1.0 / FADE, 1.0 / FADE);
+                    let x = voice.get(k).copied().filter(|x| x.is_finite()).unwrap_or(0.0);
+                    loudest = loudest.max(x.abs());
+                    (*l, *r) = (x * self.voice, x * self.voice);
+                }
+                link.voice.fetch_max(loudest.to_bits(), Relaxed); // the bits of numbers from 0 up are in their order
+            }
             synth.process(&self.midi[..events], l, r);
             let mut peak = f32::from_bits(link.peak.load(Relaxed));
             for (out, (l, r)) in out.chunks_mut(channels).zip(l.iter().zip(r.iter())) {
@@ -136,6 +160,8 @@ pub enum Sound {
 enum Output {
     None,
     Device(#[allow(dead_code)] cpal::Stream),
+    /// With an input; and the output it has, if that is whichever the system uses.
+    Duplex(Box<dyn Stream>, Option<String>),
     Clock(Arc<AtomicBool>, Option<JoinHandle<()>>),
 }
 
@@ -148,6 +174,24 @@ impl Drop for Output {
     }
 }
 
+/// How the voice gets to a synth that wants one.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Voice {
+    /// The synth doesn't hear.
+    Unwanted,
+    /// No input is chosen.
+    Unchosen,
+    /// The system is asking whether the app may listen.
+    Unasked,
+    Refused,
+    /// The chosen input isn't connected.
+    Gone,
+    Trouble(String),
+    /// The input is the computer's own microphone, which hears its loudspeakers: kept out until somebody says that they wear headphones.
+    Aloud,
+    Heard,
+}
+
 pub struct Audio {
     pub link: Arc<Link>,
     /// Borrowed by the open output only, and by this struct once that is closed.
@@ -158,6 +202,14 @@ pub struct Audio {
     /// What is wanted: a device's id (None is whichever the system uses) and the buffer in samples.
     device: Option<String>,
     buffer: u32,
+    /// None if no input may be opened at all.
+    system: Option<Box<dyn System>>,
+    input: Option<String>,
+    /// The synth that is on hears.
+    hears: bool,
+    /// Somebody has said so, about this input.
+    headphones: bool,
+    pub voice: Voice,
     /// Where the sound goes, in words, and what is wrong with it.
     pub place: String,
     pub trouble: Option<String>,
@@ -167,13 +219,56 @@ pub struct Audio {
 }
 
 impl Audio {
-    pub fn new(sound: Sound, device: Option<String>, buffer: u32) -> Self {
+    pub fn new(sound: Sound, device: Option<String>, buffer: u32, input: Option<String>, channel: u32) -> Self {
         let mut a = Self {
             link: Arc::default(), player: Arc::new(AtomicRefCell::new(Player::new())), output: Output::None, sound, rate: 48000, device, buffer,
+            system: if sound == Sound::Off { None } else { synth_io::real("Vintage Synths") }, input, hears: false, headphones: false, voice: Voice::Unwanted,
             place: String::new(), trouble: None, missing: false, tried: Instant::now(),
         };
+        a.link.channel.store(channel, Relaxed);
         a.open();
         a
+    }
+
+    /// Every input.
+    pub fn inputs(&self) -> Vec<Device> {
+        self.system.as_ref().map_or(Vec::new(), |s| s.devices().into_iter().filter(|d| !d.inputs.is_empty()).collect())
+    }
+
+    pub fn choose_input(&mut self, input: Option<String>, channel: u32) {
+        self.link.channel.store(channel, Relaxed);
+        if input != self.input {
+            (self.input, self.headphones) = (input, false);
+            if self.hears { self.open() }
+        }
+    }
+
+    /// Lets the computer's own microphone in.
+    pub fn wear_headphones(&mut self) {
+        self.headphones = true;
+        if self.voice == Voice::Aloud { self.listen(false) }
+    }
+
+    fn listen(&mut self, aloud: bool) {
+        self.voice = if aloud { Voice::Aloud } else { Voice::Heard };
+        self.link.let_in.store(!aloud, Release);
+    }
+
+    /// Opens the page of the system's settings where a refusal is taken back.
+    pub fn show_setting(&self) {
+        if let Some(s) = &self.system { s.show_setting() }
+    }
+
+    /// The loudest sample of the voice since this was last asked.
+    pub fn voice_level(&self) -> f32 {
+        f32::from_bits(self.link.voice.swap(0, Relaxed))
+    }
+
+    /// Seconds from the voice to its sound, without the synth's own.
+    pub fn voice_delay(&self) -> Option<f32> {
+        let Output::Duplex(s, _) = &self.output else { return None };
+        let d = s.delay();
+        Some((d.input + d.blocks + d.output) as f32 / s.rate() as f32)
     }
 
     /// (id, name) of every output.
@@ -193,7 +288,15 @@ impl Audio {
         self.tried = Instant::now();
         self.link.lost.store(false, Release);
         self.link.delay.store(0, Relaxed);
+        self.link.let_in.store(false, Release);
         self.trouble = None;
+        self.voice = Voice::Unwanted;
+        if self.hears {
+            match self.duplex() {
+                Ok(()) => return,
+                Err(why) => self.voice = why,
+            }
+        }
         if self.sound != Sound::Off {
             let host = cpal::default_host();
             let wanted = self.device.as_ref().map(|id| id.parse().ok().and_then(|id| host.device_by_id(&id)));
@@ -219,12 +322,57 @@ impl Audio {
             let step = Duration::from_secs_f64(n as f64 / 48000.0);
             let mut next = Instant::now();
             while !stopped.load(Relaxed) {
-                run(&player, &link, &mut out, 2, 48000);
+                run(&player, &link, &[], &mut out, 2, 48000);
                 next = (next + step).max(Instant::now() - 4 * step); // after a sleep, don't race to catch up
                 std::thread::sleep(next.saturating_duration_since(Instant::now()));
             }
         });
         self.output = Output::Clock(stop, thread.ok());
+    }
+
+    /// Opens the input together with the output.
+    fn duplex(&mut self) -> Result<(), Voice> {
+        let input = self.input.clone().ok_or(Voice::Unchosen)?;
+        let system = self.system.as_ref().ok_or(Voice::Trouble("the app was started without sound".into()))?;
+        match system.allowed() {
+            Allowed::Yes => {}
+            Allowed::No => return Err(Voice::Refused),
+            Allowed::Unasked => {
+                system.ask();
+                return Err(Voice::Unasked);
+            }
+        }
+        let all = system.devices();
+        let from = all.iter().find(|d| d.id == input && !d.inputs.is_empty()).ok_or(Voice::Gone)?;
+        let output = |id: &str| all.iter().find(|d| d.id == id && !d.outputs.is_empty());
+        let wanted = self.device.as_deref().map(|id| output(bare(id)));
+        let own = if let Some(Some(_)) = wanted { None } else { Some(default_output().ok_or(Voice::Trouble("there is no sound output".into()))?) };
+        let to = wanted.flatten().or_else(|| own.as_deref().and_then(output)).ok_or(Voice::Trouble("it can't be joined with the sound output".into()))?;
+        let call = call(self.player.clone(), self.link.clone(), self.sound == Sound::Muted);
+        let mut stream = system.open(&from.id, &to.id, self.buffer, call).map_err(Voice::Trouble)?;
+        let (place, aloud) = (format!("Playing through {}", to.name), from.built_in && !self.headphones);
+        self.missing = matches!(wanted, Some(None));
+        self.set_rate(stream.rate().round() as u32);
+        stream.start().map_err(Voice::Trouble)?;
+        let after = (stream.frames() + stream.delay().output) as f64 / stream.rate();
+        self.link.delay.store((after * 1e6) as u32, Relaxed);
+        if self.missing { self.trouble = Some("The chosen sound output isn't connected; using the system's".into()) }
+        self.place = place;
+        self.output = Output::Duplex(stream, own);
+        self.listen(aloud);
+        Ok(())
+    }
+
+    /// Whether what kept the voice away may have gone, or the output has to change.
+    fn stale(&self) -> bool {
+        let Some(system) = &self.system else { return false };
+        match (&self.voice, &self.output) {
+            (_, Output::Duplex(s, own)) => s.lost() || own.is_some() && default_output().is_some_and(|d| Some(d) != *own),
+            (Voice::Unasked | Voice::Refused, _) => system.allowed() == Allowed::Yes,
+            (Voice::Gone, _) => system.devices().iter().any(|d| Some(&d.id) == self.input.as_ref()),
+            (Voice::Trouble(_), _) => system.changed(),
+            _ => false,
+        }
     }
 
     fn stream(&mut self, device: &cpal::Device) -> Result<(), cpal::Error> {
@@ -242,7 +390,7 @@ impl Audio {
             move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
                 let t = info.timestamp();
                 link.delay.store(t.playback.saturating_duration_since(t.callback).as_micros() as u32, Relaxed);
-                run(&player, &link, out, channels, rate);
+                run(&player, &link, &[], out, channels, rate);
                 if muted { out.fill(0.0) }
             },
             // one late block is not a lost device
@@ -286,8 +434,8 @@ impl Audio {
             let host = cpal::default_host();
             (self.missing && id.is_some_and(|id| host.device_by_id(&id).is_some())) || (matches!(self.output, Output::Clock(..)) && host.default_output_device().is_some())
         };
-        if waited && (self.link.lost.load(Acquire) || (self.trouble.is_some() && back())) { self.open() }
-        else if waited && self.trouble.is_some() { self.tried = Instant::now() }
+        if waited && (self.link.lost.load(Acquire) || self.stale() || (self.trouble.is_some() && back())) { self.open() }
+        else if waited { self.tried = Instant::now() }
     }
 
     /// Fades the synth out and takes it from the audio thread. What is played now is for the next one.
@@ -311,6 +459,8 @@ impl Audio {
 
     /// Plays this one. Only after `take` has given back the last.
     pub fn put(&mut self, mut synth: Synth) {
+        // an input is open only for one that hears
+        if std::mem::replace(&mut self.hears, synth.hears()) != synth.hears() { self.open() }
         synth.activate(self.rate as f64);
         let _ = self.link.enter.push(synth);
         self.link.between.store(false, Release);
@@ -329,11 +479,46 @@ impl Audio {
     }
 }
 
+/// `cpal` puts the system's name before a device's own id, which is what `synth_io` has.
+fn bare(id: &str) -> &str {
+    id.split_once(':').map_or(id, |(_, id)| id)
+}
+
+/// The id of the output that the system uses.
+fn default_output() -> Option<String> {
+    Some(bare(&cpal::default_host().default_output_device()?.id().ok()?.to_string()).to_string())
+}
+
+/// The call of a stream with an input: the voice from its channel, the sound to the first two outputs.
+fn call(player: Arc<AtomicRefCell<Player>>, link: Arc<Link>, muted: bool) -> Call {
+    let (mut voice, mut both) = ([0.0; MAX_FRAMES], [0.0; 2 * MAX_FRAMES]);
+    Box::new(move |ins, outs, frames| {
+        for o in outs.iter_mut() { o.samples.fill(0.0) }
+        let from = synth_io::find(ins.iter().map(|s| s.channels), link.channel.load(Relaxed));
+        let channels: usize = outs.iter().map(|s| s.channels).sum();
+        let to = [0, 1].map(|c| synth_io::find(outs.iter().map(|s| s.channels), c));
+        for at in (0..frames).step_by(MAX_FRAMES) {
+            let n = (frames - at).min(MAX_FRAMES);
+            for (k, v) in voice[..n].iter_mut().enumerate() { *v = from.and_then(|(i, c)| ins[i].samples.get((at + k) * ins[i].channels + c).copied()).unwrap_or(0.0) }
+            let wide = channels.clamp(1, 2);
+            let both = &mut both[..n * wide];
+            let rate = player.try_borrow().ok().and_then(|p| p.synth.as_ref().and_then(Synth::rate)).unwrap_or(48000.0);
+            run(&player, &link, &voice[..n], both, wide, rate as u32);
+            if muted { continue }
+            for (side, to) in to.iter().enumerate() {
+                let Some((i, c)) = *to else { continue };
+                let s = &mut outs[i];
+                for (k, x) in both.iter().skip(side).step_by(wide).enumerate() { if let Some(o) = s.samples.get_mut((at + k) * s.channels + c) { *o = *x } }
+            }
+        }
+    })
+}
+
 /// One call from an output.
-fn run(player: &AtomicRefCell<Player>, link: &Link, out: &mut [f32], channels: usize, rate: u32) {
+fn run(player: &AtomicRefCell<Player>, link: &Link, voice: &[f32], out: &mut [f32], channels: usize, rate: u32) {
     let since = Instant::now();
     match player.try_borrow_mut() {
-        Ok(mut p) => p.render(link, out, channels),
+        Ok(mut p) => p.render(link, voice, out, channels),
         Err(_) => out.fill(0.0),
     }
     let share = since.elapsed().as_secs_f32() * rate as f32 / (out.len() / channels).max(1) as f32;

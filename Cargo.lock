@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "chorusbo79"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -488,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "compur70"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "drumr81"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1154,7 +1154,7 @@ checksum = "fc7e7a64c02cf7a5b51e745a9e45f60660a286f151c238b9d397b3e923f5082f"
 
 [[package]]
 name = "eqpu61"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1227,7 +1227,7 @@ dependencies = [
 
 [[package]]
 name = "filtersy75"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1244,7 +1244,7 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "flangean79"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -1387,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "fuzzif75"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap-wrapper",
  "nih_plug",
@@ -3395,8 +3395,11 @@ dependencies = [
  "stringa74",
  "synth-dsp",
  "synth-host",
+ "synth-io",
  "synth-plugin",
  "tablep82",
+ "talke76",
+ "talke77",
  "twiny77",
  "winapi",
  "wireom75",
@@ -3424,6 +3427,21 @@ dependencies = [
  "synth-plugin",
  "winapi",
  "winit",
+]
+
+[[package]]
+name = "synth-io"
+version = "0.5.0"
+dependencies = [
+ "atomic_refcell",
+ "block2 0.6.2",
+ "libc",
+ "objc2 0.6.5",
+ "objc2-core-audio",
+ "objc2-core-audio-types",
+ "objc2-core-foundation",
+ "windows 0.62.2",
+ "windows-core",
 ]
 
 [[package]]
@@ -3460,7 +3478,6 @@ name = "synth-pedalboard"
 version = "0.5.0"
 dependencies = [
  "atomic_refcell",
- "block2 0.6.2",
  "chorusbo79",
  "chorusbo85",
  "chorusr79",
@@ -3487,12 +3504,7 @@ dependencies = [
  "fuzzif75",
  "fuzzse73",
  "fuzzty75",
- "libc",
  "nih_plug",
- "objc2 0.6.5",
- "objc2-core-audio",
- "objc2-core-audio-types",
- "objc2-core-foundation",
  "phasecm74",
  "phaseeh74",
  "phasemu75",
@@ -3508,13 +3520,12 @@ dependencies = [
  "serde_json",
  "synth-dsp",
  "synth-host",
+ "synth-io",
  "synth-panel",
  "synth-plugin",
  "synth-surface",
  "tape70",
  "wahdu82",
- "windows 0.62.2",
- "windows-core",
 ]
 
 [[package]]

@@ -6,7 +6,7 @@ to the board (download it and open it in a browser).
 ## Decision
 
 A program of its own, beside the [synth app](app.md), hosts the effects' crates as the app hosts the synths, and draws their own panels as pedals on one board.
-Both programs share the host code, in the crate `synth-host`. The synth app stays without a permission for the microphone.
+Both programs share the host code, in the crate `synth-host`, and the sound devices, in `synth-io`. The synth app opens an input only for a vocoder.
 
 | Question | Decision | Because |
 |---|---|---|
@@ -25,7 +25,7 @@ Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
 |---|---|
-| Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes |
+| Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes; the synth app plays them |
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
 Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC and Echo-Bo81's SYNC do nothing either.
@@ -133,7 +133,7 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Windows
 
-`pedalboard/src/windows.rs` is the system's part, `follow.rs` what keeps the two sides in step.
+`crates/synth-io/src/windows.rs` is the system's part, `follow.rs` what keeps the two sides in step.
 
 **How a block is opened,** for each side by itself:
 

@@ -1,7 +1,7 @@
 //! Sound devices that don't exist. The tests plug guitars into them that are only numbers, and hear what comes out; the program uses one when it is told to
 //! stay away from the real ones. Nothing here opens an input or makes a sound.
 
-use crate::io::*;
+use crate::*;
 use std::sync::atomic::{AtomicBool, Ordering::*};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
