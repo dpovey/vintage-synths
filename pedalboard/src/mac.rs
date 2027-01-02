@@ -110,9 +110,12 @@ fn latency(of: Id, scope: u32) -> (u32, u32) {
 
 /// Waits for what the system does in its own time.
 fn wait(until: impl Fn() -> bool) -> bool {
+    wait_for(Duration::from_secs(2), until)
+}
+fn wait_for(long: Duration, until: impl Fn() -> bool) -> bool {
     let since = Instant::now();
     while !until() {
-        if since.elapsed() > Duration::from_secs(2) { return false }
+        if since.elapsed() > long { return false }
         std::thread::sleep(Duration::from_millis(5));
     }
     true
@@ -225,6 +228,13 @@ fn code(e: i32) -> String {
     if c.iter().all(|c| (32..127).contains(c)) { String::from_utf8_lossy(&c).into_owned() } else { e.to_string() }
 }
 
+/// Waits for the system to say yes, and not for long again if it never did.
+fn confirmed(silent: &AtomicBool, says: impl Fn() -> bool) -> bool {
+    let yes = wait_for(Duration::from_millis(if silent.load(Relaxed) { 100 } else { 2000 }), says);
+    silent.store(!yes, Relaxed);
+    yes
+}
+
 /// Two devices as one, for this program only.
 struct Aggregate(Id, /** The input keeps time with the output. */ bool);
 
@@ -261,8 +271,7 @@ impl Aggregate {
         if !wait(|| channels(id, IN) >= ins && channels(id, OUT) >= outs && rate(id) > 0.0) { return Err("its two devices can't be joined".into()) }
         // Without it the input falls behind, and then what is heard is old. That is still better than nothing, and a system that never says it is waited for once.
         static SILENT: AtomicBool = AtomicBool::new(false);
-        it.1 = if SILENT.load(Relaxed) { it.follows(input.0) } else { wait(|| it.follows(input.0)) };
-        SILENT.store(!it.1, Relaxed);
+        it.1 = confirmed(&SILENT, || it.follows(input.0));
         Ok(it)
     }
 
@@ -461,7 +470,19 @@ mod tests {
             let Some(o) = all.iter().find(|d| d.1 != i.1 && channels(d.1, OUT) > 0) else { continue };
             let a = Aggregate::new((&i.0, i.1), (&o.0, o.1)).unwrap();
             assert!(a.1 && a.follows(&i.0) && !a.follows(&o.0), "{} doesn't follow {}", i.0, o.0);
+            // what the input takes by itself is in the joined one's two figures together, so none of it is added from elsewhere. A sample for another rate
+            let takes = |d: Id| { let (l, before) = latency(d, IN); (l + before) as f64 / rate(d) };
+            assert!(takes(a.0) + 1.5 / rate(a.0) > takes(i.1), "{}: {} and {}", i.0, takes(a.0), takes(i.1));
             assert_eq!(number(a.0, kAudioDevicePropertyTransportType, ALL), kAudioDeviceTransportTypeAggregate);
         }
+    }
+
+    #[test]
+    fn a_system_that_never_says_yes_is_waited_for_once() {
+        let (silent, since) = (AtomicBool::new(false), Instant::now());
+        assert!(!confirmed(&silent, || false) && since.elapsed() >= Duration::from_secs(2));
+        let since = Instant::now();
+        assert!(!confirmed(&silent, || false) && since.elapsed() < Duration::from_secs(1));
+        assert!(confirmed(&silent, || true) && !silent.load(Relaxed));
     }
 }
