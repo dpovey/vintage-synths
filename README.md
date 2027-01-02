@@ -62,7 +62,7 @@ In the order of the originals' years, which end each name. (Sources differ on th
 | [<img src="demo/small/fuzzeh70.png" width="200" alt="Fuzz-Eh70">](plugins/fuzzeh70/README.md) | [Fuzz-Eh70](plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz pedal with a long sustain that plays from its circuit, in four versions; not yet tried in Logic |
 | [<img src="demo/small/tape70.png" width="200" alt="Tape-70">](plugins/tape70/README.md) | [Tape-70](plugins/tape70/README.md) | no single machine: a studio reel-to-reel recorder | records a phrase, then plays it backwards or at any speed |
 | [<img src="demo/small/compur70.png" width="200" alt="Comp-Ur70">](plugins/compur70/README.md) | [Comp-Ur70](plugins/compur70/README.md) | UREI 1176LN | a limiter that acts within a tenth of a millisecond, with four ratio buttons that also go in all at once; not yet tried in Logic |
-| [<img src="demo/small/compad72.png" width="200" alt="Comp-Ad72">](plugins/compad72/README.md) | [Comp-Ad72](plugins/compad72/README.md) | Audio & Design F760X "Compex" | a compressor, a peak limiter and an expander or gate, which share one transistor |
+| [<img src="demo/small/compad72.png" width="200" alt="Comp-Ad72">](plugins/compad72/README.md) | [Comp-Ad72](plugins/compad72/README.md) | Audio & Design F760X "Compex" | a compressor, a peak limiter and an expander or gate, which share one transistor; not yet tried in Logic |
 | [<img src="demo/small/filtermu72.png" width="200" alt="Filter-Mu72">](plugins/filtermu72/README.md) | [Filter-Mu72](plugins/filtermu72/README.md) | Musitronics Mu-Tron III | a filter that each note sweeps up or down, as hard as you play; plays from its circuit; not yet tried in Logic |
 | [<img src="demo/small/fuzzse73.png" width="200" alt="Fuzz-Se73">](plugins/fuzzse73/README.md) | [Fuzz-Se73](plugins/fuzzse73/README.md) | Shin-ei FY-2 | a fuzz pedal with the middle of the sound taken out; not yet tried in Logic |
 | [<img src="demo/small/ensemblea74.png" width="200" alt="Ensemble-A74">](plugins/ensemblea74/README.md) | [Ensemble-A74](plugins/ensemblea74/README.md) | the ensemble in the ARP Solina String Ensemble | three detuned copies of the sound |
@@ -94,7 +94,7 @@ In the order of the originals' years, which end each name. (Sources differ on th
 
 ## How close to the originals
 
-Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K66, Drum-R78, Drum-K79, Drum-R80, Drum-R83, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Phase-Mx75, Fuzz-Eh70, Wah-Du82, Drive-Pc79, Drive-Ib79, Flange-Eh78, Plate-Et57 and Comp-Te62 have been
+Most ranges come from the originals' manuals and circuits. Parts of Mono-M70, Mono-K78, Mono-R82, Duo-A78, Bass-R81, Poly-R82, Grid-E71, Quad-R78, String-A74, Twin-Y77, Drum-K66, Drum-R78, Drum-K79, Drum-R80, Drum-R81, Drum-R83, Hybrid-R87, Sample-F83, Chorus-R82, Ensemble-A74, Digi-C84, Phase-Cm74, Phase-Se68, Phase-Mx75, Fuzz-Eh70, Wah-Du82, Drive-Pc79, Drive-Ib79, Flange-Eh78, Plate-Et57, Comp-Te62 and Comp-Ur70 have been
 [checked against recordings of the originals](notes/recordings.md), and the drums of Drum-Ob80 and Drum-L82 fitted to measurements of the originals' sounds. The rest have not been compared with an original, and no synth has been patch by patch. The end of each manual says what was measured and
 what was left out. Frankensynth-26 has no original to compare with.
 
@@ -120,7 +120,7 @@ Doctor Who are named to say which sound a patch is after; none of them endorses 
 
 **The Windows installer** is not signed yet. We mean to sign it with a certificate in the maintainer's name.
 
-- **What gets signed:** only the plug-ins and the app, built from the source in this repository, and the installer made from them.
+- **What gets signed:** only the plug-ins and both apps, built from the source in this repository, and the installer made from them.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
@@ -164,7 +164,7 @@ The [installer](#download) brings the app; [building](#build-and-hear-one) makes
 
 ## Play a guitar through the effects
 
-[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. The [installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
+[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. Nobody has played a real guitar through it yet, and on Windows it has only run through a virtual cable. The [installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
 
 ## Play
 
@@ -197,7 +197,7 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - The sound chip in Digi-C84 is written after [MAME's model](https://github.com/mamedev/mame/blob/master/src/devices/sound/upd933.cpp) by Devin Acker: BSD-3-Clause.
 - The sounds of Drum-Ob80 and Drum-L82: ours, MIT, and free recordings of drums, CC0 ([Drum-Ob80's](plugins/drumob80/SOURCES.md), [Drum-L82's](plugins/druml82/SOURCES.md)).
 - The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Fuzz-If75, Filter-Mu72, Filter-Ma74, Filter-Sy75, Phase-Mx74, Phase-Eh74, Phase-Mx75, Phase-Mu75, Phase-Mx76, Wah-Du82, Drive-Pc79, Flange-Eh78, Flange-An79, Drive-Ib79, Chorus-Bo79, Chorus-Bo85, Chorus-R79, Echo-Eh78, Echo-Bo81 and Rotor-Le63 with it, changed by those effects and, but for Rotor-Le63, an amplifier.
-- The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76, Talk-E77, Comp-Te62, Comp-Ad72 and Comp-Ur70, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
+- The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76, Talk-E77, Comp-Te62, Comp-Ad72, Comp-Ur70 and Eq-Pu61, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.

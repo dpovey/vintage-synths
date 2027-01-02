@@ -33,6 +33,6 @@ The sound goes through the original's circuit, calculated part by part. The make
 - Ours is stereo, with one circuit for each side and the same knobs for both. The original is mono, so a wide sound stays wide here.
 - It doesn't hiss or hum by itself.
 - How loud a sound the original gets is up to the guitar. Ours takes the loudest that your music software can hold as 1 volt, a loud pickup's peak.
-- With a guitar it takes 5 % of one core of an M5 Pro, and 9 % at 192 kHz. Loud noise takes two to three times as much. After the last note it goes on costing for about 15 seconds at MEASURED and 8 at USUAL.
+- With a guitar it takes 5 % of one core of an M5 Pro, and 9 % at 192 kHz. Loud noise takes two to three times as much. After the last note it goes on costing for 11 to 20 seconds at MEASURED and 5 to 7 at USUAL.
 
 [Where each value is from, and how well it fits](../../notes/fuzz-if75.md).

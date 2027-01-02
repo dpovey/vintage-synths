@@ -67,6 +67,7 @@ The MK2's PLAY and STOP turn START/STOP on and off; REWIND and FAST FORWARD load
 - **Added:** softer strokes, patterns A, B and a fill, LAST STEP, START BY, and the effects.
 - **Left out:** the original's pattern memory, tracks and tap writing, its sockets for triggers and sync, and the headphones' output.
 - Pitch wheel and mod wheel do nothing.
+- **Checked against a recording** of one unit: pitches within 8 %, an accented bass drum 9; snare, cymbal and hi-hats within 2.1 dB in thirds of an octave.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
 **What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, 11 to 16 % with the patches' patterns, and up to 22 % with every drum struck eight times a second. Played by hand with every stroke of another loudness, all drums that fast take up to 45 %, and with FINE about 52. FINE in live playing keeps two loudnesses of a drum ringing at once, not four, and so does a host at 88.2 kHz or more without FINE; open hi-hats and cymbals in fast patterns by hand then lose some of their ring. A bounce keeps all. The metal is the dear part.

@@ -20,7 +20,7 @@ Both programs share the host code, in the crate `synth-host`. The synth app stay
 
 ## Which effects
 
-The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Wah-Du82, Filter-Ma74, Filter-Mu72, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Mx76, Phase-Eh74, Flange-Eh78, Phase-Se68, Phase-Mu75, Chorus-Bo85, Echo-Eh78 and Echo-Bo81, and the studio units Comp-Te62, Comp-Ad72, Chorus-R79, Chorus-R82, Ensemble-A74, Rotor-Le63, Phase-Cm74, Pitch-Ev75,
+The pedals Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Fuzz-If75, Wah-Du82, Filter-Ma74, Filter-Mu72, Filter-Sy75, Drive-Ib79, Drive-Pc79, Fuzz-Eh70, Phase-Mx74, Phase-Mx75, Phase-Mx76, Phase-Eh74, Flange-Eh78, Flange-An79, Phase-Se68, Phase-Mu75, Chorus-Bo79, Chorus-Bo85, Echo-Eh78 and Echo-Bo81, and the studio units Comp-Te62, Comp-Ad72, Comp-Ur70, Eq-Pu61, Chorus-R79, Chorus-R82, Ensemble-A74, Rotor-Le63, Phase-Cm74, Pitch-Ev75,
 Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
@@ -317,6 +317,3 @@ Start with the amplifier or the headphones turned down.
 - **A tuner:** a pitch finder is small, and the input is there. It needs a mute between the chain and the volume, and a place on the board. Next.
 - **An amplifier and cabinet:** an amplifier's circuits suit our [solver](circuit-solver.md). A cabinet needs measured responses with a licence that lets us pass them on; none has been looked for. They would stand after the last pedal, and
   a guitar amplifier is mono, so the chain needs a point where its two sides become one.
-- **Echo and reverb:** two effects that are being made, Echo-R77 (based on the Roland RE-301) and Plate-Et57 (based on the EMT 140), join the board like any other. What their footswitch does to the tail is under [Tails](#changes-while-playing).
-- **The installer:** `scripts/release/mac.sh` doesn't bring the program yet. It needs the bundle as `scripts/pedalboard.sh` makes it, signed with `pedalboard/entitlements.plist` (without that entitlement macOS gives a notarised program silence), a choice in the installer, its line in `check-mac.sh`, and its crates in the licence notices.
-  0.4.0 is without it. For the notes of the release that brings it: "A new Mac program, Vintage Pedalboard, to play a guitar through our effects, set up as pedals on a board. Drag them into another order, hide them and add more while you play. It needs an audio interface."

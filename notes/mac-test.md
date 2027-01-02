@@ -61,7 +61,7 @@ Not heard by you yet, as far as we know:
 - [ ] **Mono-K78 Insert,** never tried in Logic: [its five steps](../plugins/monok78/README.md#play-it-with-another-sound), on a bass or guitar track with the patch Second Player. The synth should follow the notes.
 - [ ] **Separate outputs,** never tried in Logic: add Drum-R80 as a multi-output instrument and set OUTPUTS to APART. Each drum should come out of its own output.
 
-If one of the last four fails, the release can still go out: its notes say that they are untried. Write down which step failed. What passes, here and in row 8, comes out of the notes' known limits, the README and the manuals.
+If one of the last six fails, the release can still go out: its notes say that they are untried. Write down which step failed. What passes, here and in row 8, comes out of the notes' known limits, the README and the manuals.
 
 ## Back to your own copies
 

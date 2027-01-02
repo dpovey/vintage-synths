@@ -27,10 +27,10 @@ New since 0.3.0 are nine synths, 31 effects, an app for guitarists and a hands-o
 - **[Organ-Vo66](https://github.com/dpovey/vintage-synths/blob/main/plugins/organvo66/README.md),** a transistor organ based on the American version of the Vox Continental: every key at once, and six drawbars. Its generators are solved from the original's circuit diagrams. Ten keys with all drawbars out take 3 to 4 % of a core.
 - **[Mono-Ob74](https://github.com/dpovey/vintage-synths/blob/main/plugins/monoob74/README.md),** based on the Oberheim SEM 1A, for one note or four. Its filter is calculated part by part from the original's circuit diagram. Its own patches take 2 to 9 % of a core, and four notes with everything turned up as much as 24.
 - **[Drum-R78](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr78/README.md),** a rhythm box based on the Roland CR-78. All fourteen voices are calculated from the parts of their circuits. It has 34 rhythms of our own in the styles that the original's buttons name, variations, fills and four programs that you draw. It takes 5 to 13 % of a core with a rhythm running.
-- **[Drum-K66](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk66/README.md),** a drum machine based on the Korg Mini Pops 7 of 1966: fifteen voices calculated from its circuit, and twenty rhythms of our own. How long its coils ring is partly fitted to a recording of one unit. With VOLUME near the top, many voices struck together are rounded off. It takes about 8 % of a core with a rhythm running, 17 at most.
+- **[Drum-K66](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk66/README.md),** a drum machine based on the Korg Mini Pops 7 of 1966: fifteen voices calculated from its circuit, and twenty rhythms of our own. How long its coils ring is partly fitted to a recording of one unit. With VOLUME near the top, many voices struck together are rounded off. It takes 8 to 11 % of a core with a rhythm running, and 17 with every voice struck eight times a second.
 - **[Drum-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr81/README.md),** a small drum machine based on the Roland TR-606. All seven drums are calculated from the parts of their circuits; only the length of the pulse that strikes them was read from a recording. The open hi-hat lasts about a beat, whatever the tempo, as on the original. You write patterns of up to sixteen steps, with a second one and a fill. It takes 11 to 16 % of a core with its own patterns.
 
-**Played by hand, with every stroke of another loudness,** Drum-K66, Drum-R78 and Drum-R81 take more: 28 to 45 % of a core if every drum is struck eight times a second, and 41 to 53 with QUALITY at FINE.
+**Played by hand, with every stroke of another loudness,** Drum-K66, Drum-R78 and Drum-R81 take more: 28 to 45 % of a core if every drum is struck eight times a second, and more with QUALITY at FINE.
 
 The two organs and Mono-Ob74 haven't been compared with a real one.
 
@@ -38,7 +38,7 @@ The two organs and Mono-Ob74 haven't been compared with a real one.
 
 **Turn your speakers down before you turn up the feedback of Echo-Bo81, Echo-Eh78, Echo-R77 or Pitch-Ev75.** Past a point the echo grows by itself, and its peaks go beyond full scale. One note is enough to start it, and at short delays of Echo-Eh78 even a track's faint noise.
 
-**Filter-Sy75 can be loud too:** with all its knobs up, a soft note at its peak comes out 36 dB louder. Turn its VOLUME down as you turn up GAIN or BANDWIDTH.
+**Turn them down before you switch on Fuzz-If75 too:** as it starts it makes soft sounds and hiss 38 to 49 dB louder. Filter-Sy75 with its knobs up makes a soft note at its peak 36 dB louder, so turn its VOLUME down as you turn up GAIN or BANDWIDTH. Flange-An79 with ENHANCE far up and Comp-Ur70 with INPUT and OUTPUT far up get loud as well.
 
 Each is calculated part by part from its original's circuit, apart from some parts that are models, which the manuals name: the steel sheet of Plate-Et57, the tape of Echo-R77 and the turning horn and drum of Rotor-Le63 among them. "Processor" is the share of one core of an M5 Pro that music takes, such as a guitar; loud noise takes up to five times as much.
 
@@ -243,7 +243,7 @@ If they are still missing, use Full Audio Unit Reset in the Plug-in Manager, the
 
 **The Windows installer** is not signed yet. We mean to sign it with a certificate in the maintainer's name.
 
-- **What gets signed:** only the plug-ins and the app, built from the source in this repository, and the installer made from them.
+- **What gets signed:** only the plug-ins and both apps, built from the source in this repository, and the installer made from them.
 - **Committer, reviewer and approver:** [dpovey](https://github.com/dpovey). Changes that others send are reviewed before they are merged, and each release is approved by hand.
 - **Privacy:** this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
