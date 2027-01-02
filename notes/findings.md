@@ -1280,12 +1280,12 @@ Source: *the sheet*, Korg's [MP-7 over-all circuit diagram](https://electro-musi
   | Limit | FINE, mean and worst | 88.2 kHz | Lost in sixteenths | In eighths |
   |---|---|---|---|---|
   | 15 | 31, 48 | 28, 47 | 4.7 to 9.4 dB | 2.0 to 8.0 dB |
-  | **18** | 39, 55 | 37, 59 | 1.4 to 2.4 | 0.8 to 3.6 |
+  | **18** | 39, 55 | 37, 59 | 1.4 to 2.4 | 0.8 to 3.6; 6.9 in one of six takes at 88.2 kHz |
   | 20 | 44, 60 | 40, 62 | 1.1 to 2.3 | 0.6 to 3.6 |
   | 22 | 45, 61 | 42, 65 | 0.7 to 1.2 | 0.4 to 2.1 |
   | None, as before | 49, 96 | 45, 70 | | |
 
-  18 is the highest that stays under 60 % at the worst in both; on a busy Mac all of these are nearly twice as much. The losses are with the quijada's whole tail (F-2076), which leaves the cost at 18 the same within 1 %. In plain strokes the same passage takes 19 and 28 with FINE. Two beats by hand, one on four voices and one on nine, lose nothing at any of these limits.
+  18 is the highest that stays under 60 % at the worst in both; on a busy Mac all of these are nearly twice as much. The losses are those with FINE, but for the one named, and with the quijada's whole tail (F-2076), which leaves the cost at 18 the same within 1 %. In plain strokes the same passage takes 19 and 28 with FINE. Two beats by hand, one on four voices and one on nine, lose nothing at any of these limits.
   At 44.1 and 48 kHz without FINE there is no limit: 24 and 37 %, and 26 and 40. Nor is there one in a bounce, which can wait. 200 renders, plain and with soft strokes, at 44.1, 48 and 96 kHz, with FINE and in a bounce, were the same to the bit with the limit as without it, before F-2076's cure changed the quijada.
   What gives way fades within milliseconds, and what its coil and capacitors still do in the circuit isn't heard (F-2076).
   Evidence: `no_more_sounds_ring_than_may_and_the_last_stroke_always_does`, `a_stroke_that_others_give_way_to_is_whole`, `what_gives_way_goes_without_a_click`, `the_weakest_that_rings_twice_gives_way_to_the_stroke_just_played`. Affects: F-2046's figures for Drum-K66 with FINE; whether Drum-R78 and Drum-R81 need a limit.
@@ -1301,12 +1301,14 @@ Source: *the sheet*, Korg's [MP-7 over-all circuit diagram](https://electro-musi
 
   **The other voices of noise** were cut short only with the noise's trimmer up: with it at the top the cymbals, snares and tambourine went at 33 to 47 dB below their loudest. In the middle, where it stands in a new one, they were 70 dB down or more, and the tambourine 56.
 
+  **A knob turned down and up again** in a tail ended the voice, as it had let nothing through meanwhile: the quijada, with QUIJADA TONE at 0 from 0.3 to 0.6 s after the stroke, comes back in full in the circuit that never rests, and snare 2 47 dB down with NOISE. So once NOISE, QUIJADA SPEED or TONE, or a cymbal's trimmer has moved since a stroke, its voice sounds on for 3 s, as long as any does, or until its charge is below 0.5 V; then 67 dB or more below the loudest is missing. That costs nothing while the knobs stand still. With NOISE always moving, hi-hat, snare 2, tambourine and quijada by hand take 15 % of a core instead of 10. Still missing: a quijada struck with TONE at 0, which rests after 1.3 s, and TONE turned up only after that.
+
   **What a voice at rest still let through** was heard beside another, as the seven share one circuit. A loud stroke just after all notes off brought back what was still fading, a tambourine by about 3 dB at the output. A coil that rings on when its voice gives way came back: a soft tambourine beside a loud hi-hat 7.6 times as strong as it was, a soft cymbal 2.5 times. Now a voice at rest gives nothing.
 
   **Where the original differs:** it has one quijada, and each stroke charges the same gate again. Here strokes of different loudness have a copy each, and all of them rattle on. So in a roll four copies soon all ring and one gives way: 30 ms are then up to 4 dB off from a copy for every stroke, and between two teeth of the others what gave way can be all there was.
 
-  In the patches "Bones on the Table", "Two at a Time" and "Hotel Lounge Thursday" change audibly; loudness moves by 0.2 dB at most and true peaks by 0.4. "Ferry to the Island", and "Last Coach Home" with FINE, now play another stretch of the same noise after a silence: its generator stands still while no voice of noise sounds, and a voice now rests later. The other rhythms change by 0.11 dB at most in any 30 ms. Every voice by hand with the limit of 18 costs the same within 1 %. "Two at a Time" is now the dearest patch in instructions, 1,477 million a second, and the rhythm it opens with takes 1,078.
-  Evidence: `a_voice_rests_once_it_is_silent`, `a_quijada_rattles_on_to_its_end`, `played_by_hand_nothing_is_missed`, `a_stroke_after_all_notes_off_brings_nothing_back`, `a_voice_rests_without_a_click`, `what_gives_way_goes_without_a_click`; `scripts/cost.py`, `notes/levels.tsv`. Affects: every rhythm and every hand that plays a quijada, F-1861, F-2075.
+  In the patches "Bones on the Table", "Two at a Time" and "Hotel Lounge Thursday" change audibly; loudness moves by 0.2 dB at most and true peaks by 0.4. "Ferry to the Island" was wrong as well, by up to 62 dB in 30 ms, and is now within 0.12 dB of the circuit that never rests. It, "Last Coach Home" and "Lid Off" also play another stretch of the same noise after a silence, at some rates only: the noise's generator stands still while no voice of noise sounds, and a voice now rests later. The remaining rhythms change by 0.03 dB at most in any 30 ms at 48 kHz. Every voice by hand with the limit of 18 costs the same within 1 %. "Two at a Time" is now the dearest patch in instructions, 1,477 million a second, and the rhythm it opens with takes 1,078.
+  Evidence: `a_voice_rests_once_it_is_silent`, `a_knob_turned_down_and_up_again_ends_no_voice`, `a_quijada_rattles_on_to_its_end`, `played_by_hand_nothing_is_missed`, `a_stroke_after_all_notes_off_brings_nothing_back`, `a_voice_rests_without_a_click`, `what_gives_way_goes_without_a_click`; `scripts/cost.py`, `notes/levels.tsv`. Affects: every rhythm and every hand that plays a quijada, F-1861, F-2075.
 
 ### Drum-R81 (based on the Roland TR-606)
 

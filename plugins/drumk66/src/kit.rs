@@ -90,7 +90,7 @@ impl Set {
 }
 
 #[derive(Clone, Copy)]
-struct Life { awake: bool, quiet: u32, /** The most that its gate has let through since the stroke, in `Noises`' units. */ top: f64 }
+struct Life { awake: bool, quiet: u32, /** The most that its gate has let through since the stroke, in `Noises`' units. */ top: f64, /** Samples since the stroke. */ age: u32, /** One of `OPENERS` has moved since. */ moved: bool }
 /// A voice rests after this long below these amperes into the bus, which are far below a ten thousandth of a volt at the jack.
 const QUIET_A: f64 = 3e-10;
 const QUIET_S: f64 = 0.08;
@@ -102,8 +102,12 @@ const QUIET_V: f64 = 1e-5;
 const SHUT_V: f64 = 1.56;
 const EMPTY_V: f64 = 0.5;
 const HEARD: f64 = 0.0005;
+/// The knobs that settle how much a charge lets through: the cymbals' trimmers, the noise, the quijada's speed and tone. What one of them silences can come back when it is turned again, so
+/// once one has moved since the stroke, a voice sounds on for as long as any does, wherever they stand.
+const OPENERS: [usize; 5] = [5, 6, 11, 12, 13];
+const LONGEST_S: f64 = 3.0;
 
-const STILL: Life = Life { awake: false, quiet: 0, top: 0.0 };
+const STILL: Life = Life { awake: false, quiet: 0, top: 0.0, age: 0, moved: false };
 
 /// Every voice's circuits once. Strokes of one drum that are as loud as each other go into the same.
 #[derive(Clone)]
@@ -168,7 +172,8 @@ impl Copy {
                 Some(g) => {
                     let (held, y) = (self.gates[g as usize].held, through[g as usize].abs());
                     l.top = l.top.max(y);
-                    held > SHUT_V + self.sounds[own(d)].sooner() || held > EMPTY_V && y > HEARD * l.top
+                    l.age += 1;
+                    held > SHUT_V + self.sounds[own(d)].sooner() || held > EMPTY_V && (y > HEARD * l.top || l.moved && l.age as f64 * s.dt < LONGEST_S)
                 }
                 None => sends[i].abs() > QUIET_A,
             };
@@ -241,7 +246,7 @@ impl Kit {
             for o in Drum::ALL { if own(o) == own(d) { c.rest(o) } }
             c.sounds[own(d)] = sounds;
         }
-        c.life[d as usize] = Life { awake: true, quiet: 0, top: 0.0 };
+        c.life[d as usize] = Life { awake: true, quiet: 0, top: 0.0, age: 0, moved: false };
         if let Some(g) = d.gate() { c.gates[g as usize].strike() }
         c.left[d as usize] = seconds;
         (self.awake, self.quiet) = (true, 0);
@@ -269,7 +274,10 @@ impl Kit {
     #[inline]
     pub fn next(&mut self, k: &[f32; KNOBS]) -> f32 {
         if !self.awake { return 0.0 }
-        if *k != self.set.of { self.set = Set::new(k) }
+        if *k != self.set.of {
+            if OPENERS.iter().any(|i| k[*i] != self.set.of[*i]) { for l in self.copies.iter_mut().flat_map(|c| &mut c.life) { l.moved = l.age > 0 } }
+            self.set = Set::new(k);
+        }
         let (set, dt) = (self.set, self.dt);
         #[allow(unused_mut)]
         let mut hiss = if self.copies.iter().any(|c| c.gated()) { self.hiss.next(set.noise) } else { 0.0 };

@@ -35,7 +35,7 @@ fn out(y: f32) -> f64 { y as f64 / amp::volume(1.0)[1] }
 impl Kit {
     /// Solved as if it sounded, without a stroke.
     fn wake(&mut self, d: Drum) {
-        (self.copies[0].life[d as usize], self.copies[0].sounds[own(d)].awake) = (Life { awake: true, quiet: 0, top: 0.0 }, true);
+        (self.copies[0].life[d as usize], self.copies[0].sounds[own(d)].awake) = (Life { awake: true, quiet: 0, top: 0.0, age: 0, moved: false }, true);
         self.awake = true;
     }
     /// The quijada swings until its stroke comes `since` samples after its right collector fell.
@@ -592,6 +592,28 @@ fn a_quijada_rattles_on_to_its_end() {
         let off = 20.0 * (off / top).log10();
         println!("QUIJADA at {speed}, {:?}: rests after {rests:.2?} s, {off:.0} dB from a circuit that never rests", &strokes[strokes.len() - 2..]);
         assert!(off < -60.0 && rests.is_some_and(|s| s > 1.0), "{speed} {strokes:?}: {rests:?} {off}");
+    }
+}
+/// A knob that opens the gates turned down and up again while a voice rings: it goes on as in a circuit that never rests.
+#[test]
+fn a_knob_turned_down_and_up_again_ends_no_voice() {
+    for (d, knob, from, to) in [(Drum::Quijada, 13, 0.3, 0.6), (Drum::Quijada, 13, 0.3, 1.5), (Drum::Quijada, 12, 0.3, 0.6), (Drum::Snare2, 11, 0.3, 0.5), (Drum::Tambourine, 11, 0.15, 0.3), (Drum::Cymbal1, 11, 0.5, 1.2), (Drum::Cymbal2, 6, 0.3, 0.6)] {
+        let knobs = [1.0, 0.0].map(|v| { let mut k = ALL_UP; k[11] = 1.0; k[knob] = v; k });
+        let [mut kit, mut never] = [Kit::new(96e3), Kit::new(96e3)];
+        never.settled = u32::MAX;
+        for kit in [&mut kit, &mut never] { kit.hit(d, 0.005, 1.0) }
+        let (mut top, mut off, mut back, mut rests) = (0.0f32, 0.0f32, 0.0f32, None);
+        for i in 0..336_000 {
+            let t = i as f64 / 96e3;
+            let k = &knobs[(from..to).contains(&t) as usize];
+            let (y, full) = (kit.next(k), never.next(k));
+            (top, off) = (top.max(full.abs()), off.max((y - full).abs()));
+            if t > to + 0.03 { back = back.max(full.abs()) }
+            if rests.is_none() && !kit.copies[0].awake(d) { rests = Some(t) }
+        }
+        let [off, back] = [off, back].map(|y| 20.0 * (y / top).log10());
+        println!("TURNED {d:?}, knob {knob} down from {from} to {to} s: back at {back:.0} dB, rests after {rests:.2?} s, {off:.0} dB from a circuit that never rests");
+        assert!(off < -60.0 && rests.is_some_and(|s| s < 3.2), "{d:?} {knob}: {off} {rests:?}");
     }
 }
 /// What has been told to end goes on ending when another voice is struck beside it.
