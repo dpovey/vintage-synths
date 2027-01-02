@@ -168,6 +168,8 @@ pub struct Rig {
 
     /// Things to tell the player, each once.
     pub news: Vec<String>,
+    /// Pedals that were made anew: what each was, and what it is now. The board takes them from here.
+    pub renewed: Vec<(u32, u32)>,
     /// The two devices that this was last said of: the system doesn't keep them in step.
     apart: Option<(String, String)>,
     /// It can't be written.
@@ -194,7 +196,7 @@ impl Rig {
         let mut r = Self {
             store, system, kept: settings.clone(), settings, link, player: Arc::default(), stream: None, clock: None, devices: Vec::new(), silence: Some(Silence::First), off: None,
             tried: Instant::now(), failed: 0, wary: false, opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
-            midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), apart: None, unsaved: None, saved: None, named: None,
+            midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), renewed: Vec::new(), apart: None, unsaved: None, saved: None, named: None,
             looked: Instant::now(), hears_midi: true, measuring: None, began: None, found: None,
         };
         r.set_volume(QUIET);
@@ -338,6 +340,8 @@ impl Rig {
     fn renew(&mut self, id: u32) -> Option<&mut Item> {
         let (kind, saved) = self.item(id).map(|i| (i.kind, save(i, None)))?;
         let new = self.make(kind, Some(&saved));
+        self.renewed.push((id, new));
+        if self.learning == Some(id) { self.learning = Some(new) }
         let swap = |i: &mut u32| if *i == id { *i = new };
         for o in [&mut self.order].into_iter().chain(&mut self.past).chain(&mut self.next) {
             o.on.iter_mut().for_each(swap);

@@ -123,6 +123,14 @@ impl Desk {
         let (r, kind) = (w.board.spot(&w.rig, id).unwrap(), w.rig.item(id).unwrap().kind);
         corner + r.min.to_vec2() + (pos2(x, y) - kind.shape().0.min) * kind.size * w.board.scale()
     }
+    /// The pedal that is shown large: where its panel's units begin, and its scale.
+    fn large(&mut self, id: u32) -> (Pos2, f32) {
+        let w = self.window.as_ref().unwrap();
+        assert_eq!(w.board.large, Some(id));
+        let (r, body) = (w.board.spread.unwrap(), w.rig.item(id).unwrap().kind.shape().0);
+        let k = r.width() / body.width();
+        (r.min - body.min.to_vec2() * k, k)
+    }
     /// The board's.
     fn corner(&self) -> Pos2 {
         let below = self.texts.iter().find(|t| t.0 == "AMPLIFIER").unwrap().1;
@@ -359,6 +367,81 @@ fn a_card_goes_to_the_place_where_it_is_dropped() {
 }
 
 #[test]
+fn a_click_on_bare_metal_shows_a_pedal_large_and_its_knobs_turn_there() {
+    let (mut d, ids) = Desk::playing("large", &["phasemx74", "plateet57", "fuzzeh70"]);
+    let phaser = ids[0];
+    let metal = d.on(phaser, 110.0, 250.0);
+    // its footswitch and its knobs still work on the board, and a drag still picks it up
+    let foot = d.on(phaser, 230.0, 402.0);
+    d.click(foot);
+    assert!(!d.is_on(phaser) && d.w().board.large.is_none());
+    d.drag(metal, metal + vec2(0.0, 30.0));
+    assert!(d.w().board.in_hand());
+    d.drop(metal + vec2(0.0, 30.0));
+    assert_eq!((d.w().board.large, d.order()), (None, ids.clone()));
+    let metal = d.on(phaser, 110.0, 250.0);
+    d.click(metal);
+    d.wait(20);
+    assert_eq!(d.w().board.large, Some(phaser));
+    assert!(d.find("Based on the MXR Phase 90").is_some(), "{:?}", d.texts);
+    let (at, k) = d.large(phaser);
+    assert!(k > 1.4 * d.w().board.scale(), "{k}");
+    // what lies under it is out of reach
+    let (knob, was) = (at + vec2(230.0, 100.0) * k, d.get(phaser, "speed"));
+    d.drag(knob, knob - vec2(0.0, 40.0));
+    d.drop(knob - vec2(0.0, 40.0));
+    assert!(d.get(phaser, "speed") > 1.2 * was && d.order() == ids && !d.w().board.in_hand());
+    d.click(at + vec2(230.0, 402.0) * k);
+    assert!(d.is_on(phaser));
+    d.click(at + vec2(110.0, 250.0) * k);
+    assert_eq!(d.w().board.large, Some(phaser), "a click on its own metal leaves it");
+    // on to the next with the keys; that one has the board's switch
+    d.plain(Key::ArrowLeft);
+    d.wait(20);
+    assert_eq!(d.w().board.large, Some(ids[1]));
+    d.click_on("On");
+    assert!(!d.is_on(ids[1]));
+    d.plain(Key::Escape);
+    assert_eq!(d.w().board.large, None);
+    d.plain(Key::Enter);
+    assert_eq!(d.w().board.large, Some(ids[1]));
+    d.wait(3);
+    // beside it
+    d.click(pos2(END + 8.0, SIZE.y - 30.0));
+    assert_eq!((d.w().board.large, d.order()), (None, ids.clone()));
+    d.plain(Key::Enter);
+    d.wait(3);
+    d.click_on("Close");
+    assert_eq!(d.w().board.large, None);
+    // one that goes takes its large picture with it
+    d.plain(Key::Enter);
+    d.plain(Key::H);
+    d.wait(3);
+    assert_eq!((d.w().board.large, d.order().len()), (None, 2));
+}
+
+#[test]
+fn the_button_over_a_pedal_shows_it_large() {
+    let (mut d, ids) = Desk::playing("zoom", &["fuzzeh70", "drivepc79"]);
+    let metal = d.on(ids[1], 110.0, 250.0);
+    d.point(metal);
+    d.wait(2);
+    d.click_on("Zoom");
+    assert_eq!((d.w().board.large, d.order()), (Some(ids[1]), ids));
+}
+
+#[test]
+fn no_cards_text_runs_into_the_next() {
+    let mut d = Desk::playing("cards", &[]).0;
+    d.plain(Key::A);
+    d.wait(60);
+    for k in pedals::ALL {
+        let text = d.ctx.fonts(|f| f.layout(k.based_on(), FontId::proportional(12.0), INK, CARD.x + 2.0));
+        assert!(text.size().y < 192.0 - 118.0 - 22.0, "{}: {}", k.id, text.size().y);
+    }
+}
+
+#[test]
 fn everything_on_the_board_can_be_done_with_the_keys() {
     let (mut d, ids) = Desk::playing("keys", &["fuzzeh70", "drivepc79", "chorusr82"]);
     d.plain(Key::ArrowLeft);
@@ -472,4 +555,227 @@ fn it_draws_at_every_size() {
             assert!(d.find("Sound settings").is_some_and(|p| p.x < w), "{w} by {h}");
         }
     }
+}
+
+#[test]
+fn a_knob_in_the_hand_stays_as_it_is_whatever_key_is_pressed() {
+    let (mut d, ids) = Desk::playing("held", &["phasemx74", "fuzzeh70"]);
+    let knob = d.on(ids[0], 230.0, 100.0);
+    d.drag(knob, knob - vec2(0.0, 30.0));
+    let was = d.get(ids[0], "speed");
+    for k in [Key::Enter, Key::A, Key::Plus, Key::ArrowLeft, Key::H] { d.plain(k) }
+    assert_eq!((d.get(ids[0], "speed"), d.w().board.large, d.w().drawer, d.order()), (was, None, false, ids.clone()));
+    d.drop(knob - vec2(0.0, 30.0));
+    d.plain(Key::Enter);
+    d.wait(3);
+    let (at, k) = d.large(ids[0]);
+    let knob = at + vec2(230.0, 100.0) * k;
+    d.drag(knob, knob + vec2(0.0, 30.0));
+    let was = d.get(ids[0], "speed");
+    for k in [Key::Escape, Key::Enter, Key::ArrowLeft] { d.plain(k) }
+    assert_eq!((d.get(ids[0], "speed"), d.w().board.large), (was, Some(ids[0])));
+    d.plain(Key::Space);
+    assert!(!d.is_on(ids[0]), "its switch works");
+}
+
+#[test]
+fn no_pedal_is_smaller_large_than_on_the_board() {
+    for (name, size) in [("least", LEAST), ("low", vec2(1100.0, 600.0))] {
+        let mut d = Desk::playing(name, &[]).0;
+        d.size = size;
+        for kind in pedals::ALL {
+            let id = d.w().rig.add(kind, 0).unwrap();
+            d.wait(3);
+            let on = kind.size * d.w().board.scale();
+            // from the open drawer too, which makes room
+            d.w().drawer = true;
+            d.wait(2);
+            d.w().board.enlarge(id);
+            d.wait(3);
+            let k = d.large(id).1;
+            assert!(!d.w().drawer && k > 0.999 * on, "{}: {k} and {on}", kind.id);
+            d.w().board.large = None;
+            d.w().rig.hide(id);
+            d.wait(1);
+        }
+    }
+}
+
+#[test]
+fn a_double_click_opens_a_pedal_once() {
+    let (mut d, ids) = Desk::playing("double", &["phasemx74", "fuzzeh70", "flangeeh78", "drivepc79"]);
+    for id in [ids[0], ids[3]] {
+        let metal = d.on(id, 110.0, 250.0);
+        d.click(metal);
+        d.click(metal);
+        d.wait(30);
+        assert_eq!(d.w().board.large, Some(id));
+        d.plain(Key::Escape);
+    }
+}
+
+#[test]
+fn a_pedal_that_failed_can_be_moved_and_starts_again_where_it_is() {
+    let (mut d, ids) = Desk::playing("failed", &["phasemx74", "fuzzeh70", "drivepc79"]);
+    let fail = |d: &mut Desk, id| d.w().rig.items.iter_mut().find(|i| i.id == id).unwrap().broken = true;
+    fail(&mut d, ids[0]);
+    let (from, to) = (d.on(ids[0], 110.0, 250.0), d.on(ids[2], 110.0, 250.0));
+    d.drag(from, to);
+    d.drop(to);
+    assert_eq!(d.order()[2], ids[0]);
+    assert!(d.w().rig.item(ids[0]).unwrap().broken && d.w().board.large.is_none());
+    // a click on the board starts it again, and opens nothing
+    let metal = d.on(ids[0], 110.0, 250.0);
+    d.click(metal);
+    let now = d.order()[2];
+    assert!(now != ids[0] && d.w().board.large.is_none());
+    // shown large it stays so
+    d.w().board.enlarge(now);
+    fail(&mut d, now);
+    d.wait(3);
+    let (at, k) = d.large(now);
+    d.click(at + vec2(110.0, 250.0) * k);
+    let anew = d.order()[2];
+    assert!(anew != now && !d.w().rig.item(anew).unwrap().broken);
+    assert_eq!((d.w().board.large, d.w().board.selected), (Some(anew), Some(anew)));
+}
+
+#[test]
+fn what_is_added_while_a_pedal_is_large_is_seen_and_has_the_keys() {
+    let (mut d, ids) = Desk::playing("added", &["phasemx74", "fuzzeh70"]);
+    d.w().board.enlarge(ids[0]);
+    d.wait(3);
+    d.plain(Key::A);
+    d.wait(40);
+    assert_eq!((d.w().board.large, d.w().drawer), (None, true));
+    d.click_on("Wah-Du82");
+    let new = *d.order().last().unwrap();
+    d.plain(Key::Enter);
+    d.wait(3);
+    assert_eq!((d.w().board.large, d.w().drawer), (Some(new), false));
+    d.plain(Key::H);
+    assert_eq!(d.order(), ids);
+}
+
+#[test]
+fn a_click_that_closes_a_menu_opens_no_pedal() {
+    let (mut d, ids) = Desk::playing("menu", &["phasemx74", "fuzzeh70", "drivepc79"]);
+    let (one, other) = (d.on(ids[0], 110.0, 250.0), d.on(ids[2], 110.0, 250.0));
+    d.point(one);
+    for pressed in [true, false] { d.frame(vec![Event::PointerButton { pos: one, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE }]) }
+    d.wait(3);
+    assert!(d.find("Show it large").is_some());
+    d.click(other);
+    d.wait(3);
+    assert!(d.find("Show it large").is_none() && d.w().board.large.is_none());
+    d.click_on("Board without a name");
+    d.wait(3);
+    assert!(d.find("New, empty board").is_some());
+    d.click(other);
+    d.wait(3);
+    assert_eq!((d.find("New, empty board"), d.w().board.large), (None, None));
+    d.click(other);
+    assert_eq!(d.w().board.large, Some(ids[2]));
+}
+
+#[test]
+fn a_switch_is_learnt_for_a_pedal_that_is_large_too() {
+    let (mut d, ids) = Desk::playing("learn", &["phasemx74"]);
+    d.w().rig.learning = Some(ids[0]);
+    d.w().board.enlarge(ids[0]);
+    d.wait(3);
+    let seen = d.texts.iter().filter(|t| t.0.starts_with("Press a switch")).count();
+    assert_eq!(seen, 2, "on the board and over it");
+    d.plain(Key::Escape);
+    assert_eq!((d.w().rig.learning, d.w().board.large), (None, Some(ids[0])));
+}
+
+#[test]
+fn the_keys_work_again_however_a_knob_was_let_go() {
+    let (mut d, ids) = Desk::playing("let-go", &["phasemx74", "fuzzeh70", "phasemx74"]);
+    let fail = |d: &mut Desk, id, is| d.w().rig.items.iter_mut().find(|i| i.id == id).unwrap().broken = is;
+    let up = |pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE };
+    // undo waits for it
+    let knob = d.on(ids[2], 230.0, 100.0);
+    d.drag(knob, knob);
+    assert!(d.w().board.held());
+    d.key(Key::Z, Modifiers::COMMAND);
+    assert_eq!(d.order(), ids);
+    // it leaves the board all the same
+    d.w().rig.undo();
+    d.wait(2);
+    d.drop(knob);
+    assert!(!d.w().board.held());
+    // it fails meanwhile
+    let knob = d.on(ids[0], 230.0, 100.0);
+    d.drag(knob, knob - vec2(0.0, 30.0));
+    fail(&mut d, ids[0], true);
+    d.drop(knob - vec2(0.0, 30.0));
+    assert!(!d.w().board.held());
+    fail(&mut d, ids[0], false);
+    // the button goes up outside the window
+    for large in [false, true] {
+        if large { d.w().board.enlarge(ids[0]) }
+        d.wait(3);
+        let knob = if large { let (at, k) = d.large(ids[0]); at + vec2(230.0, 100.0) * k } else { d.on(ids[0], 230.0, 100.0) };
+        d.drag(knob, knob - vec2(0.0, 20.0));
+        let was = d.get(ids[0], "speed");
+        d.frame(vec![up(pos2(-20.0, -20.0)), Event::PointerGone]);
+        d.wait(3);
+        assert!(!d.w().board.held());
+        d.point(knob + vec2(0.0, 60.0));
+        d.wait(2);
+        assert_eq!(d.get(ids[0], "speed"), was, "large: {large}");
+    }
+    d.plain(Key::Escape);
+    assert_eq!(d.w().board.large, None);
+}
+
+#[test]
+fn a_slow_double_click_and_one_that_closes_a_menu_leave_the_pedal_large() {
+    let (mut d, ids) = Desk::playing("slow", &["phasemx74", "fuzzeh70", "flangeeh78", "drivepc79"]);
+    let metal = d.on(ids[0], 110.0, 250.0);
+    d.click(metal);
+    d.wait(20);
+    d.click(metal);
+    d.wait(30);
+    assert_eq!(d.w().board.large, Some(ids[0]));
+    d.click_on("Board without a name");
+    d.wait(3);
+    d.click(metal);
+    d.wait(3);
+    assert!(d.find("New, empty board").is_none());
+    assert_eq!(d.w().board.large, Some(ids[0]));
+    d.click(metal);
+    assert_eq!(d.w().board.large, None);
+}
+
+#[test]
+fn a_pedal_that_starts_anew_goes_on_waiting_for_its_switch() {
+    let (mut d, ids) = Desk::playing("waits", &["phasemx74"]);
+    d.w().rig.learning = Some(ids[0]);
+    d.w().rig.items[0].broken = true;
+    d.w().rig.step_on(ids[0]);
+    let now = d.order()[0];
+    assert!(now != ids[0] && d.w().rig.learning == Some(now));
+}
+
+#[test]
+fn the_keys_close_the_large_view_after_a_double_click_and_open_none_under_a_menu() {
+    let (mut d, ids) = Desk::playing("tab", &["phasemx74", "fuzzeh70"]);
+    let metal = d.on(ids[0], 110.0, 250.0);
+    d.click(metal);
+    d.click(metal);
+    d.wait(40);
+    assert_eq!(d.w().board.large, Some(ids[0]));
+    let close = d.find("Close").unwrap();
+    let there = |d: &Desk| d.ctx.memory(|m| m.focused()).and_then(|f| d.ctx.read_response(f)).is_some_and(|r| r.rect.width() < 100.0 && r.rect.contains(close));
+    for _ in 0..200 { if !there(&d) { d.plain(Key::Tab) } }
+    assert!(there(&d));
+    d.plain(Key::Enter);
+    assert_eq!(d.w().board.large, None);
+    for pressed in [true, false] { d.frame(vec![Event::PointerButton { pos: metal, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE }]) }
+    d.wait(3);
+    d.plain(Key::Enter);
+    assert!(d.w().board.large.is_none() && d.find("Show it large").is_some());
 }

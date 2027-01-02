@@ -19,6 +19,7 @@ pub const SIZE: Vec2 = vec2(1400.0, 820.0);
 const KEYS: [&str; 4] = if cfg!(target_os = "macos") { ["⌘S", "⇧⌘S", "⌘Z", "⇧⌘Z"] } else { ["Ctrl+S", "Ctrl+Shift+S", "Ctrl+Z", "Ctrl+Shift+Z"] };
 /// The ends of the board.
 const END: f32 = 96.0;
+const DRAWER: f32 = 250.0;
 const SAY: Duration = Duration::from_secs(5);
 /// How long the clip lamp stays on.
 const CLIP: Duration = Duration::from_secs(3);
@@ -65,6 +66,10 @@ pub struct Window {
     pub board: Board,
     pub page: Option<Page>,
     pub drawer: bool,
+    /// It was, at the last look.
+    drawn: bool,
+    /// The menu of boards is open.
+    menu: bool,
     said: Option<(String, Instant, bool)>,
     input: Vec<Meter>,
     output: Meter,
@@ -131,7 +136,7 @@ impl Window {
     pub fn new(rig: Rig) -> Self {
         let page = match rig.silence { Some(Silence::First | Silence::Unasked) => Some(Page::First), Some(Silence::Refused) => Some(Page::Refused), _ => None };
         let mut w = Self {
-            rig, board: Board::default(), page, drawer: false, said: None, input: Vec::new(), output: Meter::default(), clipped: None, held: None, load: (0.0, 0.0, Instant::now()), late: (0, None),
+            rig, board: Board::default(), page, drawer: false, drawn: false, menu: false, said: None, input: Vec::new(), output: Meter::default(), clipped: None, held: None, load: (0.0, 0.0, Instant::now()), late: (0, None),
             wanted: false, card: None, looked: Instant::now(),
         };
         if w.rig.settings.input.is_none() { w.propose() }
@@ -166,12 +171,15 @@ impl Window {
         let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(12, 8));
         egui::TopBottomPanel::top("bar").frame(edge).show_separator_line(false).show(ctx, |ui| self.bar(ui));
         self.note(ctx);
+        // the drawer and a pedal shown large take each other's room, so the later one has it
+        if self.drawer && self.board.large.is_some() { if self.drawn { self.drawer = false } else { self.board.large = None } }
+        self.drawn = self.drawer;
         let mut drawer = None;
         let mut frame = frame;
         if self.drawer {
-            let over = self.board.in_hand() && ctx.pointer_latest_pos().is_some_and(|m| m.y > ctx.screen_rect().max.y - 190.0);
+            let over = self.board.in_hand() && ctx.pointer_latest_pos().is_some_and(|m| m.y > ctx.screen_rect().max.y - DRAWER + 16.0);
             let fill = if over { Color32::from_rgb(0x3a, 0x2c, 0x12) } else { Color32::from_rgb(0x1f, 0x1f, 0x21) };
-            let r = egui::TopBottomPanel::bottom("drawer").exact_height(206.0).frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin::symmetric(14, 8)))
+            let r = egui::TopBottomPanel::bottom("drawer").exact_height(DRAWER).frame(egui::Frame::new().fill(fill).inner_margin(egui::Margin::symmetric(14, 8)))
                 .show_separator_line(false).show(ctx, |ui| self.cards(ui, frame.as_deref_mut()));
             drawer = Some(r.response.rect);
         }
@@ -180,7 +188,9 @@ impl Window {
         egui::SidePanel::right("guitar").exact_width(END).resizable(false).frame(end).show_separator_line(false).show(ctx, |ui| self.guitar(ui));
         egui::CentralPanel::default().frame(egui::Frame::new().fill(GROUND).inner_margin(egui::Margin { bottom: 8, ..Default::default() })).show(ctx, |ui| {
             let view = ui.available_rect_before_wrap();
-            let said = self.board.show(ui, &mut self.rig, frame, drawer);
+            let said = self.board.show(ui, &mut self.rig, frame.as_deref_mut(), drawer);
+            // with the drawer still open, at the next look
+            if self.drawer { if self.board.large.is_some() { ctx.request_repaint() } } else { self.board.enlarged(ui.ctx(), &mut self.rig, frame, view) }
             if let Some(n) = said.hidden { self.say(format!("{n} is off the board. Its settings are kept."), true) }
             if self.rig.order.on.is_empty() && !self.board.in_hand() {
                 let at = Rect::from_center_size(view.center() + vec2(0.0, 40.0), vec2(480.0, 90.0));
@@ -235,8 +245,10 @@ impl Window {
             if ctx.input(|i| i.key_pressed(Key::Escape)) && *p != Page::Refused { self.page = None }
             return;
         }
-        if command(Key::Z, true) { self.rig.redo() }
-        if command(Key::Z, false) { self.rig.undo() }
+        // that may move and size the pedals, and a knob in the hand would jump
+        let held = self.board.held();
+        if command(Key::Z, true) && !held { self.rig.redo() }
+        if command(Key::Z, false) && !held { self.rig.undo() }
         if command(Key::S, true) { self.name_it() }
         if command(Key::S, false) { self.save() }
         if self.board.in_hand() || ctx.wants_keyboard_input() { return }
@@ -246,21 +258,38 @@ impl Window {
             egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } if !m.command && !m.alt && (!repeat || goes_on(*key, m.shift)) => Some((*key, m.shift)),
             _ => None,
         }).collect());
-        let chosen = self.board.selected;
+        let chosen = self.board.large.or(self.board.selected);
         for (key, shift) in pressed {
+            match key {
+                // with a knob in the hand only the sound and the switches
+                Key::Space | Key::M | Key::Num1 | Key::Num2 | Key::Num3 | Key::Num4 | Key::Num5 | Key::Num6 | Key::Num7 | Key::Num8 | Key::Num9 if held => {}
+                _ if held => continue,
+                _ => {}
+            }
             match key {
                 Key::ArrowLeft | Key::ArrowRight => {
                     let by = if key == Key::ArrowLeft { 1 } else { -1 };
-                    match chosen { Some(id) if shift => { self.rig.shift(id, by); self.board.by_keys = true } _ => self.board.select(by) }
+                    match chosen {
+                        Some(id) if shift => { self.rig.shift(id, by); self.board.by_keys = true }
+                        _ => {
+                            let large = self.board.large.is_some();
+                            self.board.by_keys |= large;
+                            self.board.select(by);
+                            if large && let Some(id) = self.board.selected { self.board.enlarge(id) }
+                        }
+                    }
                 }
                 Key::Space => if let Some(id) = chosen { self.rig.step_on(id) },
+                // a pedal's own menu would come back after the large view
+                Key::Enter if ctx.is_context_menu_open() => {}
+                Key::Enter => if self.board.large.take().is_none() && let Some(id) = chosen { self.board.enlarge(id) },
                 Key::H | Key::Backspace | Key::Delete => if let Some(id) = chosen { self.hide(id) },
                 Key::A => self.drawer = !self.drawer,
                 Key::M => self.rig.sound(self.rig.silence.is_some()),
                 Key::Minus => self.board.resize(Some(1.0 / 1.15)),
                 Key::Plus | Key::Equals => self.board.resize(Some(1.15)),
                 Key::Num0 => self.board.resize(None),
-                Key::Escape => if self.rig.learning.take().is_none() { self.drawer = false },
+                Key::Escape => if self.rig.learning.take().is_none() && self.board.large.take().is_none() { self.drawer = false },
                 k => if let Some(id) = k.name().parse::<usize>().ok().filter(|n| (1..=9).contains(n)).and_then(|n| self.rig.order.on.get(n - 1)) { self.rig.step_on(*id) },
             }
         }
@@ -303,7 +332,10 @@ impl Window {
         ui.horizontal_wrapped(|ui| {
             let name = self.rig.settings.board.clone().unwrap_or("Board without a name".into());
             let title = format!("{name}{}  ⏷", if self.rig.changed() { " (changed)" } else { "" });
+            // egui itself tells it only when the menu closes
+            let mut seen = false;
             ui.menu_button(title, |ui| {
+                seen = true;
                 ui.set_min_width(220.0);
                 let all = self.rig.boards();
                 let mut open = None;
@@ -321,6 +353,7 @@ impl Window {
                     ui.close_menu();
                 }
             });
+            self.board.menu = std::mem::replace(&mut self.menu, seen) || seen;
             let (undo, redo) = self.rig.can_undo();
             if ui.add_enabled(undo, Button::new("Undo")).on_hover_text(format!("Undo ({})", KEYS[2])).clicked() { self.rig.undo() }
             if ui.add_enabled(redo, Button::new("Redo")).on_hover_text(format!("Redo ({})", KEYS[3])).clicked() { self.rig.redo() }
@@ -337,14 +370,18 @@ impl Window {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.button("Sound settings").clicked() { self.page = Some(Page::Sound) }
                 if self.rig.delay().is_none() { return }
+                // A narrow window keeps the number, then has the bar, then the delay.
+                let room = ui.available_width();
                 let load = self.load();
                 let c = if load > 0.85 { RED } else if load > 0.6 { AMBER } else { GREEN };
                 let tip = "How much of each block's time the pedals take: the slowest block of the last second. It crackles near 100 %. Pedals that are off cost nothing.";
                 ui.label(dim(if load > 1.0 { "over 100 %".into() } else { format!("{:.0} %", load * 100.0) })).on_hover_text(tip);
+                if room < 220.0 { return }
                 let (r, _) = ui.allocate_exact_size(vec2(80.0, 7.0), Sense::hover());
                 ui.painter().rect_filled(r, 4.0, Color32::BLACK);
                 ui.painter().rect_filled(Rect::from_min_size(r.min, vec2(r.width() * load.min(1.0), r.height())), 4.0, c);
                 ui.label(dim("Load")).on_hover_text(tip);
+                if room < 410.0 { return }
                 if let Some((text, tip)) = self.delay() { ui.label(dim(text)).on_hover_text(tip); }
             });
         });
@@ -478,7 +515,7 @@ impl Window {
         let stays = if text.len() > 60 { 2 * SAY } else { SAY };
         if since.elapsed() > stays { self.said = None; return }
         let (mut undone, mut closed) = (false, false);
-        let above = if self.drawer { -222.0 } else { -24.0 };
+        let above = if self.drawer { -DRAWER - 16.0 } else { -24.0 };
         egui::Area::new(Id::new("toast")).anchor(Align2::CENTER_BOTTOM, vec2(0.0, above)).order(egui::Order::Foreground).show(ctx, |ui| {
             egui::Frame::new().fill(Color32::from_rgb(0x0c, 0x0c, 0x0d)).stroke(Stroke::new(1.0_f32, EDGE)).corner_radius(8).inner_margin(egui::Margin::symmetric(14, 7)).show(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -535,15 +572,16 @@ impl Window {
     }
 
     fn card(&mut self, ui: &mut Ui, kind: &'static Kind, below: &str, hidden: bool, what: Result<&'static Kind, u32>) -> Option<Result<&'static Kind, u32>> {
-        let (r, response) = ui.allocate_exact_size(vec2(CARD.x + 16.0, 148.0), Sense::click_and_drag());
+        let (r, response) = ui.allocate_exact_size(vec2(CARD.x + 16.0, 192.0), Sense::click_and_drag());
         let (fill, edge) = if hidden { (Color32::from_rgb(0x2f, 0x27, 0x18), Color32::from_rgb(0x7a, 0x5a, 0x1e)) } else { (Color32::from_rgb(0x29, 0x29, 0x2b), EDGE) };
         let p = ui.painter();
         p.rect(r, 6.0, fill, Stroke::new(1.0_f32, if response.hovered() { AMBER } else { edge }), StrokeKind::Inside);
         let i = pedals::ALL.iter().position(|k| std::ptr::eq(k, kind)).unwrap_or(0);
         self.board.card(p, Rect::from_min_size(r.min + vec2(8.0, 8.0), CARD), i);
         p.text(r.min + vec2(8.0, 100.0), Align2::LEFT_TOP, kind.name(), FontId::new(14.0, FontFamily::Name("medium".into())), INK);
-        let g = p.layout(below.into(), FontId::proportional(12.0), if hidden { AMBER } else { DIM }, r.width() - 14.0);
-        p.galley(r.min + vec2(8.0, 120.0), g, DIM);
+        let g = p.layout(kind.based_on(), FontId::proportional(12.0), INK, r.width() - 14.0);
+        p.galley(r.min + vec2(8.0, 118.0), g, INK);
+        p.text(pos2(r.min.x + 8.0, r.max.y - 7.0), Align2::LEFT_BOTTOM, below, FontId::proportional(12.0), if hidden { AMBER } else { DIM });
         let response = response.on_hover_text(kind.about());
         if response.is_pointer_button_down_on() && ui.input(|i| i.pointer.primary_pressed()) && let Some(m) = response.interact_pointer_pos() { self.card = Some((what, m)) }
         response.clicked().then_some(what)

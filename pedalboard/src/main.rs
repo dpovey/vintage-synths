@@ -11,6 +11,7 @@ const HELP: &str = "A board of effect pedals to play a guitar through.
   --background    stay out of sight and leave the keyboard to the program in front; only with --made-up
   --every         put one of every pedal on the board first
   --drawer        open the drawer
+  --large ID      show this pedal large, flangeeh78 for one, if it is on the board
   --size W H      open the window at this size
   --picture FILE  save a picture of the window before the end
   --for SECONDS   then quit, and print the load and how many panels were drawn
@@ -39,7 +40,7 @@ fn main() -> std::process::ExitCode {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (mut data, mut made, mut background, mut every, mut drawer, mut size, mut picture, mut seconds) = (None, false, false, false, false, window::SIZE, None, None);
-    let (mut list, mut ends, mut frames) = (false, None, 64);
+    let (mut list, mut ends, mut frames, mut large) = (false, None, 64, None);
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut next = || args.next().ok_or(format!("{a} needs a value"));
@@ -49,6 +50,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             "--background" => background = true,
             "--every" => every = true,
             "--drawer" => drawer = true,
+            "--large" => large = Some(next()?),
             "--size" => size = [next()?.parse::<f32>()?, next()?.parse()?].into(),
             "--picture" => picture = Some(next()?.into()),
             "--for" => seconds = Some(next()?.parse::<f32>()?),
@@ -85,6 +87,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         window::dress(&cc.egui_ctx);
         let mut w = Window::new(rig);
         w.drawer = drawer;
+        w.board.large = large.and_then(|l| w.rig.items.iter().find(|i| i.kind.id == l).map(|i| i.id));
         Ok(Box::new(App { window: Some(w), until: seconds.map(|s| Instant::now() + Duration::from_secs_f32(s)), picture }))
     }))?;
     Ok(())
