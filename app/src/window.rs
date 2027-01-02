@@ -46,6 +46,8 @@ struct App {
     around: Option<Vec2>,
     /// Frames since the window was last told its size.
     settled: u32,
+    /// The page or the synth in view, and for how many frames.
+    view: (Option<&'static str>, u32),
     pictures: Vec<Option<egui::TextureHandle>>,
     devices: Vec<(String, String)>,
     inputs: Vec<synth_io::Device>,
@@ -147,6 +149,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             home_size,
             around: None,
             settled: 0,
+            view: (None, 0),
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
             inputs,
@@ -279,10 +282,14 @@ impl eframe::App for App {
         };
         // only the first page can be dragged to another size; a panel has a corner of its own for that
         let showing = self.rack.as_ref().is_some_and(|r| r.playing.is_some()) && !self.home;
+        let view = self.rack.as_ref().and_then(|r| r.playing.as_ref()).filter(|_| !self.home).map(|p| p.entry.id);
+        self.view = if view == self.view.0 { (view, self.view.1.saturating_add(1)) } else { (view, 0) };
         if size != self.size {
-            if let (Some(outer), Some(inner)) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().inner_rect)) {
+            let first = self.rack.as_ref().is_some_and(|r| r.playing.is_none());
+            // not when the player drags the panel's corner; a new panel may need a few frames for its size
+            if (first || self.view.1 < 10) && let (Some(outer), Some(inner)) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().inner_rect)) {
                 // in the middle before a synth is picked; later the player may have put it where it is
-                let half = if self.rack.as_ref().is_some_and(|r| r.playing.is_none()) { (size.x - self.size.x).max(0.0) / 2.0 } else { 0.0 };
+                let half = if first { (size.x - self.size.x).max(0.0) / 2.0 } else { 0.0 };
                 let to = place(outer, size + outer.size() - inner.size(), half, desk(frame));
                 if to != outer.min { ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(to)) }
             }
