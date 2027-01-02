@@ -112,6 +112,11 @@ impl Board {
     /// Switched on and left for a while, so that every capacitor has its charge. `inputs` come after the supplies, with what they are at rest; `sizes` are
     /// the moving resistors' at rest. `written`: its code, which a test makes (`bench::code_is_current`).
     pub fn rested(self, written: Written<1>, inputs: &[(In, f64)], outputs: &[Out], sizes: &[(Which, f64)], sample_rate: f64) -> Steps<1> {
+        let key = format!("board {:?} {:?} {:?} {inputs:?} {outputs:?} {sizes:?} {sample_rate:?}", written.which(), self.c, self.supplies.iter().map(|(name, volts)| (self.nodes[name], volts)).collect::<Vec<_>>());
+        if crate::steps::searching(&self.c) { return self.newly_rested(written, inputs, outputs, sizes, sample_rate) }
+        crate::rested::kept(key, || Some(self.newly_rested(written, inputs, outputs, sizes, sample_rate))).expect("it is made")
+    }
+    fn newly_rested(&self, written: Written<1>, inputs: &[(In, f64)], outputs: &[Out], sizes: &[(Which, f64)], sample_rate: f64) -> Steps<1> {
         let all: Vec<(In, f64)> = self.supplies.iter().map(|(name, volts)| (In::Volts(self.nodes[name]), *volts)).chain(inputs.iter().copied()).collect();
         let ways: Vec<In> = all.iter().map(|i| i.0).collect();
         let ready = |s: Option<Steps<1>>| {

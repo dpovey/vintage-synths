@@ -57,6 +57,7 @@ pub mod pitch_reader;
 pub mod rhythm;
 pub mod recorder;
 pub mod resample;
+pub mod rested;
 pub mod ring;
 pub mod rotary;
 pub mod rotor;

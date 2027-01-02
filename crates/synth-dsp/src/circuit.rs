@@ -13,7 +13,7 @@ pub const GROUND: Node = usize::MAX;
 /// What a `damped` capacitor conducts, in farads by the sample rate.
 const TWO_STEP: f64 = 1.5;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct Circuit {
     pub(crate) nodes: usize,
     pub(crate) resistors: Vec<(Node, Node, f64)>,

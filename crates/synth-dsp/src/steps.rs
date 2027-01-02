@@ -293,6 +293,10 @@ pub struct Written<const N: usize> {
     pub shape: Shape,
     pub play: fn(&mut Steps<N>),
 }
+impl<const N: usize> Written<N> {
+    /// Tells it from all others.
+    pub(crate) fn which(&self) -> (u64, usize) { (self.mark, self.play as usize) }
+}
 
 /// Volts that a shut part may move any other by without being asked again.
 const NOTHING_V: f64 = 1e-9;
@@ -495,6 +499,11 @@ impl<const N: usize> Steps<N> {
     /// The same with its supply on, as it is after some minutes: `given` are the inputs then, and stay until others are set. `reset` brings its capacitors back to this, and leaves inputs and sizes as they are.
     /// Not for an oscillator, which never rests, and mind the moving resistors: this is where it rests with the sizes that the circuit was drawn with.
     pub fn at_rest(written: Option<Written<N>>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, given: &[f64]) -> Option<Self> {
+        let new = || Self::new_at_rest(written, c, inputs, outputs, sample_rate, given);
+        if searching(c) { return new() }
+        crate::rested::kept(format!("{N} {:?} {c:?} {inputs:?} {outputs:?} {sample_rate:?} {given:?}", written.map(|w| w.which())), new)
+    }
+    fn new_at_rest(written: Option<Written<N>>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, given: &[f64]) -> Option<Self> {
         let make = |c: &Circuit, rate| match written { Some(w) => Self::by(w, c, inputs, outputs, rate), None => Self::new(c, inputs, outputs, rate) };
         // a step a second, with the rule that doesn't swing, and the supplies come up slowly
         let mut slow = c.clone();
@@ -1225,11 +1234,11 @@ pub(crate) fn search<T>(alike: Vec<Arc<Drawn>>, make: impl FnOnce() -> T) -> T {
     it
 }
 #[cfg(debug_assertions)]
-fn searching(c: &Circuit) -> bool {
+pub(crate) fn searching(c: &Circuit) -> bool {
     SEARCH.with_borrow(|all| all.iter().any(|d| (d.0.nodes, &d.0.resistors, &d.0.capacitors) == (c.nodes, &c.resistors, &c.capacitors)))
 }
 #[cfg(not(debug_assertions))]
-fn searching(_: &Circuit) -> bool { false }
+pub(crate) fn searching(_: &Circuit) -> bool { false }
 /// Between which sizes a part moves: from a photocell in the dark to a contact of a tenth of an ohm, if nobody said it of a resistor (`Circuit::goes`).
 #[cfg(debug_assertions)]
 fn ends(b: &crate::solver::Bend) -> Option<[f64; 2]> {
