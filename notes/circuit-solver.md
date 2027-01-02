@@ -36,6 +36,7 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
    what comes out must hardly change, as in `a_microvolt_is_not_heard`.
    The same goes for a capacitor that a diode or transistor fills within about a sample, as a pulse does: it is left with more than the pulse had, 22 V from 14 in the worst case (F-746).
+   If a coil rings on through such a capacitor, say `Circuit::damped` instead, which neither swings nor ends the ring. And let a test change the input by a billionth: what differs should stay that small (F-2020).
 7. **Let a pair that turns over within a sample charge its capacitor with the mean** (`Circuit::switched`, for `Steps`): a comparator, or an input pair with much gain in its loop. Solved only at the end of each sample, high notes lock to whole samples (F-664).
    Only the capacitor's charge is a mean. What the bases take pulls at the feedback at once, so it is an ordinary `pair` beside it; averaged too, high notes go sharp. Tell `switched` how many ohms that current goes through, because the bases' voltage then lingers while the pair turns over (F-697).
 8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there. `Steps::at_rest` does all of it for a circuit that rests in one place, as in `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs).
@@ -77,9 +78,10 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,433 (31.7 %) | 55 (0.3 %) |
 | Drum-R78 |  |  | 444 (4.4 %) | 1,951 (20.4 %) | 60 (0.4 %) |
 | Drum-R83 |  | 87 | 84 (0.6 %) | 2,269 (20.9 %) | 82 (0.6 %) |
+| Drum-R81 |  |  | 31 (0.2 %) | 3,039 (21.9 %) | 30 (0.2 %) |
 | Comp-Te62 |  | 298 | 269 (3.1 %) | 406 (5.1 %) | 181 (1.9 %) |
 
-Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
+Drum-R80, Drum-R81 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 for the first and the last in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
 
 Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,755 all the time, 15 % of a core.
 

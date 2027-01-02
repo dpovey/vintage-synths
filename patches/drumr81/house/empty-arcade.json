@@ -1,0 +1,11 @@
+{
+  "name": "Empty Arcade",
+  "basis": "our own",
+  "demo": "24:9.43:.05",
+  "values": {
+    "tempo": 102, "vary": 1, "every": 4, "accent": 0.5, "bd_level": 0.75, "sd_level": 0.55, "tom_level": 0.65,
+    "a_ac": 4369, "a_bd": 1097, "a_sd": 4112, "a_lt": 16384, "a_ht": 2048, "a_ch": 21845, "b_ac": 4369, "b_bd": 585,
+    "b_sd": 4112, "b_lt": 1024, "b_ht": 128, "b_oh": 16384, "b_ch": 5461, "f_ac": 18761, "f_bd": 257, "f_lt": 18688,
+    "f_ht": 73, "f_ch": 21845
+  }
+}

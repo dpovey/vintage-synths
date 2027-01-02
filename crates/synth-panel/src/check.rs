@@ -282,7 +282,8 @@ fn shapes<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State,
 fn glows<P: Params>(ctx: &egui::Context, ed: &Editor<P>, ps: &[P1], st: &State) {
     let name = ed.panel.name;
     let (still, places) = shapes(ctx, ed, ps, st, 0, false);
-    assert!(places.len() >= 10, "{name}: {} places for a glow", places.len());
+    // the fewest there can be are the seven drums of Drum-R81
+    assert!(places.len() >= 7, "{name}: {} places for a glow", places.len());
     assert!(shapes(ctx, ed, ps, st, 0, true).0 == still, "{name}: nothing plays, so nothing glows");
     let ones = places.iter().map(|p| 1 << p.0.trailing_zeros());
     for keys in ones.chain([places.iter().step_by(4).fold(0, |a, p| a | p.0)]) {

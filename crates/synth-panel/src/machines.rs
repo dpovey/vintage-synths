@@ -18,6 +18,8 @@ pub enum Case {
     Mixer,
     /// A pale grey one, with a section of knobs for each drum over the pattern's controls. Its buttons are in pairs, two for each drum.
     Desk,
+    /// A silver one, with a knob for each drum's level. Its buttons are in pairs too, and the pattern's steps have large ones of their own.
+    Silver,
 }
 /// Where the synth keeps its pattern: parameters by their numbers.
 pub struct Machine {
@@ -199,11 +201,11 @@ mod tests {
 
     #[test]
     fn buttons_do_not_overlap_and_are_found() {
-        for (case, rows) in [(Case::Cards, 19), (Case::Mixer, 17), (Case::Desk, 13)] {
+        for (case, rows) in [(Case::Cards, 19), (Case::Mixer, 17), (Case::Desk, 13), (Case::Silver, 8)] {
             let m = Machine { case, open: 1072, parts: [0; 3], part_names: [""; 3], write: 0, last: 0, rows: &[""; 19][..rows], keys: &[], drums: &[] };
             let all: Vec<(Part, Rect)> = Part::all().filter_map(|p| Some((p, place(p, &m)?))).collect();
             assert_eq!(all.iter().filter(|(p, _)| matches!(p, Part::Row(_))).count(), rows);
-            assert!(all.len() > 50);
+            assert!(all.len() > 40);
             for (i, (a, r)) in all.iter().enumerate() {
                 assert_eq!(at(r.center(), &m, true), Some(*a));
                 assert_eq!(at(r.center(), &m, false), (!a.drawn()).then_some(*a));

@@ -1,0 +1,39 @@
+# The TR-606's bass drum: two op-amps with a bridged T that ring at two pitches. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+input data BD
+input trigger TRIG
+output mix MIX
+
+# its two transistors let the common trigger through while its data line is up
+R69 resistor 22k data gate1
+R68 resistor 10k gate1 ground
+Q14 npn 2SC945:P gate1 gate2 ground
+R67 resistor 10k gate2 gate3
+R62 resistor 4.7k gate3 trigger
+Q15 pnp 2SA733:P gate3 struck trigger
+
+R63 resistor 10k struck edge
+R64 resistor 1k edge ground
+C25 capacitor 470n plus edge
+R52 resistor 10k +15 c18
+C18 capacitor 47u c18 ground
+R51 resistor 22k c18 plus
+R65 resistor 47k plus ground
+# the low one
+IC5a op-amp 700k plus minus1 low
+R59 resistor 680k minus1 low
+C20 capacitor 56n minus1 mid1
+C19 capacitor 56n mid1 low
+R58 resistor 3.3k mid1 ground
+R56 resistor 10k low c16
+C16 capacitor 1u c16 top
+# and the one above it
+IC5b op-amp 700k plus minus2 high
+R61 resistor 560k minus2 high
+C24 capacitor 15n minus2 mid2
+C23 capacitor 15n mid2 high
+R66 resistor 12k mid2 ground
+R60 resistor 18k high c22
+C22 capacitor 1u c22 top
+C21 capacitor 10n top ground
+VR3 pot 50kB top wiper ground
+R57 resistor 47k wiper mix

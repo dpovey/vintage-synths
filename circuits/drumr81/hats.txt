@@ -1,0 +1,76 @@
+# The TR-606's open and closed hi-hat, which share one amplifier. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+input opens-data OH
+input closes-data CH
+input trigger TRIG
+input clock CLOCK
+input high HIGH
+output mix MIX
+
+# their transistors let the common trigger through while a data line is up
+R88 resistor 22k opens-data opens1
+R128 resistor 10k opens1 ground
+Q26 npn 2SC945:P opens1 opens2 ground
+R129 resistor 10k opens2 opens3
+R130 resistor 4.7k opens3 trigger
+Q27 pnp 2SA733:P opens3 opens trigger
+R84 resistor 22k closes-data closes1
+R85 resistor 10k closes1 ground
+Q21 npn 2SC945:P closes1 closes2 ground
+R86 resistor 10k closes2 closes3
+R87 resistor 4.7k closes3 trigger
+Q22 pnp 2SA733:P closes3 closes trigger
+
+# the open one's envelope
+D30 diode 1S2473 opens d30
+R140 resistor 220 d30 ring
+C45 capacitor 1u ring ground
+R167 resistor 1M ring ground
+# what ends it: each tick of the tempo's clock adds a little to C41, which the stroke empties; or the closed one's envelope
+D1 diode 1S2473 clock d1
+R6 resistor 15k d1 ticks
+C41 capacitor 56n ticks ground
+R138 resistor 22k opens b23
+R139 resistor 10k b23 ground
+Q23 npn 2SC945:P b23 ticks ground
+R131 resistor 100k ticks b24
+Q24 npn 2SC945:P b24 stop ground
+Q25 npn 2SC945:P b25 stop ground
+R137 resistor 100k ring stop
+C46 capacitor 470n stop c46
+R136 resistor 100k c46 ground
+R168 resistor 33k ring b36
+Q36 npn 2SC945:P b36 +15 e36
+R169 resistor 33k e36 ground
+R170 resistor 33k e36 open
+# the closed one's
+R132 resistor 22k closes ground
+R133 resistor 220 closes d31
+D31 diode 1S2473 d31 choke
+C42 capacitor 470n choke ground
+R135 resistor 330k choke b25
+R134 resistor 33k choke closed
+# the high band chops either
+D33 diode 1S2473 open chopped
+D32 diode 1S2473 closed chopped
+C43 capacitor 2.2n chopped ground
+Q37 npn 2SC945:P b37 chopped e37
+R171 resistor 100 e37 ground
+R173 resistor 1M +15 b37
+C66 capacitor 1u high b37
+# a steep high-pass
+C67 capacitor 2.2n open joint
+C44 capacitor 2.2n closed joint
+R172 resistor 12k joint ground
+C69 capacitor 1n joint c69
+C70 capacitor 1n c69 plus
+R175 resistor 39k +15 plus
+R176 resistor 39k plus ground
+R174 resistor 18k c69 out
+IC12a op-amp 700k plus minus out
+# the sheet calls two resistors R179 and two capacitors C66: these are the ones at this op-amp
+R179b resistor 39k minus out
+R177 resistor 39k minus c66b
+C66b capacitor 1u c66b ground
+C74 capacitor 1u out top
+VR7 pot 50kB top wiper ground
+R149 resistor 22k wiper mix

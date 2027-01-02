@@ -35,7 +35,7 @@ Diagram: [drum-k66-flow.html](drum-k66-flow.html); select a box for what the ori
 
 | Question | The sources | Ours | Why |
 |---|---|---|---|
-| How much do the coils lose? | the sheet doesn't say | 100 ohms for each henry; the bass drum 50, the small bongo 25 | the recording: [below](#against-a-recording). 100 is a middle: it leaves the conga 19 % too short, the large bongo 12, and the cow bell's two tones 36 and 81 % too long. The coils that the recording doesn't settle have it too. These numbers stand for everything that a voice loses, not for the wire alone: bass drum, conga, both bongos and rim shot are all drawn with a 4 H coil, which would be one part with one wire, and have 200, 400, 400, 100 and 400 ohms here (F-1863) |
+| How much do the coils lose? | the sheet doesn't say | 100 ohms for each henry; the bass drum 50, the small bongo 25 | the recording: [below](#against-a-recording). 100 is a middle: it leaves the conga 19 % too short, the large bongo 12, and the cow bell's two tones 36 and 81 % too long. The coils that the recording doesn't settle have it too. These numbers stand for everything that a voice loses, not for the wire alone: bass drum, conga, both bongos and rim shot are all drawn with a 4 H coil, which would be one part with one wire, and have 200, 400, 400, 100 and 400 ohms here (F-2021) |
 | The snares' coils | the sheet prints 5.5 kHz, and 250 mH with 10 nF, which ring at 3.2 if nothing is lost. Only these two coils are drawn with the lines of a laminated core | the parts, and such a core | see below (F-1864) |
 | The rim shot's pitch | the sheet prints 860 Hz, and parts that ring at about 1.55 kHz | the parts | the recorded unit has 1578 Hz. 860 is printed for the cow bell too, and two owners who refitted the rim shot used these parts |
 | The guiro's transistor | drawn as an NPN, with the double ring of the 2SA564, a PNP | a PNP | the table of symbols counts one, and as an NPN the pair doesn't fire |
@@ -91,7 +91,7 @@ One unit's voices from KB6's set beside ours, each with a stroke of its own nois
 | Cymbal 1 | 0.9 dB, 1 at most | 120 and 305 ms | 110 and 295 ms |
 | Cymbal 2 | 0.9 dB, 2 at most | 65 and 120 ms | 65 and 130 ms |
 | Hi-hat | 1.2 dB, 2 at most | 20 and 30 ms | 10 and 15 ms |
-| Tambourine | 3.3 dB, 4 at most: ours is some 400 Hz higher | 15 and 35 ms | 40 and 70 ms |
+| Tambourine | 3.3 dB, 4 at most: ours is some 400 Hz higher | 15 and 35 ms | 75 and 105 ms; with another stretch of noise 40 and 70 |
 | Quijada | 1.2 dB, 2 at most | each tooth 5 ms | 5 ms |
 | Guiro | 0.5 dB, 1 at most | each scrape 5 ms | 5 ms |
 
@@ -108,11 +108,11 @@ One stroke of each, from a netlist typed from the sheet apart from our lists, wi
 | Large bongo | 26.7 | +0.05 dB | -0.08 dB |
 | Cymbal 1 | 24.7 | -0.09 dB | -0.42 dB |
 | Cymbal 2 | 24.6 | 0.00 dB | -0.48 dB |
-| Rim shot | 22.0 | -0.06 dB | -1.57 dB |
+| Rim shot | 22.0 | -0.06 dB | -0.54 dB |
 | Small bongo | 21.8 | +0.11 dB | -0.09 dB |
+| Tambourine | 21.0 | -0.27 dB | -0.47 dB |
 | Hi-hat | 20.2 | -0.85 dB | too soft to count |
 | Snare 1 | 20.0 | -0.83 dB | -0.95 dB |
-| Tambourine | 19.5 | -0.32 dB | -0.56 dB |
 | Snare 2 | 18.7 | -1.00 dB | -1.15 dB |
 | Claves | 11.9 | +0.28 dB | -0.45 dB |
 | Cow bell | 9.7 | +0.16 dB | +0.13 dB |
@@ -147,7 +147,13 @@ Where each coil gives the most volts for a small current into it, with all that 
 - **Strokes** of any strength and length after any other, knobs that jump, and noise from a microvolt to 30 V: every sample had an answer. From true rest a stroke is as loud as on a voice long awake, within 0.3 dB, wherever NOISE stands.
 - **Hosts from 8 to 384 kHz:** from 44.1 kHz up each voice is as loud as at 48, within 1.5 dB; the cymbals are 1.2 and 1.5 dB softer at 384. At 8 and 11 kHz most of the noise is above what the host can carry.
 - **Finer steps:** at 48 kHz the circuits are solved at 96, with FINE at 192. Against 384, no third of an octave within 25 dB of the loudest is off by more than 1 dB, or 0.2 with FINE.
-- **Another computer:** the noise a billionth louder changes no voice by more than a 100,000th of its height, so the last digit, which differs between kinds of processor, can't be heard. The tambourine used to turn into another sound of the same kind (F-1865).
+- **Another computer:** kinds of processor differ in a number's last digit, about a part in 10^16. To see whether that can grow, the noise was made a billionth louder, ten million times as much. With the test's noise of sixty tones no voice, alone or with others, then changes by more than a 600,000th of its height. With the plug-in's own hiss a tenth of a second of the tambourine alone rarely changes more: at most by -102 dB at 88 and 96 kHz, -81 at 192, and -58 at 384, which only a bounce or a host at a high rate asks for. A last digit itself then stays near -200 dB, which nobody hears. Two voices need rules of their own in the solver for that, the tambourine and the quijada (F-2020).
+- **The hi-hat's capacitor CHH5** keeps the trapezoidal rule, though its voice can grow as well: with the sixty tones at their loudest to -53 dB at 176.4 kHz. With the plug-in's own hiss it did so in none of 8,080 runs at 88.2 to 384 kHz, NOISE up to its top, and the rule that cures the tambourine would take 2.8 dB from the hi-hat at the top at 96 kHz, where now 0.95 are lost (F-2020).
+- **Without noise** the tambourine's coil rings on alone for some 25 ms, at 96 kHz within 2.1 dB of 768 in each 5 ms.
+- **A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it; each circuit is there four times. Beside one that rings, its own voice or the other cymbal, 10 to 300 ms before, at velocities of 3 to 64, each is as loud as by itself within 0.3 dB, and what rings within 0.8 (F-2045).
+  Strokes at 90 and above share one copy, as on the original. With all four ringing, the weakest gives way, but never a stroke that has just begun; on the cymbals a few strokes are then up to 8 dB off (F-2046).
+- **The cymbals' tails** are the circuit's own, to their end: up to 5 dB louder than when a soft stroke was made by weighting the two, from about 400 ms after a stroke of cymbal 1 and 200 of cymbal 2.
+- **The tambourine's end** is softer at 96 kHz than at 768: 1.3 dB at 75 ms and 2.7 at 85, over sixty strokes with noise of their own.
 - **The snares at 768 kHz,** which only a host at 384 asks for: with noise 0.3 and 0.4 dB louder than at 96 in their first 30 ms, with a tone the same.
 - **The trimmers:** each moves its own voice, up for louder or faster, and no other.
 - **All notes off** brings what sounds to one percent within 20 ms, and the rhythm runs on.
@@ -162,6 +168,7 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 |---|---|---|---|
 | 0.2 (30) | 8.3 (1,035) | 11.2 (1,343) | 15.8 (2,028), or 17.2 (2,139) with Hot Preamp |
 
+Played by hand, where hardly two strokes are as loud, a beat on four voices takes 11 to 14 %, and every voice on every sixteenth at 120, which keeps all four copies of each circuit ringing, 29 to 53; with FINE 16, and 69 to 116 (F-2046).
 By the wall's clock (the test `cost`), two rhythms take 8.7 to 12.1 % in two runs, and with FINE 15.5 to 19.3. The snares, the tambourine and the cymbals are the dearest voices, at 8 to 10 % for eight strokes a second; the seven that ring take about 2 each.
 
 **Not done:** nobody has listened to it, and it hasn't been opened in Logic.

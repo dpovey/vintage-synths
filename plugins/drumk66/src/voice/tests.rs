@@ -1,4 +1,5 @@
 use super::*;
+use synth_dsp::bench;
 use crate::beat::{CLOCKS, KEYS};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -318,6 +319,30 @@ fn quality_can_change_while_it_plays() {
         assert!(top < 1.5 * usual, "{top} for {usual}");
     }
 }
+
+
+/// Strokes by hand, in milliseconds, and all of it. Key 0 is all notes off.
+fn played(p: &Patch, strokes: &[bench::Stroke], ms: f64) -> Vec<f32> {
+    let (mut v, mut all, at) = (Voice::new(SR), vec![], |ms: f64| (ms * 48.0) as usize);
+    for (i, (from, key, velocity)) in strokes.iter().enumerate() {
+        if *key == 0 { v.all_off() } else { v.note_on(*key, *velocity, p) }
+        let to = strokes.get(i + 1).map_or(ms, |s| s.0);
+        all.extend(render(&mut v, p, at(to) - at(*from), 32, |_| None).y);
+    }
+    all
+}
+/// All notes off and a stroke in the same sample: what sounded still fades, and the stroke is whole.
+#[test]
+fn a_stroke_lets_the_last_one_end() { bench::a_stroke_lets_the_last_one_end(&[36, 38, 40, 37, 42, 49, 51, 56, 64, 61, 60, 75, 58, 74, 54], |strokes, ms| played(&patch(), strokes, ms)) }
+fn stand_alone(every: bool) {
+    bench::strokes_stand_alone(&[[49, 51], [36, 36], [38, 38], [40, 40], [37, 37], [42, 42], [49, 49], [51, 51], [56, 56], [64, 64], [61, 61], [60, 60], [75, 75], [58, 58], [74, 74], [54, 54]], 100, if every { &[3, 10, 25, 64] } else { &[10] }, every, |strokes, ms| played(&patch(), strokes, ms));
+}
+/// A soft stroke beside what rings, and a plain one beside a soft one. `-- --ignored` has all of the table.
+#[test]
+fn every_stroke_is_as_loud_as_by_itself() { stand_alone(false) }
+#[test]
+#[ignore]
+fn every_stroke_is_as_loud_as_by_itself_at_any_moment() { stand_alone(true) }
 
 /// `cargo test -p drumk66 cost -- --ignored --nocapture`: of real time, by the wall's clock. `scripts/cycles.py` is the exact one.
 #[test]

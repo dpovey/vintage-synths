@@ -124,6 +124,8 @@ impl Voice {
 impl Engine for Voice {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
+        // read here, and not when the first rhythm starts
+        beat::book();
         Self { sr, kit: Stepped::new(sr), leader: Leader::default(), since: [u32::MAX; DRUMS], fresh_keys: 0, news: None, playing: false, own: false, run_key: false, on: false, smooth: Smooth::new(sr) }
     }
 

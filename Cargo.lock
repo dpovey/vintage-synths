@@ -928,6 +928,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "drumr81"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "drumr83"
 version = "0.4.0"
 dependencies = [
@@ -3354,6 +3365,7 @@ dependencies = [
  "drumob80",
  "drumr78",
  "drumr80",
+ "drumr81",
  "drumr83",
  "duoa78",
  "eframe",
@@ -4030,6 +4042,7 @@ dependencies = [
  "drumob80",
  "drumr78",
  "drumr80",
+ "drumr81",
  "drumr83",
  "duoa78",
  "frankensynth26",
@@ -4068,6 +4081,7 @@ dependencies = [
  "drumob80",
  "drumr78",
  "drumr80",
+ "drumr81",
  "drumr83",
  "duoa78",
  "egui_glow",

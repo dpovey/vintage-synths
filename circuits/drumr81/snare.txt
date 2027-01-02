@@ -1,0 +1,67 @@
+# The TR-606's snare drum: a shell that rings and is a little sharp while it is loud, and noise that an envelope lets through. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board.
+# How to read this: circuits/README.md
+input data SD
+input trigger TRIG
+input white WN
+output mix MIX
+
+# its two transistors let the common trigger through while its data line is up
+R91 resistor 22k data gate1
+R96 resistor 10k gate1 ground
+Q19 npn 2SC945:P gate1 gate2 ground
+R95 resistor 10k gate2 gate3
+R97 resistor 4.7k gate3 trigger
+Q18 pnp 2SA733:P gate3 struck trigger
+C110 capacitor 1n gate3 trigger
+
+# the shell: an op-amp with a bridged T
+R98 resistor 10k struck edge
+R99 resistor 1k edge ground
+C34 capacitor 3.3n edge plus
+R101 resistor 100k +15 c28
+C28 capacitor 47u c28 ground
+R113 resistor 22k c28 plus
+R118 resistor 47k plus ground
+IC10a op-amp 700k plus minus shell
+R112 resistor 820k minus shell
+C33 capacitor 27n minus mid
+C32 capacitor 27n mid shell
+R107 resistor 330 mid leg
+R115 resistor 680 leg ground
+# what shorts a part of the T's leg at first, so that it rings higher
+R106 resistor 100k struck b16
+R104 resistor 18k +15 c16
+Q16 npn 2SC945:P b16 c16 bends
+C31 capacitor 470n bends ground
+R105 resistor 27k bends b17
+R114 resistor 47k b17 ground
+Q17 npn 2SC945:P b17 leg ground
+R110 resistor 68k shell c30
+C30 capacitor 1u c30 top
+# the wires' envelope
+R100 resistor 1k struck d26
+D26 diode 1S2473 d26 c35
+C35 capacitor 470n c35 ground
+R120 resistor 27k c35 c37
+C37 capacitor 56n c37 ground
+R121 resistor 15k c37 chopped
+C38 capacitor 1.5n chopped ground
+# which the noise chops
+D27 diode 1S2473 chopped c39
+C39 capacitor 2.2n c39 ground
+Q30 npn 2SC945:P b30 c39 e30
+R146 resistor 100 e30 ground
+R147 resistor 1M +15 b30
+C51 capacitor 47n white b30
+# a high-pass
+C52 capacitor 1.8n chopped c52
+C58 capacitor 1.8n c52 b32
+R153 resistor 22k c52 e32
+R155 resistor 100k +15 b32
+R152 resistor 100k b32 ground
+Q32 npn 2SC945:P b32 +15 e32
+R154 resistor 22k e32 ground
+C57 capacitor 10n e32 c57
+R111 resistor 10k c57 top
+VR4 pot 50kB top wiper ground
+R102 resistor 10k wiper mix

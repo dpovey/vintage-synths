@@ -146,6 +146,9 @@ diode VTL5C3-2 is=4.8e-18 slope=1.7
 npn 2SC732TM is=1e-14 gain=300 reverse=4
 diode 1S2473 is=2.5e-9 slope=1.75
 
+# Drum-R81's. Roland wants rank P of both, which has a gain of 200 to 400 by NEC's data sheets: the middle
+npn 2SC945:P is=1e-14 gain=300 reverse=4
+pnp 2SA733:P is=1e-14 gain=300 reverse=4
 # Chorus-Bo79's. The transistor of its clock by the same numbers: the rank P is 200 to 400. Its two op-amps that make the triangle have little to drive, and their stops are fitted to how far a
 # real one's clock was measured to go with DEPTH at noon: 1 V from either end, where the sheet's 10 k leave 2
 npn 2SC945-P is=1e-14 gain=300 reverse=4
