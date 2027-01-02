@@ -32,8 +32,11 @@ KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an 
 MAC_KINDS = ["claims"]
 # Articles whose figures take so long that they are shared out over this many computers
 SHARES = {"drumr80": 3}
+# A crate with so many tests that they are shared out too: over how many computers with ARM, and with x64
+DSP, DSP_SHARES = "synth-dsp", {ARM: 3, X64: 4}
 # Seconds of processor time on GitHub, to share the work out evenly: of a crate's tests, and of a job. What isn't here is taken as small; a wrong number costs time, never a check
-COST = {"frankensynth26": 680, "synth-dsp": 580, "talke76": 200, "deske71": 180, "stringa74": 170, "drumk79": 100, "gride71": 80, "hybridr87": 70, "bassr81": 40, "octaob80": 40, "talke77": 40, "tablep82": 35, "wireom75": 30, "monok78": 20}
+COST = {"frankensynth26": 313, "monok78": 119, "talke76": 86, "pitchev75": 82, "talke77": 66, "deske71": 64, "stringa74": 56, "drumk79": 55, "monoob74": 52, "drumk66": 50, "gride71": 44, "drumr78": 43, "drumr83": 36, "organh55": 35,
+        "hybridr87": 32, "echor77": 22, "tablep82": 21, "plateet57": 17, "bassr81": 16, "twiny77": 14, "tape70": 13, "duoa78": 12, "wireom75": 11}
 JOBS = {"frankensynth26": 171, "deske71": 152, "samplef83": 152, "hybridr87": 150, "monok78": 140, "monor82": 122, "talke76": 62, "talke77": 61, "octaob80": 59, "effects": 56, "bassr81": 49, "drumob80": 47, "druml82": 47,
         "drumk79": 46, "drumr80": 45, "twiny77": 43, "wireom75": 41, "gride71": 41, "tablep82": 40, "octar81": 38, "monor82-midi": 35, "quadr78": 34, "digiy83": 32, "polyr82": 24, "monom70": 22, "tape70": 20, "duoa78": 20,
         "closing": 19, "stringa74": 18, "pitchev75": 15, "phasese68": 13, "fuzzeh70": 12, "drivepc79": 10}
@@ -70,11 +73,14 @@ def parts():
     jobs, all_crates = choose.Jobs(), crates()
     articles = sorted(f.parent.name for f in Path("learn").glob("*/article.html"))
     mac_tests = {c for c, f in all_crates.items() if needs_a_mac(f)} | set(MAC_TESTS)
-    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
+    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, share="", articles=articles, kinds=KINDS)
     out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "parts", "tools"])}
-    for i, some in enumerate(spread(set(all_crates) - mac_tests, LINUX, lambda c: COST.get(c, 5))):
+    for i, some in enumerate(spread(set(all_crates) - mac_tests - {DSP}, LINUX, lambda c: COST.get(c, 5))):
         out[f"tests-{i + 1}"] = empty | dict(on=ARM, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
-    out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests if solves(all_crates[c])), chosen=["units"])
+    out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests - {DSP} if solves(all_crates[c])), chosen=["units"])
+    for on, n in DSP_SHARES.items():
+        for i in range(n):
+            out[f"tests-{'x64-' if on == X64 else ''}dsp-{i + 1}"] = empty | dict(on=on, first=["compile_tests"], crates=[DSP], share=f"{i + 1}/{n}", chosen=["units"])
     out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, board=1, whole=1)
     out["fxmatch"] = empty | dict(on=X64, chosen=["fxmatch"])
     for a in articles:

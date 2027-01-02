@@ -21,7 +21,7 @@ SECONDS=0
 put() { (( $2 < 1 )) || repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
-part=0 app=1 board=1 crates=() chosen=() left=() first=() some= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
+part=0 app=1 board=1 crates=() chosen=() left=() first=() some= share= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
 (( ! $# )) || { set_by=$(if [[ $1 == --part ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
 [[ ${1:-} == --(part|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
 # A plug-in whose checks are missing, empty or misnamed would pass
@@ -56,7 +56,7 @@ first=(documents)
 if (( $#first > 1 )); then [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 fi
 # the processor time of a job and of all it started, for the list at the end
-cost() { times > target/check/jobs/$1.times; awk -v j=$1 '{ for (i = 1; i <= 2; i++) { split($i, t, /[ms]/); s += 60 * t[1] + t[2] } } END { printf "%5d s  %s\n", s, j }' target/check/jobs/$1.times > target/check/jobs/$1.cost; }
+cost() { times > target/check/jobs/$1.times; awk -v j=$1 '{ for (i = 1; i <= 2; i++) { split($i, t, /[ms]/); s += 60 * t[1] + t[2] } } END { printf "%5d s  %-16s ended at %d s\n", s, j, t1 }' t1=$SECONDS target/check/jobs/$1.times > target/check/jobs/$1.cost; }
 costs() { local all=(target/check/jobs/*.cost(N)); (( ! $#all )) || { echo "processor time, the dearest first:"; sort -rn $all | sed -n 1,12p; }; }
 # runs functions at the same time, and prints what the failed ones said
 together() {
@@ -282,7 +282,7 @@ said=$("$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data $d/d
 }
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
-units() { scripts/tests.py $crates; }
+units() { scripts/tests.py ${share:+--share=$share} $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 tools() { local t; for t in public articles tested; do scripts/${t}_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; done; }
 site() { site/build.py --check; }
@@ -378,7 +378,7 @@ fi
 (( ! $#first )) || together $first || { finish $$; costs; exit 1; }
 [[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
 step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }${(M)first:#documents}"
-put 6 $(( cores - early )); start ${jobs:|at_once}
+put 6 $(( ${SYNTH_TURNS:-$cores} - early )); start ${jobs:|at_once}
 failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so
 for j in $jobs; do wait $ids[$j] && [[ -e target/check/jobs/$j.done ]] || failed+=$j; done
 for j in $jobs; do cat target/check/$j.txt; done

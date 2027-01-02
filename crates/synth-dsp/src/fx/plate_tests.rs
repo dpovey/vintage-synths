@@ -12,6 +12,42 @@ fn through(p: &mut Plate, v: &[f32], x: &[f32], cut: usize) -> [Vec<f32>; 2] {
     l.chunks_mut(cut).zip(r.chunks_mut(cut)).for_each(|(l, r)| p.run(v, l, r));
     [l, r]
 }
+/// While it lives, results too near zero for an ordinary number become zero, as nih-plug has it while a plug-in plays. A long tail ends in such numbers, and
+/// without this Intel's and AMD's processors take up to a hundred times as long over them (F-2050).
+struct AsPlayed(usize);
+impl AsPlayed {
+    #[cfg(target_arch = "x86_64")]
+    fn swap(to: impl Fn(usize) -> usize) -> usize {
+        let mut was = 0u32;
+        unsafe { std::arch::asm!("stmxcsr [{}]", in(reg) &mut was) };
+        unsafe { std::arch::asm!("ldmxcsr [{}]", in(reg) &(to(was as usize) as u32)) };
+        was as usize
+    }
+    #[cfg(target_arch = "aarch64")]
+    fn swap(to: impl Fn(usize) -> usize) -> usize {
+        let was: usize;
+        unsafe { std::arch::asm!("mrs {}, fpcr", out(reg) was) };
+        unsafe { std::arch::asm!("msr fpcr, {}", in(reg) to(was)) };
+        was
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    fn swap(_: impl Fn(usize) -> usize) -> usize { 0 }
+    fn on() -> Self {
+        Self(Self::swap(|was| was | if cfg!(target_arch = "aarch64") { 1 << 24 } else { 1 << 15 }))
+    }
+}
+impl Drop for AsPlayed {
+    fn drop(&mut self) { Self::swap(|_| self.0); }
+}
+#[test]
+fn it_is_as_played() {
+    let small = || std::hint::black_box(std::hint::black_box(f32::MIN_POSITIVE) * std::hint::black_box(0.25));
+    let before = small().to_bits();
+    let played = AsPlayed::on();
+    let there = small().to_bits();
+    drop(played);
+    assert!(before != 0 && there == 0 && small().to_bits() == before);
+}
 /// The answers to an impulse.
 fn answer(sr: f32, v: &[f32], secs: f32) -> [Vec<f32>; 2] {
     let mut x = vec![0.0; (secs * sr) as usize];
@@ -110,6 +146,7 @@ fn the_second_plate_dies_away_as_a_recorded_one() {
 /// The host stops listening when this is over: a low note must have gone by then.
 #[test]
 fn a_low_note_has_died_away_when_the_tail_is_said_to_end() {
+    let _played = AsPlayed::on();
     const HELD_S: f32 = 4.0;
     let window = (0.5 * SR) as usize;
     for (decay, which, before) in [(4.5, 0.0, 0.0), (4.5, 1.0, 0.25), (2.0, 1.0, 0.0), (1.0, 0.0, 0.0)] {
@@ -250,6 +287,7 @@ fn a_soft_sound_is_a_loud_one_turned_down() {
 /// `Slot` stops an effect once it has been silent for its `gap_s`.
 #[test]
 fn the_tail_is_whole_and_a_soft_note_after_silence_is_as_on_a_new_one() {
+    let _played = AsPlayed::on();
     let v = [4.4, 0.25, 0.0, 0.0, 1.0];
     let (mut slot, mut alone) = (Slot::new(&INFO, SR), Plate::new(SR));
     let mut n = Noise::new(6);
