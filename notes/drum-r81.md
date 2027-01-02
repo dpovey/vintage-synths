@@ -31,7 +31,7 @@ Each drum is solved alone into what the mixer is to it, and the mixer then adds 
 
 **A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it, so it neither quietens what still rings nor is drowned by it (F-2045). Each circuit is there four times.
 A stroke within half a decibel of what rings goes into the same copy, as on the original, where every stroke of a drum meets what the last one left. All plain and accented strokes do. With all four ringing, the weakest gives way, but never a stroke that has just begun (F-2046).
-A closed hi-hat ends an open one in any copy, as if they shared its capacitor C42. With FINE in live playing there are two copies, not four; a bounce has all.
+A closed hi-hat ends an open one in any copy, as if they shared its capacitor C42. With FINE in live playing, or at a host's rate of 88.2 kHz and more, there are two copies, not four; a bounce has all.
 
 **How the open hi-hat ends.** A stroke empties a capacitor, C41. Every tick of the tempo's clock, 48 to a beat, puts a little charge back through a diode, and when enough has gathered the sound is shut off. So it lasts a beat, fast or slow. A closed stroke shuts it at once.
 Ours counts no ticks: each one brings its charge, and the circuit does the rest. The clock also runs while the pattern stands still.
