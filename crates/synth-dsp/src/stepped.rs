@@ -67,6 +67,8 @@ impl<M: Machine, const N: usize> Stepped<M, N> {
         self.settle();
         self.rest = last;
     }
+    /// How many times a second the circuits are solved while somebody waits for it, and nothing if the host renders ahead of time.
+    pub fn live_hz(&self) -> f32 { if self.ahead { 0.0 } else { self.steps() as f32 * self.sr } }
     /// How many steps there are to a sample of the host's.
     pub fn steps(&self) -> usize { 2 << self.now }
     fn stage(&mut self) -> &mut Stage<M, N> { self.stages[self.now].as_mut().expect("made before it is chosen") }
@@ -139,6 +141,7 @@ mod tests {
                 s.ahead(a);
                 s.fine(f);
                 *g = s.steps();
+                assert_eq!(s.live_hz(), if a { 0.0 } else { *g as f32 * sr });
             }
             assert_eq!(got, [live, fine, ahead, ahead], "{sr}");
         }
