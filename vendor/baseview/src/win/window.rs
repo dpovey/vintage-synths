@@ -13,7 +13,7 @@ use winapi::um::winuser::{
     SetTimer, SetWindowLongPtrW, SetWindowPos, TrackMouseEvent, TranslateMessage, UnregisterClassW,
     CS_OWNDC, GET_XBUTTON_WPARAM, GWLP_USERDATA, HTCLIENT, IDC_ARROW, MSG, SWP_NOMOVE,
     SWP_NOZORDER, TRACKMOUSEEVENT, WHEEL_DELTA, WM_CHAR, WM_CLOSE, WM_CREATE, WM_DPICHANGED,
-    WM_INPUTLANGCHANGE, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+    WM_CAPTURECHANGED, WM_INPUTLANGCHANGE, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
     WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSELEAVE, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
     WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SHOWWINDOW, WM_SIZE, WM_SYSCHAR, WM_SYSKEYDOWN,
     WM_SYSKEYUP, WM_TIMER, WM_USER, WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSW, WS_CAPTION, WS_CHILD,
@@ -261,9 +261,8 @@ unsafe fn wnd_proc_inner(
         }
         WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MBUTTONDOWN | WM_MBUTTONUP | WM_RBUTTONDOWN
         | WM_RBUTTONUP | WM_XBUTTONDOWN | WM_XBUTTONUP => {
+            window_state.let_go_lost();
             let mut window = crate::Window::new(window_state.create_window());
-
-            let mut mouse_button_counter = window_state.mouse_button_counter.get();
 
             let button = match msg {
                 WM_LBUTTONDOWN | WM_LBUTTONUP => Some(MouseButton::Left),
@@ -281,8 +280,8 @@ unsafe fn wnd_proc_inner(
                 let event = match msg {
                     WM_LBUTTONDOWN | WM_MBUTTONDOWN | WM_RBUTTONDOWN | WM_XBUTTONDOWN => {
                         // Capture the mouse cursor on button down
-                        mouse_button_counter = mouse_button_counter.saturating_add(1);
                         SetCapture(hwnd);
+                        window_state.buttons_down.borrow_mut().push(button);
                         MouseEvent::ButtonPressed {
                             button,
                             modifiers: window_state
@@ -293,8 +292,13 @@ unsafe fn wnd_proc_inner(
                     }
                     WM_LBUTTONUP | WM_MBUTTONUP | WM_RBUTTONUP | WM_XBUTTONUP => {
                         // Release the mouse cursor capture when all buttons are released
-                        mouse_button_counter = mouse_button_counter.saturating_sub(1);
-                        if mouse_button_counter == 0 {
+                        let last = {
+                            let mut down = window_state.buttons_down.borrow_mut();
+                            let was = down.len();
+                            down.retain(|b| *b != button);
+                            was > 0 && down.is_empty()
+                        };
+                        if last {
                             ReleaseCapture();
                         }
 
@@ -311,8 +315,6 @@ unsafe fn wnd_proc_inner(
                     }
                 };
 
-                window_state.mouse_button_counter.set(mouse_button_counter);
-
                 window_state
                     .handler
                     .borrow_mut()
@@ -323,7 +325,17 @@ unsafe fn wnd_proc_inner(
 
             None
         }
+        // Patch (vintage-synths): a dialog or another program has taken the mouse during a drag, so the button's release won't be heard here. What was
+        // held is let go at the next frame, as this can come while `handler` is at work. Our own `ReleaseCapture` comes here with no button down.
+        WM_CAPTURECHANGED => {
+            if lparam as HWND != hwnd {
+                let mut down = window_state.buttons_down.borrow_mut();
+                window_state.buttons_lost.borrow_mut().append(&mut down);
+            }
+            None
+        }
         WM_TIMER => {
+            window_state.let_go_lost();
             let mut window = crate::Window::new(window_state.create_window());
 
             if wparam == WIN_FRAME_TIMER {
@@ -514,7 +526,9 @@ pub(super) struct WindowState {
     window_info: RefCell<WindowInfo>,
     _parent_handle: Option<ParentHandle>,
     keyboard_state: RefCell<KeyboardState>,
-    mouse_button_counter: Cell<usize>,
+    // Patch (vintage-synths): which buttons are down instead of how many, and those whose release we won't hear, see `WM_CAPTURECHANGED`
+    buttons_down: RefCell<Vec<MouseButton>>,
+    buttons_lost: RefCell<Vec<MouseButton>>,
     mouse_was_outside_window: RefCell<bool>,
     cursor_icon: Cell<MouseCursor>,
     // Initialized late so the `Window` can hold a reference to this `WindowState`
@@ -549,6 +563,17 @@ impl WindowState {
 
     pub(super) fn handler_mut(&self) -> RefMut<Option<Box<dyn WindowHandler>>> {
         self.handler.borrow_mut()
+    }
+
+    /// Patch (vintage-synths): tells the handler that the buttons in `buttons_lost` are up.
+    fn let_go_lost(&self) {
+        let lost = std::mem::take(&mut *self.buttons_lost.borrow_mut());
+        for button in lost {
+            let modifiers = self.keyboard_state.borrow().get_modifiers();
+            let mut window = crate::Window::new(self.create_window());
+            let event = Event::Mouse(MouseEvent::ButtonReleased { button, modifiers });
+            self.handler.borrow_mut().as_mut().unwrap().on_event(&mut window, event);
+        }
     }
 
     /// Handle a deferred task as described in [`Self::deferred_tasks`].
@@ -720,7 +745,8 @@ impl Window<'_> {
                 window_info: RefCell::new(window_info),
                 _parent_handle: parent_handle,
                 keyboard_state: RefCell::new(KeyboardState::new()),
-                mouse_button_counter: Cell::new(0),
+                buttons_down: RefCell::new(Vec::new()),
+                buttons_lost: RefCell::new(Vec::new()),
                 mouse_was_outside_window: RefCell::new(true),
                 cursor_icon: Cell::new(MouseCursor::Default),
                 // The Window refers to this `WindowState`, so this `handler` needs to be
