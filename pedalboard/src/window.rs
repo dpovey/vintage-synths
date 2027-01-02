@@ -363,7 +363,7 @@ impl Window {
     /// Why there is no sound, and what to do about it; or that the board is too much.
     fn note(&mut self, ctx: &Context) {
         #[derive(Clone, Copy)]
-        enum Do { Settings, On, Block(u32), Why }
+        enum Do { Settings, On, Block(u32), Why, Again }
         let (mut text, mut doing): (String, Vec<(String, Do)>) = (String::new(), Vec::new());
         let settings = || ("Sound settings".to_string(), Do::Settings);
         let input = self.rig.device(&self.rig.settings.input).map_or("The input".into(), |d| d.name.clone());
@@ -397,8 +397,9 @@ impl Window {
                 doing = vec![("Connect it".into(), Do::Settings)];
             }
             Some(Silence::Trouble(e)) => {
-                text = format!("The sound can't start: {e}.");
+                text = format!("The sound can't start: {e}{}", if e.ends_with(['.', '?']) { "" } else { "." });
                 doing = vec![settings()];
+                if !self.rig.tries() { doing.insert(0, ("Try again".into(), Do::Again)) }
             }
             _ => if let Some(e) = &self.rig.unsaved { text = e.clone() }
             else if self.late.1.is_some_and(|t| t.elapsed() < Duration::from_secs(8)) && self.load() > 0.7 {
@@ -421,6 +422,7 @@ impl Window {
             Some(Do::On) => self.rig.sound(true),
             Some(Do::Block(b)) => self.rig.choose_frames(b),
             Some(Do::Why) => self.page = Some(Page::Refused),
+            Some(Do::Again) => self.rig.try_again(),
             None => {}
         }
     }
@@ -808,6 +810,7 @@ impl Window {
             ]
         };
         for t in steps { ui.label(t); }
+        if self.rig.devices.iter().any(|d| d.whole) { ui.label("Or choose your interface's ASIO driver in the sound settings: Windows has no say over that."); }
         ui.add_space(6.0);
         ui.label(dim("It listens only while it is open. It records nothing but what you put on Tape-70, and sends nothing anywhere."));
         ui.add_space(10.0);

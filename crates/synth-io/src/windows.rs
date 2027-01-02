@@ -260,7 +260,8 @@ impl System for Windows {
         if let Some(name) = input.strip_prefix(ASIO).or(output.strip_prefix(ASIO)) {
             if input != output { return Err("an ASIO driver has to be both the guitar's input and the output".into()) }
             let n = name.to_string();
-            let (stream, about) = asio::open(move || asio::load(&n), frames, call)?;
+            let before = self.known.borrow().get(name).cloned();
+            let (stream, about) = asio::open(move || asio::load(&n), before.as_ref(), frames, call)?;
             self.known.borrow_mut().insert(name.into(), about);
             return Ok(stream);
         }

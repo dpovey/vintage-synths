@@ -49,6 +49,11 @@ pub struct World {
     pub by_itself: bool,
     /// Around every call: a test counts there what it allocates.
     pub around: fn(&mut dyn FnMut()),
+    /// Said instead of opening, if it is there, and how often something was to be opened.
+    pub trouble: Option<String>,
+    pub opened: u32,
+    /// Whether it says that devices may have come or gone.
+    pub changes: bool,
     open: Option<Open>,
 }
 
@@ -57,7 +62,7 @@ pub struct MadeUp(Arc<Mutex<World>>);
 
 impl MadeUp {
     pub fn new(devices: Vec<Nature>) -> Self {
-        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, by_itself: false, around: |f| f(), open: None })))
+        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, by_itself: false, around: |f| f(), trouble: None, opened: 0, changes: true, open: None })))
     }
 
     pub fn world(&self) -> MutexGuard<'_, World> {
@@ -152,7 +157,7 @@ impl System for MadeUp {
         self.world().devices.iter().map(|d| d.device.clone()).collect()
     }
     fn changed(&self) -> bool {
-        true
+        self.world().changes
     }
     fn allowed(&self) -> Allowed {
         self.world().allowed
@@ -160,6 +165,8 @@ impl System for MadeUp {
     fn ask(&self) {}
     fn open(&self, input: &str, output: &str, frames: u32, call: Call) -> Result<Box<dyn Stream>, String> {
         let mut w = self.world();
+        w.opened += 1;
+        if let Some(t) = &w.trouble { return Err(t.clone()) }
         let find = |id: &str| w.devices.iter().find(|d| d.device.id == id).cloned().ok_or(format!("{id} isn't there"));
         let (mut i, mut o) = (find(input)?, find(output)?);
         if w.allowed != Allowed::Yes && !i.device.whole { return Err("not allowed".into()) }

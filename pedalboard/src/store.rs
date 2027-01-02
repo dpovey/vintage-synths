@@ -23,6 +23,9 @@ pub struct Settings {
     pub levels: BTreeMap<String, Level>,
     /// Samples in a block.
     pub frames: u32,
+    /// A driver that is being loaded into the program. Still there at the start, it took the program down with it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loading: Option<String>,
     /// Names of the MIDI devices not to listen to.
     pub midi_off: Vec<String>,
     /// The name of the board that is open.
@@ -32,7 +35,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            started: false, input: None, output: None, channels: BTreeMap::new(), pairs: BTreeMap::new(), names: BTreeMap::new(), levels: BTreeMap::new(), frames: 64,
+            started: false, input: None, output: None, channels: BTreeMap::new(), pairs: BTreeMap::new(), names: BTreeMap::new(), levels: BTreeMap::new(), frames: 64, loading: None,
             midi_off: Vec::new(), board: None,
         }
     }

@@ -24,8 +24,10 @@ struct Plan {
     start: i32,
     /// How long it takes to stop.
     slow: Duration,
+    /// How long its window stays open.
+    window: Duration,
 }
-const PLAN: Plan = Plan { init: 1, channels: [2, 4], rate: 48000.0, sizes: [32, 1024, 128, 32], only: None, kind: 18, ready: 0, start: 0, slow: Duration::ZERO };
+const PLAN: Plan = Plan { init: 1, channels: [2, 4], rate: 48000.0, sizes: [32, 1024, 128, 32], only: None, kind: 18, ready: 0, start: 0, slow: Duration::ZERO, window: Duration::ZERO };
 
 struct Made {
     plan: Plan,
@@ -94,7 +96,11 @@ unsafe extern "system" fn create(_: Object, infos: *mut BufferInfo, n: i32, size
     })
 }
 unsafe extern "system" fn dispose(_: Object) -> i32 { did("dispose"); made(|m| m.callbacks = None); 0 }
-unsafe extern "system" fn panel(_: Object) -> i32 { did("panel"); 0 }
+unsafe extern "system" fn panel(_: Object) -> i32 {
+    did("panel");
+    std::thread::sleep(made(|m| m.plan.window));
+    0
+}
 unsafe extern "system" fn future(_: Object, _: i32, _: *mut c_void) -> i32 { -1000 }
 unsafe extern "system" fn ready(_: Object) -> i32 { did("ready"); made(|m| m.plan.ready) }
 
@@ -107,9 +113,12 @@ unsafe impl Sync for Address {}
 static OBJECT: Address = Address(&CALLS);
 
 fn open_with(plan: Plan, frames: u32, call: Call) -> Result<(Box<dyn Stream>, About), String> {
+    open_again(plan, None, frames, call)
+}
+fn open_again(plan: Plan, before: Option<&About>, frames: u32, call: Call) -> Result<(Box<dyn Stream>, About), String> {
     *MADE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Made { plan, size: 0, buffers: Vec::new(), callbacks: None, did: Vec::new() });
     // Safety: it is made like a driver
-    open(|| Ok(unsafe { Driver::new((&raw const OBJECT).cast_mut().cast()) }), frames, call)
+    open(|| Ok(unsafe { Driver::new((&raw const OBJECT).cast_mut().cast()) }), before, frames, call)
 }
 fn silent() -> Call {
     Box::new(|_, _, _| ())
@@ -224,7 +233,7 @@ fn what_goes_wrong_is_said_and_undone() {
     assert!(error_of(open_with(Plan { kind: 32, ..PLAN }, 64, silent())).contains("kind 32"));
     assert!(error_of(open_with(Plan { only: Some(7), ..PLAN }, 64, silent())).contains("its buffers"));
     assert_eq!(done(), ["init", "create", "create", "release"], "no buffers to give back");
-    assert!(error_of(open(|| Err("not there".into()), 64, silent())).contains("not there"));
+    assert!(error_of(open(|| Err("not there".into()), None, 64, silent())).contains("not there"));
     let (mut s, _) = open_with(Plan { start: -999, ..PLAN }, 64, silent()).unwrap();
     assert!(s.start().unwrap_err().contains("fails"));
     drop(s);
@@ -249,7 +258,7 @@ fn a_driver_without_a_rate_gets_one() {
 fn there_is_one_at_a_time() {
     let _alone = alone();
     let (s, _) = open_with(PLAN, 64, silent()).unwrap();
-    assert!(error_of(open(|| unreachable!(), 64, silent())).contains("hasn't let go"));
+    assert!(error_of(open(|| unreachable!(), None, 64, silent())).contains("hasn't let go"));
     drop(s);
     assert!(open_with(PLAN, 64, silent()).is_ok());
 }
@@ -280,7 +289,7 @@ fn a_driver_that_hangs_doesnt_keep_the_window_or_call_the_board() {
     assert!(since.elapsed() < ENDS + Duration::from_millis(800));
     block(1);
     assert_eq!(calls.load(Relaxed), 1, "the board is another's now");
-    assert!(error_of(open(|| unreachable!(), 64, silent())).contains("hasn't let go"));
+    assert!(error_of(open(|| unreachable!(), None, 64, silent())).contains("hasn't let go"));
     let since = Instant::now();
     while NOW.taken.load(Acquire) { assert!(since.elapsed() < Duration::from_secs(5), "it lets go in the end"); std::thread::sleep(Duration::from_millis(5)) }
 }
@@ -293,4 +302,92 @@ fn a_board_that_panics_is_lost_and_silent() {
     block(0);
     assert!(s.lost());
     assert!(made(|m| m.buffers[2..].iter().flatten().flatten().all(|b| *b == 0)));
+}
+
+fn say(what: i32) -> i32 {
+    message(what, 0, std::ptr::null_mut(), std::ptr::null_mut())
+}
+
+#[test]
+fn a_block_chosen_in_the_drivers_window_counts() {
+    let _alone = alone();
+    *STARTED.lock().unwrap() = None;
+    let (s, first) = open_with(PLAN, 64, silent()).unwrap();
+    assert_eq!(s.frames(), 64);
+    // without having asked for a new start
+    drop(s);
+    let (s, _) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&first), 64, silent()).unwrap();
+    assert_eq!(s.frames(), 64);
+    say(RESET);
+    drop(s);
+    let (s, now) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&first), 64, silent()).unwrap();
+    assert_eq!(s.frames(), 256);
+    // something else has changed: the player's own choice stays
+    say(RESET);
+    drop(s);
+    let (s, _) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&now), 64, silent()).unwrap();
+    assert_eq!(s.frames(), 64);
+}
+
+#[test]
+fn a_driver_that_objects_at_once_gets_the_block_that_it_likes() {
+    let _alone = alone();
+    let (mut s, first) = open_with(PLAN, 64, silent()).unwrap();
+    s.start().unwrap();
+    say(RESET);
+    assert!(s.lost());
+    drop(s);
+    let (s, _) = open_again(PLAN, Some(&first), 64, silent()).unwrap();
+    assert_eq!(s.frames(), 128);
+}
+
+#[test]
+fn while_its_window_is_open_it_isnt_opened_again() {
+    let _alone = alone();
+    let (mut s, _) = open_with(Plan { window: Duration::from_millis(300), ..PLAN }, 64, silent()).unwrap();
+    s.start().unwrap();
+    s.show_panel();
+    while !done().contains(&"panel") { std::thread::sleep(Duration::from_millis(1)) }
+    say(RESET);
+    assert!(!s.lost(), "it couldn't come back yet");
+    block(0);
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(s.lost());
+}
+
+#[test]
+fn blocks_may_come_from_another_thread_until_the_last_moment() {
+    let _alone = alone();
+    let calls = Arc::new(AtomicU32::new(0));
+    for _ in 0..50 {
+        let c = calls.clone();
+        let (mut s, _) = open_with(PLAN, 64, Box::new(move |_, _, _| { c.fetch_add(1, Relaxed); })).unwrap();
+        let stop = Arc::new(AtomicBool::new(false));
+        s.start().unwrap();
+        let t = { let stop = stop.clone(); std::thread::spawn(move || while !stop.load(Relaxed) { switched(0, 1); switched(1, 1) }) };
+        std::thread::sleep(Duration::from_millis(1));
+        drop(s);
+        let n = calls.load(Relaxed);
+        std::thread::sleep(Duration::from_millis(1));
+        assert_eq!(calls.load(Relaxed), n, "no call after the end");
+        stop.store(true, Relaxed);
+        t.join().unwrap();
+    }
+    assert!(calls.load(Relaxed) > 50);
+}
+
+#[test]
+fn only_a_board_that_takes_too_long_is_late() {
+    let _alone = alone();
+    let slow = Arc::new(AtomicBool::new(false));
+    let w = slow.clone();
+    let (mut s, _) = open_with(PLAN, 1024, Box::new(move |_, _, _| if w.load(Relaxed) { std::thread::sleep(Duration::from_millis(40)) })).unwrap();
+    s.start().unwrap();
+    block(0);
+    std::thread::sleep(Duration::from_millis(60));
+    block(1);
+    assert_eq!(s.late(), 0, "the driver may bring them as it likes");
+    slow.store(true, Relaxed);
+    block(0);
+    assert_eq!(s.late(), 1);
 }

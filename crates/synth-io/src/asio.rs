@@ -16,8 +16,10 @@ use std::time::{Duration, Instant};
 /// Channels that are opened at most, each way: as many as the pedalboard shows.
 const MOST: usize = 64;
 /// How long a driver may take to load and open, and to end.
-const OPENS: Duration = Duration::from_secs(5);
+const OPENS: Duration = Duration::from_secs(10);
 const ENDS: Duration = Duration::from_secs(2);
+/// A driver that asks for a new start this soon doesn't want the block that it got.
+const SOON: Duration = Duration::from_secs(2);
 
 // --- what a driver looks like
 
@@ -118,6 +120,11 @@ fn nearest(want: i32, least: i32, most: i32, best: i32, step: i32) -> i32 {
     least + step * (((want - least).max(0) as f64 / step as f64).round() as i32).min(last)
 }
 
+/// Some calls have another number for success.
+fn fine(e: i32) -> bool {
+    e == 0 || e == 0x3f48_47a0
+}
+
 /// A driver that is loaded. Used and dropped on the thread that loaded it, but for `ready`, which its own calls make.
 pub struct Driver(Object);
 
@@ -149,8 +156,7 @@ impl Driver {
         match self.says() { s if s.is_empty() => format!("{what}: {why}"), s => format!("{what}: {why} ({s})") }
     }
     fn check(&self, what: &str, e: i32) -> Result<(), String> {
-        // the second one stands for success in some of its calls
-        if e == 0 || e == 0x3f48_47a0 { Ok(()) } else { Err(self.wrong(what, e)) }
+        if fine(e) { Ok(()) } else { Err(self.wrong(what, e)) }
     }
 }
 
@@ -171,8 +177,12 @@ struct Now {
     /// Its delays are to be read again.
     moved: AtomicBool,
     rate: AtomicU64,
+    /// It has asked for a new start, for another block or whatever else changed. Kept for the one that follows.
+    reset: AtomicBool,
 }
-static NOW: Now = Now { taken: AtomicBool::new(false), lost: AtomicBool::new(false), late: AtomicU32::new(0), moved: AtomicBool::new(false), rate: AtomicU64::new(0) };
+static NOW: Now = Now { taken: AtomicBool::new(false), lost: AtomicBool::new(false), late: AtomicU32::new(0), moved: AtomicBool::new(false), rate: AtomicU64::new(0), reset: AtomicBool::new(false) };
+/// When the last one was started.
+static STARTED: Mutex<Option<Instant>> = Mutex::new(None);
 static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
 
 struct Channel {
@@ -183,6 +193,8 @@ struct Channel {
 /// What a block goes through: the driver's buffers, a channel each, and the board's strips.
 struct Engine {
     call: Call,
+    /// The stream is being dropped: the board isn't to be called any more, whatever the driver does.
+    closed: Arc<AtomicBool>,
     ins: Vec<Channel>,
     outs: Vec<Channel>,
     heard: Vec<f32>,
@@ -191,15 +203,14 @@ struct Engine {
     block: Duration,
     /// The driver, if it wants to be told that the output is filled.
     ready: Option<Object>,
-    last: Option<Instant>,
 }
 // Safety: the buffers are the driver's, and are there until `Loaded` has taken this away; `ready` is a call for this thread
 unsafe impl Send for Engine {}
 
 impl Engine {
     fn turn(&mut self, which: usize) {
-        let now = Instant::now();
-        if self.last.replace(now).is_some_and(|l| now - l > self.block.mul_f64(1.9)) { NOW.late.fetch_add(1, Relaxed); }
+        // some drivers bring several blocks at once and none for a while, so only what the board takes can say that it is late
+        let since = Instant::now();
         let (i, o) = (self.ins.len(), self.outs.len());
         // Safety: each buffer has `frames` numbers of its kind, and this half of them is ours until the next call
         unsafe {
@@ -212,8 +223,8 @@ impl Engine {
                 let (p, step) = (ch.buffers[which], ch.kind.bytes());
                 for (k, x) in self.given.iter().skip(c).step_by(o).enumerate() { ch.kind.put(p.add(k * step), *x) }
             }
-            if let Some(d) = self.ready { ((**d.cast::<*const Calls>()).ready)(d); }
         }
+        if since.elapsed() > self.block { NOW.late.fetch_add(1, Relaxed); }
     }
 
     /// Nothing that the buffers happen to hold is to be heard.
@@ -229,11 +240,17 @@ extern "system" fn switched(which: i32, _: i32) {
     // nobody else has it while blocks come, but for the moment when it is taken away
     let Ok(mut e) = ENGINE.try_lock() else { return };
     let (Some(engine), 0..=1) = (e.as_mut(), which) else { return };
+    if engine.closed.load(Acquire) { return engine.hush() }
     let good = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| engine.turn(which as usize))).is_ok();
     if !good {
         engine.hush();
         NOW.lost.store(true, Release);
     }
+    let ready = engine.ready;
+    // it may take its time, and then nobody is to wait for the lock
+    drop(e);
+    // Safety: the driver is in its own call, so it is still there
+    if let Some(d) = ready { unsafe { ((**d.cast::<*const Calls>()).ready)(d) }; }
 }
 extern "system" fn switched_at(_: *mut c_void, which: i32, direct: i32) -> *mut c_void {
     switched(which, direct);
@@ -248,11 +265,13 @@ extern "system" fn message(what: i32, value: i32, _: *mut c_void, _: *mut f64) -
         SUPPORTED => matches!(value, ENGINE_VERSION | RESET | RESYNC | LATENCIES | OVERLOAD) as i32,
         ENGINE_VERSION => 2,
         RESET => {
+            NOW.reset.store(true, Release);
             NOW.lost.store(true, Release);
             1
         }
         // not in the middle of everything: it is opened again, and then has the new size
         NEW_SIZE => {
+            NOW.reset.store(true, Release);
             NOW.lost.store(true, Release);
             0
         }
@@ -282,6 +301,8 @@ pub struct About {
     /// What its channels are called.
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,
+    /// The block that it likes best.
+    best: u32,
 }
 
 /// A driver with its buffers, not yet started. Lives on the driver's thread.
@@ -292,8 +313,16 @@ struct Loaded {
     runs: bool,
 }
 
+/// What `open` is asked for.
+struct Wish {
+    frames: u32,
+    call: Call,
+    /// The same driver, as it was before it asked for a new start, and whether it did so at once.
+    before: Option<(About, bool)>,
+}
+
 impl Loaded {
-    fn new(driver: Driver, window: *mut c_void, frames: u32, call: Call, delay: Arc<[AtomicU32; 2]>) -> Result<Self, String> {
+    fn new(driver: Driver, window: *mut c_void, wish: Wish, closed: Arc<AtomicBool>, delay: Arc<[AtomicU32; 2]>) -> Result<Self, String> {
         let (d, c) = (driver.0, driver.calls());
         unsafe {
             if (c.init)(d, window) != 1 {
@@ -305,7 +334,7 @@ impl Loaded {
             if i < 1 || o < 1 { return Err(format!("its driver has {} inputs and {} outputs now. Is the interface plugged in and switched on?", i.max(0), o.max(0))) }
             let mut rate = 0.0;
             let e = (c.rate)(d, &mut rate);
-            if e != 0 || rate < 1.0 {
+            if !fine(e) || rate < 1.0 {
                 driver.check("its sample rate", (c.set_rate)(d, 48000.0))?;
                 rate = 48000.0;
             }
@@ -322,25 +351,27 @@ impl Loaded {
                 names.push(text(&about.name));
             }
 
-            let mut size = nearest(frames as i32, least, most, best, step);
+            // after the player chose a block in the driver's own window, that one counts; nor does a driver take for ever what it doesn't want
+            let own = best > 0 && wish.before.is_some_and(|(b, soon)| soon || b.best != best as u32);
+            let mut size = if own { best } else { nearest(wish.frames as i32, least, most, best, step) };
             NOW.rate.store(f64::to_bits(rate), Release);
             let mut create = |size| (c.create)(d, infos.as_mut_ptr(), (i + o) as i32, size, &CALLBACKS);
             let mut e = create(size);
             // some take only the one that they like best, whatever they say
-            if e != 0 && best > 0 && best != size {
+            if !fine(e) && best > 0 && best != size {
                 size = best;
                 e = create(size);
             }
             driver.check("its buffers", e)?;
             // from here on they have to be given back
             let outputs = names.split_off(i);
-            let mut all = Self { driver, about: About { rate, frames: size.max(0) as u32, inputs: names, outputs }, delay, runs: false };
+            let mut all = Self { driver, about: About { rate, frames: size.max(0) as u32, inputs: names, outputs, best: best.max(0) as u32 }, delay, runs: false };
             if size < 1 || infos.iter().any(|b| b.buffers.iter().any(|p| p.is_null())) { return Err("its driver gave no buffers".into()) }
             let n = size as usize;
             let mut channels: Vec<Channel> = infos.iter().zip(kinds).map(|(b, kind)| Channel { buffers: b.buffers, kind }).collect();
             let outs = channels.split_off(i);
-            let ready = ((c.ready)(d) == 0).then_some(d);
-            let mut engine = Engine { call, ins: channels, outs, heard: vec![0.0; n * i], given: vec![0.0; n * o], frames: n, block: Duration::from_secs_f64(n as f64 / rate), ready, last: None };
+            let ready = fine((c.ready)(d)).then_some(d);
+            let mut engine = Engine { call: wish.call, closed, ins: channels, outs, heard: vec![0.0; n * i], given: vec![0.0; n * o], frames: n, block: Duration::from_secs_f64(n as f64 / rate), ready };
             engine.hush();
             *ENGINE.lock().unwrap_or_else(|e| e.into_inner()) = Some(engine);
             all.ask_delay();
@@ -351,13 +382,13 @@ impl Loaded {
     /// What it says of both ways has the block in it.
     fn ask_delay(&mut self) {
         let (mut i, mut o) = (0, 0);
-        if unsafe { (self.driver.calls().latencies)(self.driver.0, &mut i, &mut o) } != 0 { return }
+        if !fine(unsafe { (self.driver.calls().latencies)(self.driver.0, &mut i, &mut o) }) { return }
         for (to, n) in self.delay.iter().zip([i, o]) { to.store((n.max(0) as u32).saturating_sub(self.about.frames), Relaxed) }
     }
 
     fn start(&mut self) -> Result<(), String> {
         let e = unsafe { (self.driver.calls().start)(self.driver.0) };
-        self.runs = e == 0;
+        self.runs = fine(e);
         self.driver.check("its driver doesn't start", e)
     }
 }
@@ -379,8 +410,8 @@ enum Ask {
     Panel,
 }
 
-/// Opens the driver that `load` gives, on a thread of its own.
-pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, frames: u32, call: Call) -> Result<(Box<dyn Stream>, About), String> {
+/// Opens the driver that `load` gives, on a thread of its own. `before`: what it was when it was last open.
+pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, before: Option<&About>, frames: u32, call: Call) -> Result<(Box<dyn Stream>, About), String> {
     if NOW.taken.swap(true, AcqRel) { return Err("the driver that was open before hasn't let go. If it shows a window, close that; otherwise quit this program and start it again".into()) }
     /// Dropped last: the next may come.
     struct Taken;
@@ -391,13 +422,16 @@ pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, fram
     }
     let taken = Taken;
     (NOW.lost.store(false, Release), NOW.moved.store(false, Release), NOW.late.store(0, Release));
-    let (delay, panel) = (Arc::new([AtomicU32::new(0), AtomicU32::new(0)]), Arc::new(AtomicBool::new(false)));
+    let reset = NOW.reset.swap(false, AcqRel);
+    let soon = STARTED.lock().is_ok_and(|s| s.is_some_and(|t| t.elapsed() < SOON));
+    let wish = Wish { frames, call, before: before.filter(|_| reset).map(|b| (b.clone(), soon)) };
+    let (delay, panel, closed) = (Arc::new([AtomicU32::new(0), AtomicU32::new(0)]), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
     let ((tell, told), (ask, asked)) = (mpsc::channel(), mpsc::channel());
-    let (d, p) = (delay.clone(), panel.clone());
+    let (d, p, over) = (delay.clone(), panel.clone(), closed.clone());
     let thread = std::thread::Builder::new().name("asio".into()).spawn(move || {
         let _taken = taken;
-        let _home = os::Home::new();
-        let mut l = match load().and_then(|driver| Loaded::new(driver, os::window(), frames, call, d)) {
+        let home = os::Home::new();
+        let mut l = match load().and_then(|driver| Loaded::new(driver, home.window(), wish, over.clone(), d)) {
             Ok(l) => l,
             Err(e) => { let _ = tell.send(Err(e)); return }
         };
@@ -406,6 +440,8 @@ pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, fram
         loop {
             match asked.try_recv() {
                 Ok(Ask::Start(answer)) => { let _ = answer.send(l.start()); }
+                // asked for just before it was dropped, it would keep the next one waiting
+                Ok(Ask::Panel) if over.load(Acquire) => {}
                 Ok(Ask::Panel) => {
                     p.store(true, Release);
                     unsafe { (l.driver.calls().panel)(l.driver.0) };
@@ -417,8 +453,24 @@ pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, fram
             if NOW.moved.swap(false, AcqRel) { l.ask_delay() }
         }
     }).map_err(|e| e.to_string())?;
-    let about: About = told.recv_timeout(OPENS).map_err(|_| "its driver doesn't answer".to_string())??;
-    Ok((Box::new(Running { about: about.clone(), delay, panel, ask: Some(ask), thread: Some(thread) }), about))
+    let about: About = match told.recv_timeout(OPENS) {
+        Ok(Ok(a)) => a,
+        Ok(Err(e)) => {
+            // until it has let go, so that the next can come at once
+            wait_for(&thread, ENDS);
+            return Err(e);
+        }
+        Err(_) => {
+            closed.store(true, Release);
+            return Err("its driver doesn't answer".into());
+        }
+    };
+    Ok((Box::new(Running { about: about.clone(), delay, panel, closed, ask: Some(ask), thread: Some(thread) }), about))
+}
+
+fn wait_for(thread: &JoinHandle<()>, limit: Duration) {
+    let since = Instant::now();
+    while !thread.is_finished() && since.elapsed() < limit { std::thread::sleep(Duration::from_millis(1)) }
 }
 
 /// What the main thread has of it.
@@ -427,6 +479,7 @@ struct Running {
     delay: Arc<[AtomicU32; 2]>,
     /// The driver's own window is open, and keeps its thread.
     panel: Arc<AtomicBool>,
+    closed: Arc<AtomicBool>,
     ask: Option<mpsc::Sender<Ask>>,
     thread: Option<JoinHandle<()>>,
 }
@@ -448,6 +501,7 @@ impl Stream for Running {
     fn start(&mut self) -> Result<(), String> {
         let (tell, told) = mpsc::channel();
         let gone = "its driver doesn't answer".to_string();
+        if let Ok(mut s) = STARTED.lock() { *s = Some(Instant::now()) }
         self.ask.as_ref().ok_or(&gone)?.send(Ask::Start(tell)).map_err(|_| gone.clone())?;
         told.recv_timeout(OPENS).map_err(|_| gone)?
     }
@@ -465,10 +519,10 @@ impl Stream for Running {
 
 impl Drop for Running {
     fn drop(&mut self) {
+        self.closed.store(true, Release);
         self.ask = None;
         let Some(t) = self.thread.take() else { return };
-        let since = Instant::now();
-        while !t.is_finished() && !self.panel.load(Acquire) && since.elapsed() < ENDS { std::thread::sleep(Duration::from_millis(1)) }
+        if !self.panel.load(Acquire) { wait_for(&t, ENDS) }
         if t.is_finished() {
             let _ = t.join();
             return;
@@ -500,9 +554,10 @@ pub use os::{devices, load};
 mod os {
     use super::Driver;
     use std::ffi::c_void;
+    use windows::Win32::Foundation::HWND;
     use windows::Win32::System::Com::{CLSIDFromString, COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows::Win32::System::Registry::{HKEY, HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW};
-    use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetDesktopWindow, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, TranslateMessage};
+    use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, TranslateMessage, WINDOW_EX_STYLE, WS_POPUP};
     use windows::core::{GUID, HRESULT, HSTRING, PCWSTR, PWSTR, w};
 
     const PLACE: &str = "SOFTWARE\\ASIO";
@@ -514,22 +569,31 @@ mod os {
     }
 
     /// The thread as the drivers expect it: an apartment, whose messages `wait` passes on.
-    pub struct Home(bool);
+    pub struct Home {
+        com: bool,
+        window: HWND,
+    }
     impl Home {
         pub fn new() -> Self {
-            // Safety: undone once
-            Self(unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok())
+            // Safety: undone once. The window is one of Windows' own kinds
+            unsafe {
+                let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+                let window = CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("Vintage Synths"), WS_POPUP, 0, 0, 0, 0, None, None, None, None).unwrap_or_default();
+                Self { com, window }
+            }
+        }
+        /// A hidden one, for what the driver shows: a driver may switch it off meanwhile. The program's own belongs to a thread that waits for this.
+        pub fn window(&self) -> *mut c_void {
+            self.window.0
         }
     }
     impl Drop for Home {
         fn drop(&mut self) {
-            if self.0 { unsafe { CoUninitialize() } }
+            unsafe {
+                let _ = DestroyWindow(self.window);
+                if self.com { CoUninitialize() }
+            }
         }
-    }
-
-    /// A window for what the driver shows. Not ours: that one belongs to a thread that waits for this.
-    pub fn window() -> *mut c_void {
-        unsafe { GetDesktopWindow() }.0
     }
 
     /// For 10 ms, or until a message comes, and passes on all there are.
@@ -590,9 +654,9 @@ mod os {
         pub fn new() -> Self {
             Self
         }
-    }
-    pub fn window() -> *mut std::ffi::c_void {
-        std::ptr::null_mut()
+        pub fn window(&self) -> *mut std::ffi::c_void {
+            std::ptr::null_mut()
+        }
     }
     pub fn wait() {
         std::thread::sleep(std::time::Duration::from_millis(1))

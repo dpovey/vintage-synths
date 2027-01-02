@@ -114,7 +114,16 @@ An interface shows up as two devices, its input and its output. Choose the input
 **Short blocks take the device for this program alone.** Windows mixes the sound of all programs in blocks of 10 ms, too long to play through. So with shorter blocks the program asks for the device without that mixer, and other programs are silent on it meanwhile.
 To play along with a song from a browser, take blocks of 10 ms or longer (512 samples at 48 kHz, 1024 at 96), or play the song on another device. If a device doesn't allow a short block, the program takes the shortest that it does allow; the bar shows the delay that results.
 
-It doesn't use ASIO, the drivers that music programs on Windows usually offer. With ASIO an interface can be quicker than it is here.
+**Choose the interface's ASIO driver if it has one.** Many interfaces come with such a driver from their maker. It goes past Windows' sound system and is usually the quickest way in and out.
+The list shows it as a device of its own, mostly with "ASIO" in its name.
+
+- It is input and output in one: choose it for either, and the other follows.
+- Its channels show once it is open.
+- **Driver's settings** opens its maker's window. Some drivers take their block only from there.
+- It may keep the interface from other programs while the pedalboard is open. Some interfaces allow both.
+- If another music program has the driver, close that first.
+
+ASIO is a registered trademark of Steinberg Media Technologies GmbH.
 
 **Measure the real delay** with a cable from the interface's first output to its first input, and loudspeakers off. In a command window:
 
@@ -135,6 +144,8 @@ The sound starts about a second after you turn it on or change the device: the p
 | macOS keeps the guitar out | System Settings > Privacy & Security > Microphone: turn on Vintage Pedalboard |
 | Windows keeps the guitar out | Settings > Privacy & security > Microphone: turn on "Microphone access" and "Let desktop apps access your microphone" |
 | Another program has the device to itself | close that program, often music software |
+| Its driver doesn't start | plug the interface in and switch it on, and close other music programs |
+| The driver that was open before hasn't let go | close the driver's own window; if there is none, quit the program and start it again |
 | The input is this computer's own microphone | choose an interface, or put headphones on and press "I wear headphones" |
 | Input 13 is the mixer's own output | choose the guitar's channel |
 | The sound went off because our own sound was coming back | the same; with a microphone, use headphones |

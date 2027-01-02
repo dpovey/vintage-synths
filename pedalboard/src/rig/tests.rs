@@ -1615,6 +1615,55 @@ fn a_refused_microphone_doesnt_stop_a_driver() {
 }
 
 #[test]
+fn a_driver_that_cant_isnt_loaded_again_and_again() {
+    let mut b = Bench::new("stubborn", with_a_driver());
+    b.world.world().trouble = Some("no lamp".into());
+    b.world.world().changes = false;
+    b.r().settings.started = true;
+    b.r().choose(Some("driver".into()), Some("driver".into()));
+    for _ in 0..10 { b.r().tried -= Duration::from_secs(60); b.later(); }
+    assert_eq!(b.world.world().opened, 2, "once more by itself");
+    assert!(!b.r().tries());
+    // something is plugged in
+    b.world.world().changes = true;
+    b.later();
+    b.world.world().changes = false;
+    b.later();
+    assert_eq!(b.world.world().opened, 3);
+    b.world.world().trouble = None;
+    b.r().try_again();
+    assert!(b.world.runs() && b.r().can_sound());
+    // another device is tried for as long as it takes
+    b.r().choose(Some("box in".into()), Some("box out".into()));
+    b.world.world().trouble = Some("busy".into());
+    b.r().open();
+    let before = b.world.world().opened;
+    for _ in 0..4 { b.r().tried -= Duration::from_secs(60); b.later(); }
+    assert!(b.world.world().opened >= before + 4);
+}
+
+#[test]
+fn a_driver_that_took_the_program_down_waits_for_the_player() {
+    let mut b = Bench::new("wary", with_a_driver());
+    b.r().choose(Some("driver".into()), Some("driver".into()));
+    b.r().settings.started = true;
+    assert_eq!(b.r().settings.loading, None);
+    b.later();
+    b.begin();
+    assert!(b.world.runs(), "after a good end it is opened");
+    // as the file is while a driver is loaded
+    b.r().settings.loading = Some("driver".into());
+    b.r().keep();
+    let n = b.world.world().opened;
+    b.begin();
+    assert!(!b.world.runs() && matches!(&b.r().silence, Some(Silence::Trouble(t)) if t.contains("loaded Driver")), "{:?}", b.r().silence);
+    for _ in 0..3 { b.later(); }
+    assert_eq!(b.world.world().opened, n);
+    b.r().try_again();
+    assert!(b.world.runs());
+}
+
+#[test]
 fn a_device_that_stops_as_soon_as_it_starts_is_not_opened_again_and_again() {
     let mut b = Bench::playing("stops");
     for _ in 0..3 {
