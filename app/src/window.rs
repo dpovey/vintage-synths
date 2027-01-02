@@ -191,8 +191,9 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
 fn dress(ctx: &egui::Context) {
     let mut f = FontDefinitions::default();
     for (name, data) in [
-        ("book", &include_bytes!("../../crates/synth-panel/fonts/Jost-Book.ttf")[..]),
-        ("medium", &include_bytes!("../../crates/synth-panel/fonts/Jost-Medium.ttf")[..]),
+        ("book", &include_bytes!("../../crates/synth-panel/fonts/Saira-Regular.ttf")[..]),
+        ("bold", &include_bytes!("../../crates/synth-panel/fonts/Saira-SemiBold.ttf")[..]),
+        ("title", &include_bytes!("../../crates/synth-panel/fonts/Michroma-Regular.ttf")[..]),
     ] {
         f.font_data.insert(name.into(), Arc::new(FontData::from_static(data)));
         // the default fonts after it, for signs it lacks
@@ -214,8 +215,12 @@ fn dress(ctx: &egui::Context) {
     });
 }
 
-fn medium(text: &str, size: f32) -> RichText {
-    RichText::new(text).font(FontId::new(size, FontFamily::Name("medium".into())))
+fn bold(text: &str, size: f32) -> RichText {
+    RichText::new(text).font(FontId::new(size, FontFamily::Name("bold".into())))
+}
+/// The lettering of the panels. It is wide and has one weight, so it is for the head of a page.
+fn title(text: &str, size: f32) -> RichText {
+    RichText::new(text).font(FontId::new(size, FontFamily::Name("title".into())))
 }
 
 impl eframe::App for App {
@@ -343,7 +348,7 @@ impl App {
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space(12.0);
-            ui.label(medium("Pick a synth", 24.0));
+            ui.label(title("Pick a synth", 18.0));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(12.0);
                 if ui.button("About").clicked() { self.about = true }
@@ -377,7 +382,7 @@ impl App {
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space(12.0);
-            ui.label(medium(concat!("Vintage Synths ", env!("CARGO_PKG_VERSION")), 24.0));
+            ui.label(title(concat!("Vintage Synths ", env!("CARGO_PKG_VERSION")), 18.0));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(12.0);
                 if ui.button("Close").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.about = false }
@@ -412,7 +417,7 @@ impl App {
         let Some(rack) = &mut self.rack else { return };
         ui.add_space(10.0);
         ui.columns(2, |c| {
-            c[0].label(medium("Sound", 17.0));
+            c[0].label(bold("Sound", 17.0));
             let s = rack.settings.clone();
             let (mut device, mut buffer) = (s.device.clone(), s.buffer);
             let auto = "The system's sound output".to_string();
@@ -433,7 +438,7 @@ impl App {
             for t in rack.audio.trouble.iter().chain(&rack.unsaved).chain(&rack.damaged) { c[0].label(RichText::new(t).color(AMBER)); }
 
             c[1].horizontal(|ui| {
-                ui.label(medium("Keyboards", 17.0));
+                ui.label(bold("Keyboards", 17.0));
                 light(ui, self.heard.1);
             });
             if rack.midi.keyboards.is_empty() { c[1].label("No MIDI keyboard is connected. One plugged in now will show up here."); }
@@ -521,7 +526,7 @@ fn card(ui: &mut egui::Ui, e: &Entry, picture: &egui::TextureHandle, on: bool, w
     let size = picture.size_vec2();
     let size = size * (place.width() / size.x).min(place.height() / size.y);
     p.image(picture.id(), egui::Rect::from_center_size(place.center(), size), egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-    p.text(r.min + vec2(10.0, tall + 6.0), egui::Align2::LEFT_TOP, e.synth.name, FontId::new(17.0, FontFamily::Name("medium".into())), INK);
+    p.text(r.min + vec2(10.0, tall + 6.0), egui::Align2::LEFT_TOP, e.synth.name, FontId::new(13.0, FontFamily::Name("title".into())), INK);
     for (i, job) in about(e.synth.about, wide).into_iter().enumerate() {
         p.galley(r.min + vec2(10.0, tall + 31.0 + 17.0 * i as f32), p.layout_job(job), DIM);
     }
@@ -533,7 +538,7 @@ fn about(about: &str, wide: f32) -> Vec<egui::text::LayoutJob> {
     let lines = match about.find("based on") { Some(i) => vec![about[..i].trim_end_matches([' ', ',']), &about[i..]], None => vec![about] };
     let rows = 3 - lines.len();
     lines.into_iter().map(|line| {
-        let mut job = egui::text::LayoutJob::simple(line.to_string(), FontId::proportional(12.5), DIM, wide - 20.0);
+        let mut job = egui::text::LayoutJob::simple(line.to_string(), FontId::proportional(11.5), DIM, wide - 16.0);
         job.wrap.max_rows = rows;
         job
     }).collect()

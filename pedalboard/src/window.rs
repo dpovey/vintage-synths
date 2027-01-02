@@ -85,8 +85,9 @@ pub struct Window {
 pub fn dress(ctx: &Context) {
     let mut f = FontDefinitions::default();
     for (name, data) in [
-        ("book", &include_bytes!("../../crates/synth-panel/fonts/Jost-Book.ttf")[..]),
-        ("medium", &include_bytes!("../../crates/synth-panel/fonts/Jost-Medium.ttf")[..]),
+        ("book", &include_bytes!("../../crates/synth-panel/fonts/Saira-Regular.ttf")[..]),
+        ("bold", &include_bytes!("../../crates/synth-panel/fonts/Saira-SemiBold.ttf")[..]),
+        ("title", &include_bytes!("../../crates/synth-panel/fonts/Michroma-Regular.ttf")[..]),
     ] {
         f.font_data.insert(name.into(), Arc::new(FontData::from_static(data)));
         // the default fonts after it, for signs it lacks
@@ -111,14 +112,18 @@ pub fn dress(ctx: &Context) {
     });
 }
 
-fn medium(text: impl Into<String>, size: f32) -> RichText {
-    RichText::new(text).font(FontId::new(size, FontFamily::Name("medium".into())))
+fn bold(text: impl Into<String>, size: f32) -> RichText {
+    RichText::new(text).font(FontId::new(size, FontFamily::Name("bold".into())))
+}
+/// The lettering of the panels. It is wide and has one weight, so it is for the head of a page.
+fn title(text: impl Into<String>, size: f32) -> RichText {
+    RichText::new(text).font(FontId::new(size, FontFamily::Name("title".into())))
 }
 fn dim(text: impl Into<String>) -> RichText {
     RichText::new(text).color(DIM).size(13.5)
 }
 fn go(text: &str) -> Button<'_> {
-    Button::new(medium(text, 15.0).color(Color32::from_rgb(0x1a, 0x14, 0x08))).fill(AMBER)
+    Button::new(bold(text, 15.0).color(Color32::from_rgb(0x1a, 0x14, 0x08))).fill(AMBER)
 }
 fn ms(samples: u32, rate: f64) -> f64 {
     samples as f64 / rate * 1e3
@@ -428,7 +433,7 @@ impl Window {
 
     fn amplifier(&mut self, ui: &mut Ui) {
         ui.vertical_centered(|ui| {
-            ui.label(medium("AMPLIFIER", 13.0));
+            ui.label(bold("AMPLIFIER", 13.0));
             let pair = self.rig.pair();
             let name = self.rig.device(&self.rig.settings.output).map_or("No output".into(), |d| format!("{}, {} and {}", d.name, pair[0] + 1, pair[1] + 1));
             ui.label(dim(name).size(12.5));
@@ -447,8 +452,8 @@ impl Window {
             s.on_hover_text("Volume: the loudest that can come out. It starts at −12 dB every time.");
             ui.label(dim(if v <= FLOOR { "off".into() } else { format!("{v:.0} dB") }));
             let on = self.rig.silence.is_none();
-            ui.label(medium(if on && self.rig.measuring.is_some() { "Off while it listens" } else if on { "Sound is on" } else { "Sound is off" }, 13.0));
-            let words = medium(if on { "Turn off" } else { "Turn on" }, 13.0);
+            ui.label(bold(if on && self.rig.measuring.is_some() { "Off while it listens" } else if on { "Sound is on" } else { "Sound is off" }, 13.0));
+            let words = bold(if on { "Turn off" } else { "Turn on" }, 13.0);
             let b = if on { Button::new(words) } else { Button::new(words.color(Color32::from_rgb(0x1a, 0x14, 0x08))).fill(AMBER) };
             if ui.add_enabled(on || self.rig.can_sound(), b.min_size(vec2(END - 18.0, 0.0))).on_hover_text("Turns the sound on or off (M)").clicked() { self.rig.sound(!on) }
         });
@@ -456,7 +461,7 @@ impl Window {
 
     fn guitar(&mut self, ui: &mut Ui) {
         ui.vertical_centered(|ui| {
-            ui.label(medium("GUITAR", 13.0));
+            ui.label(bold("GUITAR", 13.0));
             let c = self.rig.channel() as usize;
             let name = self.rig.device(&self.rig.settings.input).map_or("No input".into(), |d| format!("{}, {}", d.name, channel(&d.inputs, c)));
             ui.label(dim(name).size(12.5));
@@ -493,7 +498,7 @@ impl Window {
     fn cards(&mut self, ui: &mut Ui, frame: Option<&mut eframe::Frame>) {
         if !self.board.gallery(ui.ctx(), frame) { ui.ctx().request_repaint() }
         ui.horizontal(|ui| {
-            ui.label(medium(if self.rig.order.hidden.is_empty() { "All pedals" } else { "Off the board, and all pedals" }, 15.0));
+            ui.label(bold(if self.rig.order.hidden.is_empty() { "All pedals" } else { "Off the board, and all pedals" }, 15.0));
             ui.label(dim("Click, or drag one to its place. Drag a pedal down here to hide it."));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| if ui.small_button("Close").clicked() { self.drawer = false });
         });
@@ -539,7 +544,7 @@ impl Window {
         p.rect(r, 6.0, fill, Stroke::new(1.0_f32, if response.hovered() { AMBER } else { edge }), StrokeKind::Inside);
         let i = pedals::ALL.iter().position(|k| std::ptr::eq(k, kind)).unwrap_or(0);
         self.board.card(p, Rect::from_min_size(r.min + vec2(8.0, 8.0), CARD), i);
-        p.text(r.min + vec2(8.0, 100.0), Align2::LEFT_TOP, kind.name(), FontId::new(14.0, FontFamily::Name("medium".into())), INK);
+        p.text(r.min + vec2(8.0, 100.0), Align2::LEFT_TOP, kind.name(), FontId::new(11.0, FontFamily::Name("title".into())), INK);
         let g = p.layout(below.into(), FontId::proportional(12.0), if hidden { AMBER } else { DIM }, r.width() - 14.0);
         p.galley(r.min + vec2(8.0, 120.0), g, DIM);
         let response = response.on_hover_text(kind.about());
@@ -569,7 +574,7 @@ impl Window {
     }
 
     fn sound_page(&mut self, ui: &mut Ui, first: bool) {
-        ui.label(medium(if first { "Plug the guitar in" } else { "Sound settings" }, 22.0));
+        ui.label(title(if first { "Plug the guitar in" } else { "Sound settings" }, 16.0));
         ui.label(if first { "Use the instrument input of an audio interface or a mixer (INST or Hi-Z), and listen on the same device." } else { "After another device is chosen the sound is off until you turn it on." });
         ui.add_space(8.0);
         egui::Grid::new("sound").num_columns(2).spacing(vec2(14.0, 10.0)).min_col_width(130.0).show(ui, |ui| {
@@ -721,7 +726,7 @@ impl Window {
 
     /// Sets the level from the loudest chord. The player hears nothing meanwhile, sees what came of it, and takes it or not.
     fn by_playing(&mut self, ui: &mut Ui, now: f32) {
-        let amber = |t: String| medium(t, 14.0).color(AMBER);
+        let amber = |t: String| bold(t, 14.0).color(AMBER);
         let full = |x: f32| format!("{:.0} dB", 20.0 * x.max(1e-5).log10());
         if let Some((since, _)) = self.rig.measuring {
             ui.label(amber(if since.is_none() { "The sound is off. Play open chords as hard as you ever do." } else { "Go on, as hard as you ever do, for five seconds." }.into()));
@@ -784,7 +789,7 @@ impl Window {
     fn refused(&mut self, ui: &mut Ui) {
         let windows = cfg!(windows);
         let system = if windows { "Windows" } else { "macOS" };
-        ui.label(medium(format!("{system} keeps the guitar out"), 22.0));
+        ui.label(title(format!("{system} keeps the guitar out"), 16.0));
         ui.label(format!("To {system} every sound input is a microphone, an audio interface too, and this program isn't allowed to use one."));
         ui.add_space(6.0);
         let steps = if windows {
@@ -811,7 +816,7 @@ impl Window {
     }
 
     fn naming(&mut self, ui: &mut Ui, mut name: String) {
-        ui.label(medium("Save as a new board", 22.0));
+        ui.label(title("Save as a new board", 16.0));
         let e = ui.add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY).char_limit(60));
         if !e.has_focus() && !e.lost_focus() { e.request_focus() }
         let (clean, enter) = (name.trim().to_string(), e.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)));
@@ -831,7 +836,7 @@ impl Window {
     }
 
     fn leaving(&mut self, ui: &mut Ui, to: Option<String>) {
-        ui.label(medium("This board has changes that aren't saved", 22.0));
+        ui.label(title("This board has changes that aren't saved", 16.0));
         ui.label("Opening another one ends them.");
         ui.add_space(10.0);
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
@@ -844,7 +849,7 @@ impl Window {
     }
 
     fn deleting(&mut self, ui: &mut Ui, name: String) {
-        ui.label(medium(format!("Delete \"{name}\"?"), 22.0));
+        ui.label(title(format!("Delete \"{name}\"?"), 16.0));
         ui.label("Its file is deleted. What is on the board now stays there.");
         ui.add_space(10.0);
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {

@@ -1,7 +1,7 @@
-Vintage Synths: notices for the software, fonts and sounds inside
+Vintage Sims: notices for the software, fonts and sounds inside
 =================================================================
 
-Vintage Synths itself is under the MIT licence; see LICENSE.
+Vintage Sims itself is under the MIT licence; see LICENSE.
 
 VST(R) is a registered trademark of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, shown by its rules. Audio Units, Logic and Mac are trademarks of Apple Inc.
 Names of the original instruments belong to their owners and are used only to say what each synth is based on.
@@ -17,7 +17,7 @@ What follows is the work of others, each under its own licence. In short:
 - the sounds of Drum-Ob80 and Drum-L82: ours, and recordings of real drums and hands whose makers gave them up under CC0 1.0: Karoryfer
   Samples; Versilian Studios, with the drummer Austin McMahon; and the sfzinstruments project. The list, sound by sound, is SOURCES.md in
   each one's folder at https://github.com/dpovey/vintage-synths. All other sounds are calculated
-- the fonts Michroma, Jost, Petit Formal Script and Liberation Sans: SIL Open Font License (texts below)
+- the fonts Michroma, Saira, Jost, Petit Formal Script and Liberation Sans: SIL Open Font License (texts below)
 - egui's fonts and the Rust crates: as listed below
 
 --------------------------------------------------------------------------------
