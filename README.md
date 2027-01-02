@@ -164,7 +164,7 @@ The [installer](#download) brings the app; [building](#build-and-hear-one) makes
 
 ## Play a guitar through the effects
 
-[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. It has been tried with one guitar and one mixer, on a Mac, where the sound [came later and later](pedalboard/README.md#with-a-zoom-l-12). On Windows it has only run through a virtual cable. The [installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
+[Vintage Pedalboard](pedalboard/README.md) is a program for Mac and Windows with the effects as pedals on a board: drag them into another order, hide them, add more, while you play. It needs an audio interface. It has been tried with [one guitar and one mixer](pedalboard/README.md#with-a-zoom-l-12), on a Mac. On Windows it has only run through a virtual cable. The [installer](#download) brings it; [building](pedalboard/README.md#get-it) makes it too.
 
 ## Play
 

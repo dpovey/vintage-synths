@@ -39,7 +39,7 @@ so a quiet pickup drives the pedals as hard as a loud one. You can also set the 
 
 ### With a Zoom L-12
 
-From Zoom's manual. Tried once with a real one, on a Mac: the guitar came later and later, until the delay was plain to hear after about a quarter of an hour, and fuzzes and the wah gave static. We don't know why yet. If it happens to you, choose another block length: that starts the sound again.
+From Zoom's manual. Tried once with a real one, on a Mac, with the sound out at the Mac's headphone socket. The guitar came later and later, because the two devices weren't kept in step. They are now, but nobody has tried it again with a guitar. Fuzzes and the wah gave static, and we don't know why.
 
 1. Connect it by USB with its mode switch at AUDIO INTERFACE, and install Zoom's driver for the Mac.
 2. Plug the guitar into channel 1 or 2 and press **Hi-Z**.
