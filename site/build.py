@@ -194,6 +194,8 @@ def parts(id):
         need(Path(file).exists(), f"no {file}, which site/site.json names")
         each = int(length(file) * RATE) // len(titles)
         out += [{"slug": re.sub(r"\W+", "-", t.lower()), "name": t, "file": file, "from": k * each, "to": (k + 1) * each, "notes": []} for k, t in enumerate(titles)]
+    twice = {c["name"] for c in out if [d["slug"] for d in out].count(c["slug"]) > 1}
+    need(not twice, f"{id} has more than one recording called {', '.join(sorted(twice))} in site/site.json: they would be the same file")
     return out
 
 
