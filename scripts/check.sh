@@ -1,8 +1,9 @@
 #!/bin/zsh
 # Everything that can be checked without Logic, a keyboard or ears. Its test windows open behind the desktop picture; no sound.
-#   scripts/check.sh                     all of it, as before a merge to main
+#   scripts/check.sh                     all of it. GitHub does that before a merge to main (CONTRIBUTING.md, "Checked by GitHub"): here only for what can't be pushed
 #   scripts/check.sh phasese68 wahdu82   only these: a plug-in with its tests and its jobs; another crate's tests; or a job, by its name below
 #   scripts/check.sh --part mac-1        one of the parts that GitHub runs side by side (scripts/parts.py lists them); together they are all of it
+#   scripts/check.sh --compile mac-1     only what that part compiles: the same command with --part then finds it ready
 #   scripts/check.sh --mac               only what GitHub's computers can't do, for a branch whose tests have passed there
 #   scripts/check.sh --changed           only what this branch can have changed since it left origin/main, or since a commit with --changed=REF (scripts/choose.py says how it knows)
 # The documents and the website's sources are checked each time. A part ends with a list of what it left out.
@@ -21,9 +22,9 @@ SECONDS=0
 put() { (( $2 < 1 )) || repeat $2; do print -nu $1 +; done; }   # so many turns into a pipe
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
-part=0 app=1 board=1 crates=() chosen=() left=() first=() some= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
-(( ! $# )) || { set_by=$(if [[ $1 == --part ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
-[[ ${1:-} == --(part|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
+part=0 app=1 board=1 crates=() chosen=() left=() first=() some= share= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
+(( ! $# )) || { set_by=$(if [[ $1 == --(part|compile) ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
+[[ ${1:-} == --(part|compile|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
 # A plug-in whose checks are missing, empty or misnamed would pass
 for p in $P; do grep -qsE '^ *use ' plugins/$p/checks.sh || { echo "FAIL $p has no plugins/$p/checks.sh with a line \"use NAME SUBTYPE\""; exit 1; }; done
 for f in plugins/*/*check*(.N); do [[ ${f:t} == checks(|-*).sh ]] || { echo "FAIL $f isn't run: call it checks.sh or checks-WHAT.sh"; exit 1; }; done
@@ -56,7 +57,7 @@ first=(documents)
 if (( $#first > 1 )); then [[ -d "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-msvc/lib" ]] && first+=compile_windows || echo "skip Windows: rustup target add x86_64-pc-windows-msvc"; fi
 fi
 # the processor time of a job and of all it started, for the list at the end
-cost() { times > target/check/jobs/$1.times; awk -v j=$1 '{ for (i = 1; i <= 2; i++) { split($i, t, /[ms]/); s += 60 * t[1] + t[2] } } END { printf "%5d s  %s\n", s, j }' target/check/jobs/$1.times > target/check/jobs/$1.cost; }
+cost() { times > target/check/jobs/$1.times; awk -v j=$1 '{ for (i = 1; i <= 2; i++) { split($i, t, /[ms]/); s += 60 * t[1] + t[2] } } END { printf "%5d s  %-16s ended at %d s\n", s, j, t1 }' t1=$SECONDS target/check/jobs/$1.times > target/check/jobs/$1.cost; }
 costs() { local all=(target/check/jobs/*.cost(N)); (( ! $#all )) || { echo "processor time, the dearest first:"; sort -rn $all | sed -n 1,12p; }; }
 # runs functions at the same time, and prints what the failed ones said
 together() {
@@ -287,7 +288,7 @@ said=$("$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data $d/d
 }
 # an effect's last run, by what it printed
 through() { local want="$1"; shift; local got=$(host "$@" | grep '^run' | tail -1); [[ $got == ${~want} ]] && echo "ok   $SUB:${got#run}" || { echo "FAIL wanted $want, got $got"; exit 1; }; }
-units() { scripts/tests.py $crates; }
+units() { scripts/tests.py ${share:+--share=$share} $crates; }
 reads() { scripts/choose.py --audit && scripts/choose_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; }
 tools() { local t; for t in public articles tested; do scripts/${t}_tests.py 2>&1 | sed 's/^FAILED/FAIL/'; done; }
 site() { site/build.py --check; }
@@ -349,6 +350,7 @@ nothing_built=(tools site fxmatch parts learn guide)
 jobs=(glow effects formats order panels closing app pedalboard units reads tools site fxmatch parts learn guide)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
+[[ ${1:-} != --compile ]] || jobs=()
 rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exec 6<>target/check/turns-jobs 5<>target/check/door-jobs; print -nu 5 +; export CHECK_TURNS=$PWD/target/check/turns-jobs   # scripts/tests.py takes its turns there too
 # at the end of a job, also of one that has failed
 collect() {
@@ -382,6 +384,7 @@ clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/cl
 fi
 (( ! $#first )) || together $first || { finish $$; costs; exit 1; }
 [[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
+[[ ${1:-} != --compile ]] || { step "compiled for $2, and nothing checked"; exit; }
 step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }${(M)first:#documents}"
 put 6 $(( cores - early )); start ${jobs:|at_once}
 failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so

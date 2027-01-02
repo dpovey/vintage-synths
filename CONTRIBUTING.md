@@ -18,7 +18,7 @@ behind the desktop picture, and it makes no sound.
 macOS on Apple silicon, with Rust and the Xcode command line tools.
 
 ```sh
-scripts/check.sh                      # tests, licences, documents' links, offline host checks (no sound, no Logic)
+scripts/check.sh                      # tests, licences, documents' links, offline host checks (no sound, no Logic). All of it is GitHub's work: below
 scripts/check.sh phasese68 synth-dsp  # only these: a plug-in with its tests and checks, the tests of another crate, or one job of the script
 scripts/check.sh --changed            # only what this branch can have changed since it left origin/main
 scripts/bundle.sh monor82 --install    # build and install; close Logic and MainStage first
@@ -39,11 +39,13 @@ scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of ev
 
 **Part of the checks:** while you work, name your plug-in; before you send it, `--changed`. That follows cargo's own list of which crate is built from which, so a line in
 `synth-dsp` or `synth-panel` brings every plug-in with it, and a pedal only itself. `scripts/choose.py --changed` says what it would run, without running it. A part ends with
-a list of what it left out, and never says that all checks passed: a merge to `main` needs all of them, [on GitHub](#checked-by-github) or with `scripts/check.sh` without a name. An effect's circuit and its tests are usually in `synth-dsp`, which the
+a list of what it left out, and never says that all checks passed. An effect's circuit and its tests are usually in `synth-dsp`, which the
 plug-in's name doesn't bring: `cargo test -p synth-dsp fx::wah` runs them.
 
+**All the checks** run [on GitHub](#checked-by-github), and a merge to `main` needs them. `scripts/check.sh` without a name does the same here, in some 40 minutes on a busy Mac where GitHub takes 12: only for a branch that can't be pushed.
+
 **Tests** run with `cargo test`, not `cargo test --release`: they already optimise every crate here that makes sound, and `--release` compiles everything a second time. Only a
-measurement of speed needs it.
+measurement of speed needs it. They are compiled without what a debugger needs; `CARGO_PROFILE_DEV_DEBUG=2` brings it back for one build.
 
 **On a shared machine,** `SYNTH_CORES=4` holds `check.sh`, the tests and the Python scripts to four cores. `check.sh` also uses the job server of a `make` or a queue that
 started it, so several cargos share one number of jobs. A test's time limit counts processor time, or is so long that only a hang reaches it, so a busy machine doesn't fail it. Keep new ones so.
@@ -51,7 +53,7 @@ started it, so several cargos share one number of jobs. A test's time limit coun
 To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never). A host that doesn't draw in
 real time also sets `VINTAGE_SYNTHS_CLOCK` to the film's time in seconds before each picture, as `film` in `scripts/auhost.m` does.
 
-All from `demo.py` to `cost.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the
+All from `demo.py` to `cost.py` use what `scripts/check.sh` has built, so run that first, with the names of the plug-ins you want. For `same_sound.py`, build again after the change, and give it the
 patches from before as a third argument if they changed too.
 
 The four letters `auval` wants are `SUBTYPE` in the plug-in's `bundle.env`.
@@ -92,6 +94,8 @@ run and ends any older one of the same pull request.
 **If only documents changed** since the last green run, only the documents and the website's sources are checked.
 
 **A branch without a pull request:** `gh workflow run tests.yml --ref BRANCH`. That tests the branch as it is, not merged with `main`. With `-f intel=true` the Mac parts run on Macs with Intel.
+
+**One run for each batch of work or each decision,** not for each commit: a run takes all five Macs that GitHub gives us at a time, and the next one waits for them.
 
 **The parts** are listed by `scripts/parts.py`, with the computer that each needs. New plug-ins, crates and articles find their part by themselves. Run one here with `scripts/check.sh --part NAME`. A job that GitHub can't do goes into `OURS`
 in that file, with the reason: then it runs with `--mac`, and leaves GitHub. `scripts/choose_tests.py` fails if a check is in neither.

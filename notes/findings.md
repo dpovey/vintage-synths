@@ -2127,6 +2127,21 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 
 ## In a browser
 
+- **F-2051** (2027-01-02, measured) None of the 31 synths for a browser gets dearer in silence as the plate does (F-2050). Eight keys were played for a second, then came 40 s of silence, in Node on GitHub's x64 computers, with the patch each opens with. In % of a core:
+
+  | Synth | playing | most from the third second of silence on |
+  |---|---|---|
+  | Desk-E71 | 9.7 | 13.7 in one second, else 9.5 |
+  | Grid-E71 | 8.0 | 11.9 in one second, else 9.5 |
+  | Drum-R80 | 15.6 | 7.5 in the third, then less |
+  | Mono-K78 | 4.0 | 4.3 |
+  | Frankensynth-26 | 17.2 | 3.8 |
+  | Duo-A78 | 3.3 | 3.6 |
+  | Drum-K79, Mono-M70 | 13.0, 3.4 | 3.1 |
+  | the other 23 | 2.2 to 19.7 | at most 2.7 |
+
+  Desk-E71 and Grid-E71 cost as much in silence as when played. Limits: one patch each, and not in a browser. The synths ran on three kinds of processor, so compare each with itself only. Evidence: runs [53238216335](https://github.com/dpovey/vintage-synths/actions/runs/53238216335) (the 23 on the website) and
+  [53243736127](https://github.com/dpovey/vintage-synths/actions/runs/53243736127) (the eight that 0.5.0 adds). Affects: an effect or a synth with a long tail, before it goes to the web.
 - **F-600** (2026-12-30, measured) All 23 synths that make sound by themselves run in a browser with the plug-in's own panel and engine, as two WebAssembly modules that exchange messages. In headless Chromium and WebKit every one opens, sounds from a key and shows
   that key; Poly-S78's knobs, pedal, patches and MIDI volume work, Mono-K78's cables, Sample-F83's sounds, and the rhythms of the four drum machines. Evidence: `web/test.mjs`, 23 of 23 in both. Sample-F83 records
   and is drawn on while it plays: `apart_` tests in `plugins/samplef83`. Limits: Desk-E71's sequencer was tried only cell by cell, in `crates/synth-surface/src/mirror.rs`; no real Safari, phone, touch or MIDI keyboard was tried,
@@ -2197,6 +2212,15 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
 
 ## Effects
 
+- **F-2050** (2027-01-02, measured) Plate-Et57's engine alone gets dearer as its tail dies away, on processors by Intel and AMD: numbers too near zero to be ordinary ones cost them many times as much. On GitHub's x64 computers, for each second of a 40 s tail:
+
+  | Setting of the processor | first second | 17th | 18th | most |
+  |---|---|---|---|---|
+  | as nih-plug sets it while a plug-in plays (such numbers become zero) | 3.7 % of a core | 3.8 | 3.8 | 3.8 |
+  | without that | 3.7 | 43 | 122 | 513 |
+
+  The plug-ins, the app and the pedalboard have that setting. A browser has none, and the engine's own guard (`STILL` in `crates/synth-dsp/src/modal.rs`) doesn't prevent it. Two of the plate's tests took 490 s on x64 and 17 on ARM; they now run with the setting,
+  and `it_is_as_played` checks that it is on. Evidence: [run 53237170630](https://github.com/dpovey/vintage-synths/actions/runs/53237170630), `AsPlayed` in `crates/synth-dsp/src/fx/plate_tests.rs`. Affects: `modal.rs` has to be mended, and the plate measured again, before the plate goes to the web.
 - **F-65** (2026-12-28, measured) With the effects off, every synth sounds exactly as it did without them: all patches, rendered
   offline before and after the change with one compiler, are the same files byte for byte. The older parameters keep their ids.
   Evidence: `crates/synth-dsp/src/fx/tests.rs` (off passes every sample unchanged) and the 5 synths' patches in `patches/`.
@@ -2847,6 +2871,17 @@ Evidence is `notes/vocoder-full.md` unless given; its Sources table has the link
 
 ## Building and checking
 
+- **F-2052** (2027-01-02, measured) The workflow Tests takes 11.9 minutes from push to result with GitHub's Macs to itself, in one run, where it took 16.6: 28 % less. The same tests run as before. Three earlier runs took 19.8, 26.1 and 28.6 minutes because runs overlapped: that still makes them longer, as a run
+  uses 46 minutes of Macs where it was 45 to 51, and GitHub gives us five at a time. What was done: there were seven jobs for five Macs, now there are five. The checks of all plug-ins together waited until every Mac had checked its own plug-ins; now a Mac hands its plug-ins over as soon as they are built, and the two Macs that are
+  ready first take a share of the checks. `synth-dsp`'s tests, 15.9 minutes on x64, are shared out over five computers, and two that lasted long by mistake are mended (F-2050). With 28 computers asked for at once, where GitHub gives us twenty, a long part waited four minutes; now it is 23.
+  A fault planted in each part turned it red and was named: 28 of 29 in run 53246590748, and `learn-drumr80`, where that fault was never reached, on our Mac. Limits: measured with `main`'s 63 plug-ins; each new one adds to the five Macs' time. Evidence: runs 53236835275 before and 53254413609 after; 53218250034, 53220490691 and 53219079262 overlapped.
+  Affects: `scripts/parts.py`.
+- **F-2053** (2027-01-02, measured) What would not, or not without a price, make Tests faster still. The same part took 447 s on one of GitHub's Macs and 609 on another, so a difference under some 30 % in one run says nothing. More checks at a time on a Mac: no gain, its three processors are never idle. Spotlight switched off: none to be seen.
+  Plug-ins without the joining of crates at the end (LTO): about 40 s less on each Mac that builds them, but then the plug-ins that are checked aren't built as those that ship. On our own Mac, starting the tests while the plug-ins are still being compiled would save at most 75 of 2,476 s: both are ready at nearly the same time.
+  Evidence: runs 53238216335 and 53241433508, and the list at the end of `scripts/check.sh`. Affects: what to try next.
+- **F-2054** (2027-01-02, measured) The tests are compiled without debug info. `synth-dsp`'s take 243 s of processor time to build from nothing where it was 330, 84 where it was 108 after a change of one line in a test, and 654 MB where it was 1.1 GB; one run each on a busy Mac.
+  The machine code calculates the same: 3,183 functions with 214,590 floating-point instructions, as many of each kind in each function with and without. No test or script reads debug info, and GitHub has tested without it since the workflow began. Evidence: `[profile.dev]` in `Cargo.toml`.
+  Affects: a debugger, which wants one build with `CARGO_PROFILE_DEV_DEBUG=2`; the libraries that GitHub keeps, which are compiled anew once.
 - **F-1000** (2027-01-01, measured) `scripts/check.sh phasese68 wahdu82`, two pedals with their tests, jobs and builds, took 54 s of its own work on a Mac that was also busy with other builds.
   Evidence: `scripts/check.sh`, `scripts/choose.py`. Affects: how a branch is checked while it is being written.
 - **F-1001** (2027-01-01, measured) cargo's own list of dependencies says enough to choose the checks for a change: a line in `synth-dsp` reaches 44 crates and with them every plug-in, one in `plugins/wahdu82` only that
