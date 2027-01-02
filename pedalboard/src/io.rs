@@ -64,6 +64,10 @@ pub trait Stream {
     fn start(&mut self) -> Result<(), String>;
     /// It has ended by itself, or no longer is what it was: unplugged, or at another rate.
     fn lost(&self) -> bool;
+    /// Whether the system says that two devices keep time with each other. If not, the input may come later and later.
+    fn in_step(&self) -> bool {
+        true
+    }
 }
 
 pub trait System {

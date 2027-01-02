@@ -8,7 +8,7 @@ use objc2::runtime::{AnyObject, Bool};
 use objc2::{class, msg_send};
 use objc2_core_audio::*;
 use objc2_core_audio_types::{AudioBuffer, AudioBufferList, AudioTimeStamp, AudioTimeStampFlags, AudioValueRange};
-use objc2_core_foundation::{CFArray, CFBoolean, CFDictionary, CFRetained, CFString, CFType};
+use objc2_core_foundation::{CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType};
 use std::ffi::{CStr, c_void};
 use std::ptr::{NonNull, null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
@@ -110,9 +110,12 @@ fn latency(of: Id, scope: u32) -> (u32, u32) {
 
 /// Waits for what the system does in its own time.
 fn wait(until: impl Fn() -> bool) -> bool {
+    wait_for(Duration::from_secs(2), until)
+}
+fn wait_for(long: Duration, until: impl Fn() -> bool) -> bool {
     let since = Instant::now();
     while !until() {
-        if since.elapsed() > Duration::from_secs(2) { return false }
+        if since.elapsed() > long { return false }
         std::thread::sleep(Duration::from_millis(5));
     }
     true
@@ -209,9 +212,10 @@ impl System for Mac {
         let e = unsafe { AudioDeviceCreateIOProcID(device, Some(callback), context, NonNull::from(&mut proc)) };
         if e != 0 { return Err(format!("Core Audio error {}", code(e))) }
         let watched = if i == o { vec![i] } else { vec![i, o] };
+        // Joined, the input's own is in the time stamps but for what the device gives here, and the output's is that of another stream.
         let s = Duplex {
             device, proc, shared, rate: rate(device), frames, shape: watched.iter().map(|&d| shape(d)).collect(), watched,
-            latency: (latency(device, IN), latency(device, OUT)), _joined: joined,
+            latency: (latency(device, IN), latency(o, OUT)), joined,
         };
         s.listen(true);
         Ok(Box::new(s))
@@ -224,14 +228,22 @@ fn code(e: i32) -> String {
     if c.iter().all(|c| (32..127).contains(c)) { String::from_utf8_lossy(&c).into_owned() } else { e.to_string() }
 }
 
+/// Waits for the system to say yes, and not for long again if it never did.
+fn confirmed(silent: &AtomicBool, says: impl Fn() -> bool) -> bool {
+    let yes = wait_for(Duration::from_millis(if silent.load(Relaxed) { 100 } else { 2000 }), says);
+    silent.store(!yes, Relaxed);
+    yes
+}
+
 /// Two devices as one, for this program only.
-struct Aggregate(Id);
+struct Aggregate(Id, /** The input keeps time with the output. */ bool);
 
 impl Aggregate {
     /// Its time is the output's.
     fn new(input: (&str, Id), output: (&str, Id)) -> Result<Self, String> {
         let key = |k: &CStr| CFString::from_str(k.to_str().unwrap());
-        let (yes, string) = (CFBoolean::new(true), |s: &str| CFString::from_str(s));
+        // a number, for a boolean is taken for a no without a word
+        let (yes, string) = (&*CFNumber::new_i32(1), |s: &str| CFString::from_str(s));
         let dictionary = |pairs: &[(&CStr, &CFType)]| {
             let keys: Vec<_> = pairs.iter().map(|p| key(p.0)).collect();
             CFDictionary::<CFString, CFType>::from_slices(&keys.iter().map(|k| &**k).collect::<Vec<_>>(), &pairs.iter().map(|p| p.1).collect::<Vec<_>>())
@@ -253,11 +265,20 @@ impl Aggregate {
         // Safety: a dictionary as the header describes it
         let e = unsafe { AudioHardwareCreateAggregateDevice(about.as_opaque(), NonNull::from(&mut id)) };
         if e != 0 { return Err(format!("its two devices can't be joined, Core Audio error {}", code(e))) }
-        let it = Self(id);
+        let mut it = Self(id, false);
         // it is put together after the call has returned
         let (ins, outs) = (channels(input.1, IN), channels(input.1, OUT) + channels(output.1, OUT));
         if !wait(|| channels(id, IN) >= ins && channels(id, OUT) >= outs && rate(id) > 0.0) { return Err("its two devices can't be joined".into()) }
+        // Without it the input falls behind, and then what is heard is old. That is still better than nothing, and a system that never says it is waited for once.
+        static SILENT: AtomicBool = AtomicBool::new(false);
+        it.1 = confirmed(&SILENT, || it.follows(input.0));
         Ok(it)
+    }
+
+    /// Whether macOS makes this part of it keep time with the other.
+    fn follows(&self, part: &str) -> bool {
+        ids(self.0, property(kAudioObjectPropertyOwnedObjects, ALL, 0)).into_iter()
+            .any(|d| uid(d).as_deref() == Some(part) && number(d, kAudioSubDevicePropertyDriftCompensation, ALL) == 1)
     }
 }
 
@@ -296,7 +317,7 @@ struct Duplex {
     watched: Vec<Id>,
     shape: Vec<Shape>,
     latency: ((u32, u32), (u32, u32)),
-    _joined: Option<Aggregate>,
+    joined: Option<Aggregate>,
 }
 
 impl Duplex {
@@ -336,6 +357,9 @@ impl Stream for Duplex {
     fn start(&mut self) -> Result<(), String> {
         // Safety: both exist until `drop`
         match unsafe { AudioDeviceStart(self.device, self.proc) } { 0 => Ok(()), e => Err(format!("Core Audio error {}", code(e))) }
+    }
+    fn in_step(&self) -> bool {
+        self.joined.as_ref().is_none_or(|a| a.1)
     }
     fn lost(&self) -> bool {
         self.shared.news.swap(false, AcqRel) && self.watched.iter().map(|&d| shape(d)).ne(self.shape.iter().cloned())
@@ -401,7 +425,7 @@ unsafe extern "C-unwind" fn callback(
     0
 }
 
-/// By hand, for it uses the real devices: `cargo test -p synth-pedalboard -- --ignored silent`. Plays silence on those that have no input, and so opens none.
+/// The first by hand, for it uses the real devices: `cargo test -p synth-pedalboard -- --ignored silent`. Plays silence on those that have no input, and so opens none.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -435,5 +459,30 @@ mod tests {
         for d in &outs { run(d, d) }
         if let [a, b, ..] = &outs[..] { run(a, b) }
         assert!(Mac::new().devices().iter().all(|d| d.name != "Vintage Pedalboard"));
+    }
+
+    /// Nothing is started, so no input is opened. A computer with one device has nothing to join, and a device that somebody joined can't be joined again.
+    #[test]
+    fn of_two_devices_the_input_keeps_time_with_the_output() {
+        let all: Vec<(String, Id)> = devices().into_iter().filter_map(|d| Some((uid(d)?, d))).filter(|(u, d)| !u.starts_with(OURS) && number(*d, kAudioDevicePropertyTransportType, ALL) != kAudioDeviceTransportTypeAggregate).collect();
+        let ins = all.iter().filter(|d| channels(d.1, IN) > 0).take(4);
+        for i in ins {
+            let Some(o) = all.iter().find(|d| d.1 != i.1 && channels(d.1, OUT) > 0) else { continue };
+            let a = Aggregate::new((&i.0, i.1), (&o.0, o.1)).unwrap();
+            assert!(a.1 && a.follows(&i.0) && !a.follows(&o.0), "{} doesn't follow {}", i.0, o.0);
+            // what the input takes by itself is in the joined one's two figures together, so none of it is added from elsewhere. A sample for another rate
+            let takes = |d: Id| { let (l, before) = latency(d, IN); (l + before) as f64 / rate(d) };
+            assert!(takes(a.0) + 1.5 / rate(a.0) > takes(i.1), "{}: {} and {}", i.0, takes(a.0), takes(i.1));
+            assert_eq!(number(a.0, kAudioDevicePropertyTransportType, ALL), kAudioDeviceTransportTypeAggregate);
+        }
+    }
+
+    #[test]
+    fn a_system_that_never_says_yes_is_waited_for_once() {
+        let (silent, since) = (AtomicBool::new(false), Instant::now());
+        assert!(!confirmed(&silent, || false) && since.elapsed() >= Duration::from_secs(2));
+        let since = Instant::now();
+        assert!(!confirmed(&silent, || false) && since.elapsed() < Duration::from_secs(1));
+        assert!(confirmed(&silent, || true) && !silent.load(Relaxed));
     }
 }
