@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Removes what the Vintage Synths installer put on this Mac: the plug-ins, the app and this folder, whether they were installed for everyone
+# Removes what the Vintage Sims installer put on this Mac: the plug-ins, the app and this folder, whether they were installed for everyone
 # or for you. It asks first. It goes by the installer's own list, Installed.txt, and for versions up to 0.3.0 by macOS's record of what was
 # installed, so a plug-in you built or copied yourself elsewhere stays.
 #   --yes doesn't ask; --mine leaves alone what was installed for everyone
@@ -7,7 +7,7 @@
 set -u
 yes=0 mine=0; for a in "$@"; do case $a in --yes) yes=1 ;; --mine) mine=1 ;; *) echo "$a?"; exit 2 ;; esac; done
 ID=dev.dpvy.vintage-synths
-echo "This removes Vintage Synths: its plug-ins, its app and this folder."
+echo "This removes Vintage Sims: its plug-ins, its apps and this folder, Vintage Synths."
 echo "Projects that use the synths will miss them until you install again. Close your music software first."
 if (( ! yes )); then
   read "a?Remove them? [y/N] "
@@ -60,7 +60,7 @@ has() { [[ -f "${1%/}/Applications/Vintage Synths/Installed.txt" ]] || pkgutil -
 found=0 failed=0
 if has "$HOME"; then found=1; clear_from "$HOME"; fi
 if (( ! mine )) && has /; then found=1; echo "The copies for everyone need an administrator's password."; clear_from / sudo; fi
-(( found )) || echo "The installer has no record of Vintage Synths on this Mac, so nothing was removed."
+(( found )) || echo "The installer has no record of Vintage Sims on this Mac, so nothing was removed."
 if (( failed )); then
   echo "Some of it is still there. If macOS stopped this, allow Terminal in System Settings > Privacy & Security > App Management, then run this again."
   exit 1
