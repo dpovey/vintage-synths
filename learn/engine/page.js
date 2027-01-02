@@ -27,7 +27,7 @@ else {
   function scope(f) {
     const holder = $('.scope', f.el), r = f.last; if (!r) return;
     const W = Math.max(280, holder.clientWidth), each = 92, H = r.lines.length * each + 20, L = 8, cv = $('canvas', holder), d = devicePixelRatio || 1, g = cv.getContext('2d'), css = getComputedStyle(holder), col = n => css.getPropertyValue(n).trim();
-    cv.width = W * d; cv.height = H * d; cv.style.height = `${H}px`; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.font = '400 13px Jost, Futura, sans-serif';
+    cv.width = W * d; cv.height = H * d; cv.style.height = `${H}px`; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); g.font = '400 13px Saira, sans-serif';
     const sec = Math.max(...r.lines.map(l => l.y.length * l.h)), w = W - 2 * L; let words = [];
     r.lines.forEach((l, n) => {
       const top = n * each + 22, h = each - 32, old = f.ghost?.lines[n], both = old ? [l, old] : [l], tr = v => l.log ? Math.log(Math.max(v, 1e-9)) : v; let a = Infinity, b = -Infinity;

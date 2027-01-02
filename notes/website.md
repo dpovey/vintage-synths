@@ -56,7 +56,7 @@ It names the file to change. The likely ones:
 
 - **No framework.** The build is Python's standard library, ffmpeg and cwebp. All 419 clips and the pictures make about 43 MB, the synths for a browser 129 MB more (about 6 MB each, fetched when one is chosen), but a visit starts with about 200 KB or less: pictures load as they are scrolled to, and a
   clip when it is played.
-- **Nothing from elsewhere:** no tracking, cookies, or fonts and scripts from other sites. The lettering is Jost, served with [its licence](../site/fonts/Jost-OFL.txt).
+- **Nothing from elsewhere:** no tracking, cookies, or fonts and scripts from other sites. Titles are in Michroma, as on many panels, and text in Saira, served with their licences ([Michroma's](../site/fonts/Michroma-OFL.txt), [Saira's](../site/fonts/Saira-OFL.txt)). Michroma is wide and has one weight, so it isn't for text. The apps use the same two.
 - **One player for the page,** so two clips can't sound at once, and a clip silences the panel. Nothing plays by itself.
 
 ## A new release

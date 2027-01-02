@@ -173,7 +173,7 @@ installer_for() {
   cat > "$W/dist.xml" <<X
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-<title>Vintage Synths $v</title>
+<title>Vintage Sims $v</title>
 <welcome file="welcome.html" mime-type="text/html"/>
 <license file="LICENSE.txt"/>
 <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>

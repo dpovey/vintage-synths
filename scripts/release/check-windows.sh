@@ -49,7 +49,9 @@ version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/
 details() {
   [[ $C == /c ]] || return 0
   local got; got=$(powershell -NoProfile -Command "\$v = (Get-Item -LiteralPath '$(native "$1")').VersionInfo; \$v.ProductName.Trim() + ' ' + \$v.ProductVersion.Trim() + ' ' + \$v.FileVersion.Trim()" | tr -d '\r') || true
-  [[ $got == "Vintage Synths $version $version" ]] || { echo "     $1 says: $got"; return 1; }
+  # the installer and its uninstaller have the project's name, the programs and plug-ins the first app's
+  local product="Vintage Synths"; case ${1##*/} in "$exe"|unins000.exe) product="Vintage Sims" ;; esac
+  [[ $got == "$product $version $version" ]] || { echo "     $1 says: $got"; return 1; }
 }
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(there "$1" "$2") == "0 0 0" && ! -e "$2" ]] && return 0; sleep 1; done; return 1; }
 

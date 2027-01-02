@@ -45,7 +45,7 @@ else
     sleep $((try * 15))
   done
   # Inno Setup's own words: $q is a quotation mark, $f the file
-  sign=("/Scertificate=\$q$(cygpath -w "$signtool")\$q ${how[*]} /d \$qVintage Synths\$q \$f" /DSigned)
+  sign=("/Scertificate=\$q$(cygpath -w "$signtool")\$q ${how[*]} /d \$qVintage Sims\$q \$f" /DSigned)
 fi
 args=("/DVersion=$version" "/F$name" "/O.." /Qp ${sign[@]+"${sign[@]}"} setup.iss)
 if [[ -n $trial ]]; then

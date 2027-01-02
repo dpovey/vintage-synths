@@ -17,7 +17,7 @@ export const say = hz => `${hz < 1000 ? hz.toFixed(1) : Math.round(hz).toLocaleS
 /** Makes a canvas as sharp as the screen and gives its pen and size. */
 export function pen(c) {
   const r = c.getBoundingClientRect(), k = devicePixelRatio || 1, W = Math.round(r.width * k), H = Math.round(r.height * k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, r.width, r.height); g.font = '400 13px Jost, Futura, sans-serif'; g.lineJoin = 'round'; g.textAlign = 'left'; return [g, r.width, r.height];
+  const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, r.width, r.height); g.font = '400 13px Saira, sans-serif'; g.lineJoin = 'round'; g.textAlign = 'left'; return [g, r.width, r.height];
 }
 let seen; /** The page's colours, read once for each theme. */
 export const colours = again => { if (!seen || again) { const css = getComputedStyle(document.documentElement), is = n => css.getPropertyValue(n).trim(); seen = { line: is('--line'), quiet: is('--quiet'), hot: is('--trace'), cool: is('--cool'), ink: is('--ink'), paper: is('--paper'), ghost: is('--ghost'), raised: is('--raised'), soft: is('--hot-soft') }; } return seen; };

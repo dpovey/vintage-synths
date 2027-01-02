@@ -1,9 +1,11 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="logo/logo-on-dark.svg">
-    <img src="logo/logo-on-light.svg" width="420" alt="Vintage Synths">
+    <img src="logo/logo-on-light.svg" width="420" alt="Vintage Sims">
   </picture>
 </h1>
+
+Vintage Sims is the name of the whole project. The two apps in it are Vintage Synths and Vintage Pedalboard.
 
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, as VST® 3 plug-ins in [other music software](notes/packaging.md#formats), and the synths also in
@@ -199,6 +201,6 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - The guitar in `demo/guitar-chords.wav` and `demo/guitar-lead.wav`, cut from [Guitar-TECHS](https://zenodo.org/records/14963133) by Pedroza Villalobos, Taheri, Abreu, Corey and Roman (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); and the recordings of Phase-Se68, Fuzz-Eh70, Fuzz-Da66, Fuzz-Se73, Fuzz-Ty75, Fuzz-If75, Filter-Mu72, Filter-Ma74, Filter-Sy75, Phase-Mx74, Phase-Eh74, Phase-Mx75, Phase-Mu75, Phase-Mx76, Wah-Du82, Drive-Pc79, Flange-Eh78, Flange-An79, Drive-Ib79, Chorus-Bo79, Chorus-Bo85, Chorus-R79, Echo-Eh78, Echo-Bo81 and Rotor-Le63 with it, changed by those effects and, but for Rotor-Le63, an amplifier.
 - The voice in `demo/talke77-voice.wav`, and in the recordings of Talk-E76, Talk-E77, Comp-Te62, Comp-Ad72, Comp-Ur70 and Eq-Pu61, is from a [LibriVox reading](notes/vocoder.md) in the public domain.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
-  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
+  editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Saira, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.
 - VST is a registered trademark of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, not under our licence.

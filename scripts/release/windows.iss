@@ -2,9 +2,9 @@
 [Setup]
 ; never change this: it is how Windows knows that a new version replaces an old one
 AppId=dev.dpvy.vintage-synths
-AppName=Vintage Synths
+AppName=Vintage Sims
 AppVersion={#Version}
-AppVerName=Vintage Synths {#Version}
+AppVerName=Vintage Sims {#Version}
 AppPublisher=Dpvy
 VersionInfoVersion={#Version}
 DefaultDirName={autopf}\Vintage Synths
