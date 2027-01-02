@@ -274,7 +274,7 @@ struct Slow {
     rest: Vec<f64>,
     x: Vec<f64>,
     m: Vec<f64>,
-    /// See `Steps::leaves_shut_out`; and which parts are open in this round, if so.
+    /// See `Steps::saves_rounds`; and which parts are open in this round, if so.
     narrow: bool,
     open: Vec<usize>,
     got: Vec<f64>,
@@ -818,8 +818,9 @@ impl<const N: usize> Steps<N> {
         for (b, parts) in self.bunches.iter_mut().zip(0..) { b.knee = std::array::from_fn(|l| self.parts[(parts * LANES + l) / N].knee) }
     }
     /// The slow way then solves only for the parts that conduct, and works out the others from those. The answer is the same to about the twelfth digit, and the quicker the more parts are shut: for a circuit
-    /// with many grids and rectifiers. Not the same to the bit, so each circuit asks for it.
-    pub fn leaves_shut_out(&mut self) { self.slow.narrow = true }
+    /// with many grids and rectifiers. And voices that ask the same get one answer.
+    /// Each circuit asks for it: the answer isn't the same to the bit, and its rounds with two voices alike no longer say what it costs with two that differ, by which the breadboard judges a circuit.
+    pub fn saves_rounds(&mut self) { self.slow.narrow = true }
     pub fn is_written(&self) -> bool {
         self.written.is_some()
     }
@@ -983,7 +984,7 @@ impl<const N: usize> Steps<N> {
             for voice in (0..N).filter(|l| going[*l]) {
                 self.strayed += 1;
                 // both sides of a sound in the middle ask the same question
-                if let Some(l) = (0..voice).find(|l| asked[*l] && breath[*l] == breath[voice] && self.asks_as(voice, *l)) {
+                if let Some(l) = (0..voice).find(|l| self.slow.narrow && asked[*l] && breath[*l] == breath[voice] && self.asks_as(voice, *l)) {
                     for v in &mut self.v { v[voice] = v[l] }
                     (self.breath[voice], lost[voice]) = (self.breath[l], lost[l]);
                     continue;

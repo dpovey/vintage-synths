@@ -296,7 +296,7 @@ impl Limiter {
         let (c, coupling) = control();
         let mut control = Steps::at_rest(Some(control_written::WRITTEN), &c.board.c, &c.inputs, &c.outputs, rate, &c.given).expect("every node has a way through fixed parts");
         control.opens_at(1e-4);
-        control.leaves_shut_out();
+        control.saves_rounds();
         let list = control_list();
         let ohms = list.part("R117").number();
         let mut it = Self { stage, control, coupling, rests: rests(&c, ohms).into(), feed: 0.0, moves: s.moves, threshold: c.moves, track: Track::read(&list), dc: ohms, holds: std::array::from_fn(|_| Hold::new(rate)), cores: std::array::from_fn(|_| ["T101", "T102"].map(|n| Core::new(n, rate))), line: [0.0; 2], common: [0.0; 2], was: [0.0; 2] };
