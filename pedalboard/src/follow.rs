@@ -19,7 +19,7 @@ const SPARE: (f64, f64, f64) = (0.0005, 0.0005, 0.012);
 /// From the first of these seconds to the second it only watches, silent, how unevenly the calls come, and takes as much in hand as that needs. Without this
 /// the first notes had gaps. Before that, the devices are still starting.
 const WATCHES: (f64, f64) = (0.1, 1.0);
-/// This far from where it should be, evened out, it jumps: to catch up would take seconds, out of tune.
+/// This far and half a block from where it should be, evened out, it jumps: to catch up would take seconds, out of tune.
 const FAR: f64 = 0.003;
 
 pub struct Follower {
@@ -137,7 +137,7 @@ impl Follower {
         }
         let mut off = here - self.read - need - self.behind();
         let mut whole = true;
-        if off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate {
+        if off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate + 0.5 * self.block {
             // one side has missed some
             self.read += off;
             (off, self.off, self.fade, whole) = (0.0, 0.0, 0.0, false);
@@ -198,6 +198,38 @@ impl Follower {
     /// Whether the samples for so many more are in the ring.
     fn has(&self, need: f64) -> bool {
         self.end(need) <= self.written as f64 && self.written as f64 - self.read + (self.half as f64) < self.room as f64
+    }
+}
+
+/// Counts the blocks that a system's mixer had to do without: it has taken fewer than the clock says. Its signals don't tell, they come unevenly.
+pub struct Mixer {
+    period: f64,
+    rate: f64,
+    /// Samples that it has had.
+    given: f64,
+    /// How far it was behind the clock with them at best, and the same for the last quarter of a second only, with the end of that.
+    usual: Option<f64>,
+    best: f64,
+    until: f64,
+}
+
+impl Mixer {
+    pub fn new(period: u32, rate: u32) -> Self {
+        Self { period: period as f64, rate: rate as f64, given: 0.0, usual: None, best: f64::MAX, until: 0.25 }
+    }
+
+    /// It has room for `n` more. How many blocks it turns out to have missed.
+    pub fn took(&mut self, n: u32, now: f64) -> u32 {
+        const WINDOW: f64 = 0.25;
+        self.best = self.best.min(now * self.rate - self.given);
+        self.given += n as f64;
+        if now < self.until { return 0 }
+        // the clocks may differ by half a thousandth
+        let usual = self.usual.map_or(self.best, |u| u + 0.0005 * WINDOW * self.rate);
+        let missed = ((self.best - usual) / self.period - 0.1).round().max(0.0);
+        self.usual = Some((usual + missed * self.period).min(self.best));
+        (self.best, self.until) = (f64::MAX, now + WINDOW);
+        missed as u32
     }
 }
 
@@ -304,7 +336,7 @@ mod tests {
         assert!(f.lost() <= before + 2, "it learns: {before} in the first half minute, {} in two", f.lost());
     }
 
-    /// 0.5 all along, with one side away from 900 blocks on for so many seconds. How many samples were silent, and how far off the pitch was 0.3 s later and after.
+    /// 0.5 all along, with one side away from 900 blocks on for so many seconds. How many samples were silent, and how far off the pitch was 0.5 s later and after.
     fn gap(block: usize, input: bool, long: f64) -> (usize, f64, Follower) {
         let (rate, mut f, mut out) = (48000.0, Follower::new(1, 48000.0, 48000.0, block), vec![0.0; block]);
         let (mut silent, mut off, from) = (0, 0.0_f64, 900.0 * block as f64 / 48000.0);
@@ -316,7 +348,7 @@ mod tests {
             let was = f.read;
             f.pull(&mut out, now + 0.0001);
             if k > 800 { silent += out.iter().filter(|x| **x < 0.25).count() }
-            if now > from + long + 0.3 { off = off.max(((f.read - was) / block as f64 - 1.0).abs()) }
+            if now > from + long + 0.5 { off = off.max(((f.read - was) / block as f64 - 1.0).abs()) }
         }
         (silent, off, f)
     }
@@ -364,6 +396,22 @@ mod tests {
                 if f.lost() != lost { lost = f.lost(); when.push((t * 100.0).round() / 100.0) }
             }
             println!("{name}: {} gaps {when:?}, {:.1} ms spare", f.lost(), f.spare * 1000.0);
+        }
+    }
+
+    #[test]
+    fn it_sees_that_the_mixer_missed_a_block() {
+        for (period, jitter) in [(128_u32, 0.004), (480, 0.004), (480, 0.0)] {
+            let (mut m, mut seed, mut missed) = (Mixer::new(period, 48000), 1_u32, Vec::new());
+            for k in 0..6000 {
+                // one is left out after a third, and two after two thirds; the clocks differ
+                let gone = if k > 4000 { 3 } else if k > 2000 { 1 } else { 0 };
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let now = (k + gone) as f64 * period as f64 / 48005.0 + jitter * (seed >> 8) as f64 / (1 << 24) as f64;
+                let n = m.took(period, now);
+                if n > 0 { missed.push(n) }
+            }
+            assert_eq!(missed.iter().sum::<u32>(), 3, "{period}, {jitter}: {missed:?}");
         }
     }
 }

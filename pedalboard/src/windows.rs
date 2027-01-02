@@ -4,7 +4,7 @@
 //! Windows mixes the sound of all programs in blocks of its own, 10 ms with most drivers. A player who asks for shorter ones gets the device alone ("exclusive"),
 //! if the driver allows that; with longer ones, or a driver that mixes in short blocks, other programs play on.
 
-use crate::follow::Follower;
+use crate::follow::{Follower, Mixer};
 use crate::io::*;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
@@ -35,6 +35,8 @@ const COMPUTER: GUID = GUID::from_u128(0x00000000_0000_0000_FFFF_FFFFFFFFFFFF);
 const SECOND: f64 = 1e7;
 /// The shortest block for a device alone, in seconds. A driver that said it could do 2 ms played some of them twice.
 const SHORTEST: f64 = 0.003;
+/// About as long as `Follower` stays silent at the start, in seconds.
+const QUIET: f64 = 1.1;
 
 /// COM for this thread, as long as this lives. Objects made under it must be gone before.
 struct Com(bool);
@@ -496,9 +498,7 @@ struct Duplex {
     /// When the output last signalled, and how often it has come late.
     last: Option<f64>,
     late: u32,
-    /// Samples that the mixer has had, and the fewest that it was ever behind the clock with them.
-    given: f64,
-    least: f64,
+    mixer: Mixer,
 }
 
 impl Duplex {
@@ -511,7 +511,7 @@ impl Duplex {
         let room = output.buffer as usize;
         let d = Self {
             call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep: output.period, since: Instant::now(),
-            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, given: 0.0, least: f64::MAX, input, output,
+            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), input, output,
         };
         d.tell();
         // nothing that the buffer happens to hold is to be heard
@@ -609,26 +609,16 @@ impl Duplex {
         if self.last.replace(now).is_some_and(|l| now - l > 1.9 * period) { self.late += 1 }
     }
 
-    /// Counts the blocks that the mixer had to do without: it has taken fewer than its clock says. Its signals don't tell, they come unevenly.
-    fn count(&mut self, n: u32, now: f64) {
-        let period = self.output.period as f64;
-        let behind = now * self.output.format.rate as f64 - self.given;
-        self.given += n as f64;
-        // both clocks may differ a little
-        self.least = behind.min(self.least + 0.0005 * n as f64);
-        if behind - self.least < 1.5 * period { return }
-        self.least += period;
-        self.late += 1;
-        // its buffer has room for another
-        if self.late.is_multiple_of(3) { self.keep = (self.keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(self.keep) }
-    }
-
     /// Fills what the output has room for, and says whether it had any.
     fn give(&mut self) -> Result<bool> {
         let now = self.since.elapsed().as_secs_f64();
         let n = if self.output.alone { self.output.buffer } else { self.keep.saturating_sub(unsafe { self.output.client.GetCurrentPadding()? }) };
         if n == 0 { return Ok(false) }
-        if !self.output.alone { self.count(n, now) }
+        if !self.output.alone && self.mixer.took(n, now) > 0 {
+            self.late += 1;
+            // its buffer has room for another. Once it plays, one miss may have been an accident
+            if now < QUIET || self.late.is_multiple_of(3) { self.keep = (self.keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(self.keep) }
+        }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
         self.follower.pull(ins, now);
