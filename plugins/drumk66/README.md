@@ -71,12 +71,12 @@ The MK2's PLAY and STOP turn START on and off; REWIND and FAST FORWARD load the 
 - **Rhythms** are ours, as above.
 - **How long it rings** is set by the losses of its coils, which Korg's drawing leaves out. Bass drum, small bongo and snares are fitted to a recording of one unit; the other coils share one middling loss, which leaves the conga a fifth too short and the cow bell a third too long.
 - **The rim shot misses the pitch that Korg printed,** because the parts that Korg printed do: it rings at 1.55 kHz and not 860 Hz, as the recorded unit does.
-- **The quijada's rattle stops** while no quijada sounds; the original's runs on unheard. So where in a tooth a stroke begins differs. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
+- **The quijada's oscillator stops** once no quijada can be heard, some 2 s after a stroke; the original's runs on unheard. So where in a tooth a stroke begins differs. [Why we follow the parts](../../notes/drum-k66.md#what-the-drawing-doesnt-settle).
 - **Added:** keys and pads, softer strokes, START BY, and the effects.
 - **Left out:** the quieter of its two output jacks, its lamps and the foot switch's socket.
 - Pitch wheel and mod wheel do nothing.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
-**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 8 % with the first patch's rhythm, 11 % with Hot Preamp, the dearest patch, and up to 17 % with every voice struck eight times a second. Played by hand, with every stroke of another loudness, that takes 26 % on a quiet Mac, and 39 with FINE; on a busy one nearly twice as much. In live playing with FINE, or at a host's 88.2 kHz or more, at most 18 sounds ring at once. Beyond that the weakest loudness of a voice that rings in several gives way, never the stroke just played.
+**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 8 % with the first patch's rhythm, 11 % with the dearest patches, Hot Preamp and Two at a Time, and up to 17 % with every voice struck eight times a second. Played by hand, with every stroke of another loudness, that takes 26 % on a quiet Mac, and 39 with FINE; on a busy one nearly twice as much. In live playing with FINE, or at a host's 88.2 kHz or more, at most 18 sounds ring at once. Beyond that the weakest loudness of a voice that rings in several gives way, never the stroke just played.
 
 How it works, with the measurements: [design](../../notes/drum-k66.md). Where the numbers come from: [findings](../../notes/findings.md#drum-k66-based-on-the-korg-mini-pops-7).

@@ -1279,23 +1279,34 @@ Source: *the sheet*, Korg's [MP-7 over-all circuit diagram](https://electro-musi
 
   | Limit | FINE, mean and worst | 88.2 kHz | Lost in sixteenths | In eighths |
   |---|---|---|---|---|
-  | 15 | 31, 48 | 28, 47 | 4.7 to 10.0 dB | 1.6 to 8.1 dB |
-  | **18** | 39, 55 | 37, 59 | 1.8 to 2.7 | 0.5 to 2.7, up to 4 in other takes |
-  | 20 | 44, 60 | 40, 62 | 1.1 to 2.6 | 0.4 to 1.3 |
-  | 22 | 45, 61 | 42, 65 | 0.8 to 2.9 | up to 1.0 |
+  | 15 | 31, 48 | 28, 47 | 4.7 to 9.4 dB | 2.0 to 8.0 dB |
+  | **18** | 39, 55 | 37, 59 | 1.4 to 2.4 | 0.8 to 3.6 |
+  | 20 | 44, 60 | 40, 62 | 1.1 to 2.3 | 0.6 to 3.6 |
+  | 22 | 45, 61 | 42, 65 | 0.7 to 1.2 | 0.4 to 2.1 |
   | None, as before | 49, 96 | 45, 70 | | |
 
-  18 is the highest that stays under 60 % at the worst in both; on a busy Mac all of these are nearly twice as much. In plain strokes the same passage takes 19 and 28 with FINE. Two beats by hand, one on four voices and one on nine, lose nothing at any of these limits.
-  At 44.1 and 48 kHz without FINE there is no limit: 24 and 37 %, and 26 and 40. Nor is there one in a bounce, which can wait. 200 renders, plain and with soft strokes, at 44.1, 48 and 96 kHz, with FINE and in a bounce, are the same to the bit as before the limit.
+  18 is the highest that stays under 60 % at the worst in both; on a busy Mac all of these are nearly twice as much. The losses are with the quijada's whole tail (F-2076), which leaves the cost at 18 the same within 1 %. In plain strokes the same passage takes 19 and 28 with FINE. Two beats by hand, one on four voices and one on nine, lose nothing at any of these limits.
+  At 44.1 and 48 kHz without FINE there is no limit: 24 and 37 %, and 26 and 40. Nor is there one in a bounce, which can wait. 200 renders, plain and with soft strokes, at 44.1, 48 and 96 kHz, with FINE and in a bounce, were the same to the bit with the limit as without it, before F-2076's cure changed the quijada.
   What gives way fades within milliseconds, and what its coil and capacitors still do in the circuit isn't heard (F-2076).
   Evidence: `no_more_sounds_ring_than_may_and_the_last_stroke_always_does`, `a_stroke_that_others_give_way_to_is_whole`, `what_gives_way_goes_without_a_click`, `the_weakest_that_rings_twice_gives_way_to_the_stroke_just_played`. Affects: F-2046's figures for Drum-K66 with FINE; whether Drum-R78 and Drum-R81 need a limit.
-- **F-2076** (2027-01-02, measured) A voice of Drum-K66 that had come to rest could be heard again beside another. The seven voices of noise are one circuit, and what it gives for a voice at rest was let through as loud as the loudest beside it, for the noise that strays into a voice without a stroke. That is 143 dB or more below a stroke's peak, but other things came the same way:
-  - **The quijada.** At rest nothing holds its transistor shut, so it lets through what its oscillator does. As that stopped, 0.25 to 0.3 s after a plain stroke, one more rattle came at most speeds, up to as loud as the loudest in the passage, if snares, cymbals, hi-hat or tambourine sounded on. And while a second, softer quijada kept the oscillator going, the first came back whole.
-  - **What ends.** A loud stroke just after all notes off brought back what was still fading: a tambourine by 11 dB over the hi-hat alone.
-  - **A coil that rings on** when its voice rests or gives way: a soft tambourine cut off beside a loud hi-hat came back 7.6 times as strong as it was, a soft cymbal 2.5 times.
+- **F-2076** (2027-01-02, measured) Drum-K66 cut its quijada off some 0.28 s after the stroke, while it still rattled as loud as at first. A voice of noise came to rest once its gate's charge was below 1.56 V, where the charge alone no longer opens its transistor. But the quijada's oscillator puts its edges on the same base, and the noise does the same in the others. With that on top the transistor goes on opening, down to 0.65 V of charge at the slowest QUIJADA SPEED with QUIJADA TONE up.
 
-  Now a voice at rest gives nothing. Nothing is cut off with a click by it: in its last millisecond each voice, struck plain or softer, is 65 dB or more below the loudest of a plain stroke. A voice by itself is as before, within 143 dB. In plain strokes on all voices but the quijada the largest difference is 49 dB below the peak, and more than 60 dB below it after 11 ms; what goes below that are ends of tails, over 80 dB below the peak for up to 0.3 s. The patches' rhythms differ by 40 dB below the peak or less, and 30 ms of them by 0.05 dB at most, so the demos and the figures for loudness stand.
-  Evidence: `a_quijada_that_has_ended_stays_silent`, `a_stroke_after_all_notes_off_brings_nothing_back`, `a_voice_rests_without_a_click`, `what_gives_way_goes_without_a_click`; renders before and after. Affects: every rhythm and every hand that plays a quijada beside other noises.
+  | After the stroke | 0.3 s | 0.4 s | 0.5 s | 0.6 s | 0.9 s |
+  |---|---|---|---|---|---|
+  | ngspice, from our list of parts | -4 dB | -8 | -11 to -12 | -16 | -26 to -27 |
+  | Drum-K66 now, the loudest within 50 ms | -2 | -6 | -10 | -16 | -26 |
+  | Drum-K66 before | -81 | nothing | nothing | nothing | nothing |
+
+  **No fixed voltage fits:** the charge at which the quijada is 60 dB down lies between 0.65 and 1.56 V with TONE from a fifth up, depending on both its trimmers. So below 1.56 V a voice now sounds on until its gate has let through less than a 2,000th of its loudest for 80 ms. Beside the same circuit that never rests, all that is missing over the whole tail is 61 dB or more below the loudest. That holds for all fifteen voices, struck plain and at a tenth, with NOISE at both ends and in the middle, the gates' trimmers at 0.3 and 1, and the quijada at 25 places of its two trimmers. The quijada now rests 0.8 to 2.9 s after a stroke, 2.1 in the middle.
+
+  **The other voices of noise** were cut short only with the noise's trimmer up: with it at the top the cymbals, snares and tambourine went at 33 to 47 dB below their loudest. In the middle, where it stands in a new one, they were 70 dB down or more, and the tambourine 56.
+
+  **What a voice at rest still let through** was heard beside another, as the seven share one circuit. A loud stroke just after all notes off brought back what was still fading, a tambourine by about 3 dB at the output. A coil that rings on when its voice gives way came back: a soft tambourine beside a loud hi-hat 7.6 times as strong as it was, a soft cymbal 2.5 times. Now a voice at rest gives nothing.
+
+  **Where the original differs:** it has one quijada, and each stroke charges the same gate again. Here strokes of different loudness have a copy each, and all of them rattle on. So in a roll four copies soon all ring and one gives way: 30 ms are then up to 4 dB off from a copy for every stroke, and between two teeth of the others what gave way can be all there was.
+
+  In the patches "Bones on the Table", "Two at a Time" and "Hotel Lounge Thursday" change audibly; loudness moves by 0.2 dB at most and true peaks by 0.4. "Ferry to the Island", and "Last Coach Home" with FINE, now play another stretch of the same noise after a silence: its generator stands still while no voice of noise sounds, and a voice now rests later. The other rhythms change by 0.11 dB at most in any 30 ms. Every voice by hand with the limit of 18 costs the same within 1 %. "Two at a Time" is now the dearest patch in instructions, 1,477 million a second, and the rhythm it opens with takes 1,078.
+  Evidence: `a_voice_rests_once_it_is_silent`, `a_quijada_rattles_on_to_its_end`, `played_by_hand_nothing_is_missed`, `a_stroke_after_all_notes_off_brings_nothing_back`, `a_voice_rests_without_a_click`, `what_gives_way_goes_without_a_click`; `scripts/cost.py`, `notes/levels.tsv`. Affects: every rhythm and every hand that plays a quijada, F-1861, F-2075.
 
 ### Drum-R81 (based on the Roland TR-606)
 
