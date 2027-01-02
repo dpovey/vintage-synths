@@ -26,10 +26,8 @@ impl Kind {
     }
     /// What it is based on, as its description says, or what it is if there is no such machine.
     pub fn based_on(&self) -> String {
-        match self.about().find("based on ") {
-            Some(at) => format!("B{}", &self.about()[at + 1..]),
-            None => UNTOLD.iter().find(|u| u.0 == self.id).map_or_else(|| self.about().into(), |u| u.1.into()),
-        }
+        if let Some(told) = UNTOLD.iter().find(|u| u.0 == self.id) { return told.1.into() }
+        self.about().find("based on ").map_or_else(|| self.about().into(), |at| format!("B{}", &self.about()[at + 1..]))
     }
     /// The pedal itself, and the whole panel around it, in the panel's own units.
     pub fn shape(&self) -> (eframe::egui::Rect, eframe::egui::Vec2) {
@@ -95,6 +93,9 @@ pub const LEFT_OUT: &[(&str, &str)] = &[
 
 /// Those whose descriptions don't say what they are based on, for the drawer. The README's table has the same.
 const UNTOLD: &[(&str, &str)] = &[
+    ("chorusr82", "Based on the chorus in the Roland Juno-60"),
+    ("compad72", "Based on the Audio & Design F760X Compex"),
+    ("ensemblea74", "Based on the ensemble in the ARP Solina String Ensemble"),
     ("echor77", "Based on the Roland RE-301 Chorus Echo"),
     ("pitchev75", "Based on the Eventide H910 Harmonizer"),
     ("tape70", "No single machine: a studio tape recorder"),
@@ -126,5 +127,5 @@ fn every_card_says_what_its_pedal_is_based_on() {
         let b = k.based_on();
         assert!(b.starts_with("Based on ") || k.id == "tape70", "{}: {b}; it needs a line in UNTOLD", k.id);
     }
-    for (id, _) in UNTOLD { assert!(ALL.iter().any(|k| k.id == *id && !k.about().contains("based on ")), "{id} needs no line") }
+    for (id, _) in UNTOLD { assert!(ALL.iter().any(|k| k.id == *id), "{id} isn't there") }
 }

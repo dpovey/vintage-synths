@@ -66,6 +66,10 @@ pub struct Window {
     pub board: Board,
     pub page: Option<Page>,
     pub drawer: bool,
+    /// It was, at the last look.
+    drawn: bool,
+    /// The menu of boards is open.
+    menu: bool,
     said: Option<(String, Instant, bool)>,
     input: Vec<Meter>,
     output: Meter,
@@ -132,7 +136,7 @@ impl Window {
     pub fn new(rig: Rig) -> Self {
         let page = match rig.silence { Some(Silence::First | Silence::Unasked) => Some(Page::First), Some(Silence::Refused) => Some(Page::Refused), _ => None };
         let mut w = Self {
-            rig, board: Board::default(), page, drawer: false, said: None, input: Vec::new(), output: Meter::default(), clipped: None, held: None, load: (0.0, 0.0, Instant::now()), late: (0, None),
+            rig, board: Board::default(), page, drawer: false, drawn: false, menu: false, said: None, input: Vec::new(), output: Meter::default(), clipped: None, held: None, load: (0.0, 0.0, Instant::now()), late: (0, None),
             wanted: false, card: None, looked: Instant::now(),
         };
         if w.rig.settings.input.is_none() { w.propose() }
@@ -166,6 +170,9 @@ impl Window {
         let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(12, 8));
         egui::TopBottomPanel::top("bar").frame(edge).show_separator_line(false).show(ctx, |ui| self.bar(ui));
         self.note(ctx);
+        // the drawer and a pedal shown large take each other's room, so the later one has it
+        if self.drawer && self.board.large.is_some() { if self.drawn { self.drawer = false } else { self.board.large = None } }
+        self.drawn = self.drawer;
         let mut drawer = None;
         let mut frame = frame;
         if self.drawer {
@@ -181,7 +188,8 @@ impl Window {
         egui::CentralPanel::default().frame(egui::Frame::new().fill(GROUND).inner_margin(egui::Margin { bottom: 8, ..Default::default() })).show(ctx, |ui| {
             let view = ui.available_rect_before_wrap();
             let said = self.board.show(ui, &mut self.rig, frame.as_deref_mut(), drawer);
-            self.board.enlarged(ui.ctx(), &mut self.rig, frame, view);
+            // with the drawer still open, at the next look
+            if self.drawer { if self.board.large.is_some() { ctx.request_repaint() } } else { self.board.enlarged(ui.ctx(), &mut self.rig, frame, view) }
             if let Some(n) = said.hidden { self.say(format!("{n} is off the board. Its settings are kept."), true) }
             if self.rig.order.on.is_empty() && !self.board.in_hand() {
                 let at = Rect::from_center_size(view.center() + vec2(0.0, 40.0), vec2(480.0, 90.0));
@@ -247,8 +255,14 @@ impl Window {
             egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } if !m.command && !m.alt && (!repeat || goes_on(*key, m.shift)) => Some((*key, m.shift)),
             _ => None,
         }).collect());
-        let chosen = self.board.selected;
+        let (chosen, held) = (self.board.large.or(self.board.selected), self.board.held());
         for (key, shift) in pressed {
+            match key {
+                // with a knob in the hand only the sound and the switches
+                Key::Space | Key::M | Key::Num1 | Key::Num2 | Key::Num3 | Key::Num4 | Key::Num5 | Key::Num6 | Key::Num7 | Key::Num8 | Key::Num9 if held => {}
+                _ if held => continue,
+                _ => {}
+            }
             match key {
                 Key::ArrowLeft | Key::ArrowRight => {
                     let by = if key == Key::ArrowLeft { 1 } else { -1 };
@@ -313,7 +327,10 @@ impl Window {
         ui.horizontal_wrapped(|ui| {
             let name = self.rig.settings.board.clone().unwrap_or("Board without a name".into());
             let title = format!("{name}{}  ⏷", if self.rig.changed() { " (changed)" } else { "" });
+            // egui itself tells it only when the menu closes
+            let mut seen = false;
             ui.menu_button(title, |ui| {
+                seen = true;
                 ui.set_min_width(220.0);
                 let all = self.rig.boards();
                 let mut open = None;
@@ -331,6 +348,7 @@ impl Window {
                     ui.close_menu();
                 }
             });
+            self.board.menu = std::mem::replace(&mut self.menu, seen) || seen;
             let (undo, redo) = self.rig.can_undo();
             if ui.add_enabled(undo, Button::new("Undo")).on_hover_text(format!("Undo ({})", KEYS[2])).clicked() { self.rig.undo() }
             if ui.add_enabled(redo, Button::new("Redo")).on_hover_text(format!("Redo ({})", KEYS[3])).clicked() { self.rig.redo() }

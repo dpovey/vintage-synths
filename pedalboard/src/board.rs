@@ -30,6 +30,8 @@ const CORNER: f32 = 18.0;
 /// The largest that a panel is shown, against its own size, and the line over it with its name.
 const LARGE: f32 = 1.6;
 const HEAD: f32 = 46.0;
+/// The second click of two isn't for the large view that the first one opened, in seconds.
+const CALM: f64 = 0.3;
 
 /// A pedal as it lies there, or on its way.
 struct Lying {
@@ -86,6 +88,11 @@ pub struct Board {
     tapped: Option<u32>,
     /// The one that is shown large, over the others.
     pub large: Option<u32>,
+    /// When the mouse opened it, and whether its button went down too soon after that.
+    opened: (f64, bool),
+    /// A menu of the window was open just now, and one of the board's at the last look: a click then only closes it.
+    pub menu: bool,
+    own_menu: bool,
     /// Where that is on the window.
     #[cfg(test)]
     pub spread: Option<Rect>,
@@ -106,6 +113,10 @@ impl Board {
     }
     pub fn in_hand(&self) -> bool {
         self.hand.is_some()
+    }
+    /// The mouse has hold of a panel. Shown at another size meanwhile, its knob would jump.
+    pub fn held(&self) -> bool {
+        self.lying.values().any(|l| l.pressed)
     }
 
     /// Where a pedal's panel is now, if it lies on the board: its box, from the board's corner.
@@ -172,7 +183,11 @@ impl Board {
     }
 
     /// Pictures of pedals that are no more give their plates back.
-    fn forget(&mut self, rig: &Rig) {
+    fn forget(&mut self, rig: &mut Rig) {
+        // one that was made anew is the same to the player
+        for (old, new) in rig.renewed.drain(..) {
+            for i in [&mut self.large, &mut self.selected] { if *i == Some(old) { *i = Some(new) } }
+        }
         let plates = &mut self.plates;
         self.lying.retain(|id, l| {
             let there = rig.item(*id).is_some();
@@ -202,7 +217,8 @@ impl Board {
         let (mouse, up, escape) = ui.input(|i| (i.pointer.latest_pos(), !i.pointer.primary_down(), i.key_pressed(Key::Escape)));
         let scale = self.layout.scale;
         if let (Some((id, from)), Some(m)) = (self.grab, mouse) {
-            if up { (self.grab, self.tapped) = (None, Some(id)) }
+            // a click starts one that failed again
+            if up { (self.grab, self.tapped) = (None, Some(id).filter(|i| rig.item(*i).is_some_and(|i| !i.broken))) }
             else if (m - from).length() > SLACK && let Some(l) = self.lying.get(&id) {
                 let at = area.min + l.at.to_vec2();
                 self.grab = None;
@@ -261,6 +277,8 @@ impl Board {
         enum Do { Large(u32), Step(u32), Hide(u32), Shift(u32, isize), Learn(u32), Unlearn(u32) }
         let mut todo = self.tapped.take().map(Do::Large);
         let free = self.large.is_none();
+        let own = ui.ctx().is_context_menu_open();
+        let menu = std::mem::replace(&mut self.own_menu, own) || own || self.menu;
         for (id, spot) in self.order.iter().copied().zip(self.layout.spots.clone()) {
             let Some(item) = rig.item(id) else { continue };
             let size = vec2(spot.w, spot.h);
@@ -297,7 +315,7 @@ impl Board {
             if pressed && r.contains_pointer() && self.hand.is_none() && free {
                 (self.selected, self.by_keys) = (Some(id), false);
                 let on_strip = !item.has_footswitch() && mouse.is_some_and(|m| m.y > panel.max.y);
-                if !turning && !on_strip && !item.broken && let Some(m) = mouse {
+                if !turning && !on_strip && !menu && let Some(m) = mouse {
                     self.grab = Some((id, m));
                     if std::mem::take(&mut l.pressed) { l.picture.press(share(m), false, modifiers) }
                 }
@@ -332,7 +350,10 @@ impl Board {
             }
         }
         match todo {
-            Some(Do::Large(id)) => self.enlarge(id),
+            Some(Do::Large(id)) => {
+                self.enlarge(id);
+                self.opened = (ui.input(|i| i.time), false);
+            }
             Some(Do::Step(id)) => rig.step_on(id),
             Some(Do::Hide(id)) => rig.hide(id),
             Some(Do::Shift(id, by)) => rig.shift(id, by),
@@ -343,7 +364,7 @@ impl Board {
     }
 
     pub fn enlarge(&mut self, id: u32) {
-        (self.large, self.selected, self.by_keys) = (Some(id), Some(id), false);
+        (self.large, self.selected, self.by_keys, self.opened) = (Some(id), Some(id), false, (f64::NEG_INFINITY, false));
         // the mouse is no longer over any of them
         for l in self.lying.values_mut() { l.picture.leave() }
     }
@@ -355,8 +376,12 @@ impl Board {
         let (Some(item), Some(l)) = (rig.item(id), self.lying.get_mut(&id)) else { self.large = None; return };
         let (body, whole) = item.kind.shape();
         let strip = if item.has_footswitch() { 0.0 } else { 40.0 };
-        let room = Rect::from_min_max(view.min + vec2(16.0, HEAD), view.max - vec2(16.0, 14.0 + strip));
-        let k = (room.width() / body.width()).min(room.height() / body.height()).min(LARGE);
+        // in a small window it does without the edges rather than be smaller than on the board
+        let all = Rect::from_min_max(view.min + vec2(0.0, HEAD), view.max - vec2(0.0, strip));
+        let fits = |r: Rect| (r.width() / body.width()).min(r.height() / body.height());
+        let edged = Rect::from_min_max(all.min + vec2(16.0, 0.0), all.max - vec2(16.0, 14.0));
+        let least = fits(all).min(self.layout.scale * item.kind.size);
+        let (room, k) = if fits(edged) < least { (all, least) } else { (edged, fits(edged).min(LARGE)) };
         let panel = Rect::from_center_size(room.center(), body.size() * k);
         #[cfg(test)]
         { self.spread = Some(panel) }
@@ -364,12 +389,17 @@ impl Board {
             i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_released(), i.modifiers,
             i.events.iter().filter(|e| matches!(e, Event::MouseWheel { .. })).cloned().collect::<Vec<_>>(),
         ));
+        if pressed { self.opened.1 = ctx.input(|i| i.time) - self.opened.0 < CALM }
+        let calm = self.opened.1;
+        let pressed = pressed && !calm;
         let share = |p: Pos2| ((p - panel.min) / k + body.min.to_vec2()) / whole;
         let (mut close, mut step) = (false, false);
         egui::Area::new(Id::new("large")).order(egui::Order::Middle).fixed_pos(view.min).constrain(false).show(ctx, |ui| {
             ui.set_clip_rect(view);
             let beside = ui.allocate_rect(view, Sense::click());
-            ui.painter().rect_filled(view, 10.0, Color32::from_black_alpha(215));
+            // and what the board draws a little below its end
+            ui.set_clip_rect(view.with_max_y(view.max.y + 8.0));
+            ui.painter().rect_filled(ui.clip_rect(), 10.0, Color32::from_black_alpha(215));
             let r = ui.interact(panel, Id::new(("large", id)), Sense::click_and_drag());
             close = beside.clicked();
             let corner = body.size() == whole && mouse.is_some_and(|m| { let p = share(m) * whole; p.x > whole.x - CORNER && p.y > whole.y - CORNER });
@@ -401,6 +431,7 @@ impl Board {
                 failed(p, panel, round);
                 if r.clicked() { step = true }
             }
+            if rig.learning == Some(id) { learning(p, panel) }
             let head = Rect::from_min_max(view.min + vec2(16.0, 8.0), pos2(view.max.x - 16.0, view.min.y + HEAD - 8.0));
             let b = ui.put(Rect::from_min_max(pos2(head.max.x - 70.0, head.min.y), head.max), egui::Button::new("Close"));
             if b.on_hover_text("Back to the board (Esc)").clicked() { close = true }
@@ -408,8 +439,8 @@ impl Board {
             let text = p.with_clip_rect(Rect::from_min_max(head.min, pos2(head.max.x - 82.0, head.max.y)));
             text.text(pos2(name.max.x + 12.0, head.center().y + 1.0), Align2::LEFT_CENTER, item.kind.based_on(), FontId::proportional(14.0), DIM);
         });
-        if step { rig.step_on(id) }
-        if close {
+        if step && !calm { rig.step_on(id) }
+        if close && !calm {
             if let Some(l) = self.lying.get_mut(&id) { l.picture.leave() }
             self.large = None;
         }
@@ -446,11 +477,7 @@ impl Board {
             switch(p, Rect::from_min_max(panel.left_bottom(), rect.max), on);
         }
         if item.broken { failed(p, rect, CornerRadius::same(7)) }
-        if rig.learning == Some(id) {
-            p.rect_filled(rect, 7.0, Color32::from_black_alpha(170));
-            let text = p.layout("Press a switch on the MIDI pedal.\nEsc cancels.".into(), FontId::proportional(14.0), AMBER, rect.width() - 16.0);
-            p.galley(rect.center() - text.size() / 2.0, text, AMBER);
-        }
+        if rig.learning == Some(id) { learning(p, rect) }
         if lifted { return }
         let chosen = self.by_keys && self.selected == Some(id);
         if chosen { p.rect_stroke(rect.expand(3.0), 9.0, Stroke::new(2.0_f32, AMBER), StrokeKind::Outside); }
@@ -586,6 +613,12 @@ fn switch(p: &Painter, strip: Rect, on: bool) {
     if on { p.circle_filled(c, 8.0, Color32::from_rgba_unmultiplied(0xf0, 0x2c, 0x34, 50)); }
     p.circle(c, 4.5, if on { Color32::from_rgb(0xf0, 0x2c, 0x34) } else { Color32::from_rgb(0x46, 0x0c, 0x10) }, Stroke::new(1.0_f32, Color32::from_gray(0x88)));
     p.text(c + vec2(11.0, 0.0), Align2::LEFT_CENTER, if on { "On" } else { "Off" }, FontId::proportional(13.0), DIM);
+}
+
+fn learning(p: &Painter, rect: Rect) {
+    p.rect_filled(rect, 7.0, Color32::from_black_alpha(170));
+    let text = p.layout("Press a switch on the MIDI pedal.\nEsc cancels.".into(), FontId::proportional(14.0), AMBER, rect.width() - 16.0);
+    p.galley(rect.center() - text.size() / 2.0, text, AMBER);
 }
 
 fn failed(p: &Painter, rect: Rect, round: CornerRadius) {
