@@ -556,3 +556,77 @@ fn what_gives_way_goes_without_a_click() {
     } }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+/// How loud a passage is, in dB, from and to these seconds. Strokes: when, which, how loud; and when all that sounds is told to end.
+fn passage(strokes: &[(f64, Drum, f32)], ends: Option<f64>, from: f64, to: f64) -> f64 {
+    let (mut kit, at) = (Kit::new(96e3), |s: f64| (s * 96e3) as usize);
+    let y: Vec<f64> = (0..at(to)).map(|i| {
+        if ends.is_some_and(|s| at(s) == i) { kit.silence() }
+        for (s, d, loud) in strokes { if at(*s) == i { kit.hit(*d, 0.005, *loud) } }
+        kit.next(&ALL_UP) as f64
+    }).collect();
+    10.0 * (y[at(from)..].iter().map(|y| y * y).sum::<f64>() / (at(to) - at(from)) as f64 + 1e-20).log10()
+}
+/// Once the last quijada rests its oscillator stands still, and that step isn't heard beside another voice. And one oscillator rattles for all copies: a second, softer quijada keeps it going, and the first, which has ended, isn't heard again by it, whatever sounds beside it.
+#[test]
+fn a_quijada_that_has_ended_stays_silent() {
+    let hats: Vec<_> = (0..4).map(|i| (0.1 * i as f64, Drum::Hat, 1.0)).collect();
+    let mut comes_back = 0.0f32;
+    for speed in [0.4, 0.5, 0.6] { for beside in [Drum::Snare1, Drum::Cymbal1] {
+        let knobs = { let mut k = ALL_UP; k[12] = speed; k };
+        let play = |quijada: bool| {
+            let mut kit = Kit::new(96e3);
+            kit.hit(beside, 0.005, 1.0);
+            if quijada { kit.hit(Drum::Quijada, 0.005, 1.0) }
+            let mut rests = None;
+            let y: Vec<f32> = (0..43200).map(|i| { if rests.is_none() && !kit.copies[0].sounds[own(Drum::Quijada)].awake { rests = Some(i) } kit.next(&knobs) }).collect();
+            (y, rests.unwrap())
+        };
+        let ((with, rests), (without, _)) = (play(true), play(false));
+        let peak = |from: usize, to: usize| (from..to).fold(0.0f32, |m, i| m.max((with[i] - without[i]).abs()));
+        let back = 20.0 * (peak(rests, 43200) / peak(0, rests)).log10();
+        println!("QUIJADA once at {speed} beside {beside:?} rests after {:.2} s, and then is at {back:.0} dB", rests as f32 / 96e3);
+        comes_back = comes_back.max(10f32.powf(back / 20.0));
+    } }
+    // by so much it bends what sounds beside it, as they are one circuit
+    assert!(comes_back < 0.005, "{comes_back}");
+    for (loud, soft) in [(1.0, 0.3), (1.0, 0.1), (0.9, 0.3)] {
+        let of = |quijadas: &[(f64, Drum, f32)]| passage(&[&hats, quijadas].concat(), None, 0.28, 0.36);
+        let [both, second] = [of(&[(0.0, Drum::Quijada, loud), (0.2, Drum::Quijada, soft)]), of(&[(0.2, Drum::Quijada, soft)])];
+        println!("QUIJADA at {loud} and then {soft}: {both:.1} dB, and {second:.1} without the first");
+        assert!((both - second).abs() < 1.0, "{loud} {soft}: {both} {second}");
+    }
+}
+/// What has been told to end goes on ending when another voice is struck beside it.
+#[test]
+fn a_stroke_after_all_notes_off_brings_nothing_back() {
+    for (ended, struck) in [(Drum::Tambourine, Drum::Hat), (Drum::Snare1, Drum::Hat), (Drum::Cymbal1, Drum::Snare2)] { for after in [0.0, 0.003, 0.006, 0.009] {
+        // what is told to end takes some milliseconds
+        let (at, from) = (0.03 + after, 0.036 + after);
+        let of = |first: &[(f64, Drum, f32)]| passage(&[first, &[(at, struck, 1.0)]].concat(), Some(0.03), from, from + 0.03);
+        let (both, second) = (of(&[(0.0, ended, 0.44)]), of(&[(0.0, struck, 1e-6)]));
+        println!("ENDED {ended:?}, and {struck:?} {after} s later: {both:.1} dB, and {second:.1} without the first");
+        assert!(both - second < 3.0, "{ended:?} {struck:?} {after}: {both} {second}");
+    } }
+}
+/// A voice comes to rest without a click beside a loud one that sounds on: what it gave last is far below the loudest of a plain stroke.
+#[test]
+fn a_voice_rests_without_a_click() {
+    let mut wrong = vec![];
+    for d in Drum::ALL { for loud in [1.0, 0.3, 0.05] {
+        let (mut kit, beside) = (Kit::new(96e3), if matches!(d, Drum::Hat | Drum::Cymbal1 | Drum::Cymbal2) { Drum::Snare1 } else { Drum::Hat });
+        kit.hit(d, 0.005, loud);
+        let gives = |kit: &Kit| { let r = kit.ring(d); r.split("last: ").nth(1).and_then(|r| r.split(',').next()?.parse::<f64>().ok()) };
+        let (mut top, mut last, mut i) = (0.0f64, [0.0f64; 96], 0);
+        while let Some(y) = gives(&kit) {
+            if i % 4800 == 0 { kit.hit(beside, 0.005, 1.0) }
+            top = top.max(y.abs());
+            last[i % 96] = y.abs();
+            kit.next(&ALL_UP);
+            i += 1;
+        }
+        let rests = 20.0 * (last.iter().fold(0.0f64, |m, y| m.max(*y)).max(1e-30) / top).log10() + 20.0 * (loud as f64).log10();
+        println!("RESTS {d:?} at {loud} after {:.2} s: {rests:.0} dB in its last millisecond, beside the loudest of a plain stroke", i as f64 / 96e3);
+        if rests > -60.0 { wrong.push((d, loud, rests)) }
+    } }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

@@ -114,8 +114,6 @@ struct Copy {
     life: [Life; DRUMS],
     /// By `own`.
     sounds: [Ring; DRUMS],
-    /// It was cut off, and what its coil and capacitors still give isn't heard until it is struck again or all noises rest.
-    cut: [bool; DRUMS],
 }
 /// What all copies share in a sample: the seconds that it lasts, the noise, and the volts at the quijada's collector.
 struct Shared { dt: f64, hiss: f64, edges: f64 }
@@ -129,7 +127,7 @@ impl Copy {
                 Struck::new(struck::claves, &by(listed("claves"), &["RCL4"]), rate), Struck::new(struck::rim, &by(listed("rim"), &["RRS5"]), rate),
                 Struck::new(struck::cow_bell, &by(listed("cow-bell"), &["RCB6", "RCB7"]), rate),
             ],
-            gates: Gate::ALL.map(|g| Opens::new(rate, g)), noises: Box::new(Noises::new(rate)), guiro: Guiro::new(rate), left: [0.0; DRUMS], life: [STILL; DRUMS], sounds: [Ring::STILL; DRUMS], cut: [false; DRUMS],
+            gates: Gate::ALL.map(|g| Opens::new(rate, g)), noises: Box::new(Noises::new(rate)), guiro: Guiro::new(rate), left: [0.0; DRUMS], life: [STILL; DRUMS], sounds: [Ring::STILL; DRUMS],
         }
     }
     fn awake(&self, d: Drum) -> bool { self.life[d as usize].awake }
@@ -153,10 +151,9 @@ impl Copy {
             sends[Drum::Quijada as usize] = quijada * set.knobs[0][1] / ON[0];
         }
         if self.awake(Drum::Guiro) { sends[Drum::Guiro as usize] = self.guiro.next(pins[Drum::Guiro as usize], set.of[14] as f64, set.knobs[1][0]) * set.knobs[1][1] / ON[1] }
-        // what strays into a voice without a stroke, by the two diodes that all noises stand on, is as loud as the loudest of them
-        let strays = if self.gated() { GATED.iter().map(|d| self.sounds[own(*d)].share()).fold(0.0, f64::max) } else { 0.0 };
+        // the noises' circuit still gives something for a voice that has come to rest: its coil rings out, or the quijada's transistor lets through what rattles for another copy. None of it is heard
         for i in 0..DRUMS {
-            sends[i] = if self.sounds[i].awake { self.sounds[i].heard(sends[i], pace) } else if self.cut[i] { 0.0 } else { sends[i] * strays };
+            sends[i] = if self.sounds[i].awake { self.sounds[i].heard(sends[i], pace) } else { 0.0 };
             sums[i] += sends[i];
         }
         for d in Drum::ALL {
@@ -176,10 +173,7 @@ impl Copy {
         if d == Drum::Guiro { self.guiro.settle() }
         if let Some(g) = d.gate() {
             self.gates[g as usize].settle();
-            if !self.gated() {
-                self.noises.settle();
-                self.cut = [false; DRUMS];
-            }
+            if !self.gated() { self.noises.settle() }
         }
     }
 }
@@ -237,7 +231,6 @@ impl Kit {
             c.sounds[own(d)] = sounds;
         }
         c.life[d as usize] = Life { awake: true, quiet: 0 };
-        c.cut[own(d)] = false;
         if let Some(g) = d.gate() { c.gates[g as usize].strike() }
         c.left[d as usize] = seconds;
         (self.awake, self.quiet) = (true, 0);
@@ -247,7 +240,6 @@ impl Kit {
     fn cut(&mut self, copy: usize, sound: usize) {
         let c = &mut self.copies[copy];
         self.gone[sound].add(c.sounds[sound].cut());
-        c.cut[sound] = true;
         for o in Drum::ALL { if own(o) == sound { c.rest(o) } }
     }
     /// Ends all that sounds, within a few milliseconds.
