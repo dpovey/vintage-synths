@@ -1,0 +1,10 @@
+{
+  "name": "Waltz for Robots",
+  "basis": "our own",
+  "demo": "24:8.47:.05",
+  "values": {
+    "tempo": 170, "last": 12, "every": 4, "vary": 1, "accent": 0.6, "bd_level": 0.75, "cy_level": 0.4, "a_ac": 1,
+    "a_bd": 1025, "a_sd": 272, "a_ch": 1365, "b_ac": 1, "b_bd": 65, "b_sd": 1296, "b_oh": 1024, "b_ch": 341,
+    "f_ac": 273, "f_bd": 1, "f_lt": 1280, "f_ht": 84, "f_cy": 1
+  }
+}

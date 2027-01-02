@@ -1,12 +1,11 @@
-//! ASIO behind `io::Stream`, for interfaces whose maker gives a driver of that kind: input and output come together in one call, by one clock, past Windows' own
+//! ASIO behind `Stream`, for interfaces whose maker gives a driver of that kind: input and output come together in one call, by one clock, past Windows' own
 //! sound system. Such a driver is a COM object that is loaded into this program. Its interface is described here in our own words: what each call is and what
 //! the structures hold is from NAudio (THIRD-PARTY.txt), and nothing of Steinberg's kit is used. ASIO is a trademark of Steinberg Media Technologies GmbH.
 //!
 //! A driver's calls carry nothing by which to tell whose they are, so there is one at a time, and what its calls need is in `NOW` and `ENGINE`. It lives on a
 //! thread of its own, which also passes on the messages for its windows. This is for 64-bit programs: in 32 bits these calls are made another way.
 
-use crate::chain::INPUTS;
-use crate::io::*;
+use crate::{Call, Delay, Stream, Strip, StripMut};
 use crate::number::Kind;
 use std::ffi::{c_char, c_void};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::*};
@@ -14,8 +13,8 @@ use std::sync::{Arc, Mutex, TryLockError, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-/// Channels that are opened at most, each way.
-const MOST: usize = INPUTS;
+/// Channels that are opened at most, each way: as many as the pedalboard shows.
+const MOST: usize = 64;
 /// How long a driver may take to load and open, and to end.
 const OPENS: Duration = Duration::from_secs(5);
 const ENDS: Duration = Duration::from_secs(2);

@@ -77,6 +77,6 @@ The MK2's PLAY and STOP turn START on and off; REWIND and FAST FORWARD load the 
 - Pitch wheel and mod wheel do nothing.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
-**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 8 % with the first patch's rhythm, 11 % with Hot Preamp, the dearest patch, and up to 17 % with every voice struck eight times a second.
+**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, about 8 % with the first patch's rhythm, 11 % with Hot Preamp, the dearest patch, and up to 17 % with every voice struck eight times a second, or 53 % by hand with every stroke of another loudness.
 
 How it works, with the measurements: [design](../../notes/drum-k66.md). Where the numbers come from: [findings](../../notes/findings.md#drum-k66-based-on-the-korg-mini-pops-7).

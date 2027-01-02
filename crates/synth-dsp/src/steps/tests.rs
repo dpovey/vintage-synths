@@ -873,3 +873,53 @@ fn a_part_that_moves_has_a_range() {
     assert_eq!([1e-4, 2e-4].map(|size| moved(None, size)), [true, false]);
     assert_eq!([0.0, 1e-5, 2e-4, 3e-4].map(|size| moved(Some([1e-5, 2e-4]), size)), [true, true, true, false]);
 }
+/// What a `damped` capacitor is for. A switch shorts it to a source that jumps, and lets it go: nothing of the jump is left, as with an `emptied` one, where the trapezoidal rule has all of it
+/// still swinging. And a coil rings on through it, which `emptied` ends.
+#[test]
+fn a_damped_capacitor_neither_swings_nor_stops_what_rings() {
+    let rule = |c: &mut Circuit, a: Node, b: Node, how: usize| match how { 0 => {}, 1 => c.emptied(a, b), _ => c.damped(a, b) };
+    let left = [0, 1, 2].map(|how| {
+        let mut c = Circuit::default();
+        let (source, a) = (c.source(), c.node());
+        c.capacitor(source, a, 10e-9);
+        let switch = c.swept(a, GROUND, 1.0);
+        rule(&mut c, a, source, how);
+        let mut s = Steps::<1>::new(&c, &[In::Volts(source)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        for i in 0..30 {
+            s.input(0, 0, if i < 10 { 0.0 } else { 1.0 });
+            if i == 25 { s.size(switch, 0, 1e-6) }
+            s.process();
+        }
+        s.output(0)[0].abs()
+    });
+    // at a twentieth of the sample rate
+    let rings = [0, 1, 2].map(|how| {
+        let mut c = Circuit::default();
+        let a = c.node();
+        c.resistor(a, GROUND, 1e6);
+        c.capacitor(a, GROUND, 11e-9);
+        c.inductor(a, GROUND, 0.1);
+        rule(&mut c, a, GROUND, how);
+        let mut s = Steps::<1>::new(&c, &[In::Amps(a)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        let play = |s: &mut Steps<1>| -> Vec<f64> { (0..420).map(|i| { s.input(0, 0, if i < 10 { 1e-3 } else { 0.0 }); s.process(); s.output(0)[0] }).collect() };
+        let y = play(&mut s);
+        s.reset();
+        assert_eq!(y, play(&mut s), "after a reset it starts as at first");
+        let loud = |y: &[f64]| 10.0 * y.iter().map(|x| x * x).sum::<f64>().log10();
+        loud(&y[20..220]) - loud(&y[220..])
+    });
+    println!("left of 1 V: {left:.5?}; the coil falls in 200 samples by {rings:.2?} dB");
+    assert!(left[0] > 0.5 && left[1] < 1e-3 && left[2] < 1e-3, "{left:?}");
+    assert!(rings[0] < 1.0 && rings[1] > 30.0 && rings[2] < 0.1 * rings[1], "{rings:?}");
+}
+/// `shared` begins each of its ways where the sample began, and knows nothing of where a `damped` capacitor stood the sample before.
+#[test]
+#[should_panic(expected = "no `damped` capacitors")]
+fn a_shared_sample_has_no_damped_capacitors() {
+    let mut c = Circuit::default();
+    let (source, a) = (c.source(), c.node());
+    c.resistor(source, a, 1e3);
+    c.capacitor(a, GROUND, 10e-9);
+    c.damped(a, GROUND);
+    Steps::<1>::new(&c, &[In::Volts(source)], &[Out::Volts(a, GROUND)], SR).unwrap().shared([0], [([5.0], 1.0)]);
+}

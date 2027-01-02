@@ -263,20 +263,21 @@ impl ChipEcho {
 
     pub fn process(&mut self, settings: &Settings, left: &mut [f32], right: &mut [f32]) {
         self.settings = *settings;
-        if self.resting {
-            if left.iter().chain(right.iter()).all(|x| x.abs() * VOLTS <= HUSH) {
-                self.slow.skip(self.goal().depth, settings.vibrato, left.len() as f64 * if self.doubled.is_some() { 2.0 } else { 1.0 } / self.rate);
-                left.fill(0.0);
-                right.fill(0.0);
-                return;
-            }
-            self.resting = false;
-        }
-        if self.fresh { self.begin() }
-        let goal = self.goal();
+        let (goal, patience) = (self.goal(), (PATIENCE_S * self.rate) as usize);
         let (ease, fade) = ((1.0 - (-1.0 / (KNOB_S * self.rate)).exp()) as f32, (1.0 / (FADE_S * self.rate)) as f32);
+        let seconds = if self.doubled.is_some() { 2.0 } else { 1.0 } / self.rate;
+        // whether it rests is asked at every sample, as the host's blocks mustn't decide where the chips' clock starts
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             let x = 0.5 * VOLTS * (*l + *r);
+            if self.resting {
+                if x.abs() <= HUSH {
+                    self.slow.skip(goal.depth, settings.vibrato, seconds);
+                    (*l, *r) = (0.0, 0.0);
+                    continue;
+                }
+                self.resting = false;
+            }
+            if self.fresh { self.begin() }
             let y = match self.doubled.take() {
                 Some(mut d) => {
                     let [a, b] = d[0].up(x).map(|x| self.step(x, &goal, ease, fade));
@@ -287,10 +288,10 @@ impl ChipEcho {
                 None => self.step(x, &goal, ease, fade),
             };
             [*l, *r] = y.map(|y| y / VOLTS);
-        }
-        if self.quiet as f64 > PATIENCE_S * self.rate {
-            self.silence();
-            self.resting = true;
+            if self.quiet > patience {
+                self.silence();
+                self.resting = true;
+            }
         }
     }
 

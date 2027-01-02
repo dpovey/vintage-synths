@@ -1,0 +1,10 @@
+{
+  "name": "Washing the Cymbal",
+  "basis": "our own",
+  "demo": "24:9.0:.05",
+  "values": {
+    "tempo": 108, "vary": 1, "every": 4, "accent": 0.6, "bd_level": 0.7, "cy_level": 0.42, "hh_level": 0.35,
+    "a_ac": 1025, "a_bd": 577, "a_sd": 4112, "a_cy": 21845, "b_ac": 1025, "b_bd": 16961, "b_sd": 4112, "b_cy": 21845,
+    "b_ch": 34952, "f_ac": 257, "f_bd": 257, "f_lt": 20560, "f_ht": 41120, "f_cy": 257
+  }
+}

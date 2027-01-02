@@ -13,6 +13,7 @@ pub enum Kind {
     Organ,
     Digital,
     Patching,
+    Vocoder,
     Drums,
 }
 
@@ -26,6 +27,7 @@ impl Kind {
             Kind::Organ => "Organ",
             Kind::Digital => "Digital",
             Kind::Patching => "Cables and pins",
+            Kind::Vocoder => "Vocoder",
             Kind::Drums => "Drums",
         }
     }
@@ -62,6 +64,8 @@ synths! {
     monoob74 Monophonic,
     stringa74 Strings,
     wireom75 Monophonic,
+    talke76 Vocoder,
+    talke77 Vocoder,
     twiny77 Polyphonic,
     drumr78 Drums,
     duoa78 Duophonic,
@@ -73,6 +77,7 @@ synths! {
     drumr80 Drums,
     octaob80 Polyphonic,
     bassr81 Monophonic,
+    drumr81 Drums,
     octar81 Polyphonic,
     druml82 Drums,
     monor82 Monophonic,
@@ -115,9 +120,9 @@ fn they_are_in_the_order_of_their_years() {
 
 #[cfg(test)]
 #[test]
-fn each_is_built_for_the_browser() {
+fn each_is_built_for_the_browser_except_what_needs_a_voice() {
     let which = include_str!("../../web/engine/src/which.rs");
-    for e in ALL { assert!(which.contains(&format!("return {}::APART;", e.id)), "web/engine/src/which.rs lacks {}", e.id) }
+    for e in ALL.iter().filter(|e| e.kind != Kind::Vocoder) { assert!(which.contains(&format!("return {}::APART;", e.id)), "web/engine/src/which.rs lacks {}", e.id) }
 }
 
 #[cfg(test)]

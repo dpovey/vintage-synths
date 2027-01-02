@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 synth-host.workspace = true
+synth-io.workspace = true
 synth-plugin.workspace = true
 synth-dsp.workspace = true
 wahdu82 = { path = "../plugins/wahdu82" }
@@ -21,6 +22,7 @@ fuzzeh70 = { path = "../plugins/fuzzeh70" }
 drivepc79 = { path = "../plugins/drivepc79" }
 phasemx74 = { path = "../plugins/phasemx74" }
 flangeeh78 = { path = "../plugins/flangeeh78" }
+flangean79 = { path = "../plugins/flangean79" }
 phasese68 = { path = "../plugins/phasese68" }
 phasemu75 = { path = "../plugins/phasemu75" }
 chorusr82 = { path = "../plugins/chorusr82" }
@@ -29,7 +31,9 @@ rotorle63 = { path = "../plugins/rotorle63" }
 phasecm74 = { path = "../plugins/phasecm74" }
 pitchev75 = { path = "../plugins/pitchev75" }
 filtermu72 = { path = "../plugins/filtermu72" }
+filtersy75 = { path = "../plugins/filtersy75" }
 phaseeh74 = { path = "../plugins/phaseeh74" }
+chorusbo79 = { path = "../plugins/chorusbo79" }
 chorusbo85 = { path = "../plugins/chorusbo85" }
 chorusr79 = { path = "../plugins/chorusr79" }
 echor77 = { path = "../plugins/echor77" }
@@ -38,7 +42,10 @@ echoeh78 = { path = "../plugins/echoeh78" }
 echobo81 = { path = "../plugins/echobo81" }
 fuzzse73 = { path = "../plugins/fuzzse73" }
 fuzzty75 = { path = "../plugins/fuzzty75" }
+fuzzif75 = { path = "../plugins/fuzzif75" }
 compad72 = { path = "../plugins/compad72" }
+compur70 = { path = "../plugins/compur70" }
+eqpu61 = { path = "../plugins/eqpu61" }
 tape70 = { path = "../plugins/tape70" }
 crossbeam-queue = "0.3"
 atomic_refcell = "0.1"
@@ -47,23 +54,6 @@ serde_json = "1"
 # the egui version the panels use
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
 png = "0.18"
-
-[target.'cfg(target_os = "macos")'.dependencies]
-# the versions `cpal` uses in the app
-libc = "0.2"
-objc2 = "0.6"
-block2 = "0.6"
-objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2", "objc2-core-audio-types"] }
-objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes", "bitflags"] }
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFBase", "CFDictionary", "CFNumber", "CFString"] }
-
-[target.'cfg(windows)'.dependencies]
-# the versions `cpal` uses in the app
-windows = { version = "0.62", features = [
-    "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_Security", "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
-] }
-windows-core = "0.62"
 
 [dev-dependencies]
 synth-host = { workspace = true, features = ["trials"] }

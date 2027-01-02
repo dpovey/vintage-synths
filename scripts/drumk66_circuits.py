@@ -518,16 +518,6 @@ def fades(y, rate, db):
     """Milliseconds from its loudest 5 to so many dB below them."""
     b = int(.005 * rate); e = np.array([np.sqrt(np.mean(y[i:i+b] ** 2)) for i in range(0, len(y) - b, b)]); k = int(e.argmax()); under = np.nonzero(e[k:] < e[k] * 10 ** (-db / 20))[0]
     return 5 * under[0] if len(under) else np.nan
-def tones(y, rate, many):
-    """Its strongest tones, at least a third of an octave apart: hertz, and the milliseconds in which each falls to a third, from 2 to 20 dB below its top."""
-    from scipy.signal import butter, hilbert, sosfiltfilt
-    n = 1 << 19; f = np.fft.rfftfreq(n, 1 / rate); p = np.abs(np.fft.rfft(y * np.hanning(2 * len(y))[len(y):], n)); p[f < 40] = 0; found = []
-    for _ in range(many):
-        hz = f[int(p.argmax())]; p[(f > hz / 1.26) & (f < hz * 1.26)] = 0
-        e = 20 * np.log10(np.abs(hilbert(sosfiltfilt(butter(2, [hz * .75, min(hz * 1.25, .49 * rate)], "band", fs=rate, output="sos"), np.r_[y, np.zeros(2000)])))[:len(y)] + 1e-9)
-        k = int(e.argmax()); t = np.arange(len(y)) / rate; end = k + np.argmax(np.r_[e[k:], -999] < e[k] - 20); used = np.arange(len(y)); used = (used > k + rate / hz) & (used < end) & (e < e[k] - 2)
-        found.append((hz, -8686 / np.polyfit(t[used], e[used], 1)[0] if used.sum() > 20 else np.nan))
-    return sorted(found)
 def recording(names):
     import wave
     folder, *names = names
@@ -540,7 +530,7 @@ def recording(names):
                   f"ms to -10 and -20 dB: recorded {fades(x, rate, 10):.0f} {fades(x, rate, 20):.0f}, ours {fades(y, RATE, 10):.0f} {fades(y, RATE, 20):.0f}", flush=True)
         else:
             many = 2 if v == "cowbell" else 1
-            say = lambda y, rate: ", ".join(f"{hz:.0f} Hz {ms:.1f} ms" for hz, ms in tones(y, rate, many))
+            say = lambda y, rate: ", ".join(f"{hz:.0f} Hz {ms:.1f} ms" for hz, ms in spice.tones(y, rate, many))
             print(f"{v:11} recorded {say(x, rate)}; ours {say(y, RATE)}", flush=True)
 def numbers(names):
     """What the tests compare with: every n-th sample. 187 keeps clear of the tones."""

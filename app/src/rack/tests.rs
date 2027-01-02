@@ -77,3 +77,22 @@ fn a_volume_slider_works() {
     assert!(saved.contains(r#""[{\"volume\":0.3149"#), "{saved}");
     assert!(saved.contains("\"bindings\":\"[]\""), "{saved}");
 }
+
+#[test]
+fn the_keyboards_menu_says_what_is_heard() {
+    let off = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    for (all, not, says) in [
+        (&[][..], &[][..], "None connected"), (&["A"], &[], "All keyboards"), (&["A", "B"], &[], "All keyboards"), (&["A", "B"], &["B"], "A"),
+        (&["A", "B", "C"], &["B"], "2 of 3 keyboards"), (&["A", "B"], &["A", "B"], "No keyboard"), (&["A"], &["B"], "A"),
+    ] { assert_eq!(heard(all, &off(not)), says, "{all:?} without {not:?}") }
+}
+
+/// Settings from before there was an input.
+#[test]
+fn older_settings_are_read() {
+    let d = folder("older");
+    fs::write(d.join("app.json"), br#"{"synth":null,"device":"coreaudio:x","buffer":64,"midi_off":["B"]}"#).unwrap();
+    let s = Store::new(Some(d.clone())).settings();
+    assert_eq!((s.device.as_deref(), s.buffer, s.input, s.channel, s.midi_off), (Some("coreaudio:x"), 64, None, 0, vec!["B".to_string()]));
+    fs::remove_dir_all(d).unwrap();
+}

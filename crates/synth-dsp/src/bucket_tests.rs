@@ -3,7 +3,7 @@ use std::f64::consts::TAU;
 
 const RATE: f64 = 96_000.0;
 /// A chip that does nothing but sample and wait.
-const PURE: Chip = Chip { stages: 1024, gain: 1.0, window: 1e3, corner: 3, lean: 0.0, spill: [0.0; 2], lag: [0.0; 2], hiss: 0.0 };
+const PURE: Chip = Chip { stages: 1024, twin: false, gain: 1.0, window: 1e3, corner: 3, lean: 0.0, spill: [0.0; 2], lag: [0.0; 2], hiss: 0.0 };
 
 fn db(x: f64) -> f64 {
     20.0 * x.max(1e-12).log10()
@@ -36,11 +36,13 @@ fn sinc(x: f64) -> f64 {
 /// Half as many clock periods as stages, to a fraction of a sample, at clocks slower and faster than the host.
 #[test]
 fn a_sound_takes_half_as_many_periods_as_there_are_stages() {
-    for (chip, clock) in [(Chip::SAD1024, 35_123.0), (Chip::SAD1024, 1.5e6), (Chip::MN3007, 13_300.0), (Chip::MN3007, 96_000.0), (Chip::MN3005, 10_100.0), (Chip::MN3204, 200_300.0)] {
+    for (chip, clock) in [(Chip::SAD1024, 35_123.0), (Chip::SAD1024, 1.5e6), (Chip::MN3007, 13_300.0), (Chip::MN3007, 96_000.0), (Chip::MN3005, 10_100.0), (Chip::MN3204, 200_300.0), (Chip::MN3010, 34_800.0), (Chip::MN3010, 1.3e6)] {
         for hz in [200.0, 1410.0, 3500.0] {
             let mut b = Buckets::new(&Chip { spill: [0.0; 2], ..chip }, RATE);
             let due = b.delay_at(clock);
             let y = play(&mut b, |_| clock, sine(hz, 0.1), due + 0.6);
+            // two rows in turns hold each sample for two ticks, which is half a tick later on average
+            let due = due + if chip.twin { 0.5 / clock } else { 0.0 };
             let off = (-tone(&y, hz).1 - due * hz + 0.5).rem_euclid(1.0) - 0.5;
             println!("{} stages, {clock} Hz: {:.3} ms, {hz} Hz off by {:.1e} s", chip.stages, 1e3 * due, off / hz);
             assert!((off / hz).abs() < 1e-7);
@@ -62,6 +64,27 @@ fn the_treble_falls_with_the_clock() {
             assert!((ours - due).abs() < 0.05);
         }
     }
+}
+/// Two rows that take turns: together as treble as one row by itself at half the clock, without that one's folds. Panasonic's curves of the MN3010, in dB by kilohertz and a row's clock.
+#[test]
+fn two_rows_are_one_without_its_folds() {
+    for (row, points) in [(10e3, [(1.0, 0.0), (3.0, -1.1), (4.0, -2.6)]), (40e3, [(3.0, 0.0), (10.0, -0.9), (17.0, -3.3)]), (100e3, [(10.0, -0.2), (20.0, -0.9), (30.0, -2.0)])] {
+        for (khz, sheet) in points {
+            let mut b = Buckets::new(&Chip::MN3010, 4.0 * RATE);
+            // `play` counts at a quarter of this one's rate
+            let (clock, hz) = (2.0 * row / 4.0, khz * 250.0);
+            let y = play(&mut b, |_| 4.0 * clock, sine(hz, 0.01), 0.8);
+            let (ours, part) = (db(tone(&y, hz).0 / 0.01 / 0.88), khz * 1e3 / row);
+            let due = db(sinc(part) * (-0.04 * (1.0 - (TAU * part).cos())).exp());
+            println!("rows at {row}, {khz} kHz: {ours:.2} dB, theory {due:.2}, sheet {sheet}");
+            assert!((ours - due).abs() < 0.05 && (ours - sheet).abs() < 0.9);
+        }
+    }
+    // 14 kHz with rows at 20 kHz each: one row gives back 6 kHz as loud as the tone, two hardly any of it
+    let image = |chip: Chip, clock: f64| { let mut b = Buckets::new(&Chip { spill: [0.0; 2], ..chip }, RATE); let y = play(&mut b, |_| clock, sine(14e3, 0.01), 0.8); db(tone(&y, 6e3).0 / 0.01) };
+    let (one, two) = (image(Chip::MN3204, 20e3), image(Chip::MN3010, 40e3));
+    println!("14 kHz comes back at 6 kHz with {one:.1} dB from one row, {two:.1} from two");
+    assert!(one > -2.0 && two < -60.0);
 }
 /// The MN3205 loses its treble in a shelf that begins at a thirtieth of the clock: both curves of its sheet, in dB by kilohertz.
 #[test]
@@ -129,6 +152,7 @@ fn it_distorts_as_the_data_sheets_say() {
         ("MN3207", Chip::MN3207, [(0.3, 0.4), (0.4, 0.8), (0.45, 1.35), (0.5, 2.1)]),
         ("MN3204", Chip::MN3204, [(0.3, 0.3), (0.5, 0.65), (0.7, 1.9), (0.83, 4.0)]),
         ("MN3205", Chip::MN3205, [(0.25, 0.8), (0.35, 1.32), (0.45, 2.25), (0.6, 5.2)]),
+        ("MN3010", Chip::MN3010, [(0.7, 0.45), (1.0, 0.36), (2.0, 0.95), (2.2, 2.0)]),
         ("SAD1024", Chip::SAD1024, [(0.354, 0.45), (0.53, 1.4), (0.636, 2.25), (0.707, 2.75)]),
     ] {
         for (volts, sheet) in points {
@@ -227,4 +251,40 @@ fn what_it_costs() {
             println!("{name}, two at {RATE} Hz, clock {clock}: {:.2} % of a core", 100.0 * times[times.len() / 4]);
         }
     }
+}
+
+/// Of two rows, one sum serves two ticks. A chip that loses next to nothing more by its clock works every one out anew: the same bits, also after `clear` and `renew`.
+#[test]
+fn a_row_is_the_same_a_tick_later() {
+    for leak in [0.0, 0.01] {
+        let play = |by_clock: f32| {
+            let (mut b, mut noise) = (Buckets::<2>::new(&Chip { spill: [Chip::MN3010.spill[0], by_clock], ..Chip::MN3010 }, 96e3), crate::Noise::new(11));
+            b.leak(leak);
+            (0..60_000).map(|i| {
+                if i == 20_000 { b.clear() }
+                if i == 40_000 { b.renew() }
+                let y = b.out(20e3 * 80f64.powf(0.5 - 0.5 * (i as f64 * 7e-4).cos()));
+                b.put([noise.next(), if i % 9000 < 3000 { 0.0 } else { 0.3 * noise.next() }]);
+                y
+            }).collect::<Vec<_>>()
+        };
+        assert!(play(0.0) == play(1e-30));
+    }
+}
+/// After a rest the clock stands where it would have without one, and `clear` leaves nothing of before.
+#[test]
+fn the_clock_goes_on_in_a_rest() {
+    let clock = |i: usize| 20e3 * 80f64.powf(0.5 - 0.5 * (i as f64 * 7e-4).cos());
+    let play = |rests: std::ops::Range<usize>| {
+        let (mut b, mut noise) = (Buckets::<1>::new(&Chip::MN3010, 96e3), crate::Noise::new(11));
+        (0..60_000).map(|i| {
+            if rests.contains(&i) { b.idle(clock(i)); return [0.0] }
+            if i == 30_000 { b.clear() }
+            let y = b.out(clock(i));
+            b.put([if (10_000..30_000).contains(&i) { 0.0 } else { noise.next() }]);
+            y
+        }).collect::<Vec<_>>()
+    };
+    let whole = play(0..0);
+    for from in [12_345, 29_999] { assert!(play(from..30_000)[30_000..] == whole[30_000..]) }
 }

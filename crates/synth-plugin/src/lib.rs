@@ -156,7 +156,7 @@ const fn parted(outputs: u32, parts: &'static [&'static str]) -> AudioIOLayout {
 pub const BLOCK: usize = 32;
 
 /// The plug-ins with a `RUN`, which every one's tests compare with this. So does a test the list in docs/using.md.
-const PLAY_AND_STOP: [&str; 11] = ["Drum-K66", "Drum-K79", "Drum-L82", "Drum-Ob80", "Drum-R78", "Drum-R80", "Drum-R83", "Bass-R81", "Sample-F83", "Table-P82", "Desk-E71"];
+const PLAY_AND_STOP: [&str; 12] = ["Drum-K66", "Drum-K79", "Drum-L82", "Drum-Ob80", "Drum-R78", "Drum-R80", "Drum-R81", "Drum-R83", "Bass-R81", "Sample-F83", "Table-P82", "Desk-E71"];
 
 pub trait Instrument: 'static {
     const NAME: &'static str;
@@ -850,6 +850,7 @@ impl<I: Instrument> Synth<I> {
 
     /// For each synth's tests: the panel shows every parameter once, and presets use real ids and legal values.
     pub fn check_panel_and_presets() {
+        Self::check_stack();
         Self::check_strikes();
         Self::check_every_key();
         Self::check_reset();

@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 synth-host.workspace = true
+synth-io.workspace = true
 synth-plugin.workspace = true
 monor82 = { path = "../plugins/monor82" }
 polys78 = { path = "../plugins/polys78" }
@@ -25,6 +26,7 @@ octar81 = { path = "../plugins/octar81" }
 twiny77 = { path = "../plugins/twiny77" }
 drumk79 = { path = "../plugins/drumk79" }
 drumr80 = { path = "../plugins/drumr80" }
+drumr81 = { path = "../plugins/drumr81" }
 drumr78 = { path = "../plugins/drumr78" }
 drumk66 = { path = "../plugins/drumk66" }
 drumr83 = { path = "../plugins/drumr83" }
@@ -39,6 +41,8 @@ gride71 = { path = "../plugins/gride71" }
 frankensynth26 = { path = "../plugins/frankensynth26" }
 monoob74 = { path = "../plugins/monoob74" }
 stringa74 = { path = "../plugins/stringa74" }
+talke76 = { path = "../plugins/talke76" }
+talke77 = { path = "../plugins/talke77" }
 wireom75 = { path = "../plugins/wireom75" }
 cpal = "0.18"
 # the egui version the panels use

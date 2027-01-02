@@ -1,0 +1,73 @@
+# The TR-606's two toms: each an op-amp with a bridged T that rings, sharp at first. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the sub board. How to read this: circuits/README.md
+input low-data LT
+input high-data HT
+input trigger TRIG
+input swell SWELL
+input room ROOM
+output mix MIX
+
+# the divider that both hang on
+R322 resistor 10k +15 c306
+C306 capacitor 47u c306 ground
+
+# the low one
+# its two transistors let the common trigger through while its data line is up
+# (the schematic calls it R203, and the board R303)
+R303 resistor 22k low-data low-gate1
+R306 resistor 10k low-gate1 ground
+Q303 npn 2SC945:P low-gate1 low-gate2 ground
+R307 resistor 10k low-gate2 low-gate3
+R308 resistor 4.7k low-gate3 trigger
+Q304 pnp 2SA733:P low-gate3 low-struck trigger
+C329 capacitor 1n low-gate3 trigger
+R312 resistor 10k low-struck low-edge
+R311 resistor 1k low-edge ground
+C301 capacitor 4.7n low-edge low-plus
+R320 resistor 22k c306 low-plus
+R329 resistor 47k low-plus ground
+IC9a op-amp 700k low-plus low-minus low-ring
+R324 resistor 1M low-minus low-half
+R325 resistor 1M low-half low-ring
+C304 capacitor 27n low-minus low-mid
+C305 capacitor 27n low-mid low-ring
+R323 resistor 180 low-mid low-leg
+R318 resistor 820 low-leg ground
+# what shorts a part of the T's leg at first: `swell.txt` has its envelope
+R317 resistor 680k swell low-bends
+R319 resistor 39k low-bends ground
+Q307 npn 2SC945:P low-bends low-leg ground
+R326 resistor 15k low-ring low-out
+C308 capacitor 1u low-out top
+
+# the high one
+# its two transistors let the common trigger through while its data line is up
+R301 resistor 22k high-data high-gate1
+R302 resistor 10k high-gate1 ground
+Q301 npn 2SC945:P high-gate1 high-gate2 ground
+R304 resistor 10k high-gate2 high-gate3
+R305 resistor 4.7k high-gate3 trigger
+Q302 pnp 2SA733:P high-gate3 high-struck trigger
+C330 capacitor 1n high-gate3 trigger
+R309 resistor 10k high-struck high-edge
+R310 resistor 1k high-edge ground
+C307 capacitor 3.9n high-edge high-plus
+R328 resistor 22k c306 high-plus
+R330 resistor 47k high-plus ground
+IC9b op-amp 700k high-plus high-minus high-ring
+R335 resistor 1M high-minus high-half
+R336 resistor 1M high-half high-ring
+C310 capacitor 18n high-minus high-mid
+C311 capacitor 18n high-mid high-ring
+R334 resistor 100 high-mid high-leg
+R333 resistor 820 high-leg ground
+# what shorts a part of the T's leg at first: `swell.txt` has its envelope
+R331 resistor 680k swell high-bends
+R332 resistor 22k high-bends ground
+Q308 npn 2SC945:P high-bends high-leg ground
+R327 resistor 15k high-ring high-out
+C309 capacitor 1u high-out top
+
+# one knob for both, and for the room's noise
+R349 resistor 100k room top
+VR5 pot 50kB top wiper ground
+R108 resistor 22k wiper mix

@@ -96,6 +96,7 @@ kept crates/synth-dsp/src/breadboard/build.rs 19 it builds whatever circuit a li
 kept crates/synth-dsp/src/schematic.rs 6 it builds whatever circuit a drawing in the app has as data, and types no value
 kept crates/synth-dsp/src/bass_filter.rs 4 the Early effect of three transistors as resistors, and two followers in the place of the input pair's bases
 kept crates/synth-dsp/src/fx/octave_circuit.rs 4 the transformer as the resistors that stand for it, and the octave's switch
+kept crates/synth-dsp/src/fx/passive_circuit.rs 9 the output transformer's coils, its leakage and its ohms, with the numbers that its type has in circuits/types.txt; the ohms before the grids, which the network's list gives; and the line that it plays into
 kept crates/synth-dsp/src/fx/overdrive_circuit.rs 1 the output of the first chip, whose inside no drawing has
 kept plugins/bassr81/src/circuits/control.rs 1 the BA662A's control pin, whose inside no drawing has
 kept plugins/bassr81/src/circuits/oscillator.rs 2 the WAVEFORM switch, which the drawing leaves out
@@ -105,6 +106,8 @@ kept crates/synth-dsp/src/chop.rs 9 it wires a chopper whose values its caller t
 kept plugins/drumr80/src/kit.rs 6 LEVEL's amplifier as 100 kΩ, which `Level` counts in, turned over by two of 10 kΩ, and a mix of two tones as a source with the resistance that it has
 kept plugins/drumr80/src/kit/drawn.rs 2 LEVEL's amplifier as 100 kΩ, which `Level` counts in
 kept plugins/drumr80/src/kit/snare.rs 1 a leak that was fitted to a recorded machine, and is no part of the original
+kept crates/synth-dsp/src/pedal_chorus/circuits.rs 1 the foot switch's transistor, as a resistance that moves
 kept plugins/drumk66/src/kit/amp.rs 1 VOLUME with the jacks' resistors, whose values `volume` takes from the list, as the one load that it is
 kept plugins/drumk66/src/kit/drawn.rs 1 a volume slider and the resistor behind it, from the list, as the one load that they are to a voice
+kept plugins/drumr81/src/kit/mixer.rs 2 what the five voices are to the mixer, and what the six oscillators' resistors are to the filters, each from the list as the one load that it is
 kept crates/synth-dsp/src/pedal_echo/circuits.rs 3 what the NE570's two inputs are to the circuits before them, as no drawing has its inside; and the foot switch's transistor, as a resistance that moves

@@ -1,0 +1,10 @@
+{
+  "name": "Silver Commuter",
+  "basis": "our own",
+  "demo": "24:7.62:.05",
+  "values": {
+    "tempo": 126, "vary": 1, "every": 4, "accent": 0.62, "bd_level": 0.8, "hh_level": 0.55, "a_ac": 16705,
+    "a_bd": 1281, "a_sd": 4112, "a_oh": 32896, "a_ch": 23901, "b_ac": 16705, "b_bd": 17673, "b_sd": 36880,
+    "b_oh": 16512, "b_ch": 7517, "f_ac": 21777, "f_bd": 257, "f_sd": 53264, "f_lt": 3208, "f_ht": 580, "f_ch": 4369
+  }
+}

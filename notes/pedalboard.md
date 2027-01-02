@@ -6,7 +6,7 @@ to the board (download it and open it in a browser).
 ## Decision
 
 A program of its own, beside the [synth app](app.md), hosts the effects' crates as the app hosts the synths, and draws their own panels as pedals on one board.
-Both programs share the host code, in the crate `synth-host`. The synth app stays without a permission for the microphone.
+Both programs share the host code, in the crate `synth-host`, and the sound devices, in `synth-io`. The synth app opens an input only for a vocoder.
 
 | Question | Decision | Because |
 |---|---|---|
@@ -25,7 +25,7 @@ Echo-R77, Plate-Et57 and Tape-70.
 
 | Left out | Why |
 |---|---|
-| Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes |
+| Talk-E76, Talk-E77 | a vocoder needs a voice and a synth, as a side chain or as notes; the synth app plays them |
 | Mono-K78's insert | it is a synth's filter, opened by notes |
 
 Tape-70 works as a looper. Its SONG key follows a host's song, and here there is none, so it does nothing. Filter-Ma74's SONG SYNC and Echo-Bo81's SYNC do nothing either.
@@ -133,7 +133,7 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 ## Windows
 
-`pedalboard/src/windows.rs` is the system's part, `follow.rs` what keeps the two sides in step.
+`crates/synth-io/src/windows.rs` is the system's part, `follow.rs` what keeps the two sides in step.
 
 **How a block is opened,** for each side by itself:
 
@@ -153,8 +153,8 @@ If that runs out, there is a gap, and it keeps 0.5 ms more from then on, up to 1
 | Checked | How |
 |---|---|
 | The following: clocks up to 500 millionths apart, 44.1 to 48 and 96 to 44.1 kHz, calls up to 4 ms late, gaps of 10 to 100 ms at either side, an input that stops for a while, a device that starts slowly | tests with made-up clocks; what isn't the tone is at least 66 dB below it |
-| The window with all 30 pedals, and the list of devices | under Wine |
-| Sound out and in again, and the tests of the Windows part | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone. 12 of 15 recordings had no gap, in blocks of 96, 256 and 480; the other three had one or two (F-2056) |
+| The window with 0.5.0's 30 pedals, and the list of devices | under Wine |
+| Sound out and in again, and the tests of the Windows part | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone. 12 of 15 recordings had no gap, in blocks of 96, 256 and 480; the other three had one or two (F-2065) |
 | The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512. The check allows two gaps in 15 s and a second try; the faults that it is for mostly made 11 and more |
 | Windows' refusal of the microphone: the message | the same computer, which refused it at first |
 | **Not checked:** a real interface, a guitar, a device pulled out while playing, whether the delay it shows is right (the virtual cable adds 8 to 120 ms of its own, other ones each time), Windows 11 | needs somebody with a PC: [what to try](#what-to-try-with-a-guitar), steps 1 to 10 |

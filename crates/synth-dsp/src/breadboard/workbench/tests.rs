@@ -343,6 +343,208 @@ fn a_drag_is_one_step_whatever_it_passes() {
     assert_eq!(bench.text(), text);
     bench.stop();
 }
+/// Holds the thread where it asks for the knobs, which it does with what it is to make already in its hand.
+struct Gate(std::sync::mpsc::Receiver<()>, std::sync::mpsc::Sender<()>);
+impl Gate {
+    /// `making`: at the next circuit that it makes. Otherwise when it next looks, with nothing to make.
+    fn new(bench: &Arc<Workbench>, making: bool) -> Self {
+        let ((came, comes), (go, goes)) = (std::sync::mpsc::channel(), std::sync::mpsc::channel());
+        let (at, held) = (Arc::downgrade(bench), std::cell::Cell::new(false));
+        bench.follow(Some(Box::new(move || {
+            if !held.get() && at.upgrade().is_some_and(|b| b.lock().busy == making) {
+                held.set(true);
+                came.send(()).unwrap();
+                goes.recv().unwrap();
+            }
+            vec![0.15; 2]
+        })));
+        Self(comes, go)
+    }
+    fn held(&self) { self.0.recv_timeout(Duration::from_secs(120)).unwrap() }
+    fn open(&self) { self.1.send(()).unwrap() }
+}
+/// Forty diodes more, which take too many sums.
+fn dear(bench: &Arc<Workbench>) {
+    let many = (1..=40).map(|i| (format!("X{i}"), Change::Add(Kind::read("diode", "1N914").unwrap(), vec!["clipped".into(), "ground".into()])));
+    assert!(bench.set(bench.look().changes.into_iter().chain(many).collect(), true));
+}
+/// What can't be played goes back to what was there when it came, `text`, and not to what the thread made last. `order` is what the player does after C8 was 10 nF.
+fn goes_back(text: &str, order: impl Fn(&Arc<Workbench>)) {
+    let base = "breadboard 1\nC8 = 10n\n";
+    let (bench, _player) = begun();
+    bench.change("C8", farads(10e-9), true);
+    wait(&bench);
+    order(&bench);
+    let shown = wait(&bench);
+    assert!(matches!(shown.said, Said::Refused(Fault { why: Why::TooDear(_), .. })), "{:?}", shown.said);
+    assert_eq!(bench.text(), text);
+    // what is shown is what sounds
+    { let g = bench.lock(); assert!(g.plays == g.now && g.maker.as_ref().unwrap().has().0 == g.now.changes); }
+    // and the refused one is no step
+    bench.undo();
+    assert_eq!(bench.text(), if text == base { "" } else { base });
+    bench.stop();
+}
+#[test]
+fn a_refused_change_leaves_undone_what_was_undone_while_it_was_made() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        let gate = Gate::new(bench, true);
+        bench.change("C8", farads(20e-9), true);
+        gate.held();
+        bench.undo();
+        dear(bench);
+        gate.open();
+    });
+}
+#[test]
+fn a_refused_change_leaves_undone_what_had_been_made() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        bench.change("C8", farads(20e-9), true);
+        wait(bench);
+        let gate = Gate::new(bench, false);
+        gate.held();
+        bench.undo();
+        dear(bench);
+        gate.open();
+    });
+}
+#[test]
+fn a_refused_change_leaves_the_one_before_that_was_not_made_yet() {
+    goes_back("breadboard 1\nC8 = 20n\n", |bench| {
+        let gate = Gate::new(bench, false);
+        gate.held();
+        bench.change("C8", farads(20e-9), true);
+        dear(bench);
+        gate.open();
+    });
+}
+#[test]
+fn two_refused_changes_both_go() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        let gate = Gate::new(bench, false);
+        gate.held();
+        dear(bench);
+        dear_too(bench);
+        gate.open();
+    });
+}
+/// The diodes of `dear` are still in this one, so it can't be played either.
+fn dear_too(bench: &Arc<Workbench>) {
+    assert!(bench.look().changes.len() > 40 && bench.change("C8", farads(30e-9), true));
+}
+#[test]
+fn two_refused_changes_leave_the_one_before_that_was_not_made_yet() {
+    goes_back("breadboard 1\nC8 = 20n\n", |bench| {
+        let gate = Gate::new(bench, false);
+        gate.held();
+        bench.change("C8", farads(20e-9), true);
+        dear(bench);
+        dear_too(bench);
+        gate.open();
+    });
+}
+#[test]
+fn two_refused_changes_leave_undone_what_was_undone() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        let gate = Gate::new(bench, true);
+        bench.change("C8", farads(20e-9), true);
+        gate.held();
+        bench.undo();
+        dear(bench);
+        dear_too(bench);
+        gate.open();
+    });
+}
+/// The first is at work when the second comes, and is no step that an undo could lead to.
+#[test]
+fn a_refused_change_is_no_step_for_the_one_after_it() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        let gate = Gate::new(bench, true);
+        dear(bench);
+        gate.held();
+        dear_too(bench);
+        gate.open();
+    });
+}
+#[test]
+fn a_start_of_the_sound_leaves_undone_what_was_undone_meanwhile() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        bench.change("C8", farads(20e-9), true);
+        wait(bench);
+        bench.start_while::<2>(&[0.15; 2], RATE, Some(rat::WRITTEN), || { bench.undo(); dear(bench) });
+    });
+}
+/// Undone and done again while it is tried, it goes only once, and it is said why.
+#[test]
+fn a_refusal_is_said_after_undo_and_redo() {
+    goes_back("breadboard 1\nC8 = 10n\n", |bench| {
+        let gate = Gate::new(bench, true);
+        dear(bench);
+        gate.held();
+        bench.undo();
+        bench.redo();
+        gate.open();
+    });
+}
+/// A change that comes while what was there before a refusal is made again plays, and then the refusal is over.
+#[test]
+fn a_change_after_a_refusal_is_said_to_play() {
+    let (bench, _player) = begun();
+    let gate = Gate::new(&bench, false);
+    bench.change("C8", farads(10e-9), true);
+    gate.held();
+    bench.change("C8", farads(20e-9), true);
+    dear(&bench);
+    gate.open();
+    until(|| matches!(bench.look().said, Said::Refused(_)));
+    bench.change("C8", farads(30e-9), true);
+    assert!(matches!(wait(&bench).said, Said::Plays(_)));
+    assert_eq!(bench.text(), "breadboard 1\nC8 = 30n\n");
+    bench.stop();
+}
+/// A drag that ends where it can't be played stays at its last value that could.
+#[test]
+fn a_drag_stays_at_what_could_be_played() {
+    goes_back("breadboard 1\nC8 = 20n\n", |bench| {
+        bench.change("C8", farads(15e-9), true);
+        bench.change("C8", farads(20e-9), false);
+        wait(bench);
+        let many = (1..=40).map(|i| (format!("X{i}"), Change::Add(Kind::read("diode", "1N914").unwrap(), vec!["clipped".into(), "ground".into()])));
+        let more: Changes = bench.look().changes.into_iter().chain(many).collect();
+        // also when it has been there once already
+        for more in [bench.stock().with(&more, "C8", farads(25e-9)), more] { wait(bench); assert!(bench.set(more, false)) }
+    });
+}
+/// Taken back by hand while it is tried: what was there before and after it is one and the same.
+#[test]
+fn a_refused_change_leaves_no_step_that_does_nothing() {
+    let (bench, _player) = begun();
+    bench.change("C8", farads(10e-9), true);
+    wait(&bench);
+    let (was, gate) = (bench.look().changes, Gate::new(&bench, true));
+    dear(&bench);
+    gate.held();
+    bench.set(was, true);
+    bench.change("C8", farads(20e-9), true);
+    gate.open();
+    wait(&bench);
+    bench.undo();
+    assert_eq!(bench.text(), "breadboard 1\nC8 = 10n\n");
+    bench.undo();
+    assert_eq!(bench.text(), "");
+    bench.stop();
+}
+/// A project comes in the middle of a drag.
+#[test]
+fn a_drag_that_goes_on_in_another_project_can_be_undone() {
+    let (bench, _player) = begun();
+    bench.change("C8", farads(20e-9), true);
+    bench.read("breadboard 1\nD1 out\n");
+    bench.change("C8", farads(30e-9), false);
+    bench.undo();
+    assert_eq!(bench.text(), "breadboard 1\nD1 out\n");
+    bench.stop();
+}
 /// A text that no window wrote opens at once, and says so.
 #[test]
 fn a_text_without_end_is_cut() {

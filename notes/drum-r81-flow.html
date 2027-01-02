@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drum-R81: from a pattern to the jack</title>
+<style>
+:root{
+  --bg:var(--background,#fff); --fg:var(--foreground,#1c1f26); --dim:var(--muted-foreground,#5c6370);
+  --line:var(--border,#c9ced8); --box:var(--card,#f6f7f9);
+  --ok:#1f7a4d; --split:#a85a00; --unk:#6b5bb5; --font:var(--font-sans,system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:var(--background,#15171c); --fg:var(--foreground,#e8eaef); --dim:var(--muted-foreground,#a0a7b4);
+  --line:var(--border,#3a404c); --box:var(--card,#1e2128); --ok:#5cc793; --split:#f0a24a; --unk:#ab9cf0;
+}}
+:root.dark,:root[data-theme=dark]{--ok:#5cc793;--split:#f0a24a;--unk:#ab9cf0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--bg);font:14px/1.45 var(--font)}
+.wrap{max-width:1240px;margin:auto;padding:8px;display:grid;gap:16px}
+@media (min-width:1040px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.panel{position:sticky;top:8px}}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;color:var(--dim);font-size:13px}
+.key i{display:inline-block;width:14px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:690px;height:auto}
+svg text{font-family:var(--font);fill:var(--fg)}
+.col{font-size:12px;font-weight:600;fill:var(--dim)}
+.t{font-size:13px;font-weight:600}
+.s{font-size:11.5px;fill:var(--dim)}
+.n rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.n .bar{stroke:none}
+.n{cursor:pointer;outline:none}
+.n:hover rect.b{stroke:var(--fg)}
+.n:focus-visible rect.b,.n[aria-pressed=true] rect.b{stroke:var(--fg);stroke-width:2.4}
+.e{fill:none;stroke:var(--dim);stroke-width:1.5}
+.e.maybe{stroke-dasharray:5 4}
+.e.on{stroke:var(--fg);stroke-width:2.6}
+.ok{fill:var(--ok)}.split{fill:var(--split)}.unk{fill:var(--unk)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--box)}
+.panel h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.st{font-size:13px;font-weight:600;margin:0 0 12px}
+.st.ok{color:var(--ok)}.st.split{color:var(--split)}.st.unk{color:var(--unk)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+h3{font-size:13px;margin:0 0 4px;color:var(--dim)}
+.panel p{margin:0 0 8px}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.n .bar.ok{fill:var(--ok)}.n .bar.split{fill:var(--split)}.n .bar.unk{fill:var(--unk)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <p class="key"><span><i style="color:var(--ok)"></i>From the circuit or measured</span><span><i style="color:var(--split)"></i>Ours to fit or choose</span><span>Select a box for details</span></p>
+    <div class="scroll"><svg id="g" viewBox="0 0 740 400" role="group" aria-label="Pattern or keys give a trigger. It strikes the bass drum, the snare, the toms, the cymbal and the hi-hats; noise goes to the snare and the toms, six square waves to cymbal and hi-hats, and the clock ends the open hi-hat. All meet at the mixer and leave by VOLUME. Select a box for details."></svg></div>
+  </div>
+  <section class="panel" aria-live="polite" id="p"></section>
+</div>
+<script>
+const W=162,H=54,X=[8,196,384,572],R=i=>16+i*76;
+// id, column, row, title, subtitle, kind, the original, Drum-R81, inputs, outputs, decision, check
+const N=[
+["play", 0, 0, "Pattern", "A, B and a fill", "split", "A processor plays sixteen steps from its memory, and tracks of patterns.", "Sixteen steps for an accent and seven drums, in three patterns that take turns.", "The song's position or its own tempo", "Which drums, and whether accented", "The memory, the tracks and tap writing are left out", "each step against the list; loops and jumps in the song"],
+["keys", 0, 1, "Keys and pads", "added", "split", "Has none.", "General MIDI's notes, softer below a velocity of 64.", "MIDI", "A stroke of any strength", "64 is a plain step, 127 an accented one", "each key, and velocities in order"],
+["clock", 1, 3, "Clock", "48 ticks a beat", "split", "The tempo's clock also goes to the open hi-hat's circuit.", "A tick brings a fixed charge, calculated from the clock's parts.", "Tempo", "0.78 nC a tick into C41", "The chip's thresholds vary: 0.4 to 1.3 nC", "the open hi-hat's length at three tempos"],
+["trig", 1, 0, "Trigger", "3.8 V, and up to 14.3", "ok", "One pulse for all drums. ACCENT sets how much higher it is in an accented step. Two transistors at each drum let it in.", "The same circuit, with an ideal pulse of 1.17 ms.", "Pattern, keys", "Every drum's envelope or ringing circuit", "How long the pulse is was read from a recording of the bass drum", "ngspice"],
+["bass", 2, 0, "Bass drum", "two that ring", "ok", "Two op-amps with a bridged T ring at 60 and 129 Hz.", "Its circuit.", "Trigger", "Mixer", "None needed", "ngspice; a recording"],
+["snare", 2, 1, "Snare", "one that rings, and noise", "ok", "An op-amp that rings, and noise through a transistor that an envelope opens.", "Its circuit.", "Trigger, noise", "Mixer", "None needed", "ngspice; a recording"],
+["toms", 2, 2, "Toms", "two that ring", "ok", "Two op-amps that ring, and an envelope for both that makes them sharp at first and lets a little noise in.", "Their circuits; the envelope apart from them.", "Trigger, noise", "Mixer, by one knob", "C303 fills within a step, so it is stepped by a rule that only follows", "ngspice; a recording; eight rates of the host"],
+["hiss", 1, 2, "Noise", "130 mV", "split", "A junction that hisses, an amplifier and a trimmer that is set for 130 mV.", "Random numbers through the same low-pass, at 130 mV.", "Nothing", "Snare and toms", "The junction itself isn't solved", "its level at every rate"],
+["metal", 1, 4, "Metal", "six square waves", "split", "Six logic inverters swing at 203 to 627 Hz. Their sum goes through two filters, at 3.5 and 7 kHz.", "Square waves at the calculated pitches; the filters' circuits.", "Nothing", "A low and a high band", "R226 as from serial number 148400 on", "a recording, in thirds of an octave"],
+["cymbal", 2, 3, "Cymbal", "two bands, two envelopes", "ok", "Each band chops an envelope of its own by a transistor.", "Its circuit.", "Trigger, metal", "Mixer", "None needed", "ngspice; a recording, which falls sooner when accented"],
+["hats", 2, 4, "Hi-hats", "open and closed", "ok", "The high band chops one of two envelopes. The clock's ticks or a closed stroke end the open one.", "Their circuit, which each tick reaches as a charge.", "Trigger, metal, clock", "Mixer, by one knob", "How much a tick brings", "ngspice; a recording"],
+["mix", 3, 1, "Mixer", "five knobs", "ok", "Each drum has a knob and a resistor to one op-amp.", "The same resistors, and how each knob loads the others.", "Every drum's current", "VOLUME", "The knobs are taken to turn evenly", "ngspice"],
+["jack", 3, 2, "VOLUME and jack", "one output", "ok", "VOLUME, and an op-amp for the jack. Another feeds the headphones.", "The jack's, with the load that the headphones' amplifier is. Full scale is 1.3 V.", "Mixer", "The host", "Behind its input the headphones' amplifier is left out", "every patch stays below full scale"],
+];
+const E=[["play", "trig"], ["keys", "trig"], ["trig", "bass"], ["trig", "snare"], ["trig", "toms"], ["trig", "cymbal"], ["trig", "hats"], ["hiss", "snare"], ["hiss", "toms"], ["metal", "cymbal"], ["metal", "hats"], ["clock", "hats"], ["bass", "mix"], ["snare", "mix"], ["toms", "mix"], ["cymbal", "mix"], ["hats", "mix"], ["mix", "jack"]];
+const T={ok:"From the circuit or measured",split:"Ours to fit or choose"};
+const g=document.getElementById("g"),p=document.getElementById("p"),by=Object.fromEntries(N.map(n=>[n[0],n])),NS="http://www.w3.org/2000/svg";
+const add=(o,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;o.append(e);return e};
+const arrow=add(add(g,"defs",{}),"marker",{id:"a",viewBox:"0 0 8 8",refX:7,refY:4,markerWidth:7,markerHeight:7,orient:"auto"});add(arrow,"path",{d:"M0 0L8 4L0 8z",fill:"currentColor"});
+const lines=E.map(([a,b])=>{const A=by[a],B=by[b],x=X[A[1]],y=R(A[2]),u=X[B[1]],v=R(B[2]);let d;
+ if(A[1]==B[1]){const c=x+W/2;d=v>y?`M${c} ${y+H}V${v}`:`M${c} ${y}V${v+H}`}
+ else{const s=u>x,x1=s?x+W:x,x2=s?u:u+W,m=(x1+x2)/2;d=`M${x1} ${y+H/2}H${m}V${v+H/2+(y==v?0:y>v?12:0)}H${x2}`}
+ return add(g,"path",{class:"e",d,"marker-end":"url(#a)","data-a":a,"data-b":b})});
+function show(id){const n=by[id];g.querySelectorAll(".n").forEach(e=>e.setAttribute("aria-pressed",e.dataset.id==id));
+ lines.forEach(l=>l.classList.toggle("on",l.dataset.a==id||l.dataset.b==id));
+ p.replaceChildren();const h=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+ const two=(a,b,c,d)=>{const w=h("div","","two");for(const [k,v] of [[a,b],[c,d]]){const s=h("div","");s.append(h("h3",k),h("p",v));w.append(s)}return w};
+ p.append(h("h2",n[3]),h("p",T[n[5]],"st "+n[5]),two("The original",n[6]||"Nothing to compare.","Drum-R81",n[7]),two("In",n[8],"Out",n[9]),two("Decision",n[10],"Checked by",n[11]))}
+N.forEach(n=>{const x=X[n[1]],y=R(n[2]),o=add(g,"g",{class:"n",tabindex:0,role:"button","data-id":n[0]});
+ add(o,"rect",{class:"b",x,y,width:W,height:H,rx:6});add(o,"rect",{class:"bar "+n[5],x,y:y+6,width:4,height:H-12});
+ add(o,"text",{class:"t",x:x+14,y:y+23},n[3]);add(o,"text",{class:"s",x:x+14,y:y+41},n[4]);
+ o.onclick=()=>show(n[0]);o.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();show(n[0])}}});
+show("hats");
+</script>
+</body>
+</html>

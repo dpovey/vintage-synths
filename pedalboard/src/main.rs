@@ -90,17 +90,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
 fn real() -> Result<Box<dyn System>, String> {
-    Ok(Box::new(synth_pedalboard::mac::Mac::new()))
-}
-#[cfg(windows)]
-fn real() -> Result<Box<dyn System>, String> {
-    Ok(Box::new(synth_pedalboard::windows::Windows::new()))
-}
-#[cfg(not(any(target_os = "macos", windows)))]
-fn real() -> Result<Box<dyn System>, String> {
-    Err("Vintage Pedalboard needs a Mac or Windows to play. --made-up shows it without sound.".into())
+    synth_io::real("Vintage Pedalboard").ok_or("Vintage Pedalboard needs a Mac or Windows to play. --made-up shows it without sound.".into())
 }
 
 /// A Mac takes it from the program's bundle; on Windows this is the window's.

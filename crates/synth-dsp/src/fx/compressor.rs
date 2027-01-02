@@ -50,6 +50,8 @@ impl Effect for Compressor {
         // until the average has let go of the loudest sound
         1.0
     }
+    /// What is turned while nothing plays is there when the next note comes.
+    fn wake(&mut self) { self.set = None }
     fn clear(&mut self) {
         (self.square, self.cut, self.set) = (0.0, 0.0, None);
     }
