@@ -124,7 +124,7 @@ impl Drop for Clock {
     }
 }
 
-pub const APART: &str = "The system doesn't keep these two devices in step. If the sound comes late, choose one device for both.";
+pub const APART: &str = "The system doesn't say that it keeps these two devices in step. If the sound comes late, choose one device for both.";
 
 pub struct Rig {
     store: Store,

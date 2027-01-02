@@ -103,7 +103,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 
 - With an interface for both and blocks of 64 samples, expect 6 to 10 ms. A longer block crackles less and adds delay.
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
-- If input and output are two devices, they are kept in step.
+- If input and output are two devices, they are kept in step. If the system doesn't confirm that, the program says so and plays all the same.
 - On Windows expect more: [the next section](#on-windows).
 
 **Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78, Echo-Bo81, Chorus-Bo79 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 15 % and most pedals under 9; Comp-Ad72 takes 23 now and then, and Rotor-Le63 14. All the effects at once are too much for it.
