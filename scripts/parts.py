@@ -4,6 +4,7 @@
   scripts/parts.py                 the parts, and what is in each
   scripts/parts.py --set mac-1     what check.sh sets for a part (scripts/check.sh --part mac-1), or for what only our Mac can check (scripts/check.sh --mac)
   scripts/parts.py --matrix KIND   linux or mac: the parts with their computers, as GitHub's matrix wants them. With --intel, on Macs with Intel
+  scripts/parts.py --makers        the parts that compile plug-ins and hand them over to `together` and `app-then`
   scripts/parts.py --system PART   the packages that Ubuntu lacks for it
   scripts/parts.py --key NAME      under which name GitHub keeps the libraries that a part compiled: all that decides how they are compiled is in it
   scripts/parts.py --trim          leaves only those libraries in target/, before GitHub keeps it
@@ -17,7 +18,11 @@ from pathlib import Path
 import choose
 from choose import sh
 
-MACS, LINUX = 3, 3   # parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers
+# Parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers. So there are no more parts
+# for Macs than five, or the last would wait for a whole other one: these, app, mac-tests, and `numbers` with `together` on one
+MACS, LINUX = 2, 3
+# Two others check plug-ins when they have done their own work. By how many seconds of processor time each is behind those that compile them
+LATER = {"together": 190, "app-then": 410}
 MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"
 # Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
 OURS = {}
@@ -31,19 +36,23 @@ KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an 
 # These give the last digits only on a Mac: C's mathematics is another on Linux
 MAC_KINDS = ["claims"]
 # Articles whose figures take so long that they are shared out over this many computers
-SHARES = {"drumr80": 3}
+SHARES = {}   # as {"drumr80": 3}
+# A crate with so many tests that they are shared out too: over how many computers with ARM, and with x64
+DSP, DSP_SHARES = "synth-dsp", {ARM: 2, X64: 3}   # GitHub gives us twenty computers at a time, Macs included: with more parts a long one may have to wait
 # Seconds of processor time on GitHub, to share the work out evenly: of a crate's tests, and of a job. What isn't here is taken as small; a wrong number costs time, never a check
-COST = {"frankensynth26": 680, "synth-dsp": 580, "talke76": 200, "deske71": 180, "stringa74": 170, "drumk79": 100, "gride71": 80, "hybridr87": 70, "bassr81": 40, "octaob80": 40, "talke77": 40, "tablep82": 35, "wireom75": 30, "monok78": 20}
-JOBS = {"frankensynth26": 171, "deske71": 152, "samplef83": 152, "hybridr87": 150, "monok78": 140, "monor82": 122, "talke76": 62, "talke77": 61, "octaob80": 59, "effects": 56, "bassr81": 49, "drumob80": 47, "druml82": 47,
-        "drumk79": 46, "drumr80": 45, "twiny77": 43, "wireom75": 41, "gride71": 41, "tablep82": 40, "octar81": 38, "monor82-midi": 35, "quadr78": 34, "digiy83": 32, "polyr82": 24, "monom70": 22, "tape70": 20, "duoa78": 20,
-        "closing": 19, "stringa74": 18, "pitchev75": 15, "phasese68": 13, "fuzzeh70": 12, "drivepc79": 10}
+COST = {"frankensynth26": 313, "monok78": 119, "talke76": 86, "pitchev75": 82, "talke77": 66, "deske71": 64, "stringa74": 56, "drumk79": 55, "monoob74": 52, "drumk66": 50, "gride71": 44, "drumr78": 43, "drumr83": 36, "organh55": 35,
+        "hybridr87": 32, "echor77": 22, "tablep82": 21, "plateet57": 17, "bassr81": 16, "twiny77": 14, "tape70": 13, "duoa78": 12, "wireom75": 11}
+JOBS = {"samplef83": 150, "deske71": 148, "frankensynth26": 146, "monok78": 142, "hybridr87": 68, "talke76": 58, "monor82": 54, "octaob80": 52, "phasemu75": 50, "effects": 49, "bassr81": 49,
+        "drumk79": 48, "druml82": 46, "drumr83": 45, "tablep82": 44, "talke77": 44, "twiny77": 43, "wireom75": 43, "drumob80": 42, "drumr80": 42, "drumr78": 40, "gride71": 37, "octar81": 36,
+        "echor77": 35, "quadr78": 34, "monor82-midi": 34, "organh55": 33, "digiy83": 32, "duoa78": 22, "compad72": 21, "polyr82": 21, "monoob74": 20, "organvo66": 20, "drumk66": 20, "tape70": 19,
+        "rotorle63": 18, "closing": 18, "stringa74": 17, "drivepc79": 17, "monom70": 17, "pitchev75": 15, "echoeh78": 14, "filterma74": 13, "plateet57": 13, "driveib79": 11, "phasese68": 10}
 
 
 def spread(things, bins, cost):
-    """The dearest first, each to the bin that has least."""
-    out = [[] for _ in range(bins)]
+    """The dearest first, each to the bin that has least. `bins`: what each has already."""
+    out = [[] for _ in bins]
     for t in sorted(things, key=lambda t: (-cost(t), t)):
-        min(out, key=lambda b: sum(map(cost, b))).append(t)
+        min(zip(bins, out), key=lambda b: b[0] + sum(map(cost, b[1])))[1].append(t)
     return out
 
 
@@ -70,11 +79,14 @@ def parts():
     jobs, all_crates = choose.Jobs(), crates()
     articles = sorted(f.parent.name for f in Path("learn").glob("*/article.html"))
     mac_tests = {c for c, f in all_crates.items() if needs_a_mac(f)} | set(MAC_TESTS)
-    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, articles=articles, kinds=KINDS)
+    empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, share="", articles=articles, kinds=KINDS)
     out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "parts", "tools"])}
-    for i, some in enumerate(spread(set(all_crates) - mac_tests, LINUX, lambda c: COST.get(c, 5))):
+    for i, some in enumerate(spread(set(all_crates) - mac_tests - {DSP}, [0] * LINUX, lambda c: COST.get(c, 5))):
         out[f"tests-{i + 1}"] = empty | dict(on=ARM, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
-    out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests if solves(all_crates[c])), chosen=["units"])
+    out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests - {DSP} if solves(all_crates[c])), chosen=["units"])
+    for on, n in DSP_SHARES.items():
+        for i in range(n):
+            out[f"tests-{'x64-' if on == X64 else ''}dsp-{i + 1}"] = empty | dict(on=on, first=["compile_tests"], crates=[DSP], share=f"{i + 1}/{n}", chosen=["units"])
     out["windows"] = empty | dict(on=X64, first=["compile_windows", "no_gpl"], P=jobs.plugins, app=1, board=1, whole=1)
     out["fxmatch"] = empty | dict(on=X64, chosen=["fxmatch"])
     for a in articles:
@@ -85,13 +97,18 @@ def parts():
     out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, board=1, chosen=["app", "pedalboard"])
     out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
     placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels", "guide"} | set(OURS)
-    for i, some in enumerate(spread(set(jobs.body) - placed, MACS, lambda j: JOBS.get(j, 5))):
-        plays = set().union(*(jobs.plays[j] for j in some))
-        out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
-    # quick, and last: it takes the place of whichever Mac is ready first
+    # The Macs that compile plug-ins hand them over at once, so that others can check some of them too
+    shares = spread(set(jobs.body) - placed, [0] * MACS + [*LATER.values()], lambda j: JOBS.get(j, 5))
+    shares, later = shares[:MACS], dict(zip(LATER, ([j for j in jobs.body if j in some] for some in shares[MACS:])))
+    plays = [set().union(*(jobs.plays[j] for j in some)) for some in shares]
+    for p in sorted(set(jobs.plugins) - set().union(*plays)):
+        min(plays, key=len).add(p)
+    for i, some in enumerate(shares):
+        out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays[i]), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
+    out["app-then"] = empty | dict(on=MAC, P=sorted(set().union(*(jobs.plays[j] for j in later["app-then"]))), hosts=1, chosen=later["app-then"])
     out["numbers"] = empty | dict(on=MAC, chosen=["learn", "guide"], kinds=MAC_KINDS)
-    # a process with all the plug-ins in it, and the last release's list, want them all. The Macs before have made them
-    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels"])
+    # a process with all the plug-ins in it, and the last release's list, want them all
+    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels", *later["together"]])
     return out
 
 
@@ -121,8 +138,8 @@ def settings(name):
 
 
 def matrix(kind, intel):
-    """`documents` and `together` have jobs of their own in the workflow."""
-    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "together") and (p["on"] == MAC) == (kind == "mac")}
+    """`documents` has a job of its own in the workflow, `numbers` shares one with `together`, and `app-then` follows `app`."""
+    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "numbers", "together", "app-then") and (p["on"] == MAC) == (kind == "mac")}
     print(json.dumps([{"part": n, "on": INTEL if intel and on == MAC else on} for n, on in some.items()]))
 
 
@@ -176,6 +193,8 @@ if __name__ == "__main__":
             settings(name)
         case ["--matrix", ("linux" | "mac") as kind, *intel]:
             matrix(kind, intel == ["--intel"])
+        case ["--makers"]:
+            print(*(f"mac-{i + 1}" for i in range(MACS)))
         case ["--system", part]:
             print("zsh", SYSTEM.get(part.split("-")[0], ""))
         case ["--key", name]:

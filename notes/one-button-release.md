@@ -96,15 +96,17 @@ Tests, which run now, then all three installers unsigned, which are still to be 
 |---|---|---|
 | `documents` | documents, the website's sources, the tools' own tests | Linux |
 | `tests-1` to `tests-3` | the crates' tests | Linux, ARM: the processor of our Mac |
-| `tests-x64` | again those of the crates that use the circuits' solver, which adds differently for Intel and Windows | Linux, x64 |
+| `tests-dsp-1`, `-2` | those of `synth-dsp`, which are as long as all the others; each has half of them | Linux, ARM |
+| `tests-x64`, `tests-x64-dsp-1` to `-3` | again those of the crates that use the circuits' solver, which adds differently for Intel and Windows | Linux, x64 |
 | `windows` | everything compiles for Windows; no GPL code | Linux |
 | `fxmatch` | the tool that compares effects with their circuits | Linux |
-| `learn-NAME`, one for each article | its drawings, figures, and the solver against ngspice. The TR-808's figures have three parts of their own | Linux, ARM |
-| `mac-1` to `mac-3` | the plug-ins: built, their panels, their sound, CLAP against VST3 | Mac |
+| `learn-NAME`, one for each article | its drawings, figures, and the solver against ngspice. | Linux, ARM |
+| `mac-1`, `mac-2` | the plug-ins: built and handed over, then their panels, their sound, CLAP against VST3 | Mac |
 | `mac-tests` | the crates whose tests need a Mac | Mac |
 | `app` | the app and every synth's panel in it | Mac |
-| `numbers` | every number in the articles, and the guide | Mac |
-| `together` | all plug-ins in one process, and the order of their parameters | Mac |
+| `app-then` | some of the plug-ins' own checks, with the plug-ins that `mac-1` and `mac-2` have built | the same Mac, when `app` is done |
+| `numbers` | every number in the articles, and the guide | Mac. One for this and `together`: GitHub gives us five at a time |
+| `together` | all plug-ins in one process, the order of their parameters, and some of the plug-ins' own checks. It waits until the others have built the plug-ins, not until they have checked them | the same Mac |
 
 ### What GitHub can't check
 
