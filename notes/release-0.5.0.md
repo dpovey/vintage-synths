@@ -92,7 +92,7 @@ As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal t
 - **A usual board of four pedals takes about 15 % of one core of an M5 Pro.** All 36 switched on at once are too much for it.
 - **On Windows** it uses Windows' own way to the sound device. With short blocks it takes the device for itself, so other programs are silent meanwhile. [More about it](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#on-windows).
 - **It has been tried with one guitar, through a Zoom L-12 mixer on a Mac, and not without trouble.** With a guitar in one device and the sound out at another, the sound came later and later. The two devices weren't kept in step. They are now, but nobody has tried it again with a guitar. Fuzzes and the wah also gave static, and we don't know why.
-- **The Windows one** has never run on a real PC or with a real interface, only through a virtual cable. With blocks of 512 samples, which go through Windows' own mixer, we measured up to 3 short gaps in 20 seconds on GitHub's virtual computer; with 64 at most one, and with 256 none. We don't know yet whether a real PC does it.
+- **The Windows one** has never run on a real PC or with a real interface, only through a virtual cable. With blocks of 512 samples, which go through Windows' own mixer, we measured about 2 short gaps in 20 seconds, and once 7, on GitHub's virtual computers; with 64 up to 2, and with 256 none. Most of them are our program's fault, not the computer's, so a real PC may have them too. The mend comes with the next version; if you hear gaps until then, take 256.
 
 ### Settings to change in your own projects
 
@@ -210,7 +210,7 @@ It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://
 
 **Windows will probably warn you.** It says "Windows protected your PC", because the file has no signature from a company Windows knows. The warning doesn't mean that something was found in the file, and it doesn't mean that the file was checked either. If you would rather not go on, wait for a signed version.
 
-1. Check that your copy is the one we published. In a Command Prompt, run `certutil -hashfile "%USERPROFILE%\Downloads\vintage-synths-0.5.0-windows-unsigned.exe" SHA256`. It must show `SHA-256 OF THE EXE`. If it shows anything else, delete the file.
+1. Check that your copy is the one we published. In a Command Prompt, run `certutil -hashfile "%USERPROFILE%\Downloads\vintage-synths-0.5.0-windows-unsigned.exe" SHA256`. It must show `1e670f7ce58717479c9b9baf69c6f6536dae12011dbeabab85375b58d43887a2`. If it shows anything else, delete the file.
 2. Open it, choose *More info*, then *Run anyway*.
 
 If Smart App Control is on, Windows blocks the installer without offering *Run anyway*, and may block the plug-ins. We don't suggest turning it off for this.

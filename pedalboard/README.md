@@ -112,7 +112,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 An interface shows up as two devices, its input and its output. Choose the input, and the program takes the output of the same interface with it.
 
 **Short blocks take the device for this program alone.** Windows mixes the sound of all programs in blocks of 10 ms, too long to play through. So with shorter blocks the program asks for the device without that mixer, and other programs are silent on it meanwhile.
-To play along with a song from a browser, take blocks of 10 ms or longer (512 samples at 48 kHz, 1024 at 96). Blocks of 512 had up to 3 short gaps in 20 seconds on the one virtual computer where we tried them; we don't know yet whether a real PC does it. Or play the song on another device: then you can keep short blocks. If a device doesn't allow a short block, the program takes the shortest that it does allow; the bar shows the delay that results.
+To play along with a song from a browser, take blocks of 10 ms or longer (512 samples at 48 kHz, 1024 at 96). Blocks of 512 had about 2 short gaps in 20 seconds on the virtual computers where we tried them, mostly by our program's own fault, which the next version mends. Or play the song on another device: then you can keep short blocks. If a device doesn't allow a short block, the program takes the shortest that it does allow; the bar shows the delay that results.
 
 It doesn't use ASIO, the drivers that music programs on Windows usually offer. With ASIO an interface can be quicker than it is here.
 
