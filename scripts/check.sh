@@ -9,7 +9,7 @@
 # The documents and the website's sources are checked each time. A part ends with a list of what it left out.
 set -euo pipefail
 cd "${0:A:h}/.."
-source scripts/kache.sh
+source scripts/kache.sh; source scripts/ended.sh
 mkdir -p target/check
 # Two runs in this worktree would write the same files. (In different ones they can run at the same time.) The system lets the lock go when its owner ends.
 zmodload zsh/system; : >> target/check/lock
@@ -63,7 +63,7 @@ costs() { local all=(target/check/jobs/*.cost(N)); (( ! $#all )) || { echo "proc
 together() {
   local j ids=() bad=0
   for j in $@; do ( trap "cost $j" EXIT; $j ) > target/check/$j.txt 2>&1 & ids+=$!; done
-  for j in $@; do wait ${ids[1]} || { grep -A6 -E '^error|FAIL|panicked' target/check/$j.txt || tail -20 target/check/$j.txt; echo "FAIL $j"; bad=1; }; shift ids; done
+  for j in $@; do ended ${ids[1]} || { grep -A6 -E '^error|FAIL|panicked' target/check/$j.txt || tail -20 target/check/$j.txt; echo "FAIL $j"; bad=1; }; shift ids; done
   return $bad
 }
 use() { DYLIB=target/bundle/$1.component/Contents/MacOS/$1; SUB=$2; echo "-- $1"; }
@@ -270,12 +270,12 @@ local tour=$("$APP" --silent --data $D --tour --for 6)
 rm -f $D.pipe; mkfifo $D.pipe
 "$APP" --silent --data $D --synth polys78 --piped < $D.pipe > target/check/app-run.txt & local pid=$!; exec 8> $D.pipe
 answers
-$s set cutoff=0.25; $s play "60+64:.5"; exec 8>&-; wait $pid
+$s set cutoff=0.25; $s play "60+64:.5"; exec 8>&-; ended $pid
 [[ $(<target/check/app-run.txt) == 'peak 0.'[1-9]* ]] && echo "ok   scripts/synth: $(<target/check/app-run.txt)" || { echo "FAIL the app played nothing"; exit 1; }
 "$APP" --silent --data $D --piped < $D.pipe > /dev/null & pid=$!; exec 8> $D.pipe
 answers
 [[ $($s get cutoff) == 'cutoff '*' 0.25 '* && $(scripts/synth list) == *"Poly-S78, process $pid"* ]] && echo "ok   settings are kept" || { echo "FAIL settings are lost"; exit 1; }
-exec 8>&-; wait $pid
+exec 8>&-; ended $pid
 }
 # its window, with devices that don't exist: no input is opened and nothing is heard. Its tests do the rest without a window
 pedalboard() {
@@ -301,7 +301,7 @@ fxmatch() {
   command -v ngspice > /dev/null && command -v uv > /dev/null || { skip "fxmatch: brew install ngspice uv"; return; }
   local i ids=() bad=0 d=target/check/jobs/fxmatch
   for i in 1 2 3; do turn $one scripts/fxmatch_tests.py --part $i/3 > $d.$i.txt 2>&1 & ids+=$!; done
-  for i in 1 2 3; do wait ${ids[1]} || bad=1; shift ids; sed 's/^FAILED/FAIL/' $d.$i.txt; done
+  for i in 1 2 3; do ended ${ids[1]} || bad=1; shift ids; sed 's/^FAILED/FAIL/' $d.$i.txt; done
   return $bad
 }
 # what a run on GitHub must not leave out is there, or it fails
@@ -317,7 +317,7 @@ learn() {
       scripts/articles.py asks $a $c || { about $a $c > target/check/jobs/$a-$c.txt 2>&1 & pid=$!; parts[$a-$c]=$pid; }
     done
   done
-  for a in ${(k)parts}; do wait $parts[$a] || bad=1; cat target/check/jobs/$a.txt; done
+  for a in ${(k)parts}; do ended $parts[$a] || bad=1; cat target/check/jobs/$a.txt; done
   (( ! bad )) || exit 1
 }
 about() {
@@ -355,7 +355,7 @@ rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exe
 # at the end of a job, also of one that has failed
 collect() {
   local r=$? pid out
-  for pid out in $answers; do wait $pid || true; cat $out; grep -q '^ok' $out || r=1; done
+  for pid out in $answers; do ended $pid || true; cat $out; grep -q '^ok' $out || r=1; done
   cost $j
   finish $sysparams[pid]   # a synth that a failed check has left playing
   exit $r
@@ -388,7 +388,7 @@ fi
 step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }${(M)first:#documents}"
 put 6 $(( cores - early )); start ${jobs:|at_once}
 failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so
-for j in $jobs; do wait $ids[$j] && [[ -e target/check/jobs/$j.done ]] || failed+=$j; done
+for j in $jobs; do ended $ids[$j] && [[ -e target/check/jobs/$j.done ]] || failed+=$j; done
 for j in $jobs; do cat target/check/$j.txt; done
 (( $#failed == 0 )) || { for j in $failed; do grep FAIL target/check/$j.txt || { echo "FAIL $j stopped early:"; tail -3 target/check/$j.txt; }; done; costs; echo "failed: $failed"; exit 1; }
 costs
