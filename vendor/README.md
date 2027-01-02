@@ -26,6 +26,9 @@ compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `i
   `auv2_base_classes.h` and `wrapasauv2.cpp`). `scripts/panels.m` checks it.
 - `wrapasauv2.cpp`, `Cleanup()`: an open editor stays open when a host uninitialises the Audio Unit, as it does to change the sample rate or the block size. Upstream closed it if that was on the main thread,
   and left it open on any other; the panel then stayed empty (F-2079). `scripts/panels.m` checks that too, and `closing` in `scripts/check.sh` that the panel works meanwhile and afterwards.
+- `detail/vst3/plugview.cpp`, `removed()`: a VST3's editor closes when the host takes its view out of its parent, and `attached()` makes another. Upstream kept it in the old parent: put back elsewhere the panel
+  was empty, and on a Mac it ended the host if that parent had been freed (F-2080). The view stays known to the wrapper and keeps its run loop on Linux until it is released, so `_everCreated` (in `plugview.h`) says
+  whether there ever was an editor. `scripts/vst3view.cpp` checks it, on Windows too.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there, and compiles no C++ when
 `CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in

@@ -39,12 +39,22 @@ void WrappedView::ensure_ui()
     if (_extgui->is_api_supported(_plugin, api, false)) _extgui->create(_plugin, api, false);
 
     _created = true;
+    _everCreated = true;
+  }
+}
+
+void WrappedView::destroy_ui()
+{
+  if (_created)
+  {
+    _extgui->destroy(_plugin);
+    _created = false;
   }
 }
 
 void WrappedView::drop_ui()
 {
-  if (_created)
+  if (_everCreated)
   {
     releaseAdditionalReferences();
     _attached = false;
@@ -52,8 +62,7 @@ void WrappedView::drop_ui()
     {
       _onDestroy(true);
     }
-    _extgui->destroy(_plugin);
-    _created = false;
+    destroy_ui();
   }
   else
   {
@@ -138,6 +147,9 @@ tresult PLUGIN_API WrappedView::removed()
   releaseAdditionalReferences();
   _attached = false;
   _window.ptr = nullptr;
+  // vintage-synths patch: the editor goes with its parent, which the host may free from here on, and the next attached() makes another. Upstream kept
+  // it, in the old parent. Not drop_ui(): the view lives on, so it stays known to the wrapper and keeps its run loop until it is released.
+  destroy_ui();
   return kResultOk;
 }
 

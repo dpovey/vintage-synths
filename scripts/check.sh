@@ -247,6 +247,8 @@ echo "-- all in one host"
 source scripts/bundles.sh
 local p b=(); for p in $P; do named $p; b+=target/bundle/$NAME.component; done
 turn $one scripts/own_names.py check $b; turn target/panels $b 2>/dev/null | grep -v clap-wrapper
+# the wrapper's part of it is the same in all
+for p in ${P[1,3]}; do named $p; turn target/vst3view target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep '^ok\|^FAIL' || { echo "FAIL $p: its VST3's panel isn't taken out and put back"; exit 1; }; done
 }
 closing() {
 use Mono-R82 Mo82
@@ -389,6 +391,7 @@ if (( hosts )); then
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
 clang -O2 -Wall -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/panels.m -o target/panels
 clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
+clang++ -std=c++17 -O1 -Wno-deprecated-declarations -x objective-c++ -fobjc-arc -I vendor/clap-wrapper/external/vst3sdk scripts/vst3view.cpp -framework AppKit -o target/vst3view
 fi
 (( ! $#first )) || together $first || { finish $$; costs; exit 1; }
 [[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
