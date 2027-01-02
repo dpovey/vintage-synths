@@ -473,3 +473,19 @@ fn it_draws_at_every_size() {
         }
     }
 }
+
+#[test]
+fn nothing_in_the_bar_runs_into_its_neighbour() {
+    let (mut d, _) = Desk::playing("bar", &["fuzzda66"]);
+    let mut words = std::collections::BTreeSet::new();
+    for w in (760..1500).step_by(10) {
+        d.size = vec2(w as f32, 700.0);
+        d.wait(3);
+        let edge = d.find("Sound settings").unwrap().y;
+        let mut row: Vec<_> = d.texts.iter().filter(|t| (t.1.center().y - edge).abs() < 8.0).collect();
+        row.sort_by(|a, b| a.1.left().total_cmp(&b.1.left()));
+        for p in row.windows(2) { assert!(p[1].1.left() - p[0].1.right() > 9.0, "\"{}\" and \"{}\" in a window {w} wide", p[0].0, p[1].0) }
+        words.extend(row.iter().filter(|t| t.0.contains(" ms")).map(|t| t.0.ends_with("speaker")));
+    }
+    assert_eq!(words.len(), 2, "the delay is in words where there is room, and short where there isn't");
+}

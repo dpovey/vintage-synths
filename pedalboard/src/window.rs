@@ -345,12 +345,21 @@ impl Window {
                 let load = self.load();
                 let c = if load > 0.85 { RED } else if load > 0.6 { AMBER } else { GREEN };
                 let tip = "How much of each block's time the pedals take: the slowest block of the last second. It crackles near 100 %. Pedals that are off cost nothing.";
-                ui.label(dim(if load > 1.0 { "over 100 %".into() } else { format!("{:.0} %", load * 100.0) })).on_hover_text(tip);
+                let percent = if load > 1.0 { "over 100 %".into() } else { format!("{:.0} %", load * 100.0) };
+                // what a narrow window has no room for is left out, the farthest from the edge first
+                let fits = |ui: &Ui, text: &str| egui::WidgetText::from(dim(text)).into_galley(ui, None, f32::INFINITY, egui::TextStyle::Body).size().x + 12.0 < ui.available_width();
+                if !fits(ui, &percent) { return }
+                ui.label(dim(percent)).on_hover_text(tip);
+                if ui.available_width() < 92.0 { return }
                 let (r, _) = ui.allocate_exact_size(vec2(80.0, 7.0), Sense::hover());
                 ui.painter().rect_filled(r, 4.0, Color32::BLACK);
                 ui.painter().rect_filled(Rect::from_min_size(r.min, vec2(r.width() * load.min(1.0), r.height())), 4.0, c);
+                if !fits(ui, "Load") { return }
                 ui.label(dim("Load")).on_hover_text(tip);
-                if let Some((text, tip)) = self.delay() { ui.label(dim(text)).on_hover_text(tip); }
+                let Some((time, tip)) = self.delay() else { return };
+                let long = format!("{time} from string to speaker");
+                let text = if fits(ui, &long) { long } else { time };
+                if fits(ui, &text) { ui.label(dim(text)).on_hover_text(tip); }
             });
         });
     }
@@ -359,11 +368,11 @@ impl Window {
         let (d, pedals, rate) = self.rig.delay()?;
         let all = ms(d.input + d.output + d.blocks + pedals, rate);
         let tip = format!(
-            "The interface's input {:.1} ms, two blocks of {} samples and what the device keeps in hand {:.1} ms, its output {:.1} ms, the pedals {:.1} ms.\n\
+            "From string to speaker: the interface's input {:.1} ms, two blocks of {} samples and what the device keeps in hand {:.1} ms, its output {:.1} ms, the pedals {:.1} ms.\n\
              The device says so itself, and some say less than is true.",
             ms(d.input, rate), self.rig.frames().unwrap_or(0), ms(d.blocks, rate), ms(d.output, rate), ms(pedals, rate),
         );
-        Some((format!("{all:.1} ms from string to speaker"), tip))
+        Some((format!("{all:.1} ms"), tip))
     }
 
     /// Why there is no sound, and what to do about it; or that the board is too much.
