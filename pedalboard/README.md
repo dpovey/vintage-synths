@@ -104,7 +104,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
 - If input and output are two devices, macOS keeps them in step.
 
-**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78, Echo-Bo81, Chorus-Bo79 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 15 % and most pedals under 9; Comp-Ad72 takes 23 now and then, Rotor-Le63 14, and Comp-Fa59 up to 65 with loud drums in blocks of 64 samples (60 in blocks of 128). All the effects at once are too much for it.
+**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78, Echo-Bo81, Chorus-Bo79 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 15 % and most pedals under 9; Comp-Ad72 takes 23 now and then, and Rotor-Le63 14. All the effects at once are too much for it.
 
 ## When there is no sound
 

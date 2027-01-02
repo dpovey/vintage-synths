@@ -45,7 +45,6 @@ fuzzif75 = { path = "../plugins/fuzzif75" }
 compad72 = { path = "../plugins/compad72" }
 compur70 = { path = "../plugins/compur70" }
 eqpu61 = { path = "../plugins/eqpu61" }
-compfa59 = { path = "../plugins/compfa59" }
 tape70 = { path = "../plugins/tape70" }
 crossbeam-queue = "0.3"
 atomic_refcell = "0.1"

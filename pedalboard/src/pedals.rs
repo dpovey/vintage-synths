@@ -53,7 +53,6 @@ pedals! {
     compad72 = 0.66,
     compur70 = 0.7,
     eqpu61 = 0.7,
-    compfa59 = 0.62,
     driveib79 = 1.0,
     drivepc79 = 1.0,
     fuzzeh70 = 1.0,
@@ -84,6 +83,7 @@ pedals! {
 pub const LEFT_OUT: &[(&str, &str)] = &[
     ("talke76", "a vocoder needs a voice and a synth"),
     ("talke77", "a vocoder needs a voice and a synth"),
+    ("compfa59", "its limiting hides the guard's dips, so a howl through it is loud for up to 14 s before it is cut, where 10 are allowed"),
 ];
 
 pub fn find(kept: &str) -> Option<&'static Kind> {
