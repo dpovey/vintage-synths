@@ -117,6 +117,8 @@ if (( board )); then
   said=$(arch -$a "$B/Contents/MacOS/Vintage Pedalboard" --made-up --background --data "$X/board-data" --every --for 6 2>/dev/null) && ended=1 || ended=0   # it saves the board as it closes, after it has said this
   [[ $said =~ 'load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn' ]] && (( ended && match[1] > 0 && match[3] > 0 && match[2] == match[3] )) && ok "the pedalboard, hardened: $said" || fail "the pedalboard: $said$( (( ended )) || echo ", and it did not end well")"
 fi
+# a host may make a plug-in on a thread with 512 kB of stack
+ARCH=$a scripts/release/small-stack.sh "$P" || bad=1
 rm -rf "$OUT/checks"; mkdir -p "$OUT/checks"
 # Apple's validator is for the Mac's own processor
 [[ $a == "$(uname -m)" ]] || export NO_AUVAL=1
