@@ -45,7 +45,7 @@ const take = file => {
 };
 take(`${here}/engine/${guide ? 'guide' : 'page'}.js`); const program = bundle.join('\n'); if (program.includes('</script')) stop('the program would end its own tag');
 const data = (f, type) => `data:${type};base64,${read(f).toString('base64')}`;
-const fonts = [['book', 400], ['medium', 500]].map(([n, w]) => `@font-face{font-family:Jost;font-weight:${w};font-display:swap;src:url(${data(`${here}/../site/fonts/jost-${n}.woff2`, 'font/woff2')}) format("woff2")}`).join('');
+const fonts = [['Saira', 'saira-regular', 400], ['Saira', 'saira-semibold', 600], ['Michroma', 'michroma', 400]].map(([family, n, w]) => `@font-face{font-family:${family};font-weight:${w};font-display:swap;src:url(${data(`${here}/../site/fonts/${n}.woff2`, 'font/woff2')}) format("woff2")}`).join('');
 page = page.replace(/src="picture:([^"]+)"/g, (_, f) => `src="${data(`${here}/../${f}`, 'image/png')}"`).replace('/*style*/', () => fonts + read(`${here}/engine/page.css`, 'utf8') + (guide ? read(`${here}/engine/guide.css`, 'utf8') : '')).replace('<!--program-->', () => `<script id="engine">${program}</script>`);
 for (const k of Object.keys(claims)) if (!used.has(k)) console.log(`note: the calculated ${k} isn't used in the text`);
 if (/[{[]\^?\w+\.\w+[:}]/.test(page.split('<script')[0].replace(/<style[\s\S]*?<\/style>/g, ''))) stop('something was left unfilled');

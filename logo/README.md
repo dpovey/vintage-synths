@@ -1,8 +1,10 @@
 # The logo
 
+Vintage Sims is the name of the whole project. The two apps in it are Vintage Synths and Vintage Pedalboard.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logo-on-dark.svg">
-  <img src="logo-on-light.svg" width="420" alt="The Vintage Synths logo: an orange line that starts as a triangle wave, shaped like a V, and turns into a sine wave, then the name">
+  <img src="logo-on-light.svg" width="420" alt="The Vintage Sims logo: an orange line that starts as a triangle wave, shaped like a V, and turns into a sine wave, then the name">
 </picture>
 
 | Background | Logo | Symbol alone |
@@ -15,8 +17,8 @@
 - **Background:** all are transparent. Over a photograph use the white or the black one.
 - **Space:** leave half the symbol's height clear on every side.
 - **Size:** the logo at least 120 pixels wide. Below that use the symbol.
-- **Colours:** orange `#f08a3c` with cream `#f0ece2` on dark, orange `#d96a16` with near-black `#1a1a1b` on light. Don't mix the pairs or stretch the drawing.
-- **Lettering:** Jost at weight 600, under the [SIL Open Font Licence](../crates/synth-panel/fonts/Jost-OFL.txt). The files hold its outlines, so nobody needs the font.
+- **Colours:** orange `#f4801f` with cream `#f1efe6` on dark, red `#b52312` with near-black `#16181a` on light. They are the step buttons' of Drum-R80. Don't mix the pairs or stretch the drawing.
+- **Lettering:** Michroma, which many of the panels have, with its strokes made 2.4 units thicker, so that it holds beside the symbol. It is under the [SIL Open Font Licence](../crates/synth-panel/fonts/Michroma-OFL.txt). The files hold its outlines, so nobody needs the font.
 
 ## To change it
 

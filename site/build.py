@@ -233,7 +233,7 @@ def learned():
                 f'<meta property="og:type" content="article">\n<meta property="og:title" content="{title}">\n<meta property="og:description" content="{about}">\n'
                 f'<meta property="og:url" content="{SITE["address"]}{folder}">\n<meta property="og:image" content="{SITE["address"]}preview.jpg">\n'
                 "<style>.home { margin: 0 0 1.1rem; } .home img { display: block; width: 11rem; height: auto; } .contents .home a { padding: .28rem 0; }</style>\n")
-        back = ('<div class="home"><a href="../../"><picture><source srcset="../../logo-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="../../logo-on-light.svg" width="626" height="76" alt="Vintage Synths"></picture></a>'
+        back = ('<div class="home"><a href="../../"><picture><source srcset="../../logo-on-dark.svg" media="(prefers-color-scheme: dark)"><img src="../../logo-on-light.svg" width="663" height="72" alt="Vintage Sims"></picture></a>'
                 + (f'<a href="../../{name}/">{next(i["name"] for i in instruments()[0] if i["id"] == name)}, our plug-in after it</a><a href="../../{LEARN["sound"]}">New to circuits? Start here</a>' if own else "") + "</div>")
         for mark, there in (("</head>", head + "</head>"), ('<nav class="contents"', None)):
             need(words(text).count(mark) == 1, f"learn's {name} doesn't have {mark} once")
