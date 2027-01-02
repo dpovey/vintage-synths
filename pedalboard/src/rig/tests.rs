@@ -1700,3 +1700,16 @@ fn a_device_that_stops_as_soon_as_it_starts_is_not_opened_again_and_again() {
     while !b.world.runs() && since.elapsed() < Duration::from_secs(20) { b.r().tick(); std::thread::sleep(Duration::from_millis(20)); }
     assert!(b.world.runs() && b.r().silence.is_none() && since.elapsed() > Duration::from_secs(2), "it comes back by itself");
 }
+
+#[test]
+fn two_devices_that_arent_kept_in_step_play_and_it_is_said_once() {
+    let mut b = Bench::new("apart", vec![Nature::new("Box", 2, 2, 48000.0), Nature::new("Phones", 0, 2, 48000.0)]);
+    b.world.world().apart = true;
+    b.r().choose(Some(BOX.into()), Some(BOX.into()));
+    assert!(b.world.runs() && b.r().news.is_empty(), "one device is always in step with itself");
+    b.r().choose(Some(BOX.into()), Some("phones".into()));
+    assert!(b.world.runs());
+    assert_eq!(std::mem::take(&mut b.r().news), [APART]);
+    b.r().reopen();
+    assert!(b.world.runs() && b.r().news.is_empty());
+}

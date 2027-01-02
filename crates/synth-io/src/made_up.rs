@@ -45,6 +45,8 @@ struct Open {
 pub struct World {
     pub devices: Vec<Nature>,
     pub allowed: Allowed,
+    /// The system doesn't say that two devices keep time.
+    pub apart: bool,
     /// Calls back in time with the clock, with a guitar strummed now and then.
     pub by_itself: bool,
     /// Around every call: a test counts there what it allocates.
@@ -65,7 +67,7 @@ pub struct MadeUp(Arc<Mutex<World>>);
 
 impl MadeUp {
     pub fn new(devices: Vec<Nature>) -> Self {
-        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, by_itself: false, around: |f| f(), fails: None, stops: false, opens: 0, told: (Vec::new(), true), open: None })))
+        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, apart: false, by_itself: false, around: |f| f(), fails: None, stops: false, opens: 0, told: (Vec::new(), true), open: None })))
     }
 
     pub fn world(&self) -> MutexGuard<'_, World> {
@@ -199,6 +201,10 @@ impl Stream for Made {
     fn delay(&self) -> Delay { self.delay }
     fn late(&self) -> u32 { 0 }
     fn lost(&self) -> bool { self.lost.load(Acquire) }
+    fn in_step(&self) -> bool {
+        let w = self.world.world();
+        !w.apart || w.open.as_ref().is_none_or(|o| o.input == o.output)
+    }
     fn start(&mut self) -> Result<(), String> {
         let by_itself = {
             let mut w = self.world.world();

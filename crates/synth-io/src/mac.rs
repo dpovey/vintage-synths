@@ -205,7 +205,7 @@ impl System for Mac {
         // Joined, the input's own is in the time stamps but for what the device gives here, and the output's is that of another stream.
         let s = Duplex {
             device, proc, shared, rate: rate(device), frames, shape: watched.iter().map(|&d| shape(d)).collect(), watched,
-            latency: (latency(device, IN), latency(o, OUT)), _joined: joined,
+            latency: (latency(device, IN), latency(o, OUT)), joined,
         };
         s.listen(true);
         Ok(Box::new(s))
@@ -219,7 +219,7 @@ fn code(e: i32) -> String {
 }
 
 /// Two devices as one, for this program only.
-struct Aggregate(Id);
+struct Aggregate(Id, /** The input keeps time with the output. */ bool);
 
 impl Aggregate {
     /// Its time is the output's.
@@ -248,12 +248,14 @@ impl Aggregate {
         // Safety: a dictionary as the header describes it
         let e = unsafe { AudioHardwareCreateAggregateDevice(about.as_opaque(), NonNull::from(&mut id)) };
         if e != 0 { return Err(format!("its two devices can't be joined, Core Audio error {}", code(e))) }
-        let it = Self(id);
+        let mut it = Self(id, false);
         // it is put together after the call has returned
         let (ins, outs) = (channels(input.1, IN), channels(input.1, OUT) + channels(output.1, OUT));
         if !wait(|| channels(id, IN) >= ins && channels(id, OUT) >= outs && rate(id) > 0.0) { return Err("its two devices can't be joined".into()) }
-        // without it the input falls behind, and then what is heard is old
-        if !wait(|| it.follows(input.0)) { return Err("its two devices can't be kept in step".into()) }
+        // Without it the input falls behind, and then what is heard is old. That is still better than nothing, and a system that never says it is waited for once.
+        static SILENT: AtomicBool = AtomicBool::new(false);
+        it.1 = if SILENT.load(Relaxed) { it.follows(input.0) } else { wait(|| it.follows(input.0)) };
+        SILENT.store(!it.1, Relaxed);
         Ok(it)
     }
 
@@ -300,7 +302,7 @@ struct Duplex {
     watched: Vec<Id>,
     shape: Vec<Shape>,
     latency: ((u32, u32), (u32, u32)),
-    _joined: Option<Aggregate>,
+    joined: Option<Aggregate>,
 }
 
 impl Duplex {
@@ -340,6 +342,9 @@ impl Stream for Duplex {
     fn start(&mut self) -> Result<(), String> {
         // Safety: both exist until `drop`
         match unsafe { AudioDeviceStart(self.device, self.proc) } { 0 => Ok(()), e => Err(format!("Core Audio error {}", code(e))) }
+    }
+    fn in_step(&self) -> bool {
+        self.joined.as_ref().is_none_or(|a| a.1)
     }
     fn lost(&self) -> bool {
         self.shared.news.swap(false, AcqRel) && self.watched.iter().map(|&d| shape(d)).ne(self.shape.iter().cloned())
@@ -441,15 +446,15 @@ mod tests {
         assert!(Mac::new("Vintage test").devices().iter().all(|d| d.name != "Vintage test"));
     }
 
-    /// Nothing is started, so no input is opened. A computer with one device has nothing to join.
+    /// Nothing is started, so no input is opened. A computer with one device has nothing to join, and a device that somebody joined can't be joined again.
     #[test]
     fn of_two_devices_the_input_keeps_time_with_the_output() {
-        let all: Vec<(String, Id)> = devices().into_iter().filter_map(|d| Some((uid(d)?, d))).filter(|(u, _)| !u.starts_with(JOINED)).collect();
+        let all: Vec<(String, Id)> = devices().into_iter().filter_map(|d| Some((uid(d)?, d))).filter(|(u, d)| !u.starts_with(JOINED) && number(*d, kAudioDevicePropertyTransportType, ALL) != kAudioDeviceTransportTypeAggregate).collect();
         let ins = all.iter().filter(|d| channels(d.1, IN) > 0).take(4);
         for i in ins {
             let Some(o) = all.iter().find(|d| d.1 != i.1 && channels(d.1, OUT) > 0) else { continue };
             let a = Aggregate::new("Vintage test", (&i.0, i.1), (&o.0, o.1)).unwrap();
-            assert!(a.follows(&i.0) && !a.follows(&o.0), "{} doesn't follow {}", i.0, o.0);
+            assert!(a.1 && a.follows(&i.0) && !a.follows(&o.0), "{} doesn't follow {}", i.0, o.0);
             assert_eq!(number(a.0, kAudioDevicePropertyTransportType, ALL), kAudioDeviceTransportTypeAggregate);
         }
     }
