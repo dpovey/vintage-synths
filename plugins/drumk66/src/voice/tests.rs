@@ -344,6 +344,47 @@ fn every_stroke_is_as_loud_as_by_itself() { stand_alone(false) }
 #[ignore]
 fn every_stroke_is_as_loud_as_by_itself_at_any_moment() { stand_alone(true) }
 
+/// By hand on all voices at once, some twice in the same moment. With finer steps no more sounds ring than may, and the stroke just played is always one of them; and all ring that would in a bounce and in usual steps.
+#[test]
+fn no_more_sounds_ring_than_may_and_the_last_stroke_always_does() {
+    for (sr, fine, ahead, limited) in [(SR, true, false, true), (88200.0, false, false, true), (SR, false, false, false), (SR, true, true, false)] {
+        let (mut v, p, mut most, mut full) = (Voice::new(sr), Patch { fine, ..patch() }, 0, 0);
+        v.ahead(ahead);
+        let (mut l, mut r) = ([0.0; 32], [0.0; 32]);
+        v.render(&p, &mut l, &mut r);
+        for i in 0..24 {
+            for (k, d) in Drum::ALL.into_iter().chain([Drum::Bass, Drum::Conga, Drum::Cymbal2]).enumerate() {
+                let loud = [1.0, 0.5, 0.25, 0.12, 0.06][(i * 3 + k * 2 + k / DRUMS) % 5];
+                v.strike(d, STROKE_S, loud);
+                let [awake, last] = v.kit.machine().ringing(d, loud);
+                assert!(last == 1, "{d:?}");
+                (most, full) = (most.max(awake), full + (awake == MOST) as usize);
+            }
+            for _ in 0..(sr * 0.06) as usize / 32 { v.render(&p, &mut l, &mut r) }
+        }
+        println!("LIMIT at {sr}, fine {fine}, bounce {ahead}: at most {most}, {full} times at the limit");
+        assert!(if limited { most == MOST && full > 100 } else { most > 2 * MOST }, "{sr} {fine} {ahead}: {most} {full}");
+    }
+}
+/// A stroke that others give way to is to the bit what it is by itself. The voices of noise aren't compared, whose noise is at another place once others have sounded.
+#[test]
+fn a_stroke_that_others_give_way_to_is_whole() {
+    let p = Patch { fine: true, ..patch() };
+    for d in [Drum::Bass, Drum::Rim, Drum::CowBell, Drum::Conga, Drum::LargeBongo, Drum::SmallBongo, Drum::Claves, Drum::Guiro] {
+        let play = |others: bool| {
+            let mut v = Voice::new(SR);
+            run(&mut v, &p, 0.01);
+            for loud in [1.0, 0.4, 0.2] {
+                for o in Drum::ALL { if others && o != d { v.strike(o, STROKE_S, loud) } }
+                run(&mut v, &p, 0.008);
+            }
+            v.strike(d, STROKE_S, 0.1);
+            (0..40).map(|_| { run(&mut v, &p, 0.0007); v.kit.machine().ring(d) }).collect::<Vec<_>>()
+        };
+        assert!(play(true) == play(false), "{d:?}");
+    }
+}
+
 /// `cargo test -p drumk66 cost -- --ignored --nocapture`: of real time, by the wall's clock. `scripts/cycles.py` is the exact one.
 #[test]
 #[ignore]

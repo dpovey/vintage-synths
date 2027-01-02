@@ -69,6 +69,10 @@ pub const FULL: f32 = 1.0;
 /// How long a voice's light stays on.
 const LIGHT_S: f32 = 0.09;
 
+/// Where the circuits are solved more often than `DEAR_HZ` in real time, only so many sounds ring at once, in all copies together. Without a limit all voices by hand in sixteenths can take longer than they last (F-2075).
+const DEAR_HZ: f32 = 130e3;
+const MOST: usize = 18;
+
 impl Machine for Kit {
     fn new(sr: f32) -> Self { Self::new(sr) }
     fn settle(&mut self) { self.settle() }
@@ -97,7 +101,11 @@ impl Voice {
     fn strike(&mut self, d: Drum, seconds: f64, loud: f32) {
         self.since[d as usize] = 0;
         self.fresh_keys |= 1 << key_of(d);
-        self.kit.machine().hit(d, seconds, loud);
+        // a bounce can wait, and there `live_hz` is 0
+        let most = if self.kit.live_hz() > DEAR_HZ { MOST } else { usize::MAX };
+        let kit = self.kit.machine();
+        kit.most(most);
+        kit.hit(d, seconds, loud);
     }
     fn clock(&mut self, rows: &Rows, at: usize, p: &Patch) {
         let clock = self.leader.clock_seconds();
