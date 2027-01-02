@@ -209,10 +209,10 @@ impl System for Mac {
         let e = unsafe { AudioDeviceCreateIOProcID(device, Some(callback), context, NonNull::from(&mut proc)) };
         if e != 0 { return Err(format!("Core Audio error {}", code(e))) }
         let watched = if i == o { vec![i] } else { vec![i, o] };
-        // of each device by itself: joined, they give the output's for both
+        // Joined, the input's own is in the time stamps but for what the device gives here, and the output's is that of another stream.
         let s = Duplex {
             device, proc, shared, rate: rate(device), frames, shape: watched.iter().map(|&d| shape(d)).collect(), watched,
-            latency: (latency(i, IN), latency(o, OUT)), _joined: joined,
+            latency: (latency(device, IN), latency(o, OUT)), _joined: joined,
         };
         s.listen(true);
         Ok(Box::new(s))
