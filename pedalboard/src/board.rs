@@ -232,6 +232,8 @@ impl Board {
     fn hands(&mut self, ui: &Ui, rig: &mut Rig, area: Rect, window: (f32, f32), drawer: Option<Rect>) -> Said {
         let (mouse, up, escape) = ui.input(|i| (i.pointer.latest_pos(), !i.pointer.primary_down(), i.key_pressed(Key::Escape)));
         let scale = self.layout.scale;
+        // let go outside the window, and the mouse is gone: when it is back, that is no click
+        if up && mouse.is_none() { self.grab = None }
         if let (Some((id, from)), Some(m)) = (self.grab, mouse) {
             // a click starts one that failed again
             if up { (self.grab, self.tapped) = (None, Some(id).filter(|i| rig.item(*i).is_some_and(|i| !i.broken))) }

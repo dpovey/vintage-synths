@@ -695,6 +695,7 @@ fn the_keys_work_again_however_a_knob_was_let_go() {
     let (mut d, ids) = Desk::playing("let-go", &["phasemx74", "fuzzeh70", "phasemx74"]);
     let fail = |d: &mut Desk, id, is| d.w().rig.items.iter_mut().find(|i| i.id == id).unwrap().broken = is;
     let up = |pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE };
+    let down = |pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE };
     // undo waits for it
     let knob = d.on(ids[2], 230.0, 100.0);
     d.drag(knob, knob);
@@ -729,6 +730,25 @@ fn the_keys_work_again_however_a_knob_was_let_go() {
     }
     d.plain(Key::Escape);
     assert_eq!(d.w().board.large, None);
+    // a pedal taken by its metal and flicked out of the window within one frame isn't clicked when the mouse is back
+    let metal = d.on(ids[0], 110.0, 250.0);
+    d.point(metal);
+    d.press(metal, true);
+    d.frame(vec![Event::PointerMoved(pos2(-20.0, -20.0)), up(pos2(-20.0, -20.0)), Event::PointerGone]);
+    d.wait(3);
+    d.point(metal);
+    d.wait(3);
+    assert_eq!(d.w().board.large, None);
+    // nor is it picked up by the next press, on another pedal
+    let order = d.order();
+    d.frame(vec![Event::PointerMoved(metal), down(metal)]);
+    d.frame(vec![Event::PointerMoved(pos2(-20.0, -20.0)), up(pos2(-20.0, -20.0)), Event::PointerGone]);
+    d.wait(3);
+    let other = d.on(ids[1], 12.0, 120.0);
+    d.frame(vec![Event::PointerMoved(other), down(other)]);
+    d.wait(3);
+    d.drop(other);
+    assert_eq!(d.order(), order);
 }
 
 #[test]
