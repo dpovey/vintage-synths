@@ -982,30 +982,9 @@ void WrapAsAUV2::Cleanup()
 {
   LOGINFO("[clap-wrapper] Cleaning up Plugin");
   auto guarantee_mainthread = _plugin->AlwaysMainThread();
-  // The editor is AppKit's, so it is destroyed here on the main thread only. A
-  // host may uninitialize from another thread (an out-of-process AU host does
-  // when its application quits); removing the view there throws in AppKit. Nor
-  // can this wait for the main thread: the SDK holds _mainThreadMutex across
-  // this call and the view takes it there. The editor stays open - a plugin
-  // that is not active may keep its GUI - until its view goes or the instance
-  // is destroyed, which both close it on the main thread.
-  if (this->_uiIsOpened && !auv2shared_mm_is_main_thread())
-  {
-    LOGINFO("[clap-wrapper] UI still open, uninitialized off the main thread: left to its view");
-  }
-  else if (this->_uiIsOpened)
-  {
-    LOGINFO("[clap-wrapper] !! UI still open, destroying UI and disconnecting view");
-    if (_uiconn._canary)
-    {
-      *_uiconn._canary = 0;       // reset the canary
-      _uiconn._canary = nullptr;  // and disconnect it
-      if (_plugin->_plugin && _plugin->_ext._gui)
-      {
-        this->_uiconn._destroyWindow();
-      }
-    }
-  }
+  // vintage-synths patch: an open editor stays open, on whichever thread this is. A host uninitializes only to change the sample rate or the
+  // block size too, and a plugin that is not active may keep its GUI. Upstream closed it here on the main thread, and its view stayed empty.
+  // It closes when its view goes or the instance is destroyed.
   deactivateCLAP();
   releaseHostMIDIOutput();
   Base::Cleanup();

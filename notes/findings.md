@@ -2090,13 +2090,19 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   three seconds, a wrong or torn picture with enough colours, and a picture that is lost later. And it says nothing of a host that takes an Audio Unit's panel out of its window and puts it back: that panel stays empty for good, with
   or without this mend (36 of 36), because clap-wrapper closes the editor when its view leaves the window and nothing opens it again. Not mended.
   Superseded in part by F-2079 (2027-01-02): a panel that is put back is made again.
-- **F-2079** (2027-01-02, measured) An Audio Unit's panel that a host takes out of its window and puts back is shown again. clap-wrapper closes the editor when the view leaves its window, as it must, or a closed panel
-  would stay in memory (F-476); nothing made another. Now the view makes one when it comes to a window without one. Mono-R82 and Phase-Mu75, each taken out and put back at once, after 0.2 s, and into another window, were
-  empty 6 of 6 times before, and now never, nor in 16 further runs of both, eight of them at background priority. A view that goes straight from one window to another keeps the editor it has, and one that is put back after
-  its Audio Unit has gone stays empty and does no harm. Closing still frees everything: after 24 and 96 rounds, a quarter of them with the panel taken out and put back, no view and no context is left. The heap grows by about
-  0.04 MB for each editor opened, as before. The same with freed memory unmapped (`libgmalloc`). With two views on one Audio Unit, the one that last came to a window has the editor and the other is empty. Still empty: a
-  panel whose host uninitialises the Audio Unit on the main thread while it is open, until the view is next put into a window. Not tried: Logic, a window in front, an Intel Mac. Evidence: `back` in `scripts/panels.m`,
-  `reopen` in `scripts/auhost.m`, `scripts/check.sh` (all in one host, and closing), `vendor/README.md`.
+- **F-2079** (2027-01-02, measured) An Audio Unit's open panel went empty for good in two cases, both in clap-wrapper, and now doesn't. Mono-R82 and Phase-Mu75, each empty every time before (6 of 6, and 2 of 2) and never since.
+  A host takes the panel out of its window and puts it back: the editor closes when its view leaves the window, as it must, or a closed panel would stay in memory (F-476), and nothing made another. Now the view makes one
+  when it comes to a window without one, at once, later or in another window. A view that goes straight from one window to another keeps the editor it has.
+  A host uninitialises the Audio Unit on the main thread, as it does to change the sample rate or the block size: the wrapper closed the editor there. Nothing needs that: on any other thread it left it open, and it stops
+  and starts a plug-in under an open editor itself. Now it stays open. While the unit is uninitialised the panel's controls reach the host and the host's values reach the panel, and after it both still do, at 44.1 and
+  96 kHz. Notes end with the change, also a key that the mouse holds on the panel, which must be pressed again. Until the unit is initialised again, a key that sounded stays lit. 20 changes in a row, on the main thread
+  and off it, kept the panel.
+  Closing still frees everything: after 24 and 96 rounds, a quarter of them with the panel put back and the unit stopped and started, no view and no context is left, and the heap grows by about 0.04 MB for each editor
+  opened, as before; the same with freed memory unmapped (`libgmalloc`). A panel whose Audio Unit has gone, in its window or out of it, is empty and does no harm. With two views on one Audio Unit, the one that last
+  came to a window has the editor and the other is empty.
+  Our VST3s, by reading: `setActive` leaves the editor open, but stops the wrapper's timer, so what is moved on the panel meanwhile reaches the host only when the plug-in is active again. And one whose view a host
+  removes and attaches again would stay empty, as `removed` keeps the editor and the second `attached` gets none. Not tried: Logic, and whether it uninitialises on the main thread; a window in front; an Intel Mac.
+  Evidence: `rates` and `back` in `scripts/panels.m`, `reopen` in `scripts/auhost.m`, `closing` in `scripts/check.sh`, `vendor/README.md`.
 - **F-476** (2026-12-29, measured) On a Mac a closed panel now leaves memory. baseview held two references to its OpenGL view, the one it was made with and a `retain`, and let go of one, so every panel ever opened stayed, in a
   DAW too. After 24 rounds of opening and closing Mono-82 as an Audio Unit, 38 of 38 views and 425 MB were left; now none, and under 1 MB. The app's tour of 22 synths ended at 873 MB with 19 views; now at 401 MB with
   the one that is open. Closed by taking the view away, with the host's window first, before it has drawn, with its own menu open and a button down, and by a second window on the same synth: 48 times each, no view left and no growth. The

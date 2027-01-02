@@ -14,6 +14,8 @@
 //     midi S D1 D2       send a MIDI message (hex) before the next block
 //     tempo BPM | play BEAT | stop    the host's tempo; play its song from this beat; stop it
 //     offline 1 | offline 0    say that it renders ahead of time from here on, as Logic does around a bounce; or live again
+//     idle               uninitialise it, as a host does to change the rate; its parameters and its editor go on without sound
+//     rate HZ N          initialise it again at this sample rate, for blocks of up to N
 //     run SECONDS        render; prints peak, RMS, the render's CPU share, and the shortest and longest gap between
 //                        rising zero crossings as pitches; for an effect also how far the output is from the input
 //     cost SECONDS       render without keeping it, and print the millions of instructions, and of cycles, and the milliseconds that a second of sound took
@@ -54,10 +56,9 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #define CK(x) do { OSStatus e_ = (x); if (e_) { fprintf(stderr, "%s: %d\n", #x, (int)e_); exit(1); } } while (0)
-#define SR 48000.0
 #define BLOCK 256
 #define MOST 1024 // parameters
-static AudioUnit au; static AudioComponent comp;
+static AudioUnit au; static AudioComponent comp; static double SR = 48000; static BOOL idle;   // uninitialised, so it can't render
 static double tempo = 120, beat; static BOOL playing;
 static NSMutableData *rec; static Float64 pos; static NSWindow *win; static NSView *view;
 
@@ -109,10 +110,8 @@ static OSStatus beats(void *x, Float64 *b, Float64 *t) { if (b) *b = beat; if (t
 static OSStatus state2(void *x, Boolean *p, Boolean *r, Boolean *c, Float64 *s, Boolean *l, Float64 *a, Float64 *b) {
   if (p) *p = playing; if (r) *r = 0; if (c) *c = 0; if (s) *s = pos; if (l) *l = 0; if (a) *a = 0; if (b) *b = 0; return noErr;
 }
-static AudioUnit make(void) {
-  AudioUnit u; CK(AudioComponentInstanceNew(comp, &u));
-  HostCallbackInfo k = {.beatAndTempoProc = beats, .transportStateProc2 = state2};
-  CK(AudioUnitSetProperty(u, kAudioUnitProperty_HostCallbacks, kAudioUnitScope_Global, 0, &k, sizeof k));
+// Ready to render at this rate, in blocks of up to `most`.
+static void start(AudioUnit u, UInt32 most) {
   AudioStreamBasicDescription f = {SR, kAudioFormatLinearPCM, kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, outs, 32, 0};
   CK(AudioUnitSetProperty(u, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 0, &f, sizeof f));
   UInt32 bz = sizeof buses; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ElementCount, kAudioUnitScope_Output, 0, &buses, &bz));
@@ -128,8 +127,14 @@ static AudioUnit make(void) {
       CK(AudioUnitSetProperty(u, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 1, &in, sizeof in));
     }
   }
-  UInt32 m = BLOCK; CK(AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &m, sizeof m));
-  CK(AudioUnitInitialize(u)); return u;
+  CK(AudioUnitSetProperty(u, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &most, sizeof most));
+  CK(AudioUnitInitialize(u));
+}
+static AudioUnit make(void) {
+  AudioUnit u; CK(AudioComponentInstanceNew(comp, &u));
+  HostCallbackInfo k = {.beatAndTempoProc = beats, .transportStateProc2 = state2};
+  CK(AudioUnitSetProperty(u, kAudioUnitProperty_HostCallbacks, kAudioUnitScope_Global, 0, &k, sizeof k));
+  start(u, BLOCK); return u;
 }
 static UInt32 ids(AudioUnit u, AudioUnitParameterID *o) {
   UInt32 z = MOST * sizeof *o; CK(AudioUnitGetProperty(u, kAudioUnitProperty_ParameterList, kAudioUnitScope_Global, 0, o, &z)); return z / sizeof *o;
@@ -168,6 +173,7 @@ static void thread(unsigned event, pthread_t t, void *at, size_t size) {
   if (otherHook) otherHook(event, t, at, size);
 }
 static void block(AudioUnit u, float *l, float *r) {
+  if (idle) { memset(l, 0, BLOCK * 4); memset(r, 0, BLOCK * 4); return; }
   prepare();
   struct { UInt32 n; AudioBuffer b[2]; } a = {outs, {{1, BLOCK * 4, l}, {1, BLOCK * 4, r}}};
   AudioTimeStamp t = {0}; t.mFlags = kAudioTimeStampSampleTimeValid; t.mSampleTime = pos; pos += BLOCK;
@@ -323,7 +329,8 @@ static void reopen(int times, double x, double y) {
     @autoreleasepool {
       open_editor();
       switch (i % 4) {
-        case 0: { NSView *v = view; [v removeFromSuperview]; if (i % 8) pump(.05); [win.contentView addSubview:v]; look(4); } break;   // taken out and put back, which makes another
+        case 0: { NSView *v = view; [v removeFromSuperview]; if (i % 8) pump(.05); [win.contentView addSubview:v]; look(4);   // taken out and put back, which makes another
+          CK(AudioUnitUninitialize(au)); if (i % 8) shut_editor(); else look(2); start(au, BLOCK); } break;   // and the unit stopped and started, with it open or closed in between
         case 1: [win close]; win = nil; view = nil; break;   // the window goes, and the editor with it
         case 2: { NSWindow *w = win; NSView *v = view; open_editor(); [v removeFromSuperview]; [w close]; } break;   // a second one takes over
         case 3: hold(x, y, 0, 0); drop(); hold(x + 5, y + 5, 0, 0); held = nil; break;   // a menu open in it, and the button down
@@ -446,6 +453,8 @@ int main(int c, char **v) { @autoreleasepool {
     else if ([a isEqual:@"play"]) { beat = atof(ARG); playing = YES; }
     else if ([a isEqual:@"stop"]) playing = NO;
     else if ([a isEqual:@"offline"]) { UInt32 on = atoi(ARG); CK(AudioUnitSetProperty(au, kAudioUnitProperty_OfflineRender, kAudioUnitScope_Global, 0, &on, sizeof on)); }
+    else if ([a isEqual:@"idle"]) { idle = YES; CK(AudioUnitUninitialize(au)); }
+    else if ([a isEqual:@"rate"]) { SR = atof(ARG); start(au, atoi(ARG)); idle = NO; }
     else if ([a isEqual:@"run"]) run(atof(ARG), NO);
     else if ([a isEqual:@"live"]) run(atof(ARG), YES);
     else if ([a isEqual:@"wait"]) CFRunLoopRunInMode(kCFRunLoopDefaultMode, atof(ARG), false);
