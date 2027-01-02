@@ -223,6 +223,7 @@ Audio Unit with the last release's list, and `ids.py` does so again before a rel
 | VST3 | Steinberg's validator, [pluginval](https://github.com/Tracktion/pluginval) at its strictest level with panels | the same, on GitHub; not under Wine |
 | CLAP | [clap-validator](https://github.com/free-audio/clap-validator) | the same |
 | CLAP against VST3 | `scripts/formats.cpp`: listed as what it is, and the same samples | the same |
+| Little stack | `scripts/release/small-stack.sh`: every format opens, plays and bounces on a thread with 512 kB, what macOS gives one (F-2024) | not checked |
 | Panel | the app opens each one, on both processors | `scripts/winhost.c`, with and without OpenGL, and the app, with [Mesa](https://github.com/pal1000/mesa-dist-win) drawing where there is no graphics card |
 
 `scripts/release/tools.sh` fetches all of these at fixed versions into one folder. pluginval is GPL; we run it and don't ship it.
