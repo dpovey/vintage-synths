@@ -30,7 +30,7 @@ New since 0.3.0 are nine synths, 31 effects, an app for guitarists and a hands-o
 - **[Drum-K66](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk66/README.md),** a drum machine based on the Korg Mini Pops 7 of 1966: fifteen voices calculated from its circuit, and twenty rhythms of our own. How long its coils ring is partly fitted to a recording of one unit. With VOLUME near the top, many voices struck together are rounded off. It takes 8 to 11 % of a core with a rhythm running, and 17 with every voice struck eight times a second.
 - **[Drum-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr81/README.md),** a small drum machine based on the Roland TR-606. All seven drums are calculated from the parts of their circuits; only the length of the pulse that strikes them was read from a recording. The open hi-hat lasts about a beat, whatever the tempo, as on the original. You write patterns of up to sixteen steps, with a second one and a fill. It takes 11 to 16 % of a core with its own patterns.
 
-**Played by hand, with every stroke of another loudness,** Drum-K66, Drum-R78 and Drum-R81 take more: 28 to 45 % of a core if every drum is struck eight times a second, and more with QUALITY at FINE.
+**Played by hand, with every stroke of another loudness,** Drum-K66, Drum-R78 and Drum-R81 take more: 26 to 45 % of a core if every drum is struck eight times a second, and more with QUALITY at FINE.
 
 The two organs and Mono-Ob74 haven't been compared with a real one.
 
