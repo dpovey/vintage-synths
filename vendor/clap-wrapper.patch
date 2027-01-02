@@ -370,3 +370,48 @@
    return kResultOk;
  }
  
+--- detail/auv2/process.h.orig
++++ detail/auv2/process.h
+@@ -120,6 +120,8 @@ class ProcessAdapter
+   // survive this one being destroyed. Returns how many moved. See
+   // WrapAsAUV2::deactivateCLAP().
+   size_t transferPendingParametersTo(ProcessAdapter &other);
++  // Patch (vintage-synths): hands over the gestures that are still open, so their end reaches the host.
++  void transferGesturesTo(ProcessAdapter &other);
+   // void startNote()
+   ~ProcessAdapter();
+ 
+--- detail/auv2/process.cpp.orig
++++ detail/auv2/process.cpp
+@@ -921,4 +921,11 @@ size_t ProcessAdapter::transferPendingParametersTo(ProcessAdapter &other)
+ 
+   return moved;
+ }
++
++void ProcessAdapter::transferGesturesTo(ProcessAdapter &other)
++{
++  other._gesturedParameters.insert(other._gesturedParameters.end(), _gesturedParameters.begin(),
++                                   _gesturedParameters.end());
++  _gesturedParameters.clear();
++}
+ }  // namespace Clap::AUv2
+--- wrapasauv2.cpp.orig
++++ wrapasauv2.cpp
+@@ -1751,6 +1751,7 @@ bool WrapAsAUV2::activateCLAP()
+       // The deactivated-state flush adapter has no further use: its parameter
+       // events have just been delivered, and the gestures it was tracking belong
+       // to the real one now.
++      if (_flushAdapter) _flushAdapter->transferGesturesTo(*_processAdapter);
+       _flushAdapter.reset();
+     }
+ 
+@@ -1815,6 +1816,9 @@ void WrapAsAUV2::deactivateCLAP()
+           // idle tick only flushes when something has asked it to.
+           _requestedFlush = true;
+         }
++        // Patch (vintage-synths): a control may be held on an open editor meanwhile. Its end was dropped, as no
++        // adapter knew of its begin, and the host took it for held from then on.
++        if (_processAdapter) _processAdapter->transferGesturesTo(*flushAdapter);
+       }
+ 
+       _processAdapter.reset();
