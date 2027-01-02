@@ -1,6 +1,6 @@
 # Release notes for 0.5.0
 
-What is below the line is the [release page](https://github.com/dpovey/vintage-synths/releases/tag/v0.5.0), a pre-release titled "Vintage Synths 0.5.0, beta", with the two Mac installers and the Windows one ([how](releasing.md#publish)).
+What is below the line is the [release page](https://github.com/dpovey/vintage-synths/releases/tag/v0.5.0), a pre-release titled "Vintage Sims 0.5.0, beta", with the two Mac installers and the Windows one ([how](releasing.md#publish)).
 The website takes some of these sections by their headings. The links are whole addresses because a release page can't follow a repository's own.
 
 ---
@@ -10,6 +10,8 @@ Software versions of classic synths, and of effects from them, with panels that 
 An independent project, not made or endorsed by the makers of the originals.
 
 New since 0.3.0 are nine synths, 31 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+
+**The project is now called Vintage Sims,** since it has more effects than synths. The apps are still Vintage Synths and Vintage Pedalboard, your projects and settings are untouched, and both apps and the website have new lettering.
 
 ### Before you install it over an older version
 
@@ -157,6 +159,8 @@ The patches that come with these synths are set again where they needed it. Your
 - **Novation Launchkey MK2:** PLAY and STOP run Desk-E71's sequencer, as its manual already said. STOP no longer freezes [Talk-E76](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke76/README.md), [Talk-E77](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md) or their Inserts.
 - **A bounce as an Audio Unit no longer cuts off what an effect still plays:** effects now tell Logic and other hosts when their tail changes. VST 3 has no such message; there the music software has to ask.
 - **On a Mac a panel always shows as soon as it opens.** Sometimes its place stayed empty until you played a note, mostly in the app after a change of synth.
+- **On a Mac an Audio Unit's panel no longer goes empty** when your music software changes the sample rate, or takes the panel out of its window and puts it back. A knob you hold during a change of the sample rate is let go properly afterwards.
+- **A VST 3's panel no longer goes empty,** or ends the music software on a Mac, when it is taken out of its window and put back.
 - **On Windows the app opens within the screen,** on small and scaled screens too.
 - **What you let go of outside the window is let go.** On Windows a key could sound on until the mouse came back.
 - **The Mac installer is much smaller, and there are two:** one of SIZE OF THE PKG MB for Apple silicon and one of SIZE OF THE INTEL PKG MB for Intel, in place of one of 399.
@@ -237,7 +241,7 @@ If they are still missing, use Full Audio Unit Reset in the Plug-in Manager, the
 
 ## Uninstall
 
-**On Windows,** use Settings > Apps > Installed apps.
+**On Windows,** use Settings > Apps > Installed apps, and look for "Vintage Sims 0.5.0".
 
 **On a Mac,** close your music software and open `Uninstall.command` in Applications > Vintage Synths. Use the one that this version installs: an older copy doesn't find the new files. Type y to confirm, and your Mac's password if you installed for everyone. Your projects and settings stay, but the projects miss their synths until you install them again.
 
