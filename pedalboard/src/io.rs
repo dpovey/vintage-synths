@@ -1,5 +1,5 @@
 //! What stands between the player and a sound system: the devices there are, one stream with input and output together, and the call that fills it. Core Audio is
-//! behind it on a Mac (`mac.rs`), and a made-up system in the tests (`made_up.rs`).
+//! behind it on a Mac (`mac.rs`), WASAPI on Windows (`windows.rs`), and a made-up system in the tests (`made_up.rs`).
 
 use crate::chain::{Chain, INPUTS, Link};
 use atomic_refcell::AtomicRefCell;
@@ -14,6 +14,8 @@ pub struct Device {
     /// Stays the same over restarts.
     pub id: String,
     pub name: String,
+    /// The thing with a plug that it belongs to. On Windows an interface's input and its output are two devices of one unit; on a Mac each device is its own.
+    pub unit: String,
     /// A name for each channel, empty where the device gives none.
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,

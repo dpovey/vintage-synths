@@ -41,7 +41,7 @@ Not tried in Logic yet.
 - The original has no ALL button: one pressed all four at once. Two units were linked by an adapter at the back.
 - It doesn't hum or hiss, and its transformers don't distort in the bass.
 - Driven far into clipping, above full scale, it comes out up to 3.6 dB softer than the circuit would.
-- The sound comes out about 4 samples late at 48 kHz, 0.09 ms. Your music software isn't told, so mixing it with the dry sound takes a little off the highest treble.
+- **Don't mix it with the dry sound at 44.1 or 48 kHz:** it comes out about 4 samples late, 0.09 ms, and your music software isn't told. Half and half, 5 kHz drops by 14 dB at 48 kHz and by 23 at 44.1, while 1 kHz and 10 kHz stay. At 96 kHz nothing is lost.
 - How loud a sound the original gets is up to the studio. Ours takes −18 dB in your music software as its usual level, +4 dBu.
 - It takes 4 to 6 % of one core of an M5 Pro for music in stereo at 48 or 96 kHz, and 9 to 16 % for loud noise.
 

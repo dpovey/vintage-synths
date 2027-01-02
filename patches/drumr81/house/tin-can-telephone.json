@@ -1,0 +1,10 @@
+{
+  "name": "Tin Can Telephone",
+  "basis": "our own",
+  "demo": "24:8.28:.05",
+  "values": {
+    "tempo": 116, "vary": 1, "every": 3, "accent": 0.45, "bd_level": 0.6, "tom_level": 0.8, "hh_level": 0.4,
+    "a_ac": 2113, "a_bd": 257, "a_lt": 41088, "a_ht": 1060, "a_ch": 23130, "b_ac": 2113, "b_bd": 257, "b_sd": 4096,
+    "b_lt": 8320, "b_ht": 17444, "b_ch": 23130, "f_ac": 21845, "f_bd": 257, "f_lt": 64204, "f_ht": 1331
+  }
+}

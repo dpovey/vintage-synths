@@ -129,6 +129,7 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
             rows.extend((0..wide).map(|d| between(d, (a, b))));
         }
         for (i, &(a, b, _)) in c.capacitors.iter().enumerate() {
+            assert!(!c.is_damped(i), "only `Steps` has `damped` capacitors");
             let steps = c.steps(i);
             rows.extend((0..wide).map(|d| steps * z.rate[i] * between(d, (a, b)) - if d == i { steps - 1.0 } else { 0.0 }));
         }

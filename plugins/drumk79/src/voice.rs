@@ -113,7 +113,7 @@ const LINE_S: [f32; 2] = [0.01, 0.08];
 const RAIL: f32 = 6.2;
 /// Drums' peaks are far above how loud they seem. This makes a rhythm about as loud as the other synths.
 const MAKE_UP: f32 = 1.9;
-/// The hi-hats' treble was 2 to 3 dB too weak up to and with 0.4.0. With what they gained they are this much quieter than drawn, so that a rhythm made before keeps its
+/// The hi-hats' treble was 2 to 3 dB too weak up to and with 0.3.0. With what they gained they are this much quieter than drawn, so that a rhythm made before keeps its
 /// balance: closed 0.8 and open 1.2 LU.
 fn kept(d: Drum) -> f32 {
     match d { Drum::Closed => 0.912, Drum::Open => 0.871, _ => 1.0 }

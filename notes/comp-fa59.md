@@ -52,9 +52,10 @@ These are in `steps.rs`, which most of our circuits use:
 - **What cancels is gone at every rate.** A coil's ends cancel each other in the sums of other parts. That came to exactly 0 at some sample rates and to a last digit at others, so that one written code didn't serve them all.
 - **What goes to and fro is held again.** A hard sample is solved with every part held back at first. Once let go, a few went to and fro between the same places until their rounds were over. Now all are held again after 40 rounds. In noise with every knob jumping 2 to 17 samples in 61,000 were missed, and now none.
 
-- **What is shut needn't be solved for.** The slow way now leaves out parts that carry next to nothing and works them out afterwards, and when both sides ask the same, as with a sound in the middle, one answer serves both. Each circuit has to ask for it, with `saves_rounds`: so far this one. The breadboard judges a circuit's cost with both sides alike, and would take it for half of what it is. That nearly halves the dearest moments (F-2008).
+- **What is shut needn't be solved for.** The slow way now leaves out parts that carry next to nothing and works them out afterwards, and when both sides ask the same, as with a sound in the middle, one answer serves both. That nearly halves the dearest moments (F-2008). Once the sides have differed, each asks for itself again until a rest or a reset, even if the sound is back in the middle: what their capacitors hold is no longer the same to the last digit.
+  Each circuit has to ask for it, with `saves_rounds`: so far this one. The breadboard judges a circuit's cost with both sides alike, and would take it for half of what it is.
 
-Of all other circuits only Drum-K66's noises got other code, without two sums that were only rounding. The sound of most is the same to the bit, among them all 42 patches of Desk-E71 and Grid-E71. Drum-K66, Comp-Ad72, Phase-Se68 and Filter-Ma74 differ by −160 dB or less.
+Of all other circuits only Drum-K66's noises got other code, without two sums that were only rounding. The sound of most is the same to the bit, among them all 42 patches of Desk-E71 and Grid-E71. Others differ by less than anybody hears: Drum-K66, Comp-Ad72, Phase-Se68 and Filter-Ma74 by −160 dB or less, Flange-An79 by −140, Comp-Ur70 by −147, Bass-R81 by −159 and Drum-R78 by −182 at most (F-2010).
 Only Filter-Ma74, driven 10 dB over full scale with its knobs up, drifts away from what it played before: it is chaotic there, and any last digit does that (F-2006).
 
 ## What counts as a pass

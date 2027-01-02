@@ -73,6 +73,7 @@ synths! {
     drumr80 Drums,
     octaob80 Polyphonic,
     bassr81 Monophonic,
+    drumr81 Drums,
     octar81 Polyphonic,
     druml82 Drums,
     monor82 Monophonic,

@@ -2,7 +2,8 @@
 # Installs, checks and uninstalls the Windows installer that windows.sh made, on Windows (in Git Bash) or, on a Mac, under Wine.
 #   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
 # Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
-# validator and pluginval too. Then the app opens every panel, and scripts/winapp.c works its window. On Windows this uses the real
+# validator and pluginval too. Then the app opens every panel, scripts/winapp.c works its window, and the pedalboard draws every pedal.
+# CABLE=1, where VB-CABLE is installed: the pedalboard also plays through it. On Windows this uses the real
 # folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
 # Unless its name says "unsigned", every program in it must carry the signature of windows-signer.txt, or of CERT=THUMBPRINT for a test.
 set -euo pipefail
@@ -38,8 +39,8 @@ exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
 bad=0; say() { [[ $1 == ok ]] || bad=1; printf '%-4s %s\n' "$1" "$2"; }
 names=(); for env in plugins/*/bundle.env; do . "$env"; names+=("$NAME"); done
 n=${#names[@]}
-# how many of ours are there: VST3, CLAP, app. No version after 0.3.0 has a CLAP, and it removes the older one's
-there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' ! -name 'Not ours.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; echo $((a)) $((b)) $c; }
+# how many of ours are there: VST3, CLAP, apps. No version after 0.3.0 has a CLAP, and it removes the older one's
+there() { local a b c=0; a=$(find "$1/VST3" -name '*.vst3' -type f 2>/dev/null | wc -l); b=$(find "$1/CLAP" -name '*.clap' ! -name 'Not ours.clap' 2>/dev/null | wc -l); [[ ! -f "$2/Vintage Synths.exe" ]] || c=1; [[ ! -f "$2/Vintage Pedalboard.exe" ]] || c=$((c + 1)); echo $((a)) $((b)) $c; }
 quiet=(/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)
 # what Windows shows of a file under Properties: the product and its version
 version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/p' Cargo.toml)
@@ -56,7 +57,7 @@ theirs() { [[ -f "$1/CLAP/Not ours.clap" ]] && say ok "an older CLAP of ours is 
 # for one user, and gone again
 mine="$user/AppData/Local/Programs"; old "$mine/Common"
 win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER > "$L/install.txt" || say FAIL "installing for one user"
-[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n 0 1" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"; theirs "$mine/Common"
+[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n 0 2" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"; theirs "$mine/Common"
 win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" > "$L/uninstall.txt" || true
 gone "$mine/Common" "$mine/Vintage Synths" && say ok "uninstalled for one user" || say FAIL "left behind for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
 # one synth
@@ -67,30 +68,21 @@ gone "$mine/Common" "$mine/Vintage Synths" || say FAIL "left behind after one sy
 # for everyone
 all="$C/Program Files"; old "$all/Common Files"
 win "$OUT/$exe" "${quiet[@]}" /ALLUSERS >> "$L/install.txt" || say FAIL "installing for everyone"
-[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n 0 1" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"; theirs "$all/Common Files"
+[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n 0 2" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"; theirs "$all/Common Files"
 [[ -f "$all/Vintage Synths/Licences.txt" ]] && say ok "licences" || say FAIL "no licences"
 
 if [[ $exe != *-unsigned.exe ]]; then
   signer=${CERT:-$(cat scripts/release/windows-signer.txt)}
-  programs=("$OUT/$exe" "$all/Vintage Synths/Vintage Synths.exe" "$all/Vintage Synths/unins000.exe")
+  programs=("$OUT/$exe" "$all/Vintage Synths/Vintage Synths.exe" "$all/Vintage Synths/Vintage Pedalboard.exe" "$all/Vintage Synths/unins000.exe")
   while IFS= read -r f; do programs+=("$f"); done < <(find "$all/Common Files/VST3" -name '*.vst3' -type f)
-  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/signatures.ps1 "$signer" "${programs[@]}" > "$L/signatures.txt" && (( ${#programs[@]} == n + 3 )) \
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/signatures.ps1 "$signer" "${programs[@]}" > "$L/signatures.txt" && (( ${#programs[@]} == n + 4 )) \
     && say ok "${#programs[@]} signatures and their times" || { say FAIL "signatures"; cat "$L/signatures.txt"; }
 fi
 
 mesa=
 # without dxil.dll Mesa ends the program instead of drawing
 if [[ -n "${SOFTWARE_OPENGL:-}" ]]; then mesa=1; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$L/"; cp "$SYNTH_TOOLS"/mesa/x64/{opengl32,libgallium_wgl,dxil}.dll "$all/Vintage Synths/"; fi
-# clap_fine NAME REPORT: no test failed. Bass-R81 may fail for one reason only: REPORT LATENCY tells the host of a new latency while it
-# runs, which CLAP forbids and the Audio Unit needs (vendor/README.md). We ship no CLAP. Each failed test must have that one message.
-clap_fine() {
-  grep -q 'tests run, .* 0 failed' "$2" && return 0
-  [[ $1 == Bass-R81 ]] && grep -q 'tests run, ' "$2" || return 1
-  # a test's own line is "┌─ NAME"; a reason stands in a box that opens with "┌─" alone; the verdict comes last
-  awk '/┌─ +[a-z]/ { boxes = 0; why = "" } /┌─ *$/ { boxes++; first = 1; next } first { why = $0; first = 0 }
-    / tests run, / { total = $0; sub(/.* passed, /, "", total) }
-    /FAILED/ { n++; if (boxes != 1 || why !~ /clap_host_latency::changed *$/) bad = 1 } END { exit bad || !n || total + 0 != n }' "$2"
-}
+source scripts/release/clap-fine.sh
 one() {
   local vst="$all/Common Files/VST3/$1.vst3" clap="$L/$1.clap" f="$L/$1"
   # the installed file is a CLAP as well, by another name
@@ -117,11 +109,27 @@ done
 wait
 cat "$L"/*.said.txt | sort; ! grep -q '^FAIL' "$L"/*.said.txt || bad=1
 per=4; (( $(cat "$L"/*.said.txt | grep -c '^ok') >= n * per )) || bad=1
-app="$all/Vintage Synths/Vintage Synths.exe"
-details "$app" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of the app or the installer"
+app="$all/Vintage Synths/Vintage Synths.exe"; board="$all/Vintage Synths/Vintage Pedalboard.exe"
+details "$app" && details "$board" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
 win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true
 grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
 mkdir -p "$L/winapp"; win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")" > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
+# the pedalboard: every pedal drawn, with sound devices that don't exist
+win "$board" --made-up --background --data "$(native "$L/board")" --every --picture "$(native "$L/board.png")" --for 8 > "$L/board.txt" || true
+re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
+[[ $(cat "$L/board.txt") =~ $re && ${BASH_REMATCH[2]} == "${BASH_REMATCH[3]}" && ${BASH_REMATCH[3]} -gt 0 && -s "$L/board.png" ]] && say ok "the pedalboard: ${BASH_REMATCH[0]}" || { say FAIL "the pedalboard"; cat "$L/board.txt"; }
+# and with Windows' own sound: a virtual cable joins an output to an input. Its output shares the mixer, its input is taken alone up to 256
+if [[ -n "${CABLE:-}" ]]; then
+  for n in 64 256 512; do
+    f="$L/cable-$n.txt"
+    # a gap or two in 20 s are this shared computer's: another program had them there too (F-2065). What was wrong with ours mostly made 11 and more
+    for _ in 1 2; do
+      win "$board" --cable "CABLE Output" "CABLE Input" --frames $n --for 20 > "$f" || true
+      grep -q 'clicks took.* with [0-2] breaks' "$f" && break
+    done
+    grep -q 'clicks took.* with [0-2] breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
+  done
+fi
 
 [[ -z $mesa ]] || rm -f "$all/Vintage Synths/"{opengl32,libgallium_wgl,dxil}.dll
 win "$all/Vintage Synths/unins000.exe" "${quiet[@]}" >> "$L/uninstall.txt" || true

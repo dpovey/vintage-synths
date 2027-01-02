@@ -27,6 +27,7 @@ quadr78 = ["dep:quadr78"]
 drumk79 = ["dep:drumk79"]
 drumob80 = ["dep:drumob80"]
 drumr80 = ["dep:drumr80"]
+drumr81 = ["dep:drumr81"]
 octaob80 = ["dep:octaob80"]
 octar81 = ["dep:octar81"]
 bassr81 = ["dep:bassr81"]
@@ -61,6 +62,7 @@ quadr78 = { path = "../../plugins/quadr78", optional = true }
 drumk79 = { path = "../../plugins/drumk79", optional = true }
 drumob80 = { path = "../../plugins/drumob80", optional = true }
 drumr80 = { path = "../../plugins/drumr80", optional = true }
+drumr81 = { path = "../../plugins/drumr81", optional = true }
 octaob80 = { path = "../../plugins/octaob80", optional = true }
 octar81 = { path = "../../plugins/octar81", optional = true }
 bassr81 = { path = "../../plugins/bassr81", optional = true }

@@ -101,17 +101,21 @@ class Parts(unittest.TestCase):
 
     def test_nothing_is_left_out(self):
         self.assertEqual(set(self.of("chosen")), set(JOBS.body))
-        twice = self.all["tests-x64"]["crates"]
-        self.assertEqual(sorted(self.of("crates")), sorted([*CRATES.members, *twice]))
+        # a crate whose tests are shared out is there once for each share, and all shares are there
+        shares = {on: sorted(p["share"] for p in self.all.values() if p["share"] and p["on"] == on) for on in parts.DSP_SHARES}
+        self.assertEqual(shares, {on: [f"{i + 1}/{n}" for i in range(n)] for on, n in parts.DSP_SHARES.items()})
+        self.assertEqual({tuple(p["crates"]) for p in self.all.values() if p["share"]}, {(parts.DSP,)})
+        whole = [c for p in self.all.values() if not p["share"] and p["on"] != parts.X64 for c in p["crates"]]
+        self.assertEqual(sorted([*whole, parts.DSP]), sorted(CRATES.members))
         self.assertEqual(set(self.of("first")), {"documents", "compile_tests", "compile_plugins", "compile_windows", "no_gpl"})
         self.assertEqual({p for part in self.all.values() if "formats" in part["chosen"] for p in part["P"]}, set(JOBS.plugins))
         self.assertEqual(self.all["windows"]["P"], JOBS.plugins)
 
     def test_both_kinds_of_processor(self):
         """Our Mac is ARM, and so is each crate's test; the solver has other sums for Intel and Windows."""
-        self.assertEqual({p["on"] for n, p in self.all.items() if p["crates"] and n != "tests-x64"}, {parts.ARM, parts.MAC})
-        self.assertEqual(self.all["tests-x64"]["on"], parts.X64)
-        self.assertLessEqual({"synth-dsp", "bassr81", "deske71", "stringa74"}, set(self.all["tests-x64"]["crates"]))
+        self.assertEqual({p["on"] for n, p in self.all.items() if p["crates"] and not n.startswith("tests-x64")}, {parts.ARM, parts.MAC})
+        self.assertEqual({p["on"] for n, p in self.all.items() if n.startswith("tests-x64")}, {parts.X64})
+        self.assertLessEqual({"synth-dsp", "bassr81", "deske71", "stringa74"}, {c for p in self.all.values() if p["on"] == parts.X64 for c in p["crates"]})
 
     def test_a_job_has_the_plug_ins_it_plays(self):
         for name, p in (*self.all.items(), ("ours", self.ours)):

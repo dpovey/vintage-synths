@@ -69,7 +69,9 @@ Nobody has tried these by ear; they come from the curves.
 - **Assumed,** as no source gives it: everything about the four transformers: their turns are those of present-day replacements. By itself it is a clean unit, with under 0.5 % of distortion. [The list](../../notes/comp-fa59.md#what-is-assumed-about-the-iron).
 - No recording of a real one with its dry sound was found, and nobody has compared the two by ear.
 - **Left out:** hum, noise, the supply's sag, and the meters' BAL and ZERO adjustments.
+- **Don't mix it with the dry sound at 44.1 or 48 kHz:** it comes out about 4 samples late, 0.09 ms, and your music software isn't told. Half and half, 5 kHz drops by 15 dB at 48 kHz and by 25 at 44.1, while 1 kHz and 10 kHz stay. At 96 kHz nothing is lost.
 - A steady, loud tone near 11 kHz that is turned down by 7 to 12 dB gets a beat 37 to 28 dB below it, at a sample rate of 44.1 kHz.
-- **It needs more of the computer than most of our effects:** 9 to 11 % of one core of an M5 Pro when nothing is turned down, 11 to 18 % for music and up to 45 % for loud noise. Loud drum hits cost more for a moment. One of them keeps up with a buffer of 64 samples. For two in a row, or at 96 kHz, use 128 or more, and 256 for both.
+- **It needs more of the computer than most of our effects:** 9 to 11 % of one core of an M5 Pro when nothing is turned down, 11 to 18 % for music and up to 45 % for loud noise. Loud drum hits cost more for a moment. One of them keeps up with a buffer of 64 samples at 48 kHz, and 128 at 96. For two in a row on one core use 256, and 512 at 96 kHz: at full-scale drum hits two of them need 87 to 104 % of the time of their dearest 128 samples at 48 kHz, and 110 to 136 % of their dearest 256 at 96.
+- **It isn't on [Vintage Pedalboard](../../pedalboard/README.md).** If the sound gets back into the guitar's input, the pedalboard takes too long to notice a howl through this limiter.
 
 [How it is made](../../notes/comp-fa59.md).

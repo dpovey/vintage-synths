@@ -101,8 +101,8 @@ impl Sounds {
     /// Volts at its emitter, which the guiro's scrape moves.
     pub fn stand(&mut self, foot: f64) { self.foot = foot }
     pub fn goes(&self) -> f64 { self.g }
-    /// Whether its transistor conducts so much that it can be heard.
-    pub fn open(&self) -> bool { self.g > self.foot + SHUT }
+    /// Whether its transistor conducts so much that it can be heard. `sooner`: volts by which a soft stroke can't any more.
+    pub fn open(&self, sooner: f64) -> bool { self.g > self.foot + SHUT + sooner }
     pub fn settle(&mut self) { self.circuit.settle(); [self.foot, self.g] = self.rests }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.circuit.steps.missed }
@@ -121,7 +121,7 @@ impl Hats {
         y / BUS
     }
     pub fn goes(&self) -> f64 { self.g }
-    pub fn open(&self) -> bool { self.g > SHUT }
+    pub fn open(&self, sooner: f64) -> bool { self.g > SHUT + sooner }
     pub fn settle(&mut self) { self.circuit.settle(); self.g = 0.0 }
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.circuit.steps.missed }

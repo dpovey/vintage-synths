@@ -1,0 +1,42 @@
+# What the TR-606's two toms share: an envelope that makes both sharp at first, and a little low noise for the room. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the sub board. How to read this: circuits/README.md
+input low LT-STRUCK
+input high HT-STRUCK
+input white WN
+output swell SWELL
+output room ROOM
+
+# either tom's stroke fills C303 to the supply, accent or not
+R313 resistor 100k low b305
+R314 resistor 100k high b305
+Q305 npn 2SC945:P b305 c305 ground
+R315 resistor 100k c305 c302
+R316 resistor 10k c305 b306
+Q306 pnp 2SA733:P b306 swell c302
+R321 resistor 100 +15 c302
+C302 capacitor 47u c302 ground
+C303 capacitor 470n swell ground
+# the noise's envelope
+D302 diode 1S2473 low d302
+D301 diode 1S2473 high d302
+R337 resistor 2.2k d302 c313
+C313 capacitor 68n c313 ground
+R338 resistor 1M c313 open
+R339 resistor 33k open b310
+# the noise, through a low-pass
+R341 resistor 22k white r341
+R342 resistor 22k r341 b309
+C315 capacitor 18n b309 ground
+Q309 npn 2SC945:P b309 +15 e309
+C314 capacitor 39n e309 r341
+R346 resistor 10k e309 r346
+R347 resistor 4.7k r346 ground
+C312 capacitor 47n r346 open
+# which that envelope lets through
+Q310 npn 2SC945:P b310 c310 ground
+R350 resistor 4.7k c310 c318
+R351 resistor 10k +15 c318
+C318 capacitor 47u c318 ground
+C316 capacitor 47n c310 c316
+R340 resistor 22k c316 ground
+R348 resistor 10k c316 room
+C317 capacitor 10n room ground

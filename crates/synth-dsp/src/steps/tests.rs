@@ -934,3 +934,110 @@ fn the_slow_way_saves_what_it_can() {
     assert!(rounds[0] < rounds[2] * 14 / 10, "only what differs is asked twice");
     assert!(rounds[3] > rounds[1] * 17 / 10, "each asks for itself where nothing is saved");
 }
+/// One answer serves two voices only if nothing differs that the slow way goes by: the inputs, the states, where the parts stood, a swept and another part's size, and the rounds that are left.
+/// Here the second voice becomes the first one to the last bit, but for one thing that the slow way goes by. Each voice has to play what it plays in a `Steps` of its own.
+#[test]
+fn one_answer_serves_both_only_if_nothing_differs() {
+    let (mut strayed, mut wrong) = ([0usize; 8], [0usize; 8]);
+    for seed in (1..800).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let ends = (&[In::Volts(input)], &[Out::Volts(out, GROUND)]);
+        let mut two = Steps::<2>::new(&c, ends.0, ends.1, SR).unwrap();
+        let mut one = Steps::<1>::new(&c, ends.0, ends.1, SR).unwrap();
+        two.saves_rounds();
+        one.saves_rounds();
+        let mut own = [one.clone(), one];
+        let mut noise = Noise::new(seed + 1000);
+        let mut dice = Noise::new(seed + 5000);
+        let swept = (0..c.bends.len()).find(|i| two.sizes[*i].1).unwrap();
+        let bending = (0..c.bends.len()).find(|i| !two.sizes[*i].1).unwrap();
+        for i in 0..1500 {
+            let x = noise.next() as f64 * if i / 200 % 2 == 0 { 10.0 } else { 3.0 };
+            let mut xs = [x; 2];
+            let ohms = 1e3 * (5.0 * (0.5 + 0.5 * (i as f64 * 0.01).sin())).exp();
+            for l in 0..2 { two.size(swept, l, 1.0 / ohms); own[l].size(swept, 0, 1.0 / ohms) }
+            // 0: as they come, apart or not; 1: all the same; 2..: but for one
+            let what = if i % 3 == 0 { 1 + ((0.5 + 0.499 * dice.next()) * 7.0) as usize } else { 0 };
+            let size = c.bends[bending].size;
+            for l in 0..2 { two.size(bending, l, size); own[l].size(bending, 0, size) }
+            if what == 0 { if dice.next() > 0.6 { xs[1] *= 0.9 } } else {
+                for r in &mut two.r { r[1] = r[0] }
+                for x in two.v.iter_mut().chain(&mut two.before).chain(&mut two.gone).chain(&mut two.more).chain(&mut two.told) { x[1] = x[0] }
+                (two.breath[1], two.silent[1], two.odd[1]) = (two.breath[0], two.silent[0], two.odd[0]);
+                own[1] = own[0].clone();
+                match what {
+                    2 => xs[1] *= 1.5,
+                    3 => for k in 0..two.states.len() { let (s, t) = (two.states[k].0 as usize, own[1].states[k].0 as usize); two.r[s][1] *= 1.2; own[1].r[t][0] *= 1.2 },
+                    4 => for k in (0..c.bends.len()).filter(|k| !two.sizes[*k].1).collect::<Vec<_>>() {
+                        let (a, b) = (two.parts.iter().position(|p| p.index == Some(k)).unwrap(), own[1].parts.iter().position(|p| p.index == Some(k)).unwrap());
+                        two.before[a][1] += 0.3; own[1].before[b][0] += 0.3;
+                    },
+                    5 => { two.size(swept, 1, 3.0 / ohms); own[1].size(swept, 0, 3.0 / ohms) }
+                    6 => { two.size(bending, 1, 2.0 * size); own[1].size(bending, 0, 2.0 * size) }
+                    7 => { two.breath[1].spent(390); own[1].breath[0].spent(390) }
+                    _ => {}
+                }
+            }
+            let was = two.strayed;
+            for l in 0..2 { two.input(0, l, xs[l]); own[l].input(0, 0, xs[l]) }
+            two.process();
+            for o in &mut own { o.process() }
+            let same = (0..2).all(|l| two.output(0)[l].to_bits() == own[l].output(0)[0].to_bits() && two.breath[l] == own[l].breath[0] && two.states.iter().zip(&own[l].states).all(|(a, b)| two.r[a.0 as usize][l].to_bits() == own[l].r[b.0 as usize][0].to_bits()));
+            if two.strayed == was + 2 { strayed[what] += 1 }
+            if !same { wrong[what] += 1; for l in 0..2 { two.empty(l); own[l].empty(0); two.breath[l] = Breath::default(); own[l].breath[0] = Breath::default() } }
+        }
+    }
+    println!("both strayed, by what differed (as they come; nothing; inputs; states; where the parts stood; a swept size; another size; rounds left): {strayed:?}; of these not as alone: {wrong:?}");
+    assert!(strayed.iter().all(|n| *n > 20), "{strayed:?}");
+    assert_eq!(wrong, [0; 8]);
+}
+/// What a `damped` capacitor is for. A switch shorts it to a source that jumps, and lets it go: nothing of the jump is left, as with an `emptied` one, where the trapezoidal rule has all of it
+/// still swinging. And a coil rings on through it, which `emptied` ends.
+#[test]
+fn a_damped_capacitor_neither_swings_nor_stops_what_rings() {
+    let rule = |c: &mut Circuit, a: Node, b: Node, how: usize| match how { 0 => {}, 1 => c.emptied(a, b), _ => c.damped(a, b) };
+    let left = [0, 1, 2].map(|how| {
+        let mut c = Circuit::default();
+        let (source, a) = (c.source(), c.node());
+        c.capacitor(source, a, 10e-9);
+        let switch = c.swept(a, GROUND, 1.0);
+        rule(&mut c, a, source, how);
+        let mut s = Steps::<1>::new(&c, &[In::Volts(source)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        for i in 0..30 {
+            s.input(0, 0, if i < 10 { 0.0 } else { 1.0 });
+            if i == 25 { s.size(switch, 0, 1e-6) }
+            s.process();
+        }
+        s.output(0)[0].abs()
+    });
+    // at a twentieth of the sample rate
+    let rings = [0, 1, 2].map(|how| {
+        let mut c = Circuit::default();
+        let a = c.node();
+        c.resistor(a, GROUND, 1e6);
+        c.capacitor(a, GROUND, 11e-9);
+        c.inductor(a, GROUND, 0.1);
+        rule(&mut c, a, GROUND, how);
+        let mut s = Steps::<1>::new(&c, &[In::Amps(a)], &[Out::Volts(a, GROUND)], SR).unwrap();
+        let play = |s: &mut Steps<1>| -> Vec<f64> { (0..420).map(|i| { s.input(0, 0, if i < 10 { 1e-3 } else { 0.0 }); s.process(); s.output(0)[0] }).collect() };
+        let y = play(&mut s);
+        s.reset();
+        assert_eq!(y, play(&mut s), "after a reset it starts as at first");
+        let loud = |y: &[f64]| 10.0 * y.iter().map(|x| x * x).sum::<f64>().log10();
+        loud(&y[20..220]) - loud(&y[220..])
+    });
+    println!("left of 1 V: {left:.5?}; the coil falls in 200 samples by {rings:.2?} dB");
+    assert!(left[0] > 0.5 && left[1] < 1e-3 && left[2] < 1e-3, "{left:?}");
+    assert!(rings[0] < 1.0 && rings[1] > 30.0 && rings[2] < 0.1 * rings[1], "{rings:?}");
+}
+/// `shared` begins each of its ways where the sample began, and knows nothing of where a `damped` capacitor stood the sample before.
+#[test]
+#[should_panic(expected = "no `damped` capacitors")]
+fn a_shared_sample_has_no_damped_capacitors() {
+    let mut c = Circuit::default();
+    let (source, a) = (c.source(), c.node());
+    c.resistor(source, a, 1e3);
+    c.capacitor(a, GROUND, 10e-9);
+    c.damped(a, GROUND);
+    Steps::<1>::new(&c, &[In::Volts(source)], &[Out::Volts(a, GROUND)], SR).unwrap().shared([0], [([5.0], 1.0)]);
+}

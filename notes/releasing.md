@@ -61,7 +61,7 @@ If the code leaks, get a new one from Certum ("Recovering access"), ask them to 
 
 ## Before each release
 
-Write the release notes ([0.3.0's](release-0.3.0.md) as the pattern).
+Write the release notes ([0.5.0's](release-0.5.0.md) as the pattern).
 
 Everything is built from one commit on `main`, with nothing uncommitted.
 
@@ -73,8 +73,13 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
    Commit, push.
 4. **Mac:** close Logic and MainStage, then run `SIGN=must scripts/release/mac.sh BUILD`. It makes an installer for Apple silicon in `BUILD/out/arm64` and one for Intel in `BUILD/out/x86_64`. Then run `scripts/release/check-mac.sh` on each of these two folders. `SIGN=must` stops if a certificate is missing. The check needs no installation. At the end it must say
    `all passed`, and Gatekeeper's line must say `accepted`.
-   If the wait for Apple's answer breaks off, don't build again. Look with `xcrun notarytool history --keychain-profile vintage-synths` until it says `Accepted`. Then run `xcrun stapler staple` with the `.pkg`, and after that, in its
-   folder, `shasum -a 256 NAME.pkg > NAME.pkg.sha256`: stapling changes the file.
+   **If the wait for Apple's answer breaks off:** `mac.sh` asks Apple twice, first about all plug-ins and apps in one zip, then about each `.pkg`.
+   - There is no `.pkg` in `BUILD/out` yet: run `mac.sh` again. What is compiled is kept.
+   - There is a `.pkg`: don't build again. Look with `xcrun notarytool history --keychain-profile vintage-synths` until it says `Accepted`. Then run `xcrun stapler staple` with the `.pkg`, and after that, in its
+     folder, `shasum -a 256 NAME.pkg > NAME.pkg.sha256`: stapling changes the file. Do this for both processors.
+
+   **Without the pedalboard:** put `BOARD=no` before `mac.sh` and `check-mac.sh`. Then it has to go from the [README](../README.md#download)'s "It installs", from the release notes (the first paragraph, "New since", its section, "The apps are in"),
+   and from "Get it" in [its manual](../pedalboard/README.md), which then only tells how to build it. Run Actions > Mac installers with "no" as well: it really installs both.
 5. **Windows:** on GitHub, Actions > Windows installer > Run workflow, and choose what to sign with: "our certificate" once there is [one](#once-a-year-the-windows-certificate), otherwise "nothing". When it is green, download `windows-installer` from the run's page.
 6. **By hand,** on a Mac and a PC without the synths: install, open a project saved with the last release, play it, run the uninstaller. Follow the [Mac sheet](mac-test.md) and the [Windows sheet](windows-test.md).
    **Publish the very files you tried:** a second build of the same commit is another file. Compare their SHA-256 with the `.sha256` files.
@@ -82,7 +87,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 ## Publish
 
 1. Tag the commit that was built, and push the tag: a tag made on GitHub's release form would land on the newest commit instead.
-2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.3.0.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
+2. Write the release notes, `notes/release-X.Y.Z.md`, with the headings of [the last ones](release-0.5.0.md), which the website looks for. For the page, make each paragraph and list item one line: GitHub shows every line's end.
 3. Make a draft of a GitHub release from the tag, with that text, both `.pkg` files and, if its workflow passed on the same commit, the Windows `.exe`. It is a pre-release as long as it is a beta. Say on the page that nobody has
    played the Windows one on a real PC, until somebody has. Publish it when all the files are there.
    Download each from the page without being signed in, and compare its SHA-256. Install the Mac one for your processor once more, and the Windows one if you have a PC: only a downloaded file shows the warnings a visitor sees.
@@ -95,7 +100,7 @@ As long as nobody has a PC for step 6, it needs only the Mac, and the page says 
 
 ## What the install page says about Windows
 
-The text is in the [release notes](release-0.3.0.md#windows).
+The text is in the [release notes](release-0.5.0.md#windows).
 
 Once the files are signed, it changes: Windows then shows "Open Source Developer" and the maintainer's name. It can still warn until enough people have installed
 files with that certificate.

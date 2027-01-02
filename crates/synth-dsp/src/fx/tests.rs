@@ -779,3 +779,21 @@ fn what_resting_costs() {
         println!("{}: {:.3} % of a core at rest", info.id, 100.0 * best);
     }
 }
+/// What the manuals of the three say: the sound comes some samples late at 44.1 and 48 kHz and hardly at 96, so half of it with half of the dry sound, as loud, loses treble.
+#[test]
+fn a_dry_half_takes_treble_off_what_comes_late() {
+    for info in [&shunt::INFO, &threefold::INFO, &variable::INFO] {
+        for rate in [44.1e3, 48e3, 96e3_f64] {
+            let lost = [1e3, 5e3, 10e3].map(|hz| {
+                // too soft to be turned down
+                let x: Vec<f32> = (0..rate as usize / 2).map(|i| (0.003 * (std::f64::consts::TAU * hz * i as f64 / rate).sin()) as f32).collect();
+                let y = { let (mut l, mut r) = (x.clone(), x.clone()); let (mut s, v) = (Slot::new(info, rate as f32), set(info, &[])); l.chunks_mut(100).zip(r.chunks_mut(100)).for_each(|(l, r)| s.process(true, &v, l, r)); l };
+                let (mut re, mut im) = (0.0, 0.0);
+                for i in x.len() / 2..x.len() { let w = std::f64::consts::TAU * hz * i as f64 / rate; re += y[i] as f64 * w.sin(); im += y[i] as f64 * w.cos() }
+                let angle = f64::atan2(im, re);
+                (-angle.to_degrees(), 20.0 * (angle / 2.0).cos().abs().log10())
+            });
+            println!("{} at {rate}: late by {:.2} samples at 1 kHz; the angle and the dB lost at 1, 5 and 10 kHz {lost:.1?}", info.name, lost[0].0 / 360.0 * rate / 1e3);
+        }
+    }
+}

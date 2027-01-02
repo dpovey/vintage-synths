@@ -10,14 +10,16 @@
 /// A node by number; `GROUND` is not one of the circuit's own.
 pub type Node = usize;
 pub const GROUND: Node = usize::MAX;
+/// What a `damped` capacitor conducts, in farads by the sample rate.
+const TWO_STEP: f64 = 1.5;
 
 #[derive(Clone, Default)]
 pub struct Circuit {
     pub(crate) nodes: usize,
     pub(crate) resistors: Vec<(Node, Node, f64)>,
     pub(crate) capacitors: Vec<(Node, Node, f64)>,
-    /// See `emptied`.
-    emptied: Vec<(Node, Node)>,
+    /// See `emptied` and `damped`, and `steps` for the number.
+    emptied: Vec<(Node, Node, f64)>,
     /// Base, collector, emitter and transconductance.
     pub(crate) transistors: Vec<(Node, Node, Node, f64)>,
     /// What is not linear, for `solver`; `build` knows nothing of them.
@@ -69,18 +71,26 @@ impl Circuit {
     /// right for all else, then swings from sample to sample, and a transistor there amplifies the swing until the sound is another one. So the capacitors
     /// between them step by one that only follows (backward Euler).
     pub fn emptied(&mut self, a: Node, b: Node) {
-        self.emptied.push((a, b));
+        self.emptied.push((a, b, 1.0));
+    }
+    /// For a transistor that shorts a capacitor in some samples and lets it go in others, while something rings through that capacitor: where `emptied` would damp what rings, and the trapezoidal
+    /// rule makes the last digit of a number as large as the sound. The capacitors between these two nodes go by their last two voltages (the two-step rule, BDF2), which doesn't swing either. At a
+    /// twentieth of the sample rate it damps some twenty times less. Only `Steps` can do it.
+    pub fn damped(&mut self, a: Node, b: Node) {
+        self.emptied.push((a, b, TWO_STEP));
     }
     /// The same for every capacitor: to let a circuit come to rest in few long steps.
     pub fn all_emptied(&mut self) {
-        self.emptied = self.capacitors.iter().map(|c| (c.0, c.1)).collect();
+        self.emptied = self.capacitors.iter().map(|c| (c.0, c.1, 1.0)).collect();
     }
     /// How capacitor `i` steps. With `k` for this, it conducts `g`, `k` times its farads by the sample rate, and after a sample at `v` volts its state is
-    /// `k g v` less `k - 1` times what it was. 2 is the trapezoidal rule, 1 backward Euler.
+    /// `k g v` less `k - 1` times what it was. 2 is the trapezoidal rule, 1 backward Euler, and `TWO_STEP` needs more: `Steps::play`.
     pub(crate) fn steps(&self, i: usize) -> f64 {
         let (a, b, _) = self.capacitors[i];
-        if self.emptied.iter().any(|e| *e == (a, b) || *e == (b, a)) { 1.0 } else { 2.0 }
+        self.emptied.iter().find(|e| (e.0, e.1) == (a, b) || (e.0, e.1) == (b, a)).map_or(2.0, |e| e.2)
     }
+    /// Whether capacitor `i` is `damped`.
+    pub(crate) fn is_damped(&self, i: usize) -> bool { self.steps(i) == TWO_STEP }
     pub(crate) fn rates(&self, sample_rate: f64) -> Vec<f64> {
         self.capacitors.iter().enumerate().map(|(i, c)| self.steps(i) * c.2 * sample_rate).collect()
     }
@@ -122,6 +132,7 @@ impl Circuit {
     /// `N` currents flow into the nodes `inputs`; the results are the voltages at `outputs`.
     pub fn build<const N: usize, const M: usize>(&self, inputs: [Node; N], outputs: [Node; M], sample_rate: f64) -> Filter<N, M> {
         assert!(self.bends.is_empty(), "what bends needs a solver::Module");
+        assert!((0..self.capacitors.len()).all(|i| !self.is_damped(i)), "only `Steps` has `damped` capacitors");
         let n = self.nodes;
         let mut y = vec![vec![0.0f64; n]; n];
         let mut add = |a: Node, b: Node, g: f64| if a != GROUND && b != GROUND { y[a][b] += g };

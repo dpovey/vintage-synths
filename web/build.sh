@@ -5,6 +5,7 @@ cd "${0:A:h}/.."
 all=(${(f)"$(sed -nE 's/^([a-z0-9]+) = \["dep:.*/\1/p' web/engine/Cargo.toml)"})
 ids=(${@:-$all})
 for id in $ids; do (( ${all[(Ie)$id]} )) || { echo "no synth is called $id: $all"; exit 1; }; done
+for id in $ids; do grep -q "return $id::APART" web/engine/src/which.rs || { echo "web/engine/src/which.rs lacks $id"; exit 1; }; done
 T=wasm32-unknown-unknown
 [[ -d "$(rustc --print sysroot)/lib/rustlib/$T/lib" ]] || { echo "first: rustup target add $T"; exit 1; }
 # the tool must be of the library's version
