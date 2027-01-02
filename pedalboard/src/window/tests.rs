@@ -123,6 +123,14 @@ impl Desk {
         let (r, kind) = (w.board.spot(&w.rig, id).unwrap(), w.rig.item(id).unwrap().kind);
         corner + r.min.to_vec2() + (pos2(x, y) - kind.shape().0.min) * kind.size * w.board.scale()
     }
+    /// The pedal that is shown large: where its panel's units begin, and its scale.
+    fn large(&mut self, id: u32) -> (Pos2, f32) {
+        let w = self.window.as_ref().unwrap();
+        assert_eq!(w.board.large, Some(id));
+        let (r, body) = (w.board.spread.unwrap(), w.rig.item(id).unwrap().kind.shape().0);
+        let k = r.width() / body.width();
+        (r.min - body.min.to_vec2() * k, k)
+    }
     /// The board's.
     fn corner(&self) -> Pos2 {
         let below = self.texts.iter().find(|t| t.0 == "AMPLIFIER").unwrap().1;
@@ -356,6 +364,81 @@ fn a_card_goes_to_the_place_where_it_is_dropped() {
     d.click_on("Put it back, as it was");
     assert_eq!(d.order(), on);
     assert!(!d.is_on(ids[1]));
+}
+
+#[test]
+fn a_click_on_bare_metal_shows_a_pedal_large_and_its_knobs_turn_there() {
+    let (mut d, ids) = Desk::playing("large", &["phasemx74", "plateet57", "fuzzeh70"]);
+    let phaser = ids[0];
+    let metal = d.on(phaser, 110.0, 250.0);
+    // its footswitch and its knobs still work on the board, and a drag still picks it up
+    let foot = d.on(phaser, 230.0, 402.0);
+    d.click(foot);
+    assert!(!d.is_on(phaser) && d.w().board.large.is_none());
+    d.drag(metal, metal + vec2(0.0, 30.0));
+    assert!(d.w().board.in_hand());
+    d.drop(metal + vec2(0.0, 30.0));
+    assert_eq!((d.w().board.large, d.order()), (None, ids.clone()));
+    let metal = d.on(phaser, 110.0, 250.0);
+    d.click(metal);
+    d.wait(20);
+    assert_eq!(d.w().board.large, Some(phaser));
+    assert!(d.find("Based on the MXR Phase 90").is_some(), "{:?}", d.texts);
+    let (at, k) = d.large(phaser);
+    assert!(k > 1.4 * d.w().board.scale(), "{k}");
+    // what lies under it is out of reach
+    let (knob, was) = (at + vec2(230.0, 100.0) * k, d.get(phaser, "speed"));
+    d.drag(knob, knob - vec2(0.0, 40.0));
+    d.drop(knob - vec2(0.0, 40.0));
+    assert!(d.get(phaser, "speed") > 1.2 * was && d.order() == ids && !d.w().board.in_hand());
+    d.click(at + vec2(230.0, 402.0) * k);
+    assert!(d.is_on(phaser));
+    d.click(at + vec2(110.0, 250.0) * k);
+    assert_eq!(d.w().board.large, Some(phaser), "a click on its own metal leaves it");
+    // on to the next with the keys; that one has the board's switch
+    d.plain(Key::ArrowLeft);
+    d.wait(20);
+    assert_eq!(d.w().board.large, Some(ids[1]));
+    d.click_on("On");
+    assert!(!d.is_on(ids[1]));
+    d.plain(Key::Escape);
+    assert_eq!(d.w().board.large, None);
+    d.plain(Key::Enter);
+    assert_eq!(d.w().board.large, Some(ids[1]));
+    d.wait(3);
+    // beside it
+    d.click(pos2(END + 8.0, SIZE.y - 30.0));
+    assert_eq!((d.w().board.large, d.order()), (None, ids.clone()));
+    d.plain(Key::Enter);
+    d.wait(3);
+    d.click_on("Close");
+    assert_eq!(d.w().board.large, None);
+    // one that goes takes its large picture with it
+    d.plain(Key::Enter);
+    d.plain(Key::H);
+    d.wait(3);
+    assert_eq!((d.w().board.large, d.order().len()), (None, 2));
+}
+
+#[test]
+fn the_button_over_a_pedal_shows_it_large() {
+    let (mut d, ids) = Desk::playing("zoom", &["fuzzeh70", "drivepc79"]);
+    let metal = d.on(ids[1], 110.0, 250.0);
+    d.point(metal);
+    d.wait(2);
+    d.click_on("Zoom");
+    assert_eq!((d.w().board.large, d.order()), (Some(ids[1]), ids));
+}
+
+#[test]
+fn no_cards_text_runs_into_the_next() {
+    let mut d = Desk::playing("cards", &[]).0;
+    d.plain(Key::A);
+    d.wait(60);
+    for k in pedals::ALL {
+        let text = d.ctx.fonts(|f| f.layout(k.based_on(), FontId::proportional(12.0), INK, CARD.x + 2.0));
+        assert!(text.size().y < 192.0 - 118.0 - 22.0, "{}: {}", k.id, text.size().y);
+    }
 }
 
 #[test]

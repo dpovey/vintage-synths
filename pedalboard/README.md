@@ -74,8 +74,9 @@ The guitar comes in at the right and the sound runs to the left, as on a real bo
 |---|---|---|
 | On or off | the pedal's own switch, or the one under it | Space; 1 to 9 for the first nine |
 | Move | take it by bare metal and drag; the others make room | Shift with ← or → |
+| See it large, to turn its knobs | click it on bare metal, or its Zoom button; **Close**, or a click beside it, goes back | Enter; Esc goes back; ← and → go to the next pedal |
 | Hide | its Hide button, or drag it into the drawer | H |
-| Add, or put back | a card in the drawer: click it or drag it out | A opens the drawer |
+| Add, or put back | a card in the drawer, which says what the pedal is based on: click it or drag it out | A opens the drawer |
 | Undo, redo | the buttons | ⌘Z, ⇧⌘Z; on Windows Ctrl+Z, Ctrl+Shift+Z |
 | Size | −, Fit, + | −, 0, + |
 | Sound on or off | **Turn on** or **Turn off**, under the volume | M |

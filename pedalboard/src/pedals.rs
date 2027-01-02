@@ -24,6 +24,13 @@ impl Kind {
     pub fn about(&self) -> &'static str {
         self.effect.linked.about
     }
+    /// What it is based on, as its description says, or what it is if there is no such machine.
+    pub fn based_on(&self) -> String {
+        match self.about().find("based on ") {
+            Some(at) => format!("B{}", &self.about()[at + 1..]),
+            None => UNTOLD.iter().find(|u| u.0 == self.id).map_or_else(|| self.about().into(), |u| u.1.into()),
+        }
+    }
     /// The pedal itself, and the whole panel around it, in the panel's own units.
     pub fn shape(&self) -> (eframe::egui::Rect, eframe::egui::Vec2) {
         (self.effect.shape)()
@@ -86,6 +93,13 @@ pub const LEFT_OUT: &[(&str, &str)] = &[
     ("compfa59", "its slow limiting makes a howl fall too far at the guard's dips or come and go, so it is loud for 14 s before it is cut, where 10 are allowed, and some aren't cut in 40"),
 ];
 
+/// Those whose descriptions don't say what they are based on, for the drawer. The README's table has the same.
+const UNTOLD: &[(&str, &str)] = &[
+    ("echor77", "Based on the Roland RE-301 Chorus Echo"),
+    ("pitchev75", "Based on the Eventide H910 Harmonizer"),
+    ("tape70", "No single machine: a studio tape recorder"),
+];
+
 pub fn find(kept: &str) -> Option<&'static Kind> {
     ALL.iter().find(|k| k.kept() == kept)
 }
@@ -103,4 +117,14 @@ fn every_effect_is_on_the_list_or_left_out() {
         assert!(on != out, "{id} needs a line in ALL or in LEFT_OUT, in pedalboard/src/pedals.rs");
     }
     for k in ALL { assert!(std::ptr::eq(find(k.kept()).unwrap(), k), "{} has another's name", k.id) }
+}
+
+#[cfg(test)]
+#[test]
+fn every_card_says_what_its_pedal_is_based_on() {
+    for k in ALL {
+        let b = k.based_on();
+        assert!(b.starts_with("Based on ") || k.id == "tape70", "{}: {b}; it needs a line in UNTOLD", k.id);
+    }
+    for (id, _) in UNTOLD { assert!(ALL.iter().any(|k| k.id == *id && !k.about().contains("based on ")), "{id} needs no line") }
 }

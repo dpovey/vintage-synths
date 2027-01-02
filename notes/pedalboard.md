@@ -55,8 +55,8 @@ The compressor and equaliser inside our synths are not plug-ins and have no pane
 | Add | from the drawer to the board | yes | a new pedal with its usual settings |
 
 - **Units without a footswitch** (Chorus-R82, Ensemble-A74, Phase-Cm74, Pitch-Ev75, Tape-70, and Phase-Se68, whose CANCEL is a small button) stand on a strip with one, which is the board's.
-- **Without the mouse:** the arrow keys select a pedal, with Shift they move it, Space is its footswitch, H hides it, A opens the drawer, 1 to 9 are the first nine footswitches.
-  Each pedal also has buttons to move and hide it. Undo and redo cover order, add and hide.
+- **Without the mouse:** the arrow keys select a pedal, with Shift they move it, Space is its footswitch, H hides it, Enter shows it large and Esc puts it back, A opens the drawer, 1 to 9 are the first nine footswitches.
+  Each pedal also has buttons to move, enlarge and hide it. Undo and redo cover order, add and hide.
 - **MIDI:** notes, controllers and program changes from a foot controller learn onto footswitches; a wah takes controllers 4 and 11 already.
 - **Boards:** the last one comes back at the start, and named ones can be saved and opened. A board is a list of effects, places, switches and the state that each plug-in saves. A pedal
   that can't be read is left out with a message, and the damaged file is kept under another name.
