@@ -2,6 +2,7 @@
 // Under Wine on a busy Mac a click or key can go missing: then run it again by itself.
 //   x86_64-w64-mingw32-clang -O1 -D_WIN32_WINNT=0x0A00 scripts/winapp.c -o winapp.exe -luser32
 //   winapp.exe synth-app.exe FOLDER        an empty place for its settings
+//   winapp.exe synth-app.exe FOLDER ID     only whether the window keeps to the screen, as it starts with this synth and goes to the first page
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -32,6 +33,15 @@ static BOOL CALLBACK mine(HWND w, LPARAM pid) {
   DWORD p; char t[64]; GetWindowThreadProcessId(w, &p); GetWindowTextA(w, t, sizeof t);
   if (p == pid && IsWindowVisible(w) && !strcmp(t, "Vintage Synths")) app = w;
   return !app;
+}
+
+static int on_screen(const char *what) {
+  MONITORINFO m = {sizeof m}; GetMonitorInfoA(MonitorFromWindow(app, MONITOR_DEFAULTTONEAREST), &m);
+  RECT r, d = m.rcWork; GetWindowRect(app, &r);
+  int fits = r.left >= d.left && r.top >= d.top && r.right <= d.right && r.bottom <= d.bottom;
+  printf("%s %s on the screen: %ld, %ld to %ld, %ld, where %ld, %ld to %ld, %ld is free\n", ok(fits), what, r.left, r.top, r.right, r.bottom, d.left, d.top, d.right, d.bottom);
+  fflush(stdout);
+  return fits;
 }
 
 // The panel must fill the window under the bar, and be where it is seen. Returns its own window.
@@ -66,7 +76,7 @@ static void resized(SIZE was) {
 int main(int argc, char **argv) {
   if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
   char line[1024], said[4096] = "";
-  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 60", argv[1], argv[2]);
+  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 60%s%s", argv[1], argv[2], argc > 3 ? " --synth " : "", argc > 3 ? argv[3] : "");
   SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE}; HANDLE in;
   CreatePipe(&in, &out, &sa, 0); SetHandleInformation(in, HANDLE_FLAG_INHERIT, 0);
   STARTUPINFOA si = {sizeof si}; si.dwFlags = STARTF_USESTDHANDLES; si.hStdOutput = si.hStdError = out;
@@ -84,6 +94,11 @@ int main(int argc, char **argv) {
   if (GetForegroundWindow() != app) puts("     the window is not in front");
   Sleep(300);
   SIZE a = {0}, b = {0}; RECT c, first; GetClientRect(app, &first);
+
+  // off the screen, a click would go to something else: on the synths' menu instead of "All synths", which then stays open for ever
+  int fits = on_screen("it opens");
+  if (fits && argc > 3) { click(app, 50 * k, 19 * k, 50 * k, 19 * k); fits = on_screen("the first page after it"); }
+  if (!fits || argc > 3) { TerminateProcess(pi.hProcess, 1); return !fits; }
 
   // the first page's cards are 200 wide and 184 high, 10 apart, from 18 and about 60 down
   click(app, 160 * k, 160 * k, 160 * k, 160 * k);
