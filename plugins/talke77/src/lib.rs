@@ -149,7 +149,7 @@ type TalkE77Insert = Unit<true>;
 impl<const INSERT: bool> Instrument for Unit<INSERT> {
     const NAME: &'static str = if INSERT { "Talk-E77 Insert" } else { "Talk-E77" };
     const CLAP_ID: &'static str = if INSERT { "dev.dpvy.talk77.insert" } else { "dev.dpvy.talk77" };
-    const DESCRIPTION: &'static str = "Vocoder based on the EMS Vocoder 2000";
+    const DESCRIPTION: &'static str = "Vocoder based on the EMS 2000";
     const IDS: &'static [&'static str] = IDS;
     const PATCHES: &'static str = include_str!(concat!(env!("OUT_DIR"), "/bank.json"));
     // every other band's level and the volume; the front's own knobs

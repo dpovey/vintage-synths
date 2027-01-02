@@ -56,6 +56,8 @@ struct App {
     about: bool,
     vst: Option<egui::TextureHandle>,
     quit: Option<Instant>,
+    /// Where a picture of the window goes before the end, for checks.
+    picture: Option<std::path::PathBuf>,
     piped: Option<Receiver<()>>,
     tour: Option<Tour>,
 }
@@ -113,7 +115,7 @@ fn drawn() -> Option<egui::IconData> {
 ///
 /// `background` is for checks: the window doesn't take the keyboard from another app. On a Mac it is out of sight behind the
 /// desktop picture; elsewhere it stays in front, so that it draws.
-pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
+pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: bool, size: Option<Vec2>, picture: Option<std::path::PathBuf>) -> eframe::Result {
     let (home, home_size, inputs) = (rack.playing.is_none(), size, rack.audio.inputs());
     let size = size.unwrap_or_else(|| first_page(synths::ALL.len(), AROUND, Vec2::INFINITY));
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false).with_icon(icon());
@@ -152,6 +154,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             tour: quit.filter(|_| tour).map(|s| Tour {
                 each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
             }),
+            picture,
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
             piped: piped.then(|| {
                 let (open, ended) = channel();
@@ -288,7 +291,17 @@ impl eframe::App for App {
         let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.rest.len() > 0);
         // a tour may be late, but not for ever
         let grace = Duration::from_secs(if touring { 300 } else { 0 });
-        if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        let shot = ctx.input(|i| i.events.iter().find_map(|e| match e { egui::Event::Screenshot { image, .. } => Some(image.clone()), _ => None }));
+        if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) {
+            match (&self.picture, shot) {
+                (Some(_), None) => ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default())),
+                (Some(to), Some(i)) => {
+                    if let Err(e) = write_png(to, &i) { eprintln!("{}: {e}", to.display()) }
+                    self.picture = None;
+                }
+                (None, _) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            }
+        }
         // for the lights and figures, and for keyboards and devices that come and go
         ctx.request_repaint_after(Duration::from_millis(100));
     }
@@ -487,7 +500,10 @@ impl App {
             ui.label(RichText::new(keyboards).color(DIM).size(13.0));
             light(ui, self.heard.1);
             if let Some(t) = rack.audio.trouble.as_ref().or(rack.unsaved.as_ref()).or(rack.damaged.as_ref()) { ui.label(RichText::new("⚠").color(AMBER)).on_hover_text(t); }
-            if rack.audio.voice == Voice::Heard { meter(ui, self.voice) } else if voice(ui, rack, false) { self.home = true }
+            if rack.audio.voice == Voice::Heard {
+                meter(ui, self.voice);
+                ui.label(small("voice"));
+            } else if voice(ui, rack, false) { self.home = true }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 if ui.button("‹ All synths").clicked() { self.home = true }
                 let synth = ui.button(format!("{name}  ⏷"));
@@ -546,7 +562,8 @@ fn voice(ui: &mut egui::Ui, rack: &mut Rack, whole: bool) -> bool {
 
 /// How loud the voice is, from -50 dB to full, amber near the top.
 fn meter(ui: &mut egui::Ui, level: f32) {
-    let (r, _) = ui.allocate_exact_size(vec2(70.0, 12.0), Sense::hover());
+    let (r, seen) = ui.allocate_exact_size(vec2(70.0, 12.0), Sense::hover());
+    seen.on_hover_text("The voice");
     let r = r.shrink2(vec2(0.0, 3.0));
     let share = (1.0 + 20.0 * level.max(1e-6).log10() / 50.0).clamp(0.0, 1.0);
     ui.painter().rect_filled(r, 2.0, RAISED);
@@ -596,6 +613,13 @@ fn picture(ctx: &egui::Context, e: &Entry) -> egui::TextureHandle {
 fn texture(ctx: &egui::Context, name: &str, png: &[u8]) -> egui::TextureHandle {
     let image = read_png(png).unwrap_or_else(|| egui::ColorImage::new([1, 1], RAISED));
     ctx.load_texture(name, image, egui::TextureOptions::LINEAR)
+}
+
+fn write_png(to: &std::path::Path, i: &egui::ColorImage) -> Result<(), Box<dyn std::error::Error>> {
+    let mut w = png::Encoder::new(std::fs::File::create(to)?, i.width() as u32, i.height() as u32);
+    w.set_color(png::ColorType::Rgba);
+    w.write_header()?.write_image_data(&i.pixels.iter().flat_map(|c| c.to_array()).collect::<Vec<_>>())?;
+    Ok(())
 }
 
 fn read_png(data: &[u8]) -> Option<egui::ColorImage> {

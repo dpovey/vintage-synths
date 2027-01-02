@@ -155,6 +155,8 @@ pub enum Sound {
     Muted,
     /// Opens no device.
     Off,
+    /// Plays through devices that don't exist (`synth_io::made_up`), one of them with a strummed guitar in the place of a voice. Opens no real one.
+    MadeUp,
 }
 
 enum Output {
@@ -222,7 +224,11 @@ impl Audio {
     pub fn new(sound: Sound, device: Option<String>, buffer: u32, input: Option<String>, channel: u32) -> Self {
         let mut a = Self {
             link: Arc::default(), player: Arc::new(AtomicRefCell::new(Player::new())), output: Output::None, sound, rate: 48000, device, buffer,
-            system: if sound == Sound::Off { None } else { synth_io::real("Vintage Synths") }, input, hears: false, headphones: false, voice: Voice::Unwanted,
+            system: match sound {
+                Sound::Off => None,
+                Sound::MadeUp => Some(Box::new(synth_io::made_up::studio())),
+                Sound::On | Sound::Muted => synth_io::real("Vintage Synths"),
+            }, input, hears: false, headphones: false, voice: Voice::Unwanted,
             place: String::new(), trouble: None, missing: false, tried: Instant::now(),
         };
         a.link.channel.store(channel, Relaxed);
@@ -297,7 +303,7 @@ impl Audio {
                 Err(why) => self.voice = why,
             }
         }
-        if self.sound != Sound::Off {
+        if matches!(self.sound, Sound::On | Sound::Muted) {
             let host = cpal::default_host();
             let wanted = self.device.as_ref().map(|id| id.parse().ok().and_then(|id| host.device_by_id(&id)));
             self.missing = matches!(wanted, Some(None));
@@ -346,7 +352,7 @@ impl Audio {
         let from = all.iter().find(|d| d.id == input && !d.inputs.is_empty()).ok_or(Voice::Gone)?;
         let output = |id: &str| all.iter().find(|d| d.id == id && !d.outputs.is_empty());
         let wanted = self.device.as_deref().map(|id| output(bare(id)));
-        let own = if let Some(Some(_)) = wanted { None } else { Some(default_output().ok_or(Voice::Trouble("there is no sound output".into()))?) };
+        let own = if let Some(Some(_)) = wanted { None } else if self.sound == Sound::MadeUp { Some("interface".to_string()) } else { Some(default_output().ok_or(Voice::Trouble("there is no sound output".into()))?) };
         let to = wanted.flatten().or_else(|| own.as_deref().and_then(output)).ok_or(Voice::Trouble("it can't be joined with the sound output".into()))?;
         let call = call(self.player.clone(), self.link.clone(), self.sound == Sound::Muted);
         let mut stream = system.open(&from.id, &to.id, self.buffer, call).map_err(Voice::Trouble)?;
@@ -367,7 +373,7 @@ impl Audio {
     fn stale(&self) -> bool {
         let Some(system) = &self.system else { return false };
         match (&self.voice, &self.output) {
-            (_, Output::Duplex(s, own)) => s.lost() || own.is_some() && default_output().is_some_and(|d| Some(d) != *own),
+            (_, Output::Duplex(s, own)) => s.lost() || own.is_some() && self.sound != Sound::MadeUp && default_output().is_some_and(|d| Some(d) != *own),
             (Voice::Unasked | Voice::Refused, _) => system.allowed() == Allowed::Yes,
             (Voice::Gone, _) => system.devices().iter().any(|d| Some(&d.id) == self.input.as_ref()),
             (Voice::Trouble(_), _) => system.changed(),

@@ -115,6 +115,9 @@ fn a_reset_does_not_allocate() {
         COUNT.set(Some(0));
         s.start();
         assert_eq!(COUNT.take(), Some(0), "{} allocated", e.id);
+        // what is in them is the voice, to a synth that hears
+        l.fill(0.0);
+        r.fill(0.0);
         s.process(&[], &mut l, &mut r);
         assert!(l.iter().chain(&r).all(|x| *x == 0.0), "{} sounds on", e.id);
     }
@@ -222,8 +225,9 @@ fn a_vocoder_speaks_only_while_a_voice_is_let_in() {
         b.put(e);
         b.link.send([0x90, 48, 100]);
         assert!(b.play(1.0) < 1e-3, "{} sounds without a voice", e.id);
-        b.speak(e, true);
         b.link.let_in.store(false, Relaxed);
+        b.play(0.1);
+        b.speak(e, true);
         assert!(b.play(1.0) < 1e-3, "{} hears what is kept out", e.id);
         assert!(f32::from_bits(b.link.voice.swap(0, Relaxed)) > 0.1, "the meter shows it all the same");
         b.link.let_in.store(true, Relaxed);
