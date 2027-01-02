@@ -3,7 +3,7 @@
 #   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
 # Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
 # validator and pluginval too. Then the app opens every panel, scripts/winapp.c works its window, and the pedalboard draws every pedal.
-# CABLE=1, where VB-CABLE is installed: the pedalboard also plays through it. On Windows this uses the real
+# BOARD=no: the pedalboard must not be in it. CABLE=1, where VB-CABLE is installed: the pedalboard also plays through it. On Windows this uses the real
 # folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
 # Unless its name says "unsigned", every program in it must carry the signature of windows-signer.txt, or of CERT=THUMBPRINT for a test.
 set -euo pipefail
@@ -36,6 +36,7 @@ else
   at_once=3
 fi
 exe=$(cd "$OUT" && echo vintage-synths-*-windows*.exe)
+case "${BOARD:-yes}" in yes) apps=2 ;; no) apps=1 ;; *) echo "FAIL BOARD is yes or no, not $BOARD"; exit 1 ;; esac
 bad=0; say() { [[ $1 == ok ]] || bad=1; printf '%-4s %s\n' "$1" "$2"; }
 names=(); for env in plugins/*/bundle.env; do . "$env"; names+=("$NAME"); done
 n=${#names[@]}
@@ -57,7 +58,7 @@ theirs() { [[ -f "$1/CLAP/Not ours.clap" ]] && say ok "an older CLAP of ours is 
 # for one user, and gone again
 mine="$user/AppData/Local/Programs"; old "$mine/Common"
 win "$OUT/$exe" "${quiet[@]}" /CURRENTUSER > "$L/install.txt" || say FAIL "installing for one user"
-[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n 0 2" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"; theirs "$mine/Common"
+[[ $(there "$mine/Common" "$mine/Vintage Synths") == "$n 0 $apps" ]] && say ok "installed for one user" || say FAIL "for one user: $(there "$mine/Common" "$mine/Vintage Synths")"; theirs "$mine/Common"
 win "$mine/Vintage Synths/unins000.exe" "${quiet[@]}" > "$L/uninstall.txt" || true
 gone "$mine/Common" "$mine/Vintage Synths" && say ok "uninstalled for one user" || say FAIL "left behind for one user: $(there "$mine/Common" "$mine/Vintage Synths")"
 # one synth
@@ -68,14 +69,15 @@ gone "$mine/Common" "$mine/Vintage Synths" || say FAIL "left behind after one sy
 # for everyone
 all="$C/Program Files"; old "$all/Common Files"
 win "$OUT/$exe" "${quiet[@]}" /ALLUSERS >> "$L/install.txt" || say FAIL "installing for everyone"
-[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n 0 2" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"; theirs "$all/Common Files"
+[[ $(there "$all/Common Files" "$all/Vintage Synths") == "$n 0 $apps" ]] && say ok "installed for everyone" || say FAIL "for everyone: $(there "$all/Common Files" "$all/Vintage Synths")"; theirs "$all/Common Files"
 [[ -f "$all/Vintage Synths/Licences.txt" ]] && say ok "licences" || say FAIL "no licences"
 
 if [[ $exe != *-unsigned.exe ]]; then
   signer=${CERT:-$(cat scripts/release/windows-signer.txt)}
-  programs=("$OUT/$exe" "$all/Vintage Synths/Vintage Synths.exe" "$all/Vintage Synths/Vintage Pedalboard.exe" "$all/Vintage Synths/unins000.exe")
+  programs=("$OUT/$exe" "$all/Vintage Synths/Vintage Synths.exe" "$all/Vintage Synths/unins000.exe")
+  (( apps == 1 )) || programs+=("$all/Vintage Synths/Vintage Pedalboard.exe")
   while IFS= read -r f; do programs+=("$f"); done < <(find "$all/Common Files/VST3" -name '*.vst3' -type f)
-  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/signatures.ps1 "$signer" "${programs[@]}" > "$L/signatures.txt" && (( ${#programs[@]} == n + 4 )) \
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release/signatures.ps1 "$signer" "${programs[@]}" > "$L/signatures.txt" && (( ${#programs[@]} == n + 2 + apps )) \
     && say ok "${#programs[@]} signatures and their times" || { say FAIL "signatures"; cat "$L/signatures.txt"; }
 fi
 
@@ -110,10 +112,11 @@ wait
 cat "$L"/*.said.txt | sort; ! grep -q '^FAIL' "$L"/*.said.txt || bad=1
 per=4; (( $(cat "$L"/*.said.txt | grep -c '^ok') >= n * per )) || bad=1
 app="$all/Vintage Synths/Vintage Synths.exe"; board="$all/Vintage Synths/Vintage Pedalboard.exe"
-details "$app" && details "$board" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
+details "$app" && { (( apps == 1 )) || details "$board"; } && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
 win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true
 grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
 mkdir -p "$L/winapp" "$L/winapp-synth"; { win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp-synth")" monom70 && win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")"; } > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
+if (( apps == 2 )); then
 # the pedalboard: every pedal drawn, with sound devices that don't exist
 win "$board" --made-up --background --data "$(native "$L/board")" --every --picture "$(native "$L/board.png")" --for 8 > "$L/board.txt" || true
 re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
@@ -129,6 +132,7 @@ if [[ -n "${CABLE:-}" ]]; then
     done
     grep -q 'clicks took.* with [0-2] breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
   done
+fi
 fi
 
 [[ -z $mesa ]] || rm -f "$all/Vintage Synths/"{opengl32,libgallium_wgl,dxil}.dll

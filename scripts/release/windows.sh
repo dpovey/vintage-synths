@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds the Windows installer: every synth and effect as a VST3, the app and the pedalboard, for x64. Installs nothing.
+# BOARD=no leaves the pedalboard out, as in mac.sh.
 #   scripts/release/windows.sh [FOLDER]       default target/release-windows. FOLDER/out gets the installer, unsigned.
 # On Windows, in Git Bash, it uses Microsoft's compiler: that is the build to release. On a Mac it uses llvm-mingw and Wine, to try the
 # same steps; the name then says "trial". Needs SYNTH_TOOLS (tools.sh) and, on Windows, the Rust target x86_64-pc-windows-msvc.
@@ -7,6 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${SYNTH_TOOLS:?run scripts/release/tools.sh and export SYNTH_TOOLS}"
+case "${BOARD:-yes}" in yes) apps=(-p synth-app -p synth-pedalboard) ;; no) apps=(-p synth-app) ;; *) echo "FAIL BOARD is yes or no, not $BOARD" >&2; exit 1 ;; esac
 mkdir -p "${1:-target/release-windows}"; D=$(cd "${1:-target/release-windows}" && pwd)
 packages=() features=
 for env in plugins/*/bundle.env; do p=$(basename "$(dirname "$env")"); packages+=(-p "$p"); features+="$p/plugin,"; done
@@ -31,11 +33,11 @@ fi
 # a release is compiled from its sources, not from kache; and Windows can't start scripts/rustc.sh
 export RUSTC_WRAPPER=
 CARGO_TARGET_DIR="$D/plugins" cargo build --release --locked -j "${JOBS:-6}" "${packages[@]}" --features "$features" --target $target
-CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j "${JOBS:-6}" -p synth-app -p synth-pedalboard --target $target
+CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j "${JOBS:-6}" "${apps[@]}" --target $target
 
 # what windows-package.sh makes the installer from
 B="$D/built"; rm -rf "${B:?}"; mkdir -p "$B"
 cp "$D/app/$target/release/synth-app.exe" "$B/Vintage Synths.exe"
-cp "$D/app/$target/release/synth-pedalboard.exe" "$B/Vintage Pedalboard.exe"
+[[ ${BOARD:-yes} == no ]] || cp "$D/app/$target/release/synth-pedalboard.exe" "$B/Vintage Pedalboard.exe"
 for env in plugins/*/bundle.env; do . "$env"; cp "$D/plugins/$target/release/$CRATE.dll" "$B/"; done
 scripts/release/windows-package.sh "$B" "$D/out"

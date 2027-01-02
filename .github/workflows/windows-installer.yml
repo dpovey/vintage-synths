@@ -13,6 +13,11 @@ on:
           - nothing
           - a stand-in, to test the steps
           - our certificate, from main only
+      board:
+        description: With Vintage Pedalboard
+        type: choice
+        options: ['yes', 'no']
+        default: 'yes'
 permissions:
   contents: read
 concurrency:
@@ -27,6 +32,7 @@ jobs:
     timeout-minutes: 60
     env:
       CARGO_INCREMENTAL: 0
+      BOARD: ${{ inputs.board }}
     steps:
       # the scripts must keep their line ends
       - &lines
@@ -120,6 +126,7 @@ jobs:
     env:
       # the runner has no graphics card: the panels are drawn with Mesa
       SOFTWARE_OPENGL: 1
+      BOARD: ${{ inputs.board }}
     steps:
       - *lines
       - *source
@@ -144,6 +151,7 @@ jobs:
         shell: powershell
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: A sound cable
+        if: ${{ inputs.board != 'no' }}
         # the runner has no sound device. This one plays into its own input
         shell: powershell
         run: |

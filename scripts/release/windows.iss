@@ -43,13 +43,17 @@ Name: custom; Description: "Choose"; Flags: iscustom
 
 [Components]
 Name: app; Description: "Vintage Synths, the app: plays the synths without other music software"; Types: full
+#ifdef Board
 Name: board; Description: "Vintage Pedalboard, the app for a guitar: plays it through the effects. Needs an audio interface"; Types: full
+#endif
 Name: synths; Description: "Synths"; Types: full
 #include "components.iss"
 
 [Files]
 Source: "Vintage Synths.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
+#ifdef Board
 Source: "Vintage Pedalboard.exe"; DestDir: "{app}"; Components: board; Flags: ignoreversion
+#endif
 Source: "Licences.txt"; DestDir: "{app}"; Flags: ignoreversion
 #include "files.iss"
 
@@ -60,4 +64,6 @@ Type: dirifempty; Name: "{autocf}\CLAP"
 
 [Icons]
 Name: "{autoprograms}\Vintage Synths"; Filename: "{app}\Vintage Synths.exe"; Components: app
+#ifdef Board
 Name: "{autoprograms}\Vintage Pedalboard"; Filename: "{app}\Vintage Pedalboard.exe"; Components: board
+#endif

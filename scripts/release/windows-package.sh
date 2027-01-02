@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes the Windows installer from the built files. It compiles nothing, so the job that can sign runs it alone.
-#   scripts/release/windows-package.sh BUILT OUT    BUILT holds the two apps and each CRATE.dll, from windows.sh; OUT is made anew
+#   scripts/release/windows-package.sh BUILT OUT    BUILT holds the app, the pedalboard unless it is to be left out, and each CRATE.dll, from windows.sh; OUT is made anew
 # It takes only the files it knows from BUILT; everything else comes from this repository. Needs SYNTH_TOOLS (tools.sh).
 # CERT=THUMBPRINT signs, on Windows: the plug-ins and the apps, then the uninstaller and the installer. The certificate must be in
 # the user's store, where certum.py puts it. TEST=1 says in the name that the certificate is a stand-in.
@@ -12,10 +12,11 @@ version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([0-9.]*\)".*/\1/
 [[ $(uname) == Darwin ]] && trial=-trial || trial=
 [[ -z ${CERT:-} || $CERT =~ ^[0-9A-F]{40}$ && -z $trial ]] || { echo "CERT must be 40 digits and capitals A to F, and signing needs Windows" >&2; exit 1; }
 
-cp "$built/Vintage Synths.exe" "$built/Vintage Pedalboard.exe" app/icon/icon.ico "$F/"
+programs=("Vintage Synths.exe"); board=()
+[[ ! -f "$built/Vintage Pedalboard.exe" ]] || { programs+=("Vintage Pedalboard.exe"); board=(/DBoard); }
+for p in "${programs[@]}"; do cp "$built/$p" "$F/"; done; cp app/icon/icon.ico "$F/"
 { cat LICENSE; printf '\n\n'; cat THIRD-PARTY.txt; } > "$F/Licences.txt"; cp LICENSE "$F/LICENSE.txt"
 # the lists of synths and effects for windows.iss
-programs=("Vintage Synths.exe" "Vintage Pedalboard.exe")
 for env in plugins/*/bundle.env; do
   unset KIND; . "$env"
   cp "$built/$CRATE.dll" "$F/"; programs+=("$CRATE.dll")
@@ -47,7 +48,7 @@ else
   # Inno Setup's own words: $q is a quotation mark, $f the file
   sign=("/Scertificate=\$q$(cygpath -w "$signtool")\$q ${how[*]} /d \$qVintage Synths\$q \$f" /DSigned)
 fi
-args=("/DVersion=$version" "/F$name" "/O.." /Qp ${sign[@]+"${sign[@]}"} setup.iss)
+args=("/DVersion=$version" "/F$name" "/O.." /Qp ${board[@]+"${board[@]}"} ${sign[@]+"${sign[@]}"} setup.iss)
 if [[ -n $trial ]]; then
   export WINEPREFIX="$SYNTH_TOOLS/wineprefix" WINEDEBUG=-all WINEDLLOVERRIDES=winemenubuilder.exe=
   (cd "$F" && "$(echo "$SYNTH_TOOLS"/wine/*/Contents/Resources/wine/bin/wine)" 'C:\InnoSetup\ISCC.exe' "${args[@]}" 2>/dev/null)
