@@ -274,9 +274,10 @@ struct Slow {
     rest: Vec<f64>,
     x: Vec<f64>,
     m: Vec<f64>,
-    /// See `Steps::saves_rounds`; and which parts are open in this round, if so.
+    /// See `Steps::saves_rounds`; and which parts are open in this round, if so: so many of `open`. Not a `Vec` that grows, as a copy of it would have to take memory for that while it plays.
     narrow: bool,
     open: Vec<usize>,
+    opens: usize,
     got: Vec<f64>,
 }
 
@@ -1388,7 +1389,7 @@ impl Slow {
             slots: bending.iter().map(|b| parts.iter().position(|p| p.index == Some(b.0)).expect("each has one")).collect(),
             bending,
             folded: vec![0.0; all * (b + 1)], a: vec![0.0; all * all],
-            v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b], narrow: false, open: Vec::with_capacity(b), got: vec![0.0; b],
+            v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b], narrow: false, open: vec![0; b], opens: 0, got: vec![0.0; b],
         })
     }
     /// Works out `folded` for these capacitors, inputs and moving resistors.
@@ -1418,9 +1419,9 @@ impl Slow {
                 self.rest[i] = size * amps - self.slope[i] * self.v[i];
             }
             if self.narrow {
-                self.open.clear();
+                self.opens = 0;
                 // what is no number counts as open
-                for j in 0..b { if !(self.bending.iter().all(|(at, ..)| (self.folded[at * (b + 1) + j] * self.slope[j]).abs() <= SHUT)) { self.open.push(j) } }
+                for j in 0..b { if !(self.bending.iter().all(|(at, ..)| (self.folded[at * (b + 1) + j] * self.slope[j]).abs() <= SHUT)) { self.open[self.opens] = j; self.opens += 1 } }
             }
             while self.narrow && !self.narrowly(hold.share()) { if !hold.more() { return None } }
             while !self.narrow {
@@ -1443,21 +1444,22 @@ impl Slow {
     }
     /// The same sums for the parts in `open` alone, and then what the others see of them; false if that can't be solved or points away from an answer.
     fn narrowly(&mut self, share: f64) -> bool {
-        let (b, n) = (self.bending.len(), self.open.len());
+        let (b, n) = (self.bending.len(), self.opens);
+        let open = &self.open[..n];
         let row = |at: usize| &self.folded[at * (b + 1)..(at + 1) * (b + 1)];
-        for (k, i) in self.open.iter().enumerate() {
+        for (k, i) in open.iter().enumerate() {
             let row = row(self.bending[*i].0);
-            let held = share * self.open.iter().map(|j| (row[*j] * self.slope[*j]).abs()).sum::<f64>();
-            for (l, j) in self.open.iter().enumerate() { self.m[k * n + l] = (k == l) as u8 as f64 * (1.0 + held) - row[*j] * self.slope[*j] }
+            let held = share * open.iter().map(|j| (row[*j] * self.slope[*j]).abs()).sum::<f64>();
+            for (l, j) in open.iter().enumerate() { self.m[k * n + l] = (k == l) as u8 as f64 * (1.0 + held) - row[*j] * self.slope[*j] }
             self.got[k] = row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + held * self.v[*i];
         }
         if !(solve_slices(&mut self.m[..n * n], &mut self.got[..n], n, 1) > 0.0) { return false }
         for (i, (at, ..)) in self.bending.iter().enumerate() {
             let row = row(*at);
-            let (held, sum) = self.open.iter().zip(&self.got).fold((0.0, 0.0), |(held, sum), (j, x)| { let y = row[*j] * self.slope[*j]; (held + y.abs(), sum + y * x) });
+            let (held, sum) = open.iter().zip(&self.got).fold((0.0, 0.0), |(held, sum), (j, x)| { let y = row[*j] * self.slope[*j]; (held + y.abs(), sum + y * x) });
             self.x[i] = (row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + share * held * self.v[i] + sum) / (1.0 + share * held);
         }
-        for (k, i) in self.open.iter().enumerate() { self.x[*i] = self.got[k] }
+        for (k, i) in open.iter().enumerate() { self.x[*i] = self.got[k] }
         true
     }
 }
