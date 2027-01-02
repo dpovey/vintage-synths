@@ -55,20 +55,21 @@ Nobody has tried these by ear; they come from the curves.
 **Things to know:**
 
 - **How loud you play into it matters.** A sine at −18 dB in your music software is its usual level, +4 dBu, as in [Comp-Te62](../compte62/README.md) and [Eq-Pu61](../eqpu61/README.md). As it opens, it begins to turn down there: 1.6 dB at −18, 6 at −12, 11 at −6.
-- **Turned down hard, low notes get dirty** with TIME CONSTANT at 1 or 2: at 40 Hz the gain follows the wave itself, and adds 7 % of distortion and more.
+- **Turned down hard, low notes get dirty** with TIME CONSTANT at 1: at 40 Hz the gain follows the wave itself, and adds up to 10 % of distortion. At 2 and 6 it is about 3 %.
+- **TIME CONSTANT remembers.** What you switch away from keeps its charge, as it would in the original. Back at 4 after loud music and some seconds at 1, soft sounds can be 8 dB softer for a while.
 - **Listen again after you move the mode or GANG:** both change how much is turned down.
 
 ## What differs from the original
 
 - **Checked:** our circuit agrees with a circuit simulator within 0.1 dB at every level tried. Against the maker's printed curves, four of five are within 1 dB. The fifth, for a low THRESHOLD, is up to 1.8 dB off.
 - **What you may notice:** the knee and the loudness at low thresholds may differ a little from a real one.
-- **The attack is slower than the maker's book says:** 1.2 ms where it has 0.2. We follow its drawing, and with the parts on it 0.2 ms can't be reached.
+- **The attack is slower than the maker's book says:** 1.2 ms where it has 0.2. We follow its drawing. With the parts on it we reach 0.2 ms at no turns that we tried for its transformers, which it doesn't give.
 - **After a short peak** TIME CONSTANT 5 and 6 let go about twice as slowly as the book says. Ours are for a peak of 20 ms; the book doesn't say how long its peak was.
-- It amplifies 11.7 dB at most, where the book has 7 to 10.
-- **Assumed,** as no source gives it: how the transformers' iron bends, and how the coils are wound. By itself it is a clean unit, with under 0.5 % of distortion. [The list](../../notes/comp-fa59.md#what-is-assumed-about-the-iron).
+- It amplifies 11.7 dB at most, where the book has 7 to 10. The input transformer's assumed turns do that; INPUT GAIN makes up for it.
+- **Assumed,** as no source gives it: everything about the four transformers: their turns are those of present-day replacements. By itself it is a clean unit, with under 0.5 % of distortion. [The list](../../notes/comp-fa59.md#what-is-assumed-about-the-iron).
 - No recording of a real one with its dry sound was found, and nobody has compared the two by ear.
 - **Left out:** hum, noise, the supply's sag, and the meters' BAL and ZERO adjustments.
 - A steady, loud tone near 11 kHz that is turned down by 7 to 12 dB gets a beat 37 to 28 dB below it, at a sample rate of 44.1 kHz.
-- **It is the dearest of our effects.** It takes about 13 % of one core of an M5 Pro when nothing is turned down, 15 to 22 % for music and up to 70 % for loud noise. Single moments cost more: with a buffer of 64 samples, loud drum hits may drop out. Use 128 or more.
+- **It needs more of the computer than most of our effects:** 9 to 11 % of one core of an M5 Pro when nothing is turned down, 11 to 18 % for music and up to 45 % for loud noise. Loud drum hits cost more for a moment. One of them keeps up with a buffer of 64 samples. For two in a row, or at 96 kHz, use 128 or more, and 256 for both.
 
 [How it is made](../../notes/comp-fa59.md).

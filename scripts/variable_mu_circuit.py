@@ -19,6 +19,7 @@ GIVEN = dict(
     raw=435.,        # the supply ahead of the regulator: 420 to 450 V on the drawing
     bias=-13.75,     # of the 6973: -13 to -14.5 V on the drawing
     t102=(270, 20), t101=(30, 1500), t103=(40, 3000), t104=(200, 25, 50),   # windings' ohms. T102's from 230 V at the plates, on the redrawing; the others are usual ones
+    # the transformers' turns, in `channel`: 1:9, 9:1, 1:17 and 4:1 with 9.5:1 are those of Sowter's present-day replacements. The drawing has only pins and colours, and no dots
     track=180e3,     # R115: 180 K three times in the book and 100 K once, and 100 K on the redrawing
     tap=.5,          # where R115's fixed tap is: nowhere given
     across=180.,     # R101 and R102: 180 in the book, 150 on the redrawing
@@ -71,7 +72,7 @@ Vb b 0 240
 R111 b bm 33
 R107 bm ta 30
 R108 bm tb 30
-{ideal('t2', 2, ('pa', 'ta', 9, g['t102'][0]), ('tb', 'pb', 9, g['t102'][0]), ('o', 'oc', 1, g['t102'][1]), ('oc', 'on', 1, g['t102'][1]))}Ron on 0 1m
+{ideal('t2', 2, ('pb', 'tb', 9, g['t102'][0]), ('ta', 'pa', 9, g['t102'][0]), ('o', 'oc', 1, g['t102'][1]), ('oc', 'on', 1, g['t102'][1]))}Ron on 0 1m
 Rl o on 600
 R145 o q1 150
 R146 oc q2 150
@@ -103,7 +104,7 @@ C107 pe ge .1u
 C108 pf gf .1u
 R130 ge bias 150k
 R131 gf bias 150k
-Rbias bias bb0 7.3k
+RB bias bb0 7.3k
 Vbias bb0 0 {g['bias']}
 C308 bias 0 {'1u' if quick else '25u'}
 {power('7', 'pg', 'ge', 'sa', '0')}{power('8', 'ph', 'gf', 'sb', '0')}C105 pg r143 20p

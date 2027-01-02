@@ -17,9 +17,10 @@ The circuit's parts are in [`circuits/compfa59`](../circuits/compfa59/), the sou
 |---|---|
 | [The maker's book of the 670](https://archive.org/details/JL10878), December 1959 | drawing A-96039 with the parts, five printed curves, the times, what its adjustments do, a photo of the front |
 | [A later redrawing](https://archive.org/details/JL10881) | a few other values, and 38 V for 10 dB of limiting |
+| [Sowter's replacements](https://www.sowter.co.uk/acatalog/VINTAGE-COMPRESSOR-TRANSFORMERS-A-to-K.html) for its four transformers | their turns. The drawing has only pins and colours |
 | General Electric's sheet of the 6386, and sheets of the 6973 and 12BH7 | the curves that the valves are fitted to |
 
-None of them may go into this repository, so they are only described.
+None of these may go into this repository, so they are only described.
 
 ## The circuit
 
@@ -51,7 +52,10 @@ Both are in `steps.rs`, which most of our circuits use:
 - **What cancels is gone at every rate.** A coil's ends cancel each other in the sums of other parts. That came to exactly 0 at some sample rates and to a last digit at others, so that one written code didn't serve them all.
 - **What goes to and fro is held again.** A hard sample is solved with every part held back at first. Once let go, a few went to and fro between the same places until their rounds were over. Now all are held again after 40 rounds. In noise with every knob jumping 2 to 17 samples in 61,000 were missed, and now none.
 
-Of all other circuits only Drum-K66's noises got other code, without two sums that were only rounding (F-2006).
+- **What is shut needn't be solved for.** The slow way now leaves out parts that carry next to nothing and works them out afterwards, in circuits that ask for it: so far this one. And when both sides ask the same, as with a sound in the middle, one answer serves both. That nearly halves the dearest moments (F-2008).
+
+Of all other circuits only Drum-K66's noises got other code, without two sums that were only rounding. The sound of most is the same to the bit, among them all 42 patches of Desk-E71 and Grid-E71. Drum-K66, Comp-Ad72, Phase-Se68 and Filter-Ma74 differ by −160 dB or less.
+Only Filter-Ma74, driven 10 dB over full scale with its knobs up, drifts away from what it played before: it is chaotic there, and any last digit does that (F-2006).
 
 ## What counts as a pass
 
@@ -98,9 +102,13 @@ Run on 2 January 2027 with [`variable_mu_circuit.py`](../scripts/variable_mu_cir
 ### Why some of it fails
 
 - **A: the data sheet contradicts itself.** Its transconductance chart lies up to half above the slopes of its own plate and transfer curves, except at 5 to 7 mA, where they agree. Ours follows the curves.
-- **B1 and curve 2 hang on the idle current.** The book gives it only as a zero on a meter, which we took for 28 mA in each half; 28 to 38 can be argued from the meter. But then ZERO stands at the very end of its track, where nobody would design it. At 24 mA the gain is 10.4 dB and curves 2 and 3 are within 0.8 and 0.9 dB, and ZERO has room. That was seen after the curves, so it isn't counted as a pass.
+- **B1, the gain, hangs on an assumed ratio.** With 1:7 in the input transformer instead of 1:9 it is 9.5 dB, which passes, and curves 2 and 3 stay as they are. We keep 1:9: Sowter's replacement has it, and its 600 Ω to 50 kΩ says the same. For 1:7 there is only the pass itself. The book's way of setting up also has about 10 dB at unity, so 1:9 may well be too much.
+- **Curve 2 isn't explained.** It stays 1.6 to 2.4 dB off with every ratio tried in three of the transformers.
+- **Both also move with the idle current.** The book gives it only as a zero on a meter, which we took for 28 mA in each half; 28 to 38 can be argued from the meter. But then ZERO stands at the very end of its track, where nobody would design it. At 24 mA the gain is 10.4 dB and curves 2 and 3 are within 0.8 and 0.9 dB, and ZERO has room. That was seen after the curves, so it isn't counted as a pass.
 - **Curve 2** also comes within 0.4 dB with DC THRESHOLD at 0.95 instead of all the way up. AC THRESHOLD is then at 0.52, further from "a little".
-- **D can't be what the book means.** The two 6973 give at most about 150 mA, and the control line's smallest capacitor is 2 µF: 75 V in a millisecond at best. Ours reaches 11.8 V in 0.2 ms and 53 V in 1 ms when driven as hard as it goes, and 10 dB of limiting takes 57 V. So no unit to this drawing gets to 63 % of it in 0.2 ms. The book also gives 0.4 ms for both position 3 (4 µF) and position 4 (8 µF). Its figures must be for a smaller step, or counted otherwise; it doesn't say.
+- **D can't be what the book means.** The two 6973 give at most about 150 mA, and the control line's smallest capacitor is 2 µF: 75 V in a millisecond at best. Ours reaches 11.8 V in 0.2 ms and 53 V in 1 ms when driven as hard as it goes, and 10 dB of limiting takes 57 V. The output transformer's turns don't explain it: from 3:1 to 10:1 the attack is 1.1 to 2.3 ms, and with the 6973's screens at 240 V 1.1.
+  A later redrawing has 0.1 µF for that capacitor, C109, and then it is 0.14 ms. But everything would also let go some 20 times too fast, where with 2 µF the book's release times come out: so 2 µF is right. Nor is the book's figure one for small steps: 1 dB more takes 1.1, 2.3 and 3.2 ms in positions 1, 3 and 4.
+  What does hold: after 0.2 ms ours has turned the sound down by 1.6 to 2 dB. The book doesn't say what its figure counts, and gives 0.4 ms for both position 3 (4 µF) and position 4 (8 µF).
 - **E, positions 5 and 6:** how long these take after a peak hangs on how long the peak was, which the book doesn't say. We took 20 ms.
 
 ### What hangs on what we assumed
@@ -114,12 +122,14 @@ Run on 2 January 2027 with [`variable_mu_circuit.py`](../scripts/variable_mu_cir
 | −7 V at C303 | −12 V | curve 2 up to 2.1 dB off |
 | the transformers' ohms | twice as much | gain 11.0 dB |
 
-**Control volts:** 10 dB of limiting takes 57 V here, and 38 V on a later redrawing. Not explained.
+**Control volts:** 10 dB of limiting takes 57 V here, and 38 V on a later redrawing. The gap is about the 19 V that the cathodes stand at, so the 38 may be counted from another place. It doesn't say.
 **Distortion** without limiting, and without iron: 0.37 % at 18 dBm; the manual has under 1 %.
 
 ### What is assumed about the iron
 
-Its turns are from the drawing. All else is assumed, and nothing was moved to fit a curve:
+The drawing has only pins and colours, so all of it is assumed, and nothing was moved to fit a curve:
+
+- **The turns:** those of Sowter's replacements, 1:9, 9:1, 1:17, and 4:1 with 9.5:1 for the control amplifier's.
 
 - **The coils' henries and ohms:** usual ones for transformers of their kind and size.
 - **Where the iron of the input and output transformers runs out:** 1.2 dB above +27 dBm, where the book has the unit clip, at 40 Hz, the lowest tone that it promises. The distance is that of Eq-Pu61's output transformer, and so is the shape of the curve.
@@ -190,7 +200,7 @@ Written before this run. The limits are those of the first table, unchanged. Wha
 | Distortion at 18 dBm out, the book under 1 % | 0.37 % | 1.13 % | |
 | Attack, positions 1 and 3; the book 0.2 and 0.4 ms | 1.22, 1.72 ms | 1.13, 1.61 ms | |
 
-**The two currents fail at different ends.** At 24 mA the valves begin to bend at 18 dBm out, where the book promises under 1 %, so the current can't be that low with these valves. At 28 the gain and curve 2 are off. That points away from the current and to the valve: its two halves of data disagree by up to half in transconductance (A above), and gain, straightness and curve 2 all hang on that.
+**The two currents fail at different ends.** At 24 mA the valves begin to bend at 18 dBm out, where the book promises under 1 %, so the current can't be that low with these valves. At 28 the gain and curve 2 are off. The gain is the input transformer's assumed ratio (above). Curve 2 may be the valve, whose two halves of data disagree by up to half in transconductance (A above), but that isn't shown.
 
 ### What we build on
 
@@ -204,7 +214,7 @@ turn the chart from a test into a fit.
 | Release, positions 5 and 6, after a peak of 20 ms | 4.44 and 0.67 s | 2 and 0.3 s, for a peak of no stated length |
 | Position 5 after 60 s; position 6 after 2 s and after 60 s | 8.4; 18.7 and 21.4 s | 10; 10 and 25 s for longer and longer loud passages |
 
-**Open:** why 10 dB of limiting takes 57 V here and 38 V on the later redrawing.
+**Open:** curve 2, and what the book's attack counts.
 
 ## The plug-in against ngspice and itself
 
@@ -221,14 +231,15 @@ By `crates/synth-dsp/src/fx/variable_tests.rs`, `scripts/variable_mu_circuit.py`
 | A microvolt more in loud noise | 135 dB down and gone: nothing howls |
 | Blocks of 1 to 1024 samples; a pause with knobs turned in it; a pause with faint hiss | the same bits, and after it as a new one |
 | The 6386 at seven points of General Electric's plate curves | within 0.07 mA |
+| The output's sign | as the input's. The drawing has no dots at its coils, so the original's isn't known; read from top to top, it would turn the sound over |
+| 56 resistors and capacitors of our lists | as in ngspice's netlist, by their names |
 | A knob or a switch that jumps | no click |
 | The demos' loudness | −19.5 LUFS for drums and bass and both settings, −23.3 for the voice |
-| One core of an M5 Pro at 48 kHz, in stereo | 13 % while nothing is turned down, 15 to 22 % for music, 50 to 57 % for noise of 6 dB over full scale. At 96 kHz the same but for noise, 68 % |
-| The dearest 64 samples | at a drum's stroke 70 to 94 % of their time at 48 kHz, and 130 to 144 at 96. Measured on a busy Mac |
+| One core of an M5 Pro, in stereo | 9 to 11 % while nothing is turned down, 11 to 18 % for music, 34 to 44 % for noise of 6 dB over full scale, at 48 and 96 kHz |
+| The dearest 64 samples, at a drum's stroke | 43 to 65 % of their time at 48 kHz, and 67 to 90 at 96; of 128 samples 41 to 60 and 55 to 67. The less where both sides are the same. In that noise up to 96 and 108 |
 
-**The sound path isn't solved by hand.** It takes 6 to 8 % of a core of the 13 to 22, and the valves' curves alone are 4 to 6 of that: a version by hand needs them too. It would save a tenth of the whole, or a fifth if it also left shut grids out (F-2007). What would help more is the solver not working out a group of parts that are all shut, in every unit with valves.
+**The sound path isn't solved by hand.** It takes about half of what a quiet moment costs, and the valves' curves alone are three quarters of that: a version by hand needs them too. It would save a tenth of the whole, or a fifth if it also left shut grids out (F-2007).
 
-**Do the tests notice a fault?** 49 were planted, one at a time: a part's value changed, or a line of the code wrong. Ten slipped by the eleven tests of its sound; the pause's test finds one of them, and two tests were extended for four more: the iron's distortion at 40 Hz, and the right channel's own THRESHOLD. The other five
-move no level by more than 0.02 dB, the distortion by 0.2 points at most and the attack by 0.04 ms: RB or R142 at twice its value, R316 a third lower, and the first cathodes' volts or the drawn-on step left out of what goes back.
+**Do the tests notice a fault?** 49 were planted, one at a time: a part's value changed, or a line of the code wrong. They notice 47. Left out of what goes back, the first cathodes' volts or the drawn-on step move no level by more than 0.02 dB, the distortion by 0.2 points at most and the attack by 0.04 ms.
 
 **Against recordings:** none. We found no recording of a real one together with its dry sound under a licence we can use.

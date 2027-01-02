@@ -127,7 +127,7 @@ transformer HS-29 turns=2 henries=400 first=1750 second=3470 full=0.309
 transformer S-217-D turns=22.2 henries=38.1 first=300 second=30 loads=4.96 third=1 leakage=19e-3 full=0.4484
 
 # Comp-Fa59's. The 6386 is one half of a bottle: four triodes side by side, which together are 2.3 % rms from General Electric's curves (F-1992); only the first has a grid. The 12BH7 and 6973 are fitted to
-# their sheets, but how the 6973 gives way with its plate near its cathode is assumed, as is the rectifier. Turns are from the drawing; henries, ohms and all else of the iron are assumed: full as
+# their sheets, but how the 6973 gives way with its plate near its cathode is assumed, as is the rectifier. The transformers are all assumed, as the drawing has only their pins and colours. Turns: those of Sowter's present-day replacements; full as
 # for the S-217-D, 1.2 dB above where the maker's book has the unit clip, +27 dBm on the line, at the lowest tone that it promises, 40 Hz
 # ends: T101 has the first coil's end, middle and end, then the second's; T102 and T103 two first coils of two ends each, then the second's end, middle and end; T104 the first's end, middle and end, then
 # two ends each of the second and the third

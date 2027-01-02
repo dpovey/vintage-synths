@@ -44,6 +44,38 @@ fn many<A: Send + Copy, B: Send>(of: impl Iterator<Item = A>, f: impl Fn(A) -> B
 }
 const RATE: f64 = 96e3;
 
+/// Every resistor and capacitor of our lists has the value that ngspice's netlist has, which was typed from the drawing by itself. Not compared: what is a knob's track, what the script has as a figure of
+/// its own or makes small so that it settles sooner, and what hangs on TIME CONSTANT, which stands on other lines there.
+#[test]
+fn the_lists_are_as_the_netlist() {
+    let script = include_str!("../../../../scripts/variable_mu_circuit.py");
+    let apart = ["R101", "R102", "R105a", "R105b", "R105c", "R105d", "R113a", "R113b", "R115a", "R115b", "R117", "C307", "C308"];
+    let value = |s: &str| -> Option<f64> {
+        let s = s.replace("meg", "M");
+        let n = s.trim_end_matches(|c: char| c.is_alphabetic());
+        Some(n.parse::<f64>().ok()? * match &s[n.len()..] { "" => 1.0, "k" => 1e3, "M" => 1e6, "u" => 1e-6, "p" => 1e-12, _ => return None })
+    };
+    let mut compared = 0;
+    for list in [circuit::stage_list(), circuit::control_list()] {
+        for p in list.all().iter().filter(|p| ["resistor", "capacitor", "pot"].contains(&p.kind) && !apart.contains(&p.name)) {
+            let line = script.split(['\n', '}', '"']).flat_map(|l| l.split("\\n")).find(|l| l.split(' ').next() == Some(p.name) && l.split(' ').count() == 4).unwrap_or_else(|| panic!("{} isn't in the netlist", p.name));
+            let theirs = value(line.split(' ').nth(3).unwrap()).unwrap_or_else(|| panic!("{line}"));
+            assert!((p.number() / theirs - 1.0).abs() < 1e-9, "{} is {}, and there {line}", p.name, p.number());
+            compared += 1;
+        }
+    }
+    println!("{compared} parts");
+    assert!(compared >= 45);
+}
+/// The line goes up when the input does, so that it can be mixed with the dry sound.
+#[test]
+fn it_is_the_right_way_up() {
+    for (ac, hz) in [(0.0, 1000.0), (1.0, 1000.0), (0.0, 200.0)] {
+        let mut it = unit(RATE, ac, 0.5, 0);
+        let y = (0..4800).map(|i| { let x = (TAU * hz * i as f64 / RATE).sin(); x * it.process([x; 2])[0] }).sum::<f64>();
+        assert!(y > 0.0, "{hz} Hz: {y}");
+    }
+}
 /// Plate and grid volts, and the milliamperes of General Electric's chart for one half of a 6386: four triodes side by side, as `circuits/types.txt` has them. `scripts/variable_mu_valves.py` has the same.
 #[test]
 fn the_valve_is_as_on_its_sheet() {
@@ -454,15 +486,22 @@ fn what_variable_costs() {
             ("noise", sound(&mut |_, n| 2.0 * n)),
         ];
         for (name, v) in [("as it opens", opens()), ("limits hard", with(&[(THRESHOLD, 1.0), (INPUT, 14.0)]))] {
-            for (sound, x) in &sounds {
+            for ((sound, x), wide) in sounds.iter().flat_map(|s| [(s, false), (s, true)]).filter(|(s, wide)| !wide || ["drums", "noise"].contains(&s.0)) {
                 // the best of five of each block, so that other work on the computer counts little
                 let mut best = vec![f64::MAX; x.len() / 64];
                 for _ in 0..5 {
                     let mut it = Variable::new(sr);
-                    for (b, x) in best.iter_mut().zip(x.chunks_exact(64)) { let t = std::time::Instant::now(); std::hint::black_box(through(&mut it, &v, x)); *b = b.min(t.elapsed().as_secs_f64()) }
+                    for (b, x) in best.iter_mut().zip(x.chunks_exact(64)) { 
+                        // the same in both sides, or a little softer in one
+                        let (mut l, mut r) = (x.to_vec(), x.iter().map(|x| if wide { 0.9 * x } else { *x }).collect::<Vec<_>>());
+                        let t = std::time::Instant::now();
+                        it.run(&v, std::hint::black_box(&mut l), std::hint::black_box(&mut r));
+                        *b = b.min(t.elapsed().as_secs_f64());
+                    }
                 }
                 let share = 100.0 * sr as f64 / 64.0;
-                println!("{} kHz, {name}, {sound}: {:.1} %, slowest block {:.1}", sr / 1e3, best.iter().sum::<f64>() / best.len() as f64 * share, best.iter().fold(0.0f64, |m, x| m.max(*x)) * share);
+                let two = best.chunks_exact(2).map(|b| 50.0 * (b[0] + b[1]) * sr as f64 / 64.0).fold(0.0, f64::max);
+                println!("{} kHz, {name}, {sound}{}: {:.1} %, slowest 64 samples {:.1}, slowest 128 {two:.1}", sr / 1e3, if wide { ", sides apart" } else { "" }, best.iter().sum::<f64>() / best.len() as f64 * share, best.iter().fold(0.0f64, |m, x| m.max(*x)) * share);
             }
         }
     }

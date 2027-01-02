@@ -53,6 +53,8 @@ fn triode(b: &mut Board, list: &Parts, name: &str) {
 #[derive(Clone, Copy)]
 struct Track { whole: f64, tap: f64 }
 impl Track {
+    /// What is left at each end of the track, in ohms: with less, the written code's divisors lie too far apart just below the tap. 0.01 dB at the top.
+    const END: f64 = 200.0;
     /// The fixed tap in the middle.
     const TAP: f64 = 0.5;
     fn read(list: &Parts) -> Self {
@@ -61,7 +63,7 @@ impl Track {
     }
     /// Siemens from the top to the wiper, from there to ground, and from the top to ground.
     fn at(self, at: f64) -> [f64; 3] {
-        let ohm = |share: f64| 1.0 / (self.whole * share + 1.0);
+        let ohm = |share: f64| 1.0 / (self.whole * share + Self::END);
         let over = (at - Self::TAP).abs();
         let tap = 1.0 / self.tap;
         if at >= Self::TAP {
@@ -89,7 +91,8 @@ fn ends() -> [[f64; 2]; 3] {
     let list = control_list();
     let t = Track::read(&list);
     let mut ends = [[f64::MAX, 0.0f64]; 3];
-    for i in 0..=1000 { for (e, g) in ends.iter_mut().zip(t.at(i as f64 / 1000.0)) { *e = [e[0].min(0.9 * g), e[1].max(1.1 * g)] } }
+    // the third is at its least just below the tap
+    for at in (0..=1000).map(|i| i as f64 / 1000.0).chain([Track::TAP * (1.0 - 1e-15)]) { for (e, g) in ends.iter_mut().zip(t.at(at)) { *e = [e[0].min(0.9 * g), e[1].max(1.1 * g)] } }
     ends
 }
 
@@ -293,6 +296,7 @@ impl Limiter {
         let (c, coupling) = control();
         let mut control = Steps::at_rest(Some(control_written::WRITTEN), &c.board.c, &c.inputs, &c.outputs, rate, &c.given).expect("every node has a way through fixed parts");
         control.opens_at(1e-4);
+        control.leaves_shut_out();
         let list = control_list();
         let ohms = list.part("R117").number();
         let mut it = Self { stage, control, coupling, rests: rests(&c, ohms).into(), feed: 0.0, moves: s.moves, threshold: c.moves, track: Track::read(&list), dc: ohms, holds: std::array::from_fn(|_| Hold::new(rate)), cores: std::array::from_fn(|_| ["T101", "T102"].map(|n| Core::new(n, rate))), line: [0.0; 2], common: [0.0; 2], was: [0.0; 2] };

@@ -897,3 +897,37 @@ fn what_cancels_is_gone_at_every_rate() {
     let marks: std::collections::BTreeSet<u64> = (0..400).map(|i| Steps::<1>::new(&c, &[In::Volts(x)], &[Out::Volts(e, GROUND)], 16e3 * 1.01f64.powi(i)).unwrap().mark()).collect();
     assert_eq!(marks.len(), 1);
 }
+/// Two voices that ask the same get one answer, and it is the one that each would have got by itself. And what `leaves_shut_out` leaves out changes nothing that counts.
+#[test]
+fn the_slow_way_saves_what_it_can() {
+    let (mut strayed, mut rounds, mut apart, mut odd, mut samples) = ([0; 3], [0; 3], 0.0f64, 0, 0);
+    for seed in (1..800).step_by(2) {
+        let (c, input, out) = by_chance(seed);
+        let mut alone = Steps::<1>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+        let mut two = Steps::<2>::new(&c, &[In::Volts(input)], &[Out::Volts(out, GROUND)], SR).unwrap();
+        let mut narrow = alone.clone();
+        narrow.leaves_shut_out();
+        let mut noise = Noise::new(seed + 1000);
+        for i in 0..1500 {
+            // the second voice differs for a while, and is then the same again once both have been emptied
+            let x = noise.next() as f64 * 10.0;
+            let apart_now = (500..700).contains(&i);
+            if i == 700 { for l in 0..2 { two.empty(l) } alone.empty(0); narrow.empty(0) }
+            for l in 0..2 { two.input(0, l, if l == 1 && apart_now { 0.5 * x } else { x }) }
+            alone.input(0, 0, x);
+            narrow.input(0, 0, x);
+            two.process(); alone.process(); narrow.process();
+            let y = [two.output(0)[0], two.output(0)[1], alone.output(0)[0], narrow.output(0)[0]];
+            assert_eq!(y[0].to_bits(), y[2].to_bits(), "{seed} at {i}");
+            assert!(apart_now || y[1].to_bits() == y[2].to_bits(), "{seed} at {i}: {y:?}");
+            let off = (y[3] - y[2]).abs();
+            // a circuit with a memory may fall to another side
+            if off > 1e-6 { odd += 1 } else { apart = apart.max(off) }
+        }
+        samples += 1500;
+        for (k, (s, r)) in [(two.strayed, two.slow_rounds), (alone.strayed, alone.slow_rounds), (narrow.strayed, narrow.slow_rounds)].into_iter().enumerate() { strayed[k] += s; rounds[k] += r }
+    }
+    println!("of {samples} samples strayed: two voices, one, one with the shut left out {strayed:?}, in {rounds:?} rounds; the last at most {apart:.1e} V from the one before, and elsewhere in {odd}");
+    assert!(strayed[1] > 100 && odd <= samples / 1000);
+    assert!(rounds[0] < rounds[1] * 14 / 10, "only what differs is asked twice");
+}

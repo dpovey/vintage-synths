@@ -35,8 +35,8 @@ R111 resistor 33 +240 feed
 R107 resistor 30 feed feed-a
 R108 resistor 30 feed feed-b
 
-# the plates' coil, whose two halves don't meet; the line's, with its middle
-T102 transformer Fairchild-T102 plate-a feed-a feed-b plate-b line line-middle ground
+# the plates' coil, whose two halves don't meet; the line's, with its middle. The drawing has no dots at its coils: they are joined here so that the line goes up when the input does
+T102 transformer Fairchild-T102 plate-b feed-b feed-a plate-a line line-middle ground
 R145 resistor 150 line side-1
 R146 resistor 150 line-middle side-2
 R149 resistor 680 side-1 side-2

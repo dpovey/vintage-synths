@@ -511,7 +511,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const R: us
 const ROUNDS: usize = 100;
 /// Rounds that a sample may take. One that is hard gets `ROUNDS`, but all together they get no more than about 16 each, or it would take longer than
 /// there is time. The up to `PATIENT` that a hard one first takes the short way come on top.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(crate) struct Breath(usize);
 impl Default for Breath {
     fn default() -> Self {
