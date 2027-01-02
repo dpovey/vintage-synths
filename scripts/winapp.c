@@ -85,6 +85,13 @@ int main(int argc, char **argv) {
   Sleep(300);
   SIZE a = {0}, b = {0}; RECT c, first; GetClientRect(app, &first);
 
+  // off the screen, a click would go to something else: on the synths' menu instead of "All synths", which then stays open for ever
+  MONITORINFO desk = {sizeof desk}; GetMonitorInfoA(MonitorFromWindow(app, MONITOR_DEFAULTTONEAREST), &desk);
+  RECT at; GetWindowRect(app, &at); RECT d = desk.rcWork;
+  int fits = at.left >= d.left && at.top >= d.top && at.right <= d.right && at.bottom <= d.bottom;
+  printf("%s it opens on the screen: %ld, %ld to %ld, %ld, where %ld, %ld to %ld, %ld is free\n", ok(fits), at.left, at.top, at.right, at.bottom, d.left, d.top, d.right, d.bottom);
+  if (!fits) { TerminateProcess(pi.hProcess, 1); return 1; }
+
   // the first page's cards are 200 wide and 184 high, 10 apart, from 18 and about 60 down
   click(app, 160 * k, 160 * k, 160 * k, 160 * k);
   HWND p = panel("the first synth", &a);

@@ -1,6 +1,6 @@
 //! A place in the app's window for a synth's own panel. The only part of the app that is different on each system.
 
-pub use system::{Drawing, Panel, complain, stay_behind};
+pub use system::{Drawing, Panel, complain, desk, stay_behind};
 
 type EventLoop = eframe::EventLoopBuilder<eframe::UserEvent>;
 
@@ -52,6 +52,9 @@ mod system {
     }
 
     pub fn complain(_: &str) {}
+
+    /// Not needed: the system opens a window in the middle.
+    pub fn desk(_: &impl HasWindowHandle) -> Option<eframe::egui::Rect> { None }
 
     /// Our window's own drawing context. A panel makes its own the current one as it opens, draws and closes, and eframe
     /// doesn't notice (glutin asks our context which view it has, not whether it is current).
@@ -142,6 +145,22 @@ mod system {
     pub fn complain(why: &str) {
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
         unsafe { MessageBoxW(null_mut(), wide(why).as_ptr(), wide("It can't start").as_ptr(), MB_ICONERROR) };
+    }
+
+    /// The window's screen without the taskbar, in points.
+    pub fn desk(window: &impl HasWindowHandle) -> Option<eframe::egui::Rect> {
+        use eframe::egui::{Rect, pos2};
+        let RawWindowHandle::Win32(h) = window.window_handle().ok()?.as_raw() else { return None };
+        let window = h.hwnd.get() as HWND;
+        // Safety: the window is open, and the system fills in what has the size it is told
+        let r = unsafe {
+            let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..std::mem::zeroed() };
+            if GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut i) == 0 { return None }
+            i.rcWork
+        };
+        let k = pixels_to_a_point(window);
+        let at = |x: i32, y: i32| pos2((x as f64 / k) as f32, (y as f64 / k) as f32);
+        Some(Rect::from_min_max(at(r.left, r.top), at(r.right, r.bottom)))
     }
 
     /// eframe makes its own context current every time on Windows.
@@ -249,6 +268,7 @@ mod system {
 
     pub fn stay_behind(_: &mut super::EventLoop) {}
     pub fn complain(_: &str) {}
+    pub fn desk(_: &impl HasWindowHandle) -> Option<eframe::egui::Rect> { None }
 
     pub struct Drawing;
 

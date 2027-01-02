@@ -2,7 +2,7 @@
 //! with that synth's own panel, under a bar with a menu of the others. The page and the bar are drawn here; the panel is the plug-in's.
 
 use crate::audio::{Audio, BUFFERS, Voice};
-use crate::embed::{Drawing, Panel, complain};
+use crate::embed::{Drawing, Panel, complain, desk};
 use crate::keys::Keys;
 use crate::menu::Menu;
 use crate::rack::{self, Rack};
@@ -279,9 +279,12 @@ impl eframe::App for App {
         // only the first page can be dragged to another size; a panel has a corner of its own for that
         let showing = self.rack.as_ref().is_some_and(|r| r.playing.is_some()) && !self.home;
         if size != self.size {
-            // if the page is wider than it opened, it stays in the middle, or its right edge could leave the screen
-            if self.rack.as_ref().is_some_and(|r| r.playing.is_none()) && size.x > self.size.x && let Some(at) = ctx.input(|i| i.viewport().outer_rect) {
-                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(at.min - vec2((size.x - self.size.x) / 2.0, 0.0)));
+            // before a synth is picked; later the player may have put it where it is
+            if self.rack.as_ref().is_some_and(|r| r.playing.is_none())
+                && let (Some(outer), Some(inner)) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().inner_rect))
+            {
+                let to = place(outer, size + outer.size() - inner.size(), (size.x - self.size.x) / 2.0, desk(frame));
+                if to != outer.min { ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(to)) }
             }
             self.size = size;
             ctx.send_viewport_cmd(egui::ViewportCommand::Resizable(!showing));
@@ -536,6 +539,13 @@ fn first_page(synths: usize, around: Vec2, room: Vec2) -> Vec2 {
     (1..=synths).map(grid).min_by_key(rank).unwrap_or(LEAST).max(LEAST)
 }
 
+/// Where the window `at` goes as it gets this size, wider by twice `half`: it stays in the middle, or its right edge could leave the screen. Windows doesn't
+/// open it in the middle, and lets it leave; so there it also keeps to the `desk`, and if it is larger, its top left corner does.
+fn place(at: egui::Rect, size: Vec2, half: f32, desk: Option<egui::Rect>) -> egui::Pos2 {
+    let to = at.min - vec2(half.max(0.0), 0.0);
+    desk.map_or(to, |d| to.min(d.max - size).max(d.min))
+}
+
 /// A card this wide: its picture, with room for the tallest panel, and its text.
 fn tall(card: f32) -> f32 {
     card * 0.55 + 74.0
@@ -671,6 +681,27 @@ mod tests {
             let s = first_page(23, AROUND, room);
             assert!(whole(23, s) && s.x <= room.x && s.y <= room.y, "23 synths in {s}");
         }
+    }
+
+    #[test]
+    fn the_first_page_opens_on_the_screen() {
+        use egui::{Rect, pos2};
+        // Windows, 1920 x 1080 with a taskbar: where it puts a new window, and what it has around ours
+        let (desk, edges) = (Rect::from_min_max(pos2(0.0, 0.0), pos2(1920.0, 1040.0)), vec2(16.0, 39.0));
+        // on a second screen too
+        for d in [desk, desk.translate(vec2(-1920.0, 200.0))] {
+            for n in 1..60 {
+                let (before, after) = (first_page(n, AROUND, Vec2::INFINITY), first_page(n, AROUND, vec2(1920.0, 990.0)));
+                let at = Rect::from_min_size(d.min + vec2(86.0, 78.0), before + edges);
+                let now = Rect::from_min_size(place(at, after + edges, (after.x - before.x) / 2.0, Some(d)), after + edges);
+                assert!(now.min.x >= d.min.x && now.min.y >= d.min.y, "{n} synths: {now}");
+                if now.width() <= d.width() && now.height() <= d.height() { assert!(d.contains_rect(now), "{n} synths: {now}") }
+            }
+        }
+        // a Mac opens it in the middle, and it stays there
+        let at = Rect::from_min_size(pos2(226.0, 30.0), vec2(1468.0, 900.0));
+        assert_eq!(place(at, vec2(1880.0, 900.0), 206.0, None), pos2(20.0, 30.0));
+        assert_eq!(place(at, vec2(1262.0, 900.0), -103.0, None), at.min);
     }
 
     #[test]
