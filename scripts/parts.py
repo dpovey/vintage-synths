@@ -21,7 +21,7 @@ from choose import sh
 # Parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers. So there are no more parts
 # for Macs than five, or the last would wait for a whole other one: these, app, mac-tests, and `numbers` with `together` on one
 MACS, LINUX = 2, 3
-LATER = 250   # seconds of processor time that `together` has less for the plug-ins' checks than the Macs that compile them
+LATER = 300   # seconds of processor time that `together` has less for the plug-ins' checks than the Macs that compile them
 MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"
 # Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
 OURS = {}
@@ -41,9 +41,10 @@ DSP, DSP_SHARES = "synth-dsp", {ARM: 3, X64: 4}
 # Seconds of processor time on GitHub, to share the work out evenly: of a crate's tests, and of a job. What isn't here is taken as small; a wrong number costs time, never a check
 COST = {"frankensynth26": 313, "monok78": 119, "talke76": 86, "pitchev75": 82, "talke77": 66, "deske71": 64, "stringa74": 56, "drumk79": 55, "monoob74": 52, "drumk66": 50, "gride71": 44, "drumr78": 43, "drumr83": 36, "organh55": 35,
         "hybridr87": 32, "echor77": 22, "tablep82": 21, "plateet57": 17, "bassr81": 16, "twiny77": 14, "tape70": 13, "duoa78": 12, "wireom75": 11}
-JOBS = {"frankensynth26": 171, "deske71": 152, "samplef83": 152, "hybridr87": 150, "monok78": 140, "monor82": 122, "talke76": 62, "talke77": 61, "octaob80": 59, "effects": 56, "bassr81": 49, "drumob80": 47, "druml82": 47,
-        "drumk79": 46, "drumr80": 45, "twiny77": 43, "wireom75": 41, "gride71": 41, "tablep82": 40, "octar81": 38, "monor82-midi": 35, "quadr78": 34, "digiy83": 32, "polyr82": 24, "monom70": 22, "tape70": 20, "duoa78": 20,
-        "closing": 19, "stringa74": 18, "pitchev75": 15, "phasese68": 13, "fuzzeh70": 12, "drivepc79": 10}
+JOBS = {"samplef83": 150, "deske71": 148, "frankensynth26": 146, "monok78": 142, "hybridr87": 68, "talke76": 58, "monor82": 54, "octaob80": 52, "phasemu75": 50, "effects": 49, "bassr81": 49,
+        "drumk79": 48, "druml82": 46, "drumr83": 45, "tablep82": 44, "talke77": 44, "twiny77": 43, "wireom75": 43, "drumob80": 42, "drumr80": 42, "drumr78": 40, "gride71": 37, "octar81": 36,
+        "echor77": 35, "quadr78": 34, "monor82-midi": 34, "organh55": 33, "digiy83": 32, "duoa78": 22, "compad72": 21, "polyr82": 21, "monoob74": 20, "organvo66": 20, "drumk66": 20, "tape70": 19,
+        "rotorle63": 18, "closing": 18, "stringa74": 17, "drivepc79": 17, "monom70": 17, "pitchev75": 15, "echoeh78": 14, "filterma74": 13, "plateet57": 13, "driveib79": 11, "phasese68": 10}
 
 
 def spread(things, bins, cost):

@@ -195,7 +195,7 @@ jobs:
     strategy:
       matrix:
         part: ["${{ !inputs.intel && 'numbers' || '' }}"]
-    name: numbers, together
+    name: ${{ matrix.part || 'without numbers' }}, together
     runs-on: ${{ inputs.intel && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 45
     permissions:
