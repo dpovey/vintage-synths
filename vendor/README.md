@@ -115,12 +115,14 @@ To update: copy the new rev here the same way and re-apply the patch.
 ## baseview (rev 9a0b42c0, the rev egui-baseview pins)
 
 Copied from the git checkout without examples (`Cargo.toml` no longer lists them), used through
-`[patch."https://github.com/RustAudio/baseview.git"]` in `../Cargo.toml`. Four patches, in `baseview.patch`:
+`[patch."https://github.com/RustAudio/baseview.git"]` in `../Cargo.toml`. Five patches, in `baseview.patch`:
 
 - On a Mac a closed panel leaves memory (F-476). baseview held two references to its OpenGL view and let go of one, so the view, its context and
   what it had drawn with stayed until the host quit. `scripts/check.sh` opens and closes a panel 24 times.
 - A Mac without accelerated OpenGL, such as a virtual machine, draws panels with Apple's software renderer. baseview asked for acceleration only, and the panic
   that followed ended the host (F-1402). GitHub's Macs are such machines, and open every panel in [the tests](../.github/workflows/tests.yml).
+- On a Mac a panel's first picture is always seen (F-2078). AppKit gives an OpenGL context its view only when it first displays it. baseview draws from a timer, often before
+  that, and the picture was lost; a panel that stands still draws no second one. The context now gets its view before it draws. The app's `--tour` and `scripts/panels.m` look for each panel.
 - On Windows closing a panel no longer reads memory that has just been freed. Destroying the window freed its state while its message
   handler still used it, and now and then this ended the host (F-360).
 - On Windows a panel is closed before the call that closes it returns. baseview only posted a message to itself, so a host that unloaded the plug-in

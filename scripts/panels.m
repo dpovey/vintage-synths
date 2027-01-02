@@ -1,7 +1,7 @@
 // Opens the panels of several plug-ins in one process, as a host with several of them does. No sound, and nothing comes to the front.
 //   panels BUNDLE.component...
-// First each Audio Unit's in turn, and all stay open; they are closed; then each alone, from the last to the first. Every one must come from its own
-// bundle and be drawn. auhost.m has one plug-in to a process, so it can't see what two of them share.
+// First each Audio Unit's in turn, and all stay open; they are closed; then each alone, from the last to the first, where it draws before its window is
+// displayed. Every one must come from its own bundle and be drawn. auhost.m has one plug-in to a process, so it can't see what two of them share.
 #import <AppKit/AppKit.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AUCocoaUIView.h>
@@ -24,7 +24,9 @@ static void fail(Panel *p, const char *why) { printf("FAIL %s: %s\n", p->name.UT
 static void look(double s) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
 static OSType four(NSString *s) { const char *c = s.UTF8String; return c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3]; }
 
-static void show(Panel *p) { @autoreleasepool {
+// `early`: the panel's own timer comes before the window's first display, as a slow or busy Mac has it now and then. What it drew then was once lost, and its place stayed
+// empty (F-2078).
+static void show(Panel *p, int early) { @autoreleasepool {
   CK(AudioComponentInstanceNew(p->comp, &p->au)); CK(AudioUnitInitialize(p->au));
   UInt32 z; Boolean w; CK(AudioUnitGetPropertyInfo(p->au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, &z, &w));
   AudioUnitCocoaViewInfo *i = malloc(z); CK(AudioUnitGetProperty(p->au, kAudioUnitProperty_CocoaUI, kAudioUnitScope_Global, 0, i, &z));
@@ -37,7 +39,9 @@ static void show(Panel *p) { @autoreleasepool {
   NSSize s = p->view.frame.size;
   p->win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, s.width, s.height) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
   p->win.releasedWhenClosed = NO; p->win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1;
-  [p->win.contentView addSubview:p->view]; [p->view setFrameOrigin:NSZeroPoint]; [p->win orderFrontRegardless];
+  [p->win.contentView addSubview:p->view]; [p->view setFrameOrigin:NSZeroPoint];
+  if (early) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
+  [p->win orderFrontRegardless];
 } }
 
 // A panel has hundreds of colours; a view that nobody draws in has one.
@@ -77,10 +81,10 @@ int main(int argc, char **argv) { @autoreleasepool {
       [all addObject:p];
     }
   }
-  for (Panel *p in all) show(p);
+  for (Panel *p in all) show(p, 0);
   for (Panel *p in all) drawn(p);
   for (Panel *p in all) hide(p);
-  for (Panel *p in all.reverseObjectEnumerator) { show(p); drawn(p); hide(p); }
+  for (Panel *p in all.reverseObjectEnumerator) { show(p, 1); drawn(p); hide(p); }
   if (!bad) printf("ok   %d panels in one process, open together and one after the other\n", (int)all.count);
   return bad;
 } }

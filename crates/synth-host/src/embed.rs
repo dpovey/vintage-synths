@@ -12,7 +12,8 @@ mod system {
     use objc2_app_kit::{NSView, NSWindow};
     use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize, ns_string};
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use std::ffi::{CStr, c_void};
+    use std::collections::HashSet;
+    use std::ffi::{CStr, c_char, c_void};
 
     /// Opens the app behind the desktop picture, without making it the active one and without an icon in the Dock. For
     /// checks: its windows also say they can be seen, as a panel would otherwise stop drawing there.
@@ -121,11 +122,60 @@ mod system {
             let x = if on { 0.0 } else { -20000.0 };
             if f.origin.x != x { unsafe { self.view.setFrameOrigin(NSPoint::new(x, f.origin.y)) } }
         }
+
+        /// For checks: whether the panel can be seen in the window, from the picture that the system has of it. None if there is no such picture.
+        pub fn seen(&self) -> Option<bool> {
+            let (_, tall) = self.size();
+            let window = self.view.window()?;
+            let pixels = photograph(unsafe { window.windowNumber() } as u32)?;
+            // the panel is the lowest part of the window; a panel has hundreds of colours, and an empty place a few
+            let rows = &pixels[pixels.len().saturating_sub(tall as usize)..];
+            let colours: HashSet<&[u8]> = rows.iter().step_by(5).flat_map(|r| r.chunks_exact(4).step_by(5)).collect();
+            Some(colours.len() > 100)
+        }
     }
 
     impl Drop for Panel {
         fn drop(&mut self) {
             unsafe { self.view.removeFromSuperview() };
+        }
+    }
+
+    /// The rows of a window of ours as the system shows it, at one pixel to a point, four bytes each.
+    fn photograph(window: u32) -> Option<Vec<Vec<u8>>> {
+        type Ref = *const c_void;
+        #[link(name = "CoreGraphics", kind = "framework")]
+        #[link(name = "CoreFoundation", kind = "framework")]
+        unsafe extern "C" {
+            fn dlsym(handle: *mut c_void, name: *const c_char) -> Ref;
+            fn CGImageGetHeight(image: Ref) -> usize;
+            fn CGImageGetWidth(image: Ref) -> usize;
+            fn CGImageGetBytesPerRow(image: Ref) -> usize;
+            fn CGImageGetBitsPerPixel(image: Ref) -> usize;
+            fn CGImageGetDataProvider(image: Ref) -> Ref;
+            fn CGDataProviderCopyData(provider: Ref) -> Ref;
+            fn CFDataGetBytePtr(data: Ref) -> *const u8;
+            fn CFDataGetLength(data: Ref) -> isize;
+            fn CFRelease(what: Ref);
+        }
+        // Safety: the signatures are those of CGImage.h, CGDataProvider.h, CFData.h and CGWindow.h, and what is copied or created is let go of once
+        unsafe {
+            // looked up, because a system may come that no longer has it, and the app is to start there too. RTLD_DEFAULT is -2
+            let take = dlsym(-2_isize as *mut c_void, c"CGWindowListCreateImage".as_ptr());
+            if take.is_null() { return None }
+            let take: unsafe extern "C" fn(NSRect, u32, u32, u32) -> Ref = std::mem::transmute(take);
+            // CGRectNull, this window alone, without its shadow, at one pixel to a point
+            let whole = NSRect { origin: NSPoint { x: f64::INFINITY, y: f64::INFINITY }, size: NSSize { width: 0.0, height: 0.0 } };
+            let image = take(whole, 1 << 3, window, 1 | 1 << 4);
+            if image.is_null() { return None }
+            let (wide, tall, row, bits) = (CGImageGetWidth(image), CGImageGetHeight(image), CGImageGetBytesPerRow(image), CGImageGetBitsPerPixel(image));
+            let data = CGDataProviderCopyData(CGImageGetDataProvider(image));
+            CFRelease(image);
+            if data.is_null() { return None }
+            let all = std::slice::from_raw_parts(CFDataGetBytePtr(data), CFDataGetLength(data) as usize);
+            let rows = (bits == 32 && all.len() >= row * tall).then(|| all.chunks(row).take(tall).map(|r| r[..wide * 4].to_vec()).collect());
+            CFRelease(data);
+            rows
         }
     }
 }
@@ -247,6 +297,8 @@ mod system {
             unsafe { SetWindowPos(self.place, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
         }
 
+        pub fn seen(&self) -> Option<bool> { None }
+
         /// The panel must be opened again: it needs another scale, or the window is on a screen that has one.
         pub fn outdated(&self) -> bool {
             self.refit.get() || pixels_to_a_point(self.window) != self.k
@@ -289,5 +341,6 @@ mod system {
         pub fn size(&self) -> (u32, u32) { match *self {} }
         pub fn show(&self, _: bool) { match *self {} }
         pub fn outdated(&self) -> bool { match *self {} }
+        pub fn seen(&self) -> Option<bool> { match *self {} }
     }
 }

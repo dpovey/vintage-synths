@@ -77,11 +77,15 @@ struct Tour {
     looks: u32,
     /// How many synths the bar had its text over.
     drawn: usize,
+    /// How many panels could be seen in the window at the end of their time, or None where the system can't say.
+    seen: Option<usize>,
+    /// The present one hasn't been looked at.
+    unseen: bool,
 }
 
 impl Tour {
-    /// True when it is time for the next synth.
-    fn step(&mut self, ctx: &egui::Context, on: Option<&str>) -> bool {
+    /// True when it is time for the next synth. `seen` says whether the panel can be seen.
+    fn step(&mut self, ctx: &egui::Context, on: Option<&str>, seen: impl FnOnce() -> Option<bool>) -> bool {
         for e in ctx.input(|i| i.events.clone()) {
             if let egui::Event::Screenshot { image, .. } = e && self.looks > 0 {
                 let bar = image.width() * (BAR * ctx.pixels_per_point()) as usize;
@@ -92,7 +96,15 @@ impl Tour {
                 if self.looks > 0 { ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default())) }
             }
         }
-        self.looks == 0 && Instant::now() >= self.next
+        if self.looks > 0 || Instant::now() < self.next { return false }
+        if self.unseen {
+            let now = seen();
+            // a busy Mac may be late with it
+            if now == Some(false) && Instant::now() < self.next + Duration::from_secs(3) { return false }
+            self.seen = self.seen.zip(now).map(|(n, now)| n + now as usize);
+            self.unseen = false;
+        }
+        true
     }
 }
 
@@ -160,7 +172,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             about: false,
             vst: None,
             tour: quit.filter(|_| tour).map(|s| Tour {
-                each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
+                each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0, seen: Some(0), unseen: false,
             }),
             picture,
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
@@ -246,9 +258,10 @@ impl eframe::App for App {
             self.keys.release(&rack.audio.link);
             self.menu.open(frame, at, on);
         }
-        if let Some(t) = &mut self.tour && t.step(ctx, on.filter(|_| !self.home)) && let Some(e) = t.rest.next() {
+        let seen = || rack.playing.as_ref().and_then(|p| p.face.with_panel(Panel::seen)).flatten();
+        if let Some(t) = &mut self.tour && t.step(ctx, on.filter(|_| !self.home), seen) && let Some(e) = t.rest.next() {
             t.next += t.each;
-            t.looks = 10;
+            (t.looks, t.unseen) = (10, true);
             // the old panel then closes in our context, not in none, as when it hasn't drawn since we did: that once cost the bar its text (F-000)
             self.drawing.resume();
             self.menu.rehearse(e, on);
@@ -305,7 +318,7 @@ impl eframe::App for App {
         }
         self.drawing.resume();
         let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
-        let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.rest.len() > 0);
+        let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.unseen || t.rest.len() > 0);
         // a tour may be late, but not for ever
         let grace = Duration::from_secs(if touring { 300 } else { 0 });
         let shot = ctx.input(|i| i.events.iter().find_map(|e| match e { egui::Event::Screenshot { image, .. } => Some(image.clone()), _ => None }));
@@ -327,7 +340,10 @@ impl eframe::App for App {
         if let Some(rack) = self.rack.take()
             && (self.quit.is_some() || self.piped.is_some())
         {
-            if let Some(t) = &self.tour { println!("bar drawn over {} of {} synths", t.drawn, synths::ALL.len()) }
+            if let Some(t) = &self.tour {
+                println!("bar drawn over {} of {} synths", t.drawn, synths::ALL.len());
+                if let Some(n) = t.seen { println!("panel seen of {n} of {} synths", synths::ALL.len()) }
+            }
             println!("peak {:.4} load {:.2}% delay {:.1} ms", rack.audio.peak(), rack.audio.load() * 100.0, rack.delay().unwrap_or(0.0) * 1e3);
         }
     }
