@@ -124,6 +124,8 @@ cd "C:\Program Files\Vintage Synths"
 "Vintage Pedalboard.exe" --cable "PART OF THE INPUT'S NAME" "PART OF THE OUTPUT'S NAME" | more
 ```
 
+The sound starts about a second after you turn it on or change the device: the program first watches how evenly the device works.
+
 **Not yet tried** with a real interface and a guitar on a Windows computer. [What has been checked](../notes/pedalboard.md#windows).
 
 ## When there is no sound

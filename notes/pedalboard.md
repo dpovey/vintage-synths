@@ -154,8 +154,10 @@ If that runs out, there is a gap, and it keeps 0.5 ms more from then on, up to 1
 |---|---|
 | The following: clocks up to 500 millionths apart, 44.1 to 48 and 96 to 44.1 kHz, calls up to 4 ms late, gaps of 10 to 100 ms at either side, an input that stops for a while, a device that starts slowly | tests with made-up clocks; what isn't the tone is at least 66 dB below it |
 | The window with all 30 pedals, and the list of devices | under Wine |
-| The program from the installer, and sound out and in again | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone, with blocks of 64 and 512 |
-| **Not checked:** a real interface, a guitar, a device pulled out while playing, Windows' refusal of the microphone, Windows 11 | needs somebody with a PC: [what to try](#what-to-try-with-a-guitar), steps 1 to 10 |
+| Sound out and in again, and the tests of the Windows part | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone. 12 of 15 recordings had no gap, in blocks of 96, 256 and 480; the other three had one or two (F-2056) |
+| The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512. A size with a gap gets a second try |
+| Windows' refusal of the microphone: the message | the same computer, which refused it at first |
+| **Not checked:** a real interface, a guitar, a device pulled out while playing, whether the delay it shows is right (the virtual cable adds 8 to 120 ms of its own, other ones each time), Windows 11 | needs somebody with a PC: [what to try](#what-to-try-with-a-guitar), steps 1 to 10 |
 
 ## Cost
 
