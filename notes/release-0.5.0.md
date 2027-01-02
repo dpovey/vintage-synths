@@ -204,6 +204,7 @@ If Smart App Control is on, Windows blocks the installer without offering *Run a
 - **Changing format:** a project saved with the Audio Unit doesn't find its settings in the VST 3.
 - **The app** plays one synth at a time and has no sound input, so the vocoders and Mono-K78 Insert are plug-ins only, and on Windows all effects.
 - **A bounce with another buffer size isn't an exact copy** in 17 of our 33 synths and vocoders. The notes stay where they are; drift, noise and slow sweeps fall a little differently.
+- **The [effects in every synth](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#effects-in-every-synth) after a pause:** with the pitch shifter on, the next note is 5 to 7 dB too soft for its first tenth of a second. A knob turned during the pause only starts to move as that note begins: its first 50 ms can be much too loud after you turn the compressor's level down, and the chorus can bend it. The next release mends both.
 
 ## If something is wrong
 
