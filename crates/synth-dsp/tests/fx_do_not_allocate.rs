@@ -49,6 +49,26 @@ fn effects_neither_allocate_nor_free_while_they_run() {
     }
 }
 
+/// The second of a kind is made from copies of what the first came to rest with, and a copied `Vec` has no room to spare. Loud noise and knobs that jump bring out what a circuit does
+/// only when it is hard to solve.
+#[test]
+fn a_second_effect_neither_allocates_nor_frees_in_loud_noise() {
+    let mut bad = vec![];
+    for info in every() {
+        let _first = Slot::new(info, 48000.0);
+        let (mut s, mut noise) = (Slot::new(info, 48000.0), synth_dsp::Noise::new(3));
+        let (mut v, mut l, mut r) = (vec![0.0; info.knobs.len()], [0.0; 128], [0.0; 128]);
+        let before = COUNT.get();
+        for i in 0..300 {
+            if i % 10 == 0 { for (v, k) in v.iter_mut().zip(info.knobs) { *v = k.min + (k.max - k.min) * (0.5 + 0.5 * noise.next()) } }
+            for x in l.iter_mut().chain(&mut r) { *x = if i % 40 < 30 { 8.0 * noise.next() } else { 0.0 } }
+            s.process(true, &v, &mut l, &mut r);
+        }
+        if COUNT.get() != before { bad.push((info.name, COUNT.get() - before)) }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
 #[test]
 fn the_tape_machine_neither_allocates_nor_frees_while_it_runs() {
     let mut m = Machine::new(48000.0);

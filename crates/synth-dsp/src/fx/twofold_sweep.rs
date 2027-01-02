@@ -10,9 +10,10 @@ pub(super) const LIGHT: &str = include_str!("../../../../circuits/phasemu75/ligh
 pub(super) const PEDAL_V: f64 = 10.0;
 
 /// A current through a diode: the volts across it, and how many of them go with a factor e.
-fn across(list: &Parts, name: &str, amperes: f64) -> f64 {
+fn across(list: &Parts, name: &str) -> impl Fn(f64) -> f64 {
     let d = list.part(name);
-    d.of_type("slope") * VT * (amperes / d.of_type("is") + 1.0).ln()
+    let (volts, is) = (d.of_type("slope") * VT, d.of_type("is"));
+    move |amperes| volts * (amperes / is + 1.0).ln()
 }
 /// Where `f`, which falls, is 0.
 fn zero(mut low: f64, mut high: f64, f: impl Fn(f64) -> f64) -> f64 {
@@ -66,16 +67,18 @@ impl Drawn {
         // generator 1's current: the slowest's and the pedal's. The chip makes of it a voltage that has a diode's in it, which a diode of the bridge then takes away again
         let (top, rest) = (n("R126") * (1.0 - at("R126")) + n("R68"), n("R126") * at("R126"));
         let least = 15.0 * rest / (top + rest) / (n("R67") + beside(top, rest));
+        let [r69, r82, r87, r88, r89] = ["R69", "R82", "R87", "R88", "R89"].map(n);
+        let [cr1, cr2, cr8] = ["CR1", "CR2", "CR8"].map(|name| across(&list, name));
         let hertz = |amperes: f64| {
-            let volts = (amperes * n("R66") + across(&list, "CR1", amperes)).min(RAIL);
-            let through = zero(0.0, 1e-3, |i| volts - i * n("R69") - across(&list, "CR2", i));
+            let volts = (amperes * n("R66") + cr1(amperes)).min(RAIL);
+            let through = zero(0.0, 1e-3, |i| volts - i * r69 - cr2(i));
             through / (4.0 * n("C33") * triangle)
         };
         let by_foot = std::array::from_fn(|i| {
             let volts = PEDAL_V * i as f64 / (PLACES - 1) as f64;
             // what comes through at so many volts after the divider: the resistor, and beside it a diode
-            let takes = |v: f64| v / n("R89") + zero(0.0, 2e-3, |i| v - i * n("R88") - across(&list, "CR8", i));
-            let v = zero(0.0, PEDAL_V, |v| (volts - v) / n("R82") - v / n("R87") - takes(v));
+            let takes = |v: f64| v / r89 + zero(0.0, 2e-3, |i| v - i * r88 - cr8(i));
+            let v = zero(0.0, PEDAL_V, |v| (volts - v) / r82 - v / r87 - takes(v));
             hertz(least + takes(v))
         });
         // at the end of R125 where it stands nothing is added

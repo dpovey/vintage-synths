@@ -29,7 +29,9 @@ pub(super) fn bell(sr: f64, which: usize) -> Drawn<0> {
 #[derive(Clone)]
 pub struct Bells([Drawn<0>; 2]);
 impl Bells {
-    pub fn new(sr: f64) -> Self {
+    /// They swing for half a second first, which takes long: once for each rate.
+    pub fn new(sr: f64) -> Self { synth_dsp::rested::kept(format!("drumr78 bells {sr:?}"), || Some(Self::swinging(sr))).expect("they are made") }
+    fn swinging(sr: f64) -> Self {
         Self([0, 1].map(|i| {
             let mut b = bell(sr, i);
             // at rest it would stay there; as the power comes on, nothing is

@@ -274,9 +274,10 @@ struct Slow {
     rest: Vec<f64>,
     x: Vec<f64>,
     m: Vec<f64>,
-    /// See `Steps::saves_rounds`; and which parts are open in this round, if so.
+    /// See `Steps::saves_rounds`; and which parts are open in this round, if so: so many of `open`. Not a `Vec` that grows, as a copy of it would have to take memory for that while it plays.
     narrow: bool,
     open: Vec<usize>,
+    opens: usize,
     got: Vec<f64>,
 }
 
@@ -292,6 +293,10 @@ pub struct Written<const N: usize> {
     /// How many of everything there are, and a whole sample of exactly so many: `Steps::play`.
     pub shape: Shape,
     pub play: fn(&mut Steps<N>),
+}
+impl<const N: usize> Written<N> {
+    /// Tells it from all others.
+    pub(crate) fn which(&self) -> (u64, usize) { (self.mark, self.play as usize) }
 }
 
 /// Volts that a shut part may move any other by without being asked again.
@@ -495,6 +500,11 @@ impl<const N: usize> Steps<N> {
     /// The same with its supply on, as it is after some minutes: `given` are the inputs then, and stay until others are set. `reset` brings its capacitors back to this, and leaves inputs and sizes as they are.
     /// Not for an oscillator, which never rests, and mind the moving resistors: this is where it rests with the sizes that the circuit was drawn with.
     pub fn at_rest(written: Option<Written<N>>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, given: &[f64]) -> Option<Self> {
+        let new = || Self::new_at_rest(written, c, inputs, outputs, sample_rate, given);
+        if searching(c) { return new() }
+        crate::rested::kept(format!("{N} {:?} {c:?} {inputs:?} {outputs:?} {sample_rate:?} {given:?}", written.map(|w| w.which())), new)
+    }
+    fn new_at_rest(written: Option<Written<N>>, c: &Circuit, inputs: &[In], outputs: &[Out], sample_rate: f64, given: &[f64]) -> Option<Self> {
         let make = |c: &Circuit, rate| match written { Some(w) => Self::by(w, c, inputs, outputs, rate), None => Self::new(c, inputs, outputs, rate) };
         // a step a second, with the rule that doesn't swing, and the supplies come up slowly
         let mut slow = c.clone();
@@ -1225,11 +1235,11 @@ pub(crate) fn search<T>(alike: Vec<Arc<Drawn>>, make: impl FnOnce() -> T) -> T {
     it
 }
 #[cfg(debug_assertions)]
-fn searching(c: &Circuit) -> bool {
+pub(crate) fn searching(c: &Circuit) -> bool {
     SEARCH.with_borrow(|all| all.iter().any(|d| (d.0.nodes, &d.0.resistors, &d.0.capacitors) == (c.nodes, &c.resistors, &c.capacitors)))
 }
 #[cfg(not(debug_assertions))]
-fn searching(_: &Circuit) -> bool { false }
+pub(crate) fn searching(_: &Circuit) -> bool { false }
 /// Between which sizes a part moves: from a photocell in the dark to a contact of a tenth of an ohm, if nobody said it of a resistor (`Circuit::goes`).
 #[cfg(debug_assertions)]
 fn ends(b: &crate::solver::Bend) -> Option<[f64; 2]> {
@@ -1379,7 +1389,7 @@ impl Slow {
             slots: bending.iter().map(|b| parts.iter().position(|p| p.index == Some(b.0)).expect("each has one")).collect(),
             bending,
             folded: vec![0.0; all * (b + 1)], a: vec![0.0; all * all],
-            v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b], narrow: false, open: Vec::with_capacity(b), got: vec![0.0; b],
+            v: vec![0.0; b], was: vec![0.0; b], slope: vec![0.0; b], rest: vec![0.0; b], x: vec![0.0; b], m: vec![0.0; b * b], narrow: false, open: vec![0; b], opens: 0, got: vec![0.0; b],
         })
     }
     /// Works out `folded` for these capacitors, inputs and moving resistors.
@@ -1409,9 +1419,9 @@ impl Slow {
                 self.rest[i] = size * amps - self.slope[i] * self.v[i];
             }
             if self.narrow {
-                self.open.clear();
+                self.opens = 0;
                 // what is no number counts as open
-                for j in 0..b { if !(self.bending.iter().all(|(at, ..)| (self.folded[at * (b + 1) + j] * self.slope[j]).abs() <= SHUT)) { self.open.push(j) } }
+                for j in 0..b { if !(self.bending.iter().all(|(at, ..)| (self.folded[at * (b + 1) + j] * self.slope[j]).abs() <= SHUT)) { self.open[self.opens] = j; self.opens += 1 } }
             }
             while self.narrow && !self.narrowly(hold.share()) { if !hold.more() { return None } }
             while !self.narrow {
@@ -1434,21 +1444,22 @@ impl Slow {
     }
     /// The same sums for the parts in `open` alone, and then what the others see of them; false if that can't be solved or points away from an answer.
     fn narrowly(&mut self, share: f64) -> bool {
-        let (b, n) = (self.bending.len(), self.open.len());
+        let (b, n) = (self.bending.len(), self.opens);
+        let open = &self.open[..n];
         let row = |at: usize| &self.folded[at * (b + 1)..(at + 1) * (b + 1)];
-        for (k, i) in self.open.iter().enumerate() {
+        for (k, i) in open.iter().enumerate() {
             let row = row(self.bending[*i].0);
-            let held = share * self.open.iter().map(|j| (row[*j] * self.slope[*j]).abs()).sum::<f64>();
-            for (l, j) in self.open.iter().enumerate() { self.m[k * n + l] = (k == l) as u8 as f64 * (1.0 + held) - row[*j] * self.slope[*j] }
+            let held = share * open.iter().map(|j| (row[*j] * self.slope[*j]).abs()).sum::<f64>();
+            for (l, j) in open.iter().enumerate() { self.m[k * n + l] = (k == l) as u8 as f64 * (1.0 + held) - row[*j] * self.slope[*j] }
             self.got[k] = row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + held * self.v[*i];
         }
         if !(solve_slices(&mut self.m[..n * n], &mut self.got[..n], n, 1) > 0.0) { return false }
         for (i, (at, ..)) in self.bending.iter().enumerate() {
             let row = row(*at);
-            let (held, sum) = self.open.iter().zip(&self.got).fold((0.0, 0.0), |(held, sum), (j, x)| { let y = row[*j] * self.slope[*j]; (held + y.abs(), sum + y * x) });
+            let (held, sum) = open.iter().zip(&self.got).fold((0.0, 0.0), |(held, sum), (j, x)| { let y = row[*j] * self.slope[*j]; (held + y.abs(), sum + y * x) });
             self.x[i] = (row[b] + row.iter().zip(&self.rest).map(|(k, i)| k * i).sum::<f64>() + share * held * self.v[i] + sum) / (1.0 + share * held);
         }
-        for (k, i) in self.open.iter().enumerate() { self.x[*i] = self.got[k] }
+        for (k, i) in open.iter().enumerate() { self.x[*i] = self.got[k] }
         true
     }
 }

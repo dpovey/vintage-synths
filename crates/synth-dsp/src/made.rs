@@ -35,8 +35,7 @@ impl<T: Clone> Made<T> {
     /// The part as `make` makes it at this rate. It takes memory and may have to wait for another thread, as `make` itself would take long: not for the audio
     /// thread.
     pub fn at(&self, rate: f32, make: fn(f32) -> T) -> T {
-        #[cfg(debug_assertions)]
-        ASKED.set(ASKED.get() + 1);
+        ask();
         // one that panicked while it was made isn't in the list
         let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((_, part)) = all.iter().find(|(r, _)| *r == rate.to_bits()) { return part.clone() }
@@ -49,7 +48,12 @@ impl<T: Clone> Made<T> {
 
 #[cfg(debug_assertions)]
 thread_local!(static ASKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
-/// How often this thread has asked a `Made` for a part, for a test that the audio thread doesn't. It says nothing of other locks, such as the one on `resample`'s
+/// Counted by all that keep what takes long to make: a `Made`, and `rested`.
+pub(crate) fn ask() {
+    #[cfg(debug_assertions)]
+    ASKED.set(ASKED.get() + 1);
+}
+/// How often this thread has asked a `Made` or `rested` for a part, for a test that the audio thread doesn't. It says nothing of other locks, such as the one on `resample`'s
 /// filters, which is taken only as a synth is made.
 #[cfg(debug_assertions)]
 pub fn asked() -> usize { ASKED.get() }

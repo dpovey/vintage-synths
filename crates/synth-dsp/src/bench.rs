@@ -62,7 +62,7 @@ pub fn code_is_current_for<const N: usize, const K: usize>(file: &str, from: &st
 #[track_caller]
 pub fn copies_are_fresh<T: Send>(rates: &[f32], alone: impl Fn(f32) -> T, copy: impl Fn(f32) -> T + Sync, play: impl Fn(&mut T) -> Vec<f32> + Sync) {
     for rate in rates {
-        let (want, play) = (play(&mut alone(*rate)), |part: &mut T| play(part).into_iter().map(f32::to_bits).collect::<Vec<_>>());
+        let (want, play) = (play(&mut crate::rested::anew(|| alone(*rate))), |part: &mut T| play(part).into_iter().map(f32::to_bits).collect::<Vec<_>>());
         let want: Vec<u32> = want.into_iter().map(f32::to_bits).collect();
         assert!(want.iter().any(|x| f32::from_bits(*x) != 0.0), "silence shows nothing");
         let (mut first, mut second) = (copy(*rate), copy(*rate));

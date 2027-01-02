@@ -6,7 +6,7 @@ use crate::{
     circuit::Node,
     solver::{Pentode, Triode, Which},
 };
-use std::{cell::RefCell, collections::HashSet};
+use std::{cell::RefCell, collections::HashSet, sync::LazyLock};
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Part {
@@ -60,7 +60,8 @@ fn lines(text: &'static str) -> impl Iterator<Item = Vec<&'static str>> {
 }
 /// From lines such as `npn small is=1e-14 gain=210 reverse=4`.
 fn of_type(kind: &str, name: &str, what: &str) -> Option<f64> {
-    let line = lines(include_str!("../../../circuits/types.txt")).find(|w| w[0] == kind && w[1] == name)?;
+    static ALL: LazyLock<Vec<Vec<&str>>> = LazyLock::new(|| lines(include_str!("../../../circuits/types.txt")).collect());
+    let line = ALL.iter().find(|w| w[0] == kind && w[1] == name)?;
     line[2..].iter().find_map(|w| w.split_once('=').filter(|(k, _)| *k == what))?.1.parse().ok()
 }
 
