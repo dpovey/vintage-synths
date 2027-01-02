@@ -50,8 +50,10 @@ details() {
   [[ $C == /c ]] || return 0
   local got; got=$(powershell -NoProfile -Command "\$v = (Get-Item -LiteralPath '$(native "$1")').VersionInfo; \$v.ProductName.Trim() + ' ' + \$v.ProductVersion.Trim() + ' ' + \$v.FileVersion.Trim()" | tr -d '\r') || true
   # the installer and its uninstaller have the project's name, the programs and plug-ins the first app's
-  local product="Vintage Synths"; case ${1##*/} in "$exe"|unins000.exe) product="Vintage Sims" ;; esac
-  [[ $got == "$product $version $version" ]] || { echo "     $1 says: $got"; return 1; }
+  local product="Vintage Synths" file=$version; case ${1##*/} in "$exe"|unins000.exe) product="Vintage Sims" ;; esac
+  # Inno Setup gives the uninstaller a file version of its own, such as 51.1056.0.0
+  [[ ${1##*/} != unins000.exe ]] || file=${got##* }
+  [[ $got == "$product $version $file" ]] || { echo "     $1 says: $got"; return 1; }
 }
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(there "$1" "$2") == "0 0 0" && ! -e "$2" ]] && return 0; sleep 1; done; return 1; }
 
@@ -118,7 +120,7 @@ for name in "${names[@]:0:3}"; do
   win "$L/vst3view.exe" "$(native "$all/Common Files/VST3/$name.vst3/Contents/x86_64-win/$name.vst3")" > "$L/$name.vst3view.txt" && { say ok "the VST3's panel put back: $name"; grep '^skip' "$L/$name.vst3view.txt" || true; } || { say FAIL "the VST3's panel put back: $name"; cat "$L/$name.vst3view.txt"; }
 done
 app="$all/Vintage Synths/Vintage Synths.exe"; board="$all/Vintage Synths/Vintage Pedalboard.exe"
-details "$app" && details "$board" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
+details "$app" && details "$board" && details "$OUT/$exe" && details "$all/Vintage Synths/unins000.exe" && say ok "names and versions" || say FAIL "the name and version of an app, the installer or the uninstaller"
 win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true
 grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
 mkdir -p "$L/winapp" "$L/winapp-synth"; { win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp-synth")" monom70 && win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")"; } > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
