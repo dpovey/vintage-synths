@@ -2096,10 +2096,12 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   A host uninitialises the Audio Unit on the main thread, as it does to change the sample rate or the block size: the wrapper closed the editor there. Nothing needs that: on any other thread it left it open, and it stops
   and starts a plug-in under an open editor itself. Now it stays open. While the unit is uninitialised the panel's controls reach the host and the host's values reach the panel, and after it both still do, at 44.1 and
   96 kHz. Notes end with the change, also a key that the mouse holds on the panel, which must be pressed again. Until the unit is initialised again, a key that sounded stays lit. 20 changes in a row, on the main thread
-  and off it, kept the panel.
+  and off it, kept the panel. A knob held meanwhile stays held, and the host hears once that it was taken hold of and once that it was let go, whether that comes before the unit is ready again or after. At first the
+  second was lost, which could have kept the parameter held in Logic's Touch: the wrapper tracks held controls in an object that it makes anew with each start, and now hands the list over.
+  A host that only uninitialises the unit and keeps the view keeps the editor too, which goes on ticking; once the view is released nothing is left.
   Closing still frees everything: after 24 and 96 rounds, a quarter of them with the panel put back and the unit stopped and started, no view and no context is left, and the heap grows by about 0.04 MB for each editor
   opened, as before; the same with freed memory unmapped (`libgmalloc`). A panel whose Audio Unit has gone, in its window or out of it, is empty and does no harm. With two views on one Audio Unit, the one that last
-  came to a window has the editor and the other is empty.
+  came to a window has the editor and the other is empty. So a first view that only moves to another window now takes the editor from the second, although that one can be seen.
   Our VST3s, by reading: `setActive` leaves the editor open, but stops the wrapper's timer, so what is moved on the panel meanwhile reaches the host only when the plug-in is active again. And one whose view a host
   removes and attaches again would stay empty, as `removed` keeps the editor and the second `attached` gets none. Not tried: Logic, and whether it uninitialises on the main thread; a window in front; an Intel Mac.
   Evidence: `rates` and `back` in `scripts/panels.m`, `reopen` in `scripts/auhost.m`, `closing` in `scripts/check.sh`, `vendor/README.md`.
@@ -2108,6 +2110,7 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   Mono-R82 and Phase-Mu75, moved three times to another parent, the panel was empty every time, on a Mac and on Windows (under Wine). If the host freed the old parent in between, as it may, both plug-ins ended it on
   a Mac: the panel's timer still asked the old parent whether it can be seen. Now `removed()` closes the editor and `attached()` makes another, and the panel is drawn each time: in the same parent or another, at
   once or later, and after the host has asked for its size and given it another frame in between. Its corner can then still be dragged, which the host hears of. The same with freed memory unmapped (`libgmalloc`).
+  Closing a panel in the middle of a drag still leaves the host without the end of it (1 begun, 0 ended), as before.
   By reading, Linux's run loop is registered and released as before. Not tried: whether any host does this to one view (many make a new one each time), Microsoft's build, Linux.
   Evidence: `scripts/vst3view.cpp`, `panels` in `scripts/check.sh`, `scripts/release/check-windows.sh`, `vendor/README.md`.
 - **F-476** (2026-12-29, measured) On a Mac a closed panel now leaves memory. baseview held two references to its OpenGL view, the one it was made with and a `retain`, and let go of one, so every panel ever opened stayed, in a

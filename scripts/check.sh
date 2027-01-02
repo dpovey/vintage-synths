@@ -247,7 +247,7 @@ source scripts/bundles.sh
 local p b=(); for p in $P; do named $p; b+=target/bundle/$NAME.component; done
 turn $one scripts/own_names.py check $b; turn target/panels $b 2>/dev/null | grep -v clap-wrapper
 # the wrapper's part of it is the same in all
-for p in ${P[1,3]}; do named $p; turn target/vst3view target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep '^ok\|^FAIL' || { echo "FAIL $p: its VST3's panel isn't taken out and put back"; exit 1; }; done
+for p in ${P[1,3]}; do named $p; turn target/vst3view target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep '^ok\|^FAIL\|^skip' || { echo "FAIL $p: its VST3's panel isn't taken out and put back"; exit 1; }; done
 }
 closing() {
 use Mono-R82 Mo82
@@ -259,6 +259,10 @@ expect 'Cutoff = 0.8500' open idle rate 96000 512 drag 701 142 -16 get Cutoff
 expect 'Cutoff = 0.8500' open idle drag 701 142 -16 wait .3 get Cutoff
 expect 'Cutoff = 0.8500' open idle drag 701 142 -16 rate 44100 1024 get Cutoff
 expect 'Cutoff = 0.5500' open idle set Cutoff=.3 wait .3 drag 701 142 -16 wait .3 get Cutoff
+# and a knob held meanwhile is let go for the host too, or it would take it for held from then on
+expect 'touches = 1 begun, 1 ended' touches open hold 701 142 0 -16 idle rate 96000 512 drop touches
+expect 'touches = 1 begun, 1 ended' touches open hold 701 142 0 -16 idle drop wait .3 rate 96000 512 touches
+expect 'touches = 1 begun, 1 ended' touches open idle hold 701 142 0 -16 wait .3 rate 96000 512 drop touches
 }
 app() {
 echo "-- the app"

@@ -1751,6 +1751,7 @@ bool WrapAsAUV2::activateCLAP()
       // The deactivated-state flush adapter has no further use: its parameter
       // events have just been delivered, and the gestures it was tracking belong
       // to the real one now.
+      if (_flushAdapter) _flushAdapter->transferGesturesTo(*_processAdapter);
       _flushAdapter.reset();
     }
 
@@ -1815,6 +1816,9 @@ void WrapAsAUV2::deactivateCLAP()
           // idle tick only flushes when something has asked it to.
           _requestedFlush = true;
         }
+        // Patch (vintage-synths): a control may be held on an open editor meanwhile. Its end was dropped, as no
+        // adapter knew of its begin, and the host took it for held from then on.
+        if (_processAdapter) _processAdapter->transferGesturesTo(*flushAdapter);
       }
 
       _processAdapter.reset();

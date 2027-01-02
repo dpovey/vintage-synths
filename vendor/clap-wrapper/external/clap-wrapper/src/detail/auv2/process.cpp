@@ -921,4 +921,11 @@ size_t ProcessAdapter::transferPendingParametersTo(ProcessAdapter &other)
 
   return moved;
 }
+
+void ProcessAdapter::transferGesturesTo(ProcessAdapter &other)
+{
+  other._gesturedParameters.insert(other._gesturedParameters.end(), _gesturedParameters.begin(),
+                                   _gesturedParameters.end());
+  _gesturedParameters.clear();
+}
 }  // namespace Clap::AUv2

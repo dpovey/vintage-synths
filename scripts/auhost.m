@@ -11,6 +11,7 @@
 //     hear N             from here on measure and record this output instead of the main one, 0; the others are rendered too
 //     set NAME=VALUE     set a parameter (the host's own scale)
 //     get NAME           print a parameter
+//     touches            print how often a control was taken hold of and let go, as the host is told; only from the first `touches` on
 //     midi S D1 D2       send a MIDI message (hex) before the next block
 //     tempo BPM | play BEAT | stop    the host's tempo; play its song from this beat; stop it
 //     offline 1 | offline 0    say that it renders ahead of time from here on, as Logic does around a bounce; or live again
@@ -278,6 +279,17 @@ static NSEvent *event(NSEventType t, double x, double y) {
 static Pressure *pressed;
 static NSEvent *current(id app, SEL s) { return pressed; }
 static NSView *held; static double heldX, heldY;
+static int taken, let_go;
+static void touched(void *x, void *o, const AudioUnitEvent *e, UInt64 t, Float32 v) { if (e->mEventType == kAudioUnitEvent_BeginParameterChangeGesture) taken++; else let_go++; }
+static void touches(void) {
+  static AUEventListenerRef l;
+  if (l) { CFRunLoopRunInMode(kCFRunLoopDefaultMode, .3, false); printf("touches = %d begun, %d ended\n", taken, let_go); return; }
+  CK(AUEventListenerCreate(touched, NULL, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode, .01, .01, &l));
+  AudioUnitParameterID q[MOST]; UInt32 n = ids(au, q);
+  for (UInt32 k = 0; k < n; k++) for (int end = 0; end < 2; end++) {
+    AudioUnitEvent e = {.mEventType = end ? kAudioUnitEvent_EndParameterChangeGesture : kAudioUnitEvent_BeginParameterChangeGesture, .mArgument.mParameter = {au, q[k], kAudioUnitScope_Global, 0}};
+    CK(AUEventListenerAddEventType(l, NULL, &e)); }
+}
 // what the editor has changed reaches the synth, and what that changes the editor
 static void settle(void) { float l[BLOCK], r[BLOCK]; look(3); block(au, l, r); look(2); }
 static void hold(double x, double y, double dx, double dy) {
@@ -445,6 +457,7 @@ int main(int c, char **v) { @autoreleasepool {
     } else if ([a isEqual:@"hear"]) { heard_bus = atoi(ARG); if (heard_bus >= buses) { fprintf(stderr, "there are %u outputs\n", buses); return 1; } }
     else if ([a isEqual:@"set"]) { NSArray *p = [@(ARG) componentsSeparatedByString:@"="]; CK(AudioUnitSetParameter(au, find(p[0]), kAudioUnitScope_Global, 0, [p[1] floatValue], 0)); }
     else if ([a isEqual:@"get"]) { NSString *n = @(ARG); printf("%s = %.4f\n", n.UTF8String, val(au, find(n))); }
+    else if ([a isEqual:@"touches"]) touches();
     else if ([a isEqual:@"midi"]) { long x = strtol(ARG, 0, 16), y = strtol(ARG, 0, 16), z = strtol(ARG, 0, 16); CK(MusicDeviceMIDIEvent(au, x, y, z, 0)); }
     else if ([a isEqual:@"tone"]) { hz = atof(ARG); level = atof(ARG); }
     else if ([a isEqual:@"feed"]) file = sound(ARG);

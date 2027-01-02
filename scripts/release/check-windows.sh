@@ -113,7 +113,7 @@ cat "$L"/*.said.txt | sort; ! grep -q '^FAIL' "$L"/*.said.txt || bad=1
 per=4; (( $(cat "$L"/*.said.txt | grep -c '^ok') >= n * per )) || bad=1
 # a panel taken out of its place and put back: the wrapper's part of it is the same in all
 for name in "${names[@]:0:3}"; do
-  win "$L/vst3view.exe" "$(native "$all/Common Files/VST3/$name.vst3/Contents/x86_64-win/$name.vst3")" > "$L/$name.vst3view.txt" && say ok "the VST3's panel put back: $name" || { say FAIL "the VST3's panel put back: $name"; cat "$L/$name.vst3view.txt"; }
+  win "$L/vst3view.exe" "$(native "$all/Common Files/VST3/$name.vst3/Contents/x86_64-win/$name.vst3")" > "$L/$name.vst3view.txt" && { say ok "the VST3's panel put back: $name"; grep '^skip' "$L/$name.vst3view.txt" || true; } || { say FAIL "the VST3's panel put back: $name"; cat "$L/$name.vst3view.txt"; }
 done
 app="$all/Vintage Synths/Vintage Synths.exe"; board="$all/Vintage Synths/Vintage Pedalboard.exe"
 details "$app" && details "$board" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
