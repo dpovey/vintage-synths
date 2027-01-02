@@ -647,6 +647,7 @@ impl Poly {
             let p = &p.halves[v.half];
             // slow wander on top of what is fixed for the voice: about a second long, spread 1
             let dt = Pace::EVERY as f32 / sr;
+            if due && !v.vca.active() { v.vcf = Env::default() }
             if due { for d in &mut v.drift { *d += (6.0 * dt).sqrt() * v.noise.next() - *d * dt } }
             // the estimates in notes/findings.md are at the middle of the knob
             let (q, k) = (v.quirks, 2.0 * p.variation);

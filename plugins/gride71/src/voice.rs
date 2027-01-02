@@ -6,6 +6,7 @@
 use crate::{channel::{Channel, share}, filter::Filter, oscillators::{First, Other}, ring::Ring, shaper::{self, Shaper}};
 use synth_dsp::{
     Noise, Smooth,
+    around::Pace,
     arp::Transport,
     env::Ar,
     notes::NoteStack,
@@ -273,6 +274,9 @@ pub struct Voice {
     song: bool,
     /// A key, ATTACK or PLAY has been touched since the start, a load or the last "all off". Until then nothing sounds.
     awake: bool,
+    /// It has faded out, as far as has been looked.
+    faded: bool,
+    pace: Pace,
     /// It has sounded since everything was last at rest.
     stirred: bool,
     open: f32,
@@ -593,6 +597,8 @@ impl Engine for Voice {
             fresh_keys: 0,
             song: false,
             awake: false,
+            faded: false,
+            pace: Pace::default(),
             stirred: false,
             open: 0.0,
             meter: 0.0,
@@ -637,6 +643,7 @@ impl Engine for Voice {
         (self.white, self.dice) = (Noise::new(WHITE), Noise::new(DICE));
         (self.colour, self.slew, self.trapezoid, self.touch) = Default::default();
         (self.heard, self.waits, self.song, self.open, self.meter) = (false, false, false, 0.0, 0.0);
+        (self.faded, self.pace) = (false, Pace::default());
         (self.key, self.velocity, self.played, self.fresh_keys) = (MIDDLE_KEY, 0.0, (MIDDLE_KEY, false), 0);
     }
     fn transport(&mut self, t: &Transport) {
@@ -693,7 +700,15 @@ impl Engine for Voice {
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.switches(p);
         self.since_load += left.len() as f32;
-        if self.silent() {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Voice {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
+        // that it has faded out is found out when it is time
+        self.faded = self.silent() && (due || self.faded);
+        if self.faded {
             // or the last patch's reverberation would come back with the next key
             if self.stirred { self.still() }
             self.grid.snap();

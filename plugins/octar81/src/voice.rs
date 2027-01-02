@@ -373,6 +373,8 @@ impl Poly {
         }
     }
 
+    // called from one place, but inlined there it takes 6 % longer
+    #[inline(never)]
     fn run(&mut self, p: &Both, left: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         let sr2 = 2.0 * sr;

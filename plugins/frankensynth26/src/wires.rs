@@ -91,6 +91,8 @@ struct Wire {
     now: End,
     /// How far the change from one to the other is, 0..1.
     t: f32,
+    /// And that it is there, as far as has been looked.
+    over: bool,
 }
 
 /// The cables on their way into the sound: each input fades from its last source to the next.
@@ -102,7 +104,7 @@ pub struct Wires {
 
 impl Wires {
     pub fn new(sample_rate: f32) -> Self {
-        Self { all: [Wire { was: NONE, now: NONE, t: 1.0 }; ALL], any: false, step: 1.0 / (FADE_S * sample_rate) }
+        Self { all: [Wire { was: NONE, now: NONE, t: 1.0, over: true }; ALL], any: false, step: 1.0 / (FADE_S * sample_rate) }
     }
     /// Takes up new cables, except where a fade is under way: ask again. `after`: where the high-pass is. `quiet`: no voice sounds, so theirs
     /// change at once. `silent`: neither does what they share. `due`: it is time to look whether a fade is over.
@@ -117,10 +119,11 @@ impl Wires {
             let want = source.map_or(NONE, |s| End { from: s as u8, late: step(s) > 0 && step(s) >= step(i).max(1) });
             let at_once = if SHARED.iter().any(|j| *j as usize == i) { silent } else { quiet };
             let w = &mut self.all[i];
-            if want != w.now && (due && w.t >= 1.0 || at_once) { (w.was, w.now, w.t) = (w.now, want, 0.0) }
-            if at_once { w.t = 1.0 }
+            if due { w.over = w.t >= 1.0 }
+            if want != w.now && (w.over || at_once) { *w = Wire { was: w.now, now: want, t: 0.0, over: false } }
+            if at_once { (w.t, w.over) = (1.0, true) }
         }
-        self.any = self.all.iter().any(|w| w.now != NONE || w.t < 1.0);
+        self.any = self.all.iter().any(|w| w.now != NONE || !w.over);
     }
     /// There is a cable, or the last one is still fading out.
     pub fn any(&self) -> bool {
@@ -133,12 +136,12 @@ impl Wires {
     }
     /// Something listens to this output through a cable.
     pub fn uses(&self, output: J) -> bool {
-        self.any && self.all.iter().any(|w| w.now.from == output as u8 || w.t < 1.0 && w.was.from == output as u8)
+        self.any && self.all.iter().any(|w| w.now.from == output as u8 || !w.over && w.was.from == output as u8)
     }
     /// A cable is in this input, or on its way out.
     pub fn on(&self, input: J) -> bool {
         let w = &self.all[input as usize];
-        w.now != NONE || w.t < 1.0
+        w.now != NONE || !w.over
     }
     /// Its sources with their shares.
     #[inline]

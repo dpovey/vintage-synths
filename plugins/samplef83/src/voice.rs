@@ -296,6 +296,7 @@ impl Voices {
     }
     fn stretch(&mut self, p: &Patch, t: Turn, left: &mut [f32], right: &mut [f32]) {
         let len = left.len();
+        if t.due { self.refresh() }
         self.bus.iter_mut().for_each(|b| b[..2 * len].fill(0.0));
         if t.due { self.quiet = (self.quiet + 1).min(100) }
         for n in 0..CARDS {
@@ -446,8 +447,8 @@ impl Engine for Voices {
         if self.bank.as_ref().is_none_or(|x| !Arc::ptr_eq(x, b)) {
             self.bank = Some(b.clone());
             self.seen = [(u32::MAX, u32::MAX); SETS];
+            self.refresh();
         }
-        self.refresh();
     }
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.key = (note, velocity);
@@ -512,7 +513,6 @@ impl Engine for Voices {
         Decimate2::DELAY + Stairs::DELAY / 2.0
     }
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
-        self.refresh();
         let Some(c) = self.composer.clone() else { return self.cards(p, left, right) };
         let plays = p.plays();
         if self.player.set(&plays, &c) { for track in 0..CARDS { self.play_track(Event::Off { track }, p) } }

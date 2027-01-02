@@ -141,8 +141,9 @@ impl Player {
             }
         }
         let now = line as f64 + self.clock.progress();
+        // a hair early rather than a sample late when the host's position is rounded, as `Clock` counts its ticks
         for (track, end) in self.ends.iter_mut().enumerate() {
-            if end.take_if(|e| now >= *e).is_some() { out(Event::Off { track }) }
+            if end.take_if(|e| now + 1e-5 >= *e).is_some() { out(Event::Off { track }) }
         }
     }
 

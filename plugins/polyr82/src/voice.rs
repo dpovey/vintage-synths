@@ -225,7 +225,8 @@ impl Poly {
 
         // what holds for this whole run, per voice
         struct Fixed { step: Cycles<Twice>, track: Octaves, vel_filter: f32, vel_amp: f32 }
-        // that a voice has ended is found out when it is time
+        // that a voice has ended is found out when it is time. With its VCA on GATE its envelope may still be on its way down, and would be heard again on ENV
+        if due { for v in &mut self.voices { if !v.active(p.vca_mode) { v.env = Env::with_target(ATTACK_TARGET) } } }
         if due { self.busy = (0..VOICES).filter(|i| self.voices[*i].active(p.vca_mode)).fold(0, |b, i| b | 1 << i) }
         let busy = self.busy;
         let fixed: [Fixed; VOICES] = std::array::from_fn(|i| {
