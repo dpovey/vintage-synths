@@ -36,9 +36,9 @@ KINDS = ["claims", "faults", "figures", "against_ngspice"]   # the checks of an 
 # These give the last digits only on a Mac: C's mathematics is another on Linux
 MAC_KINDS = ["claims"]
 # Articles whose figures take so long that they are shared out over this many computers
-SHARES = {"drumr80": 3}
+SHARES = {}   # as {"drumr80": 3}
 # A crate with so many tests that they are shared out too: over how many computers with ARM, and with x64
-DSP, DSP_SHARES = "synth-dsp", {ARM: 3, X64: 4}
+DSP, DSP_SHARES = "synth-dsp", {ARM: 2, X64: 3}   # GitHub gives us twenty computers at a time, Macs included: with more parts a long one may have to wait
 # Seconds of processor time on GitHub, to share the work out evenly: of a crate's tests, and of a job. What isn't here is taken as small; a wrong number costs time, never a check
 COST = {"frankensynth26": 313, "monok78": 119, "talke76": 86, "pitchev75": 82, "talke77": 66, "deske71": 64, "stringa74": 56, "drumk79": 55, "monoob74": 52, "drumk66": 50, "gride71": 44, "drumr78": 43, "drumr83": 36, "organh55": 35,
         "hybridr87": 32, "echor77": 22, "tablep82": 21, "plateet57": 17, "bassr81": 16, "twiny77": 14, "tape70": 13, "duoa78": 12, "wireom75": 11}
