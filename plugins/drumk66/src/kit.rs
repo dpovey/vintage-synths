@@ -98,14 +98,17 @@ const QUIET_S: f64 = 0.08;
 const QUIET_V: f64 = 1e-5;
 /// Volts of a gate's charge above which its voice sounds on: 0.36 above what the emitters stand on, which opens a transistor for a hundredth of a microampere, and it begins with a tenth of a
 /// milliampere and more. Below that it sounds on for as long as it gives more than `HEARD` of its loudest: the noise, and above all the quijada's edges, come to the base on top of the charge and
-/// go on opening it, down to 0.65 V of charge (F-2076). From `EMPTY_V` down nothing does.
+/// go on opening it, down to 0.65 V of charge (F-2076). Below `EMPTY_V` a voice rests, whatever it gives; only the
+/// quijada can still be heard there, with its tone far up, and only once a knob has moved does that matter.
 const SHUT_V: f64 = 1.56;
 const EMPTY_V: f64 = 0.5;
 const HEARD: f64 = 0.0005;
 /// The knobs that settle how much a charge lets through: the cymbals' trimmers, the noise, the quijada's speed and tone. What one of them silences can come back when it is turned again, so
-/// once one has moved since the stroke, a voice sounds on for as long as any does, wherever they stand.
+/// once one has moved since the stroke, a voice sounds on for as long as any does, wherever they stand. The quijada's slow edges draw its charge below `EMPTY_V` between teeth that are still loud, so
+/// for it only the time counts then, and longer.
 const OPENERS: [usize; 5] = [5, 6, 11, 12, 13];
 const LONGEST_S: f64 = 3.0;
+const QUIJADA_LONGEST_S: f64 = 5.0;
 
 const STILL: Life = Life { awake: false, quiet: 0, top: 0.0, age: 0, moved: false };
 
@@ -173,7 +176,10 @@ impl Copy {
                     let (held, y) = (self.gates[g as usize].held, through[g as usize].abs());
                     l.top = l.top.max(y);
                     l.age += 1;
-                    held > SHUT_V + self.sounds[own(d)].sooner() || held > EMPTY_V && (y > HEARD * l.top || l.moved && l.age as f64 * s.dt < LONGEST_S)
+                    held > SHUT_V + self.sounds[own(d)].sooner() || match (l.moved, d) {
+                        (true, Drum::Quijada) => l.age as f64 * s.dt < QUIJADA_LONGEST_S,
+                        (moved, _) => held > EMPTY_V && (y > HEARD * l.top || moved && l.age as f64 * s.dt < LONGEST_S),
+                    }
                 }
                 None => sends[i].abs() > QUIET_A,
             };

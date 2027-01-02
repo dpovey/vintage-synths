@@ -594,27 +594,52 @@ fn a_quijada_rattles_on_to_its_end() {
         assert!(off < -60.0 && rests.is_some_and(|s| s > 1.0), "{speed} {strokes:?}: {rests:?} {off}");
     }
 }
-/// A knob that opens the gates turned down and up again while a voice rings: it goes on as in a circuit that never rests.
+/// The knobs that open the gates, turned down and up again while a voice rings or swinging all the time: it goes on as in a circuit that never rests.
 #[test]
 fn a_knob_turned_down_and_up_again_ends_no_voice() {
-    for (d, knob, from, to) in [(Drum::Quijada, 13, 0.3, 0.6), (Drum::Quijada, 13, 0.3, 1.5), (Drum::Quijada, 12, 0.3, 0.6), (Drum::Snare2, 11, 0.3, 0.5), (Drum::Tambourine, 11, 0.15, 0.3), (Drum::Cymbal1, 11, 0.5, 1.2), (Drum::Cymbal2, 6, 0.3, 0.6)] {
-        let knobs = [1.0, 0.0].map(|v| { let mut k = ALL_UP; k[11] = 1.0; k[knob] = v; k });
-        let [mut kit, mut never] = [Kit::new(96e3), Kit::new(96e3)];
-        never.settled = u32::MAX;
-        for kit in [&mut kit, &mut never] { kit.hit(d, 0.005, 1.0) }
-        let (mut top, mut off, mut back, mut rests) = (0.0f32, 0.0f32, 0.0f32, None);
-        for i in 0..336_000 {
-            let t = i as f64 / 96e3;
-            let k = &knobs[(from..to).contains(&t) as usize];
-            let (y, full) = (kit.next(k), never.next(k));
-            (top, off) = (top.max(full.abs()), off.max((y - full).abs()));
-            if t > to + 0.03 { back = back.max(full.abs()) }
-            if rests.is_none() && !kit.copies[0].awake(d) { rests = Some(t) }
-        }
-        let [off, back] = [off, back].map(|y| 20.0 * (y / top).log10());
-        println!("TURNED {d:?}, knob {knob} down from {from} to {to} s: back at {back:.0} dB, rests after {rests:.2?} s, {off:.0} dB from a circuit that never rests");
-        assert!(off < -60.0 && rests.is_some_and(|s| s < 3.2), "{d:?} {knob}: {off} {rests:?}");
-    }
+    use Drum::*;
+    // knobs, and how each goes in time
+    type Goes<'a> = (&'a [usize], &'a (dyn Fn(f64) -> f32 + Sync));
+    let down = |from: f64, to: f64| move |t: f64| if (from..to).contains(&t) { 0.0 } else { 1.0 };
+    let swings = |hertz: f64| move |t: f64| (0.5 + 0.5 * (std::f64::consts::TAU * hertz * t).cos()) as f32;
+    let (a, b, c, e, f, g, h) = (down(0.3, 0.6), down(0.3, 1.5), down(0.3, 0.5), down(0.15, 0.3), down(0.5, 1.2), down(0.6, 0.9), down(0.45, 0.75));
+    let (slow, fast) = (swings(0.7), swings(3.0));
+    let all: Vec<(Drum, f32, Goes)> = vec![
+        (Quijada, 0.5, (&[13], &a)), (Quijada, 0.5, (&[13], &b)), (Quijada, 0.5, (&[12], &a)), (Quijada, 0.0, (&[13], &g)), (Quijada, 0.0, (&[13], &h)), (Quijada, 0.2, (&[13], &g)),
+        (Snare2, 0.5, (&[11], &c)), (Tambourine, 0.5, (&[11], &e)), (Cymbal1, 0.5, (&[11], &f)), (Cymbal2, 0.5, (&[6], &a)),
+        (Quijada, 0.0, (&[13], &slow)), (Quijada, 0.0, (&[13], &fast)), (Quijada, 0.5, (&[12, 13], &slow)), (Quijada, 0.5, (&[12, 13], &fast)),
+        (Cymbal1, 0.5, (&[5, 11], &slow)), (Cymbal1, 0.5, (&[5, 11], &fast)), (Cymbal2, 0.5, (&[6, 11], &fast)), (Snare1, 0.5, (&[11], &slow)), (Snare1, 0.5, (&[11], &fast)),
+        (Snare2, 0.5, (&[11], &fast)), (Tambourine, 0.5, (&[11], &fast)), (Hat, 0.5, (&[11], &fast)),
+    ];
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let wrong: Vec<String> = std::thread::scope(|s| {
+        let each: Vec<_> = (0..4).map(|_| s.spawn(|| {
+            let mut wrong = vec![];
+            while let Some((i, (d, speed, (turned, goes)))) = { let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); all.get(i).map(|x| (i, x)) } {
+                let [mut kit, mut never] = [Kit::new(96e3), Kit::new(96e3)];
+                never.settled = u32::MAX;
+                for kit in [&mut kit, &mut never] { kit.hit(*d, 0.005, 1.0) }
+                // tone and noise are up but where they are turned
+                let mut k = ALL_UP;
+                (k[11], k[12], k[13]) = (1.0, *speed, if *speed < 0.5 { 1.0 } else { 0.5 });
+                let (mut top, mut off, mut rests) = (0.0f32, 0.0f32, None);
+                for i in 0..528_000 {
+                    // as often as a host's blocks
+                    if i % 64 == 0 { for n in *turned { k[*n] = goes(i as f64 / 96e3) } }
+                    let (y, full) = (kit.next(&k), never.next(&k));
+                    (top, off) = (top.max(full.abs()), off.max((y - full).abs()));
+                    if rests.is_none() && !kit.copies[0].awake(*d) { rests = Some(i as f64 / 96e3) }
+                }
+                let off = 20.0 * (off / top).log10();
+                let line = format!("TURNED {i:2} {d:?} at speed {speed}, knobs {turned:?}: rests after {rests:.2?} s, {off:.0} dB from a circuit that never rests");
+                println!("{line}");
+                if off > -60.0 || rests.is_none_or(|s| s > 5.2) { wrong.push(line) }
+            }
+            wrong
+        })).collect();
+        each.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 /// What has been told to end goes on ending when another voice is struck beside it.
 #[test]
