@@ -35,7 +35,7 @@ fn out(y: f32) -> f64 { y as f64 / amp::volume(1.0)[1] }
 impl Kit {
     /// Solved as if it sounded, without a stroke.
     fn wake(&mut self, d: Drum) {
-        (self.copies[0].life[d as usize], self.copies[0].sounds[own(d)].awake) = (Life { awake: true, quiet: 0 }, true);
+        (self.copies[0].life[d as usize], self.copies[0].sounds[own(d)].awake) = (Life { awake: true, quiet: 0, top: 0.0 }, true);
         self.awake = true;
     }
     /// The quijada swings until its stroke comes `since` samples after its right collector fell.
@@ -514,7 +514,10 @@ fn the_tambourines_coil_rings_on_without_noise() {
 fn played_by_hand_nothing_is_missed() {
     use Drum::*;
     let allowed = bench::Allowed { patterns: [-30.0, 0.95, 0.5], low: [-14.0, 0.95, 1.0], others: [-7.0, 0.95, 5.0] };
-    bench::played_by_hand(COPIES, [Hat, Cymbal1], &[Conga, LargeBongo, Bass, SmallBongo], &[Snare1, Snare2, Cymbal2, Tambourine, Quijada, Guiro, CowBell], &allowed, with_copies, |kit, d, loud| kit.hit(d, 0.005, loud), |kit| kit.next(&ALL_UP));
+    bench::played_by_hand(COPIES, [Hat, Cymbal1], &[Conga, LargeBongo, Bass, SmallBongo], &[Snare1, Snare2, Cymbal2, Tambourine, Guiro, CowBell], &allowed, with_copies, |kit, d, loud| kit.hit(d, 0.005, loud), |kit| kit.next(&ALL_UP));
+    // it rattles for two seconds, so four copies soon all ring, and between two teeth of the others the one that gave way is all there was (F-2076)
+    let rattles = bench::Allowed { others: [0.1, 0.95, 5.0], ..allowed };
+    bench::played_by_hand(COPIES, [Hat, Cymbal1], &[Conga], &[Quijada], &rattles, with_copies, |kit, d, loud| kit.hit(d, 0.005, loud), |kit| kit.next(&ALL_UP));
 }
 /// Two strokes at once, while every copy rings.
 #[test]
@@ -526,4 +529,138 @@ fn with_copies(copies: usize) -> Kit {
     let mut kit = Kit::new(96e3);
     kit.copies = vec![kit.copies[0].clone(); copies].into();
     kit
+}
+/// A sound that is cut off beside a loud one goes without a step and gets no louder. What is left after 20 ms is the preamplifier's capacitors, which settle slowly.
+#[test]
+fn what_gives_way_goes_without_a_click() {
+    use Drum::*;
+    let mut wrong = vec![];
+    for d in Drum::ALL { for (loud, after) in [(0.1, 0.03), (1.0, 0.015)] {
+        let beside = if matches!(d, Hat | Cymbal1 | Cymbal2) { Snare1 } else { Hat };
+        let play = |with: bool| {
+            let mut kit = Kit::new(96e3);
+            kit.hit(beside, 0.005, 1.0);
+            if with { kit.hit(d, 0.005, loud) }
+            let mut y: Vec<f32> = (0..(after * 96e3) as usize).map(|_| kit.next(&ALL_UP)).collect();
+            if with {
+                assert!(kit.copies[0].sounds[own(d)].awake);
+                kit.cut(0, own(d));
+            }
+            y.extend((0..2880).map(|_| kit.next(&ALL_UP)));
+            y
+        };
+        let own: Vec<f32> = play(true).iter().zip(play(false)).map(|(a, b)| a - b).collect();
+        let (was, is) = own.split_at(own.len() - 2880);
+        let peak = |y: &[f32]| y.iter().fold(0.0f32, |m, y| m.max(y.abs()));
+        let step = |y: &[f32]| y.windows(2).fold(0.0f32, |m, y| m.max((y[1] - y[0]).abs()));
+        let (louder, steeper, left) = (peak(is) / peak(was), step(is) / step(was), peak(&is[1920..]) / peak(was));
+        println!("CUT {d:?} at {loud} after {after} s: {louder:.2} of its peak, {steeper:.2} of its steps, {left:.4} left after 20 ms");
+        if louder > 1.05 || steeper > 1.05 || left > 0.2 { wrong.push((d, loud, after)) }
+    } }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+/// How loud a passage is, in dB, from and to these seconds. Strokes: when, which, how loud; and when all that sounds is told to end.
+fn passage(strokes: &[(f64, Drum, f32)], ends: Option<f64>, from: f64, to: f64) -> f64 {
+    let (mut kit, at) = (Kit::new(96e3), |s: f64| (s * 96e3) as usize);
+    let y: Vec<f64> = (0..at(to)).map(|i| {
+        if ends.is_some_and(|s| at(s) == i) { kit.silence() }
+        for (s, d, loud) in strokes { if at(*s) == i { kit.hit(*d, 0.005, *loud) } }
+        kit.next(&ALL_UP) as f64
+    }).collect();
+    10.0 * (y[at(from)..].iter().map(|y| y * y).sum::<f64>() / (at(to) - at(from)) as f64 + 1e-20).log10()
+}
+/// The quijada rattles on beside other voices, and beside a second one of another loudness, as it does in a circuit that never rests: nothing of it is missing, and nothing comes back. One
+/// oscillator rattles for all its copies and stands still once the last of them rests, which isn't heard either.
+#[test]
+fn a_quijada_rattles_on_to_its_end() {
+    use Drum::*;
+    let hats: Vec<(f64, Drum, f32)> = (0..30).map(|i| (0.1 * i as f64, Hat, 1.0)).collect();
+    let mut passages = vec![];
+    for speed in [0.4, 0.5, 0.6] { for beside in [Snare1, Cymbal1] { passages.push((speed, vec![(0.0, beside, 1.0), (0.0, Quijada, 1.0)])) } }
+    for (loud, soft) in [(1.0, 0.3), (1.0, 0.1), (0.9, 0.3)] { passages.push((0.5, [&hats[..], &[(0.0, Quijada, loud), (0.2, Quijada, soft)]].concat())) }
+    for (speed, strokes) in passages {
+        let knobs = { let mut k = ALL_UP; k[12] = speed; k };
+        let [mut kit, mut never] = [Kit::new(96e3), Kit::new(96e3)];
+        never.settled = u32::MAX;
+        let (mut top, mut off, mut rests) = (0.0f32, 0.0f32, None);
+        for i in 0..288_000 {
+            for (s, d, loud) in &strokes { if (s * 96e3) as usize == i { for kit in [&mut kit, &mut never] { kit.hit(*d, 0.005, *loud) } } }
+            let (y, full) = (kit.next(&knobs), never.next(&knobs));
+            (top, off) = (top.max(full.abs()), off.max((y - full).abs()));
+            if rests.is_none() && !kit.copies.iter().any(|c| c.awake(Quijada)) { rests = Some(i as f32 / 96e3) }
+        }
+        let off = 20.0 * (off / top).log10();
+        println!("QUIJADA at {speed}, {:?}: rests after {rests:.2?} s, {off:.0} dB from a circuit that never rests", &strokes[strokes.len() - 2..]);
+        assert!(off < -60.0 && rests.is_some_and(|s| s > 1.0), "{speed} {strokes:?}: {rests:?} {off}");
+    }
+}
+/// What has been told to end goes on ending when another voice is struck beside it.
+#[test]
+fn a_stroke_after_all_notes_off_brings_nothing_back() {
+    for (ended, struck) in [(Drum::Tambourine, Drum::Hat), (Drum::Snare1, Drum::Hat), (Drum::Cymbal1, Drum::Snare2)] { for after in [0.0, 0.003, 0.006, 0.009] {
+        // what is told to end takes some milliseconds
+        let (at, from) = (0.03 + after, 0.036 + after);
+        let of = |first: &[(f64, Drum, f32)]| passage(&[first, &[(at, struck, 1.0)]].concat(), Some(0.03), from, from + 0.03);
+        let (both, second) = (of(&[(0.0, ended, 0.44)]), of(&[(0.0, struck, 1e-6)]));
+        println!("ENDED {ended:?}, and {struck:?} {after} s later: {both:.1} dB, and {second:.1} without the first");
+        assert!(both - second < 3.0, "{ended:?} {struck:?} {after}: {both} {second}");
+    } }
+}
+/// A voice comes to rest without a click beside a loud one that sounds on: what it gave last is far below the loudest of a plain stroke.
+#[test]
+fn a_voice_rests_without_a_click() {
+    let mut wrong = vec![];
+    for d in Drum::ALL { for loud in [1.0, 0.3, 0.05] {
+        let (mut kit, beside) = (Kit::new(96e3), if matches!(d, Drum::Hat | Drum::Cymbal1 | Drum::Cymbal2) { Drum::Snare1 } else { Drum::Hat });
+        kit.hit(d, 0.005, loud);
+        let gives = |kit: &Kit| { let r = kit.ring(d); r.split("last: ").nth(1).and_then(|r| r.split(',').next()?.parse::<f64>().ok()) };
+        let (mut top, mut last, mut i) = (0.0f64, [0.0f64; 96], 0);
+        while let Some(y) = gives(&kit) {
+            if i % 4800 == 0 { kit.hit(beside, 0.005, 1.0) }
+            top = top.max(y.abs());
+            last[i % 96] = y.abs();
+            kit.next(&ALL_UP);
+            i += 1;
+        }
+        let rests = 20.0 * (last.iter().fold(0.0f64, |m, y| m.max(*y)).max(1e-30) / top).log10() + 20.0 * (loud as f64).log10();
+        println!("RESTS {d:?} at {loud} after {:.2} s: {rests:.0} dB in its last millisecond, beside the loudest of a plain stroke", i as f64 / 96e3);
+        if rests > -60.0 { wrong.push((d, loud, rests)) }
+    } }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+/// No voice comes to rest while it can still be heard: beside the same circuit that never rests, all that is missing is 60 dB and more below its loudest, over the whole tail, wherever the knobs
+/// stand that open a gate for longer.
+#[test]
+fn a_voice_rests_once_it_is_silent() {
+    let with = |set: &[(usize, f32)]| { let mut k = ALL_UP; for (i, v) in set { k[*i] = *v } k };
+    let mut all: Vec<(Drum, [f32; KNOBS], f32, f32)> = vec![];
+    for speed in [0.0, 0.25, 0.5, 0.75, 1.0] { for tone in [0.0, 0.2, 0.5, 0.8, 1.0] { for loud in [1.0, 0.1] { all.push((Drum::Quijada, with(&[(12, speed), (13, tone)]), loud, 96e3)) } } }
+    for sr in [44.1e3, 192e3] { all.push((Drum::Quijada, ALL_UP, 1.0, sr)) }
+    for d in Drum::ALL { if d != Drum::Quijada { for noise in [0.0, 0.5, 1.0] { for trim in [0.3, 1.0] { if d.gate().is_some() || (noise, trim) == (0.5, 1.0) {
+        for loud in [1.0, 0.1] { all.push((d, with(&[(5, trim), (6, trim), (7, trim), (8, trim), (9, trim), (10, trim), (11, noise), (14, trim)]), loud, 96e3)) }
+    } } } } }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let wrong: Vec<String> = std::thread::scope(|s| {
+        let each: Vec<_> = (0..4).map(|_| s.spawn(|| {
+            let mut wrong = vec![];
+            while let Some((d, k, loud, sr)) = all.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                let [mut kit, mut never] = [Kit::new(*sr), Kit::new(*sr)];
+                never.settled = u32::MAX;
+                for kit in [&mut kit, &mut never] { kit.hit(*d, 0.005, *loud) }
+                let (mut top, mut off, mut rests) = (0.0f32, 0.0f32, None);
+                for i in 0..(3.2 * sr) as usize {
+                    let (y, full) = (kit.next(k), never.next(k));
+                    (top, off) = (top.max(full.abs()), off.max((y - full).abs()));
+                    if rests.is_none() && !kit.copies[0].awake(*d) { rests = Some(i as f32 / sr) }
+                }
+                let off = 20.0 * (off / top).log10();
+                let line = format!("TAIL {d:?} at {loud}, knobs {:?}, {sr} Hz: rests after {rests:.2?} s, and then {off:.0} dB is missing", &k[5..15]);
+                println!("{line}");
+                if off > -60.0 || rests.is_none() { wrong.push(line) }
+            }
+            wrong
+        })).collect();
+        each.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

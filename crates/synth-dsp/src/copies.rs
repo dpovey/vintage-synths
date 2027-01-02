@@ -54,6 +54,8 @@ impl Ring {
     pub fn end(&mut self) { self.ending = self.awake }
     pub fn ending(&self) -> bool { self.ending }
     pub fn ended(&self) -> bool { self.ending && self.left < ENDED }
+    /// Cuts it off at once, for a stroke that leaves no room for it in any copy. Gives what was still to be heard, for `Gone`; the circuit has to be settled.
+    pub fn cut(&mut self) -> f64 { std::mem::replace(self, Self::STILL).last }
     /// Whether a stroke so loud can go into the same copy.
     fn takes(&self, loud: f64, way: usize) -> bool {
         !self.ending && self.way == way && (self.loud == loud || self.loud.min(loud) > 0.0 && (20.0 * (self.loud / loud).log10()).abs() < ALIKE)
@@ -94,6 +96,15 @@ pub fn take<T>(copies: &mut [T], ring: impl Fn(&mut T) -> &mut Ring, loud: f64, 
     (i, gone)
 }
 
+/// What has to give way where more than `most` circuits would ring in all copies together: the weakest of those that ring in another copy too, but never `keeps`, the stroke just played. `rings` gives
+/// every copy's circuits, each with its number; what comes back is a place among them. Ask until nothing does. A circuit that rings in one copy only is left alone, so there may be one of each.
+pub fn spare<'a>(rings: impl Iterator<Item = (usize, &'a Ring)> + Clone, most: usize, keeps: usize) -> Option<usize> {
+    let awake = rings.enumerate().filter(|(_, (_, r))| r.awake);
+    if awake.clone().count() <= most { return None }
+    let twice = |of: usize| awake.clone().filter(|(_, (c, _))| *c == of).count() > 1;
+    awake.clone().filter(|(i, (c, _))| *i != keeps && twice(*c)).min_by(|(_, (_, a)), (_, (_, b))| a.counts().partial_cmp(&b.counts()).unwrap_or(std::cmp::Ordering::Equal)).map(|(i, _)| i)
+}
+
 /// The last of what had to give way, which goes within a few milliseconds and not in one step.
 #[derive(Clone, Copy, Default)]
 pub struct Gone(f64);
@@ -132,6 +143,25 @@ mod tests {
         r[2].heard(1.0, &pace);
         for _ in 0..100 { r[1].heard(0.01, &pace); }
         assert_eq!(hit(&mut r, 0.1), (1, Some((0.005, 0))));
+    }
+    /// Three circuits in three copies.
+    #[test]
+    fn the_weakest_that_rings_twice_gives_way_to_the_stroke_just_played() {
+        let pace = Pace::new(1000.0);
+        let ring = |size: f64| { let mut r = [Ring::STILL]; take(&mut r, |r| r, 1.0, 0); for _ in 0..12 { r[0].heard(size, &pace); } r[0] };
+        let mut r = [ring(0.5), ring(0.1), ring(0.9), ring(0.3), Ring::STILL, ring(0.2), ring(0.4), Ring::STILL, Ring::STILL];
+        let next = |r: &[Ring; 9], most, keeps| spare(r.iter().enumerate().map(|(i, r)| (i % 3, r)), most, keeps);
+        assert_eq!(next(&r, 6, 0), None);
+        // the one of 0.1 is its circuit's only one
+        assert_eq!((next(&r, 5, 0), next(&r, 5, 5)), (Some(5), Some(3)));
+        let mut went = vec![];
+        while let Some(i) = next(&r, 3, 3) { r[i].cut(); went.push(i) }
+        assert_eq!(went, [5, 6, 0]);
+        assert_eq!(next(&r, 0, 3), None);
+        // what has just begun goes last
+        let mut r = [ring(0.5), ring(0.1), ring(0.9), Ring::STILL, Ring::STILL, Ring::STILL, Ring::STILL, Ring::STILL, Ring::STILL];
+        assert_eq!(take(&mut r[3..4], |r| r, 0.01, 0), (0, None));
+        assert_eq!((next(&r, 3, 8), next(&r, 3, 0)), (Some(0), Some(3)));
     }
     #[test]
     fn what_ends_takes_no_stroke_and_goes() {
