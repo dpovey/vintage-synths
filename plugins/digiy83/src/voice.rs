@@ -7,6 +7,7 @@
 mod control;
 
 use control::Control;
+use synth_dsp::around::{Pace, Turn};
 use synth_dsp::fm::{ALGORITHMS, Envelope, OPERATORS, Pure, Shape, TABLES, Tables, float_convert};
 use synth_dsp::notes::Allocator;
 use synth_dsp::oversample::Decimate2;
@@ -239,6 +240,7 @@ pub struct Fm {
     /// Holds the clean sound back until the original's would come, whose filter is slower at a high sample rate.
     late: Vec<f32>,
     late_at: usize,
+    pace: Pace,
 }
 
 /// The filter after the converter: two poles at 16 kHz.
@@ -427,6 +429,7 @@ impl Engine for Fm {
 
     fn new(sample_rate: f32) -> Self {
         Self {
+            pace: Pace::default(),
             voices: Default::default(),
             alloc: Allocator::new(VOICES),
             control: Control::default(),
@@ -505,6 +508,7 @@ impl Engine for Fm {
         self.late.fill(0.0);
     }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.alloc.clear();
         self.control.renew();
         (self.voices, self.made, self.tick, self.part, self.amp) = (Default::default(), None, 0.0, 0.0, [0.0; OPERATORS]);
@@ -519,6 +523,21 @@ impl Engine for Fm {
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t, &mut left[t.at()], &mut right[t.at()]) }
+    }
+
+    fn sounding(&self) -> u128 {
+        let mono = self.made.is_some_and(|p| p.mono);
+        let key = |v: &Sounding| if mono { self.control.current() } else { v.note };
+        self.voices.iter().filter(|v| v.active && v.envs[0].stage() != 3).fold(0, |k, v| k | 1 << key(v).min(127))
+    }
+    fn silent(&self) -> bool {
+        self.voices.iter().all(|v| !v.active)
+    }
+}
+
+impl Fm {
+    fn stretch(&mut self, p: &Patch, t: Turn, left: &mut [f32], right: &mut [f32]) {
         self.prepare(p);
         for (l, r) in left.iter_mut().zip(right) {
             let x = if p.clean {
@@ -540,16 +559,7 @@ impl Engine for Fm {
             *r = *l;
         }
         let carriers = ALGORITHMS[p.algorithm.min(31) as usize].carriers;
-        for v in &mut self.voices { if v.active && v.done(carriers) { v.active = false } }
-    }
-
-    fn sounding(&self) -> u128 {
-        let mono = self.made.is_some_and(|p| p.mono);
-        let key = |v: &Sounding| if mono { self.control.current() } else { v.note };
-        self.voices.iter().filter(|v| v.active && v.envs[0].stage() != 3).fold(0, |k, v| k | 1 << key(v).min(127))
-    }
-    fn silent(&self) -> bool {
-        self.voices.iter().all(|v| !v.active)
+        if t.whole() { for v in &mut self.voices { if v.active && v.done(carriers) { v.active = false } } }
     }
 }
 

@@ -91,6 +91,28 @@ fn crossings(x: &[f32]) -> f64 {
     (up.len() - 1) as f64 * SR as f64 / (up[up.len() - 1] - up[0])
 }
 
+/// The amplifier may end a note while the filter's envelope is still on its way down. The next one must not start from there.
+/// The filter lets the key's pitch through when it is shut, so this listens to what is far above.
+#[test]
+fn a_note_starts_with_its_filter_shut() {
+    let p = Patch { unison: true, four_pole: true, cutoff: 0.0, env_amt: 1.0, vcf: env(1.0, 1.0, 1.0, 5.0), vca: env(0.001, 0.3, 1.0, 0.01), ..plain() };
+    let high = |x: &[f32]| rms(&x.windows(3).map(|w| w[2] - 2.0 * w[1] + w[0]).collect::<Vec<_>>());
+    let mut s = Poly::new(SR);
+    // the knobs glide to where they are set
+    render(&mut s, &p, 0.3);
+    let mut start = || {
+        s.note_on(60, 1.0, &both(&p));
+        let first = high(&render(&mut s, &p, 0.1)[0][2400..]);
+        let open = high(&render(&mut s, &p, 1.5)[0][60_000..]);
+        s.note_off(60, &both(&p));
+        render(&mut s, &p, 0.3);
+        (first, open)
+    };
+    let [(first, open), (again, _)] = [start(), start()];
+    assert!(open > 10.0 * first, "{first} {open}");
+    assert!(again < 1.5 * first, "{first} {again}");
+}
+
 #[test]
 fn it_plays_in_tune_on_both_oscillators() {
     let second = Patch { osc_1: false, osc_2: 1.0, ..plain() };

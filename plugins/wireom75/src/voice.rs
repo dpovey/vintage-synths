@@ -3,6 +3,7 @@
 use crate::hands::{Hand, Press, level, travel_s};
 use crate::waves::{Mix, Rates, Waves};
 use std::f32::consts::{FRAC_PI_4, TAU};
+use synth_dsp::around::Pace;
 use synth_dsp::notes::NoteStack;
 use synth_dsp::oversample::Decimate2;
 use synth_dsp::speakers::{Cone, Gong, Palme, SpringSpeaker};
@@ -161,6 +162,7 @@ pub struct Ondes {
     palme: Palme,
     level: f32,
     quiet: f32,
+    pace: Pace,
 }
 
 impl Ondes {
@@ -242,6 +244,7 @@ impl Engine for Ondes {
 
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             sr,
             keys: [NoteStack::default(), NoteStack::lowest_first()],
             held: 0,
@@ -325,6 +328,7 @@ impl Engine for Ondes {
     fn ribbon_press(&mut self, press: f32) { self.finger_press = press }
     fn all_off(&mut self) { self.hush() }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.hush();
         (self.velocity, self.resets, self.finger_press, self.next_finger, self.alone_s, self.ring) = (0.0, 0, 0.0, None, f32::MAX, f32::NAN);
         self.hand = Hand::new(self.sr);
@@ -340,6 +344,22 @@ impl Engine for Ondes {
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+
+    fn readings(&self) -> [f32; synth_plugin::READINGS] {
+        let step = |x: f32| (x * 48.0).round() / 48.0;
+        let x = (self.hand.at as f32 - RANGE.0) / (RANGE.1 - RANGE.0);
+        let db = |x: f32| step((1.0 + x.max(1e-3).log10() / 3.0).clamp(0.0, 1.0));
+        // the ring, the intensity key, and how much the springs and gong and the palme's strings move
+        [(x.clamp(0.0, 1.0) * 2000.0).round() / 2000.0, step(self.level.sqrt()), db(self.springs.level().max(self.gong.level())), db(self.palme.level())]
+    }
+    fn sounding(&self) -> u128 { self.held }
+    fn silent(&self) -> bool { self.quiet > 0.2 }
+}
+
+impl Ondes {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         if self.next_finger != self.finger { self.touched(self.next_finger, p) }
         // the switch between the two priorities may give the pitch to another key
@@ -353,7 +373,8 @@ impl Engine for Ondes {
             }
             self.ring = p.ring;
         }
-        self.alone_s = if self.finger.is_some() { 0.0 } else { self.alone_s + left.len() as f32 / sr };
+        let dt = if due { Pace::EVERY as f32 / sr } else { 0.0 };
+        self.alone_s = if self.finger.is_some() { 0.0 } else { self.alone_s + dt };
         let (easy, by_hand, gate) = self.wanted(p);
         let shaken = self.key.map_or(0.0, |k| self.pressures[k as usize]).max(self.pressure);
         let shake = if p.by_hand { 0.0 } else { self.wheel }.max(if p.press_shakes { shaken } else { 0.0 });
@@ -375,7 +396,7 @@ impl Engine for Ondes {
         let hush = BREATH * (sr / 48000.0).sqrt();
         let n = self.past.len();
         for (q, h) in self.players.iter_mut().zip(&HABITS) {
-            q.wander = (q.wander + (0.21 + 0.07 * h.rate) * left.len() as f32 / sr).fract();
+            q.wander = (q.wander + (0.21 + 0.07 * h.rate) * dt).fract();
             q.lean = (TAU * q.wander).sin();
         }
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
@@ -441,16 +462,6 @@ impl Engine for Ondes {
             if l.abs().max(r.abs()) > 1e-5 || self.level > 1e-5 { self.quiet = 0.0 } else { self.quiet += 1.0 / sr }
         }
     }
-
-    fn readings(&self) -> [f32; synth_plugin::READINGS] {
-        let step = |x: f32| (x * 48.0).round() / 48.0;
-        let x = (self.hand.at as f32 - RANGE.0) / (RANGE.1 - RANGE.0);
-        let db = |x: f32| step((1.0 + x.max(1e-3).log10() / 3.0).clamp(0.0, 1.0));
-        // the ring, the intensity key, and how much the springs and gong and the palme's strings move
-        [(x.clamp(0.0, 1.0) * 2000.0).round() / 2000.0, step(self.level.sqrt()), db(self.springs.level().max(self.gong.level())), db(self.palme.level())]
-    }
-    fn sounding(&self) -> u128 { self.held }
-    fn silent(&self) -> bool { self.quiet > 0.2 }
 }
 
 #[cfg(test)]

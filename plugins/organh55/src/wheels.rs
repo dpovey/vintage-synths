@@ -76,13 +76,16 @@ impl Wheels {
         // the harmonics stay where they belong on their wheel
         for i in WHEELS..SINES { self.step[i] = self.step[(i - WHEELS) / ODD].wrapping_mul((2 * ((i - WHEELS) % ODD) + 3) as u64) }
     }
-    /// Before a block of `steps`.
-    pub fn begin(&mut self, steps: usize) {
+    /// Rounded afresh, before what `next` makes.
+    pub fn begin(&mut self) {
         for i in 0..SINES {
             let (s, c) = (std::f64::consts::TAU * self.phase[i] as f64 / 2f64.powi(64)).sin_cos();
             (self.now[0][i], self.now[1][i]) = (c as f32, s as f32);
-            self.phase[i] = self.phase[i].wrapping_add(self.step[i].wrapping_mul(steps as u64));
         }
+    }
+    /// So many steps go by.
+    pub fn pass(&mut self, steps: usize) {
+        for (p, s) in self.phase.iter_mut().zip(&self.step) { *p = p.wrapping_add(s.wrapping_mul(steps as u64)) }
     }
     /// The next step: what each of `K` rows of loudnesses makes of all sines together. `many`: how many of the sines are heard at all.
     #[inline]

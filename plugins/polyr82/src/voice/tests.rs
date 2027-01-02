@@ -57,6 +57,19 @@ fn db(ratio: f64) -> f64 {
     20.0 * ratio.log10()
 }
 
+/// On GATE a voice ends while its envelope is still on its way down. On ENV it must not go on from there.
+#[test]
+fn a_note_that_ended_on_gate_stays_silent_on_env() {
+    let gate = Patch { vca_mode: Amp::Gate, ..with_env(plain(), 0.01, 0.1, 1.0, 5.0) };
+    let mut s = Poly::new(SR);
+    s.note_on(60, 1.0, &gate);
+    assert!(rms(&render(&mut s, &gate, 0.2)[0]) > 0.01);
+    s.note_off(60, &gate);
+    render(&mut s, &gate, 0.5);
+    let [l, _] = render(&mut s, &Patch { vca_mode: Amp::Env, ..gate }, 0.5);
+    assert!(rms(&l) < 1e-5, "{}", rms(&l));
+}
+
 #[test]
 fn it_plays_in_tune_as_nearly_as_whole_divisors_allow() {
     for note in [24, 45, 69, 93, 108] {

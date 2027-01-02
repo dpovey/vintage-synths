@@ -5,6 +5,7 @@
 use crate::Patch;
 use synth_dsp::{
     Noise,
+    around::Pace,
     chorus::{Chorus, Sweep},
     env::Env,
     filter::OtaLadder,
@@ -116,6 +117,9 @@ pub struct Poly {
     chorus: Chorus,
     /// Since the last voice stopped, which the chorus outlasts.
     idle_s: f32,
+    /// Bit n: voice n sounds.
+    busy: u32,
+    pace: Pace,
 }
 
 impl Poly {
@@ -138,6 +142,7 @@ impl Engine for Poly {
     fn new(sr: f32) -> Self {
         let noise_k = 1.0 - (-std::f32::consts::TAU * NOISE_POLE_HZ / (2.0 * sr)).exp();
         Self {
+            pace: Pace::default(),
             rate: Rate::host(sr),
             voices: std::array::from_fn(Voice::new),
             alloc: Allocator::new(VOICES),
@@ -156,13 +161,18 @@ impl Engine for Poly {
             low: 0.0,
             chorus: Chorus::new(sr),
             idle_s: f32::MAX,
+            busy: 0,
         }
     }
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.follow_hold(p);
         if self.voices.iter().all(|v| !v.gate) { self.phrase_s = 0.0 }
-        let v = &mut self.voices[self.alloc.on(note)];
+        let i = self.alloc.on(note);
+        self.busy |= 1 << i;
+        let v = &mut self.voices[i];
+        // an envelope left part of the way does not start the next note there
+        if !v.active(p.vca_mode) { v.env = Env::with_target(ATTACK_TARGET) }
         (v.key, v.velocity, v.gate) = (note, velocity, true);
         v.env.trigger();
     }
@@ -186,9 +196,10 @@ impl Engine for Poly {
         self.voices.iter_mut().for_each(Voice::release);
     }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.alloc.clear();
         self.voices = std::array::from_fn(Voice::new);
-        (self.lfo, self.phrase_s, self.idle_s) = (Lfo::new(1), 0.0, f32::MAX);
+        (self.lfo, self.phrase_s, self.idle_s, self.busy) = (Lfo::new(1), 0.0, f32::MAX, 0);
         (self.noise, self.noise_z, self.low) = (Noise::new(0x2545_f491), 0.0, 0.0);
         (self.knobs, self.dec) = (Smoothed::new(self.rate.hz()), Default::default());
         self.chorus.renew();
@@ -202,16 +213,24 @@ impl Engine for Poly {
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.follow_hold(p);
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Poly {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
         let rate = self.rate;
         let on = |b: bool| b as u8 as f32;
-        let run = rate.length(left.len()).0;
+        let run = if due { rate.length(Pace::EVERY).0 } else { 0.0 };
 
         // what holds for this whole run, per voice
         struct Fixed { step: Cycles<Twice>, track: Octaves, vel_filter: f32, vel_amp: f32 }
-        let mut busy = 0u32;
+        // that a voice has ended is found out when it is time. With its VCA on GATE its envelope may still be on its way down, and would be heard again on ENV
+        if due { for v in &mut self.voices { if !v.active(p.vca_mode) { v.env = Env::with_target(ATTACK_TARGET) } } }
+        if due { self.busy = (0..VOICES).filter(|i| self.voices[*i].active(p.vca_mode)).fold(0, |b, i| b | 1 << i) }
+        let busy = self.busy;
         let fixed: [Fixed; VOICES] = std::array::from_fn(|i| {
-            let v = &mut self.voices[i];
-            if v.active(p.vca_mode) { busy |= 1 << i } else { v.env = Env::with_target(ATTACK_TARGET) }
+            let v = &self.voices[i];
             let note = Pitch(v.key as f32) + TRANSPOSE[p.octave.min(2)];
             Fixed {
                 step: Hz(divided_hz(note.0)) / rate.doubled(),

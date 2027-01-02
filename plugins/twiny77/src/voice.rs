@@ -6,6 +6,7 @@
 use crate::{Patch, Tone};
 use synth_dsp::{
     Noise, Smooth,
+    around::Pace,
     env::{Adsr, Contour, Env, Levels},
     lfo::{Lfo, LfoShape},
     note_hz, overload,
@@ -169,6 +170,7 @@ pub struct Poly {
     rotor: Rotor,
     /// Since the last voice stopped, which the chorus outlasts.
     idle_s: f32,
+    pace: Pace,
 }
 
 /// Where the amplifier's decay goes for a sustain of 0..1: low ones sink, and 0 ends below nothing.
@@ -226,6 +228,7 @@ impl Engine for Poly {
 
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             sr,
             voices: voices(),
             alloc: Allocator::new(VOICES),
@@ -312,6 +315,7 @@ impl Engine for Poly {
         }
     }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.alloc.clear();
         (self.voices, self.last, self.keys) = (voices(), None, [0.0; 128]);
         (self.sub, self.sub_noise, self.pwm) = (Lfo::new(5), [0.0; 2], [Lfo::new(1), Lfo::new(3)]);
@@ -328,9 +332,15 @@ impl Engine for Poly {
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.settle(p);
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Poly {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         let sr2 = 2.0 * sr;
-        let dt = left.len() as f32 / sr;
+        let dt = if due { Pace::EVERY as f32 / sr } else { 0.0 };
         let slope = |s: f32| 1.0 - (-1.0 / (s * sr)).exp();
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
 

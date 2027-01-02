@@ -9,6 +9,7 @@ use crate::settings::{self as set, COUNT, SETS, Scale, at};
 use crate::wires::{self, MOST, Wires};
 use synth_dsp::{
     Noise,
+    around::Pace,
     arp::Transport,
     folded::{PULL, Pair, SINE_PULL},
     measure::{Jumps, Slew, WaveTimer},
@@ -196,6 +197,9 @@ pub struct Desk {
     was: Option<([bool; 4], i32)>,
     /// A key, an envelope's button or RUN has been touched since the start, a load or the last "all off". Until then nothing sounds.
     awake: bool,
+    /// It has faded out, as far as has been looked.
+    faded: bool,
+    pace: Pace,
     /// It has sounded since everything was last at rest.
     stirred: bool,
     open: f32,
@@ -712,6 +716,8 @@ impl Engine for Desk {
             wheel: 0.0,
             was: None,
             awake: false,
+            faded: false,
+            pace: Pace::default(),
             stirred: false,
             open: 0.0,
             meters: [0.0; 8],
@@ -742,8 +748,8 @@ impl Engine for Desk {
     fn all_off(&mut self) {
         self.keys.clear();
         self.sleep();
-        // a sequence that goes by the song comes back with the next block, if that plays
-        self.song = false;
+        // a sequence that goes by the song starts again, if that plays
+        self.due = self.song;
     }
     fn reset(&mut self) {
         let sr = self.sr;
@@ -760,7 +766,7 @@ impl Engine for Desk {
         (self.tones, self.lifts, self.gates) = (Default::default(), Default::default(), [0.0; 8]);
         self.seq.renew();
         self.keys.renew(sr);
-        (self.awake, self.open) = (false, 0.0);
+        (self.awake, self.open, self.faded, self.pace) = (false, 0.0, false, Pace::default());
     }
     fn transport(&mut self, t: &Transport) {
         let plays = t.beat.is_some();
@@ -819,7 +825,15 @@ impl Engine for Desk {
         self.read(p);
         // a sequence that goes by the song starts with it
         if std::mem::take(&mut self.due) && p.0[set::CLOCK] > 0.5 && p.0[set::RUN] > 0.5 { self.wake(p.0[set::RUN] as i32) }
-        if self.silent() {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Desk {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
+        // that it has faded out is found out when it is time
+        self.faded = self.silent() && (due || self.faded);
+        if self.faded {
             // or the last patch's reverberation would come back with the next key
             if self.stirred { self.still() }
             self.wires.snap();

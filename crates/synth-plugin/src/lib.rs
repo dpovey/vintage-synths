@@ -3,6 +3,7 @@
 //! `outboard::Effect` instead.
 
 pub mod apart;
+mod blocks;
 mod check;
 pub mod controls;
 pub mod effects;
@@ -257,13 +258,28 @@ unsafe fn create<P: ClapPlugin>(host: *const clap_host) -> *const clap_plugin {
     unsafe { (*Arc::into_raw(Wrapper::<P>::new(host))).clap_plugin.as_ptr() }
 }
 
-/// Exports an instrument, and others that go in the same bundle: `SYNTH`, the first of them, for a program that links the crate and, with the crate's `plugin` feature, the entry
+/// Exports an instrument, tested in blocks of any length, and others that go in the same bundle: `SYNTH`, the first of them, for a program that links the crate and, with the crate's `plugin` feature, the entry
 /// points of a plug-in. Those have fixed names, so a program that links several synths must leave the feature off.
 #[macro_export]
 macro_rules! export {
     ($instrument:ident $(, $more:ident)*) => {
         pub const SYNTH: $crate::Linked = $crate::Linked::new::<$instrument>();
         pub const APART: $crate::apart::Halves = $crate::apart::Halves::new::<$instrument>();
+        #[cfg(test)]
+        mod blocks_of_any_length {
+            use super::*;
+            #[test]
+            fn sound_the_same() {
+                $crate::Synth::<$instrument>::check_blocks(false);
+                $($crate::Synth::<$more>::check_blocks(false);)*
+            }
+            #[test]
+            #[ignore = "every patch: takes minutes"]
+            fn sound_the_same_with_every_patch() {
+                $crate::Synth::<$instrument>::check_blocks(true);
+                $($crate::Synth::<$more>::check_blocks(true);)*
+            }
+        }
         #[cfg(feature = "plugin")]
         use $crate::Synth;
         #[cfg(feature = "plugin")]

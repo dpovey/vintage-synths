@@ -4,7 +4,7 @@
 
 use synth_dsp::{
     Noise, Pink,
-    around::{Coupling, Glide, Wander},
+    around::{Coupling, Glide, Pace, Wander},
     env::{Adsr, Env},
     notes::NoteStack,
     oversample::Decimate2,
@@ -102,6 +102,7 @@ pub struct Voice {
     beep: f32,
     knobs: Smoothed<Knobs>,
     coupling: Coupling,
+    pace: Pace,
 }
 
 impl Voice {
@@ -129,6 +130,7 @@ impl Engine for Voice {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             rate: Rate::host(sr),
             osc: [0.13, 0.57, 0.81].map(Vco::at_phase),
             three: 0.0,
@@ -189,6 +191,12 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(out.len()) { self.stretch(p, t.due, &mut out[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Voice {
+    fn stretch(&mut self, p: &Patch, due: bool, out: &mut [f32], right: &mut [f32]) {
         let rate = self.rate;
         let on = |b: bool| b as u8 as f32;
         let goal = Knobs {
@@ -200,7 +208,7 @@ impl Engine for Voice {
         let glide = Glide::share(p.glide, 4.0, rate);
         let width = p.shape.map(Shape::width);
         // it grows to the original's 0.25 % at full drift
-        self.wander.step(rate.length(out.len()), &mut self.noise);
+        if due { self.wander.step(rate.length(Pace::EVERY), &mut self.noise) }
         let wander = self.wander.0.map(|w| Semis(0.043) * p.drift * w);
 
         for o in out.iter_mut() {

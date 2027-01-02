@@ -6,6 +6,7 @@ use crate::keys::{Buttons, Keys, LOWER, Slot, UPPER, VOICES};
 use crate::laws::*;
 use synth_dsp::{
     Noise, Pink, Smooth,
+    around::Pace,
     env::{Adsr, Env},
     jet_filter::{JetFilter, VOLTS},
     lfo::{Lfo, LfoShape, swell},
@@ -189,10 +190,12 @@ struct Board {
     fade: f32,
     smooth: Smooth<21>,
     awake: bool,
+    /// Whether one of its voices sounded when that was last looked at.
+    rings: bool,
 }
 
 fn boards(sr: f32) -> [Board; 2] {
-    [1, 5].map(|seed| Board { lfo: Lfo::new(seed), phrase_s: 0.0, faded: 0.0, fade: 0.0, smooth: Smooth::new(sr), awake: false })
+    [1, 5].map(|seed| Board { lfo: Lfo::new(seed), phrase_s: 0.0, faded: 0.0, fade: 0.0, smooth: Smooth::new(sr), awake: false, rings: false })
 }
 
 pub struct Poly {
@@ -202,6 +205,7 @@ pub struct Poly {
     /// The filters of the first four voices and of the others.
     filters: [JetFilter; 2],
     boards: [Board; 2],
+    pace: Pace,
     noise: Noise,
     pink: Pink,
     bend: f32,
@@ -241,6 +245,7 @@ impl Poly {
             if v.gate && !s.gate { v.env.iter_mut().for_each(Env::release) }
             v.gate = s.gate;
             if !std::mem::take(&mut s.struck) { continue }
+            self.boards[s.half].rings = true;
             if !v.active() {
                 // an envelope left part of the way does not start the next note there
                 v.env = [(); 2].map(|_| Env::with_target(ATTACK_TARGET));
@@ -277,6 +282,7 @@ impl Engine for Poly {
             voices: std::array::from_fn(Voice::new),
             filters: [filter.clone(), filter],
             boards: boards(sr),
+            pace: Pace::default(),
             noise: Noise::new(0x2545_f491),
             pink: Pink::default(),
             bend: 0.0,
@@ -316,7 +322,7 @@ impl Engine for Poly {
         self.keys.renew();
         self.voices = std::array::from_fn(Voice::new);
         self.filters.iter_mut().for_each(JetFilter::reset);
-        self.boards = boards(self.sr);
+        (self.boards, self.pace) = (boards(self.sr), Pace::default());
         (self.noise, self.pink, self.hand) = (Noise::new(0x2545_f491), Pink::default(), 0.0);
         (self.common, self.dec) = (Smooth::new(self.sr), Default::default());
     }
@@ -342,14 +348,37 @@ impl Engine for Poly {
     fn render(&mut self, p: &Both, left: &mut [f32], right: &mut [f32]) {
         self.keys.settle(&p.buttons);
         self.attend(p);
-        let sr = self.sr;
-        let sr2 = 2.0 * sr;
-        let on = |b: bool, x: f32| if b { x } else { 0.0 };
-        let dt = left.len() as f32 / sr;
+        for t in self.pace.turns(left.len()) {
+            if t.due { self.slowly(p) }
+            self.run(p, &mut left[t.at()], &mut right[t.at()]);
+        }
+    }
+}
 
+impl Poly {
+    /// What is done every `Pace::EVERY` samples.
+    fn slowly(&mut self, p: &Both) {
+        let dt = Pace::EVERY as f32 / self.sr;
         let pressed = if p.hand_on { 1.0 } else { 0.0 };
         let rise = dt / rise_s(p.rise).max(0.005);
         self.hand = if pressed > self.hand { (self.hand + rise).min(pressed) } else { pressed };
+        for (h, (b, q)) in self.boards.iter_mut().zip(&p.halves).enumerate() {
+            b.rings = self.voices.iter().zip(&self.keys.slots).any(|(v, s)| s.half == h && v.active());
+            b.phrase_s += dt;
+            b.fade = swell(b.phrase_s, delay_s(q.lfo_delay));
+        }
+        for v in &mut self.voices {
+            // slow wander, about a second long, spread 1
+            for d in &mut v.drift { *d += (6.0 * dt).sqrt() * v.noise.next() - *d * dt }
+        }
+    }
+
+    // called from one place, but inlined there it takes 6 % longer
+    #[inline(never)]
+    fn run(&mut self, p: &Both, left: &mut [f32], right: &mut [f32]) {
+        let sr = self.sr;
+        let sr2 = 2.0 * sr;
+        let on = |b: bool, x: f32| if b { x } else { 0.0 };
         let hand = self.hand.max(self.wheel);
         let goals = [0, 1].map(|h| {
             let q = &p.halves[h];
@@ -375,17 +404,11 @@ impl Engine for Poly {
         let glide = 12.0 / (glide_s(p.glide).max(1e-4) * sr) as f64;
 
         // a half that no key can play goes on for as long as its last notes ring
-        let plays = [0, 1].map(|h| self.keys.plays(h) || self.voices.iter().zip(&self.keys.slots).any(|(v, s)| s.half == h && v.active()));
+        let plays = [0, 1].map(|h| self.keys.plays(h) || self.boards[h].rings);
         for (b, plays) in self.boards.iter_mut().zip(plays) {
             // what its sliders did meanwhile is not to be heard
             if plays && !b.awake { b.smooth = Smooth::new(sr) }
             b.awake = plays;
-            b.phrase_s += dt;
-        }
-        for (b, q) in self.boards.iter_mut().zip(&p.halves) { b.fade = swell(b.phrase_s, delay_s(q.lfo_delay)) }
-        for v in &mut self.voices {
-            // slow wander, about a second long, spread 1, however long the run is
-            for d in &mut v.drift { *d += (6.0 * dt).sqrt() * v.noise.next() - *d * dt }
         }
 
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {

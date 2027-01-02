@@ -8,7 +8,7 @@ use parts::{Amplifier, Envelope, Lfo, sent, taken, width};
 pub use parts::{Contour, TOP, curve};
 use synth_dsp::{
     Noise,
-    around::{Coupling, Glide, Wander},
+    around::{Coupling, Glide, Pace, Wander},
     highpass::HighPass,
     notes::{Allocator, NoteStack},
     oversample::Decimate2,
@@ -148,6 +148,8 @@ struct Module {
     velocity: f32,
     /// It has been played since all was silent, so its amplifier may stay open.
     woken: bool,
+    /// Whether it is heard: that it has ended is found out when it is time.
+    busy: bool,
 }
 
 impl Module {
@@ -170,6 +172,7 @@ impl Module {
             gate: false,
             velocity: 0.0,
             woken: false,
+            busy: false,
         }
     }
     fn oscillators(n: usize) -> [Vco; 2] {
@@ -184,7 +187,7 @@ impl Module {
         self.sub = self.osc[0].clone();
         (self.wander, self.noise) = (Wander::default(), Self::noise(n));
         (self.env, self.lfo, self.two) = (Default::default(), Lfo::default(), 0.0);
-        (self.pitch, self.gate, self.velocity, self.woken) = (Glide::default(), false, 0.0, false);
+        (self.pitch, self.gate, self.velocity, self.woken, self.busy) = (Glide::default(), false, 0.0, false, false);
         self.empty();
     }
     /// The filter and the capacitors either side of it, as new.
@@ -294,6 +297,7 @@ pub struct Voice {
     bend: f32,
     wheel: f32,
     pressure: f32,
+    pace: Pace,
 }
 
 impl Voice {
@@ -345,6 +349,7 @@ impl Engine for Voice {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             rate: Rate::host(sr),
             modules: (0..VOICES).map(|i| Module::new(sr, i)).collect(),
             notes: stack(Keys::Newest),
@@ -403,6 +408,7 @@ impl Engine for Voice {
         self.let_go();
     }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.notes.clear();
         self.shared.clear();
         for (i, m) in self.modules.iter_mut().enumerate() { m.reset(i) }
@@ -416,6 +422,12 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(out.len()) { self.stretch(p, t.due, &mut out[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Voice {
+    fn stretch(&mut self, p: &Patch, due: bool, out: &mut [f32], right: &mut [f32]) {
         self.arrange(p);
         let rate = self.rate;
         let on = |b: bool| b as u8 as f32;
@@ -443,21 +455,22 @@ impl Engine for Voice {
         };
         let env = p.env.map(|e| e.shares(rate));
         let glide = Glide::share(p.glide, 4.0, rate);
-        let run = rate.length(out.len());
-        for m in &mut self.modules { m.wander.step(run, &mut m.noise) }
+        if due { for m in &mut self.modules { m.wander.step(rate.length(Pace::EVERY), &mut m.noise) } }
         let playing = if self.many { VOICES } else { 1 };
         // the first module goes on after a change to one, the others until they have died away
-        let mut busy = [false; VOICES];
         for (i, m) in self.modules.iter_mut().enumerate() {
-            if !p.open && !m.gate && m.env[0].volts() < SHUT { m.woken = false }
-            busy[i] = !m.quiet(p) && (i < playing || m.env[0].volts() >= SHUT);
+            if due {
+                if !p.open && !m.gate && m.env[0].volts() < SHUT { m.woken = false }
+                m.busy = !m.quiet(p) && (i < playing || m.env[0].volts() >= SHUT);
+            }
+            m.busy |= m.gate && i < playing;
         }
         for o in out.iter_mut() {
             let k = self.knobs.next(&goal);
             let now = Now { k: &k, p, env, glide, rate };
             let mut sum = synth_dsp::unit::Pair::default();
-            for (m, busy) in self.modules.iter_mut().zip(busy) {
-                if busy { sum += m.next(&now) * (1.0 + p.velocity * (m.velocity - 1.0)) } else { m.rest(&now) }
+            for m in &mut self.modules {
+                if m.busy { sum += m.next(&now) * (1.0 + p.velocity * (m.velocity - 1.0)) } else { m.rest(&now) }
             }
             *o = OUT * k.volume * k.volume * self.coupling.next(self.dec.halve(sum), rate);
         }

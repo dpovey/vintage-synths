@@ -524,15 +524,10 @@ impl Engine for Voice {
         self.notes.clear();
         *self = Self { notes: self.notes.clone(), bend: self.bend, wheel: self.wheel, plugged: self.plugged, insert: self.insert, ..Self::new(self.rate.hz()) };
     }
-    /// The host only calls this for the plug-in that goes on a track. Sound wakes it, as a key does the other one.
+    /// The host only calls this for the plug-in that goes on a track.
     fn hear(&mut self, main: &[f32], _: &[f32]) {
         self.insert = true;
         for (t, x) in self.track.iter_mut().zip(main) { *t = x.clamp(-14.0, 14.0) }
-        let loud = main.iter().any(|x| x.abs() > FAINT);
-        self.awake |= loud;
-        self.quiet_s = if loud { 0.0 } else { self.quiet_s + self.rate.length(main.len()).0 };
-        // no cable keeps it going once the track has ended
-        if self.quiet_s > REST_S && !self.gate && !self.keyed { self.awake = false }
     }
     fn cables(&mut self, c: &Plugged) {
         // a patch, or a plug, must not start a drone by itself: that takes a key
@@ -557,15 +552,15 @@ impl Engine for Voice {
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         let (rate, sr) = (self.rate, self.rate.hz());
         let ratio = |s: Semis| Octaves::from(s).ratio();
-        let filter = |f: &FilterKnobs, high| FilterNow { cutoff: cutoff_octaves(f.cutoff, self.late), feedback: peak(f.peak, self.late, high), modulation: f.modulation.map(taper) };
-        let goal = Now {
+        let filter = |f: &FilterKnobs, high, late| FilterNow { cutoff: cutoff_octaves(f.cutoff, late), feedback: peak(f.peak, late, high), modulation: f.modulation.map(taper) };
+        let mut goal = Now {
             // half at 0, nothing at 10
             width: 0.5 * (1.0 - p.width),
             pitch: [ratio(p.tune) * p.octave[0].ratio(), ratio(p.tune + p.pitch2) * p.octave[1].ratio()],
             level: [taper(p.level[0]), loaded(p.level[1])],
             fm: p.fm.map(taper),
-            high: filter(&p.high, true),
-            low: filter(&p.low, false),
+            high: filter(&p.high, true, self.late),
+            low: filter(&p.low, false, self.late),
             lean: p.lean,
             volume: p.volume,
             sustain: p.eg2.sustain,
@@ -586,11 +581,18 @@ impl Engine for Voice {
         self.listened = listens;
 
         for (i, o) in out.iter_mut().enumerate() {
+            if self.insert {
+                // sound wakes it, as a key does the other one, at the sample where it comes: a run may end anywhere
+                if self.track[i].abs() > FAINT { (self.awake, self.quiet_s) = (true, 0.0) } else { self.quiet_s += 1.0 / sr }
+                // no cable keeps it going once the track has ended
+                if self.quiet_s > REST_S && !self.gate && !self.keyed { self.awake = false }
+            }
             // the other circuit comes in once this one is faded out
             if p.late != self.late {
                 self.fade -= fade;
                 if self.fade <= 0.0 {
                     (self.fade, self.late) = (0.0, p.late);
+                    (goal.high, goal.low) = (filter(&p.high, true, p.late), filter(&p.low, false, p.late));
                     self.filters[p.late as usize].high.reset();
                     self.filters[p.late as usize].low.reset();
                     self.amplifier = LateAmplifier::new(2.0 * self.rate.hz());

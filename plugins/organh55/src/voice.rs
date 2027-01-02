@@ -9,6 +9,7 @@ use crate::{
 };
 use synth_dsp::{
     Smooth,
+    around::Pace,
     oversample::Doubled,
     rotary::{Amplifier, Mics, Rotors, Turning},
 };
@@ -97,6 +98,11 @@ pub struct Organ {
     idle_s: f32,
     /// Since the vibrato and the percussion last had something to do.
     still_s: [f32; 2],
+    pace: Pace,
+    /// The last run ended before anything changed: the wheels go on as they were.
+    midway: bool,
+    /// Samples the rotors haven't been told of, in which they were not heard.
+    unheard: usize,
 }
 
 impl Organ {
@@ -245,6 +251,9 @@ impl Engine for Organ {
             swell: 1.0,
             idle_s: f32::MAX,
             still_s: [f32::MAX; 2],
+            pace: Pace::default(),
+            midway: false,
+            unheard: 0,
         }
     }
 
@@ -286,7 +295,7 @@ impl Engine for Organ {
         self.rotors.reset();
         (self.idle_s, self.still_s, self.hands, self.fresh) = (f32::MAX, [f32::MAX; 2], None, true);
         *self.wheels = Wheels::new(2.0 * self.sr as f64);
-        (self.tuned, self.scanner) = (0.0, 0.0);
+        (self.tuned, self.scanner, self.pace, self.midway, self.unheard) = (0.0, 0.0, Pace::default(), false, 0);
     }
     fn sounding(&self) -> u128 { self.held() }
     fn silent(&self) -> bool { self.idle_s > REST_S }
@@ -311,19 +320,24 @@ impl Engine for Organ {
         let turn = TURNS_HZ / (2.0 * self.sr as f64);
         let setting = p.kind % 3;
 
-        let mut from = 0;
+        // a stretch ends when it is time, when a contact arrives or a loudness has; a run may end before, where the host's block does
+        let (mut from, mut until, mut whole) = (0, 0, 0);
+        let mut turns = self.pace.turns(n);
         while from < n {
-            let (mut run, any) = self.arrive(n - from);
+            if from == until && let Some(t) = turns.next() { (until, whole) = (t.at().end, t.from + t.left) }
+            let (mut next, any) = self.arrive(whole - from);
             let moved = self.hands != Some(hands);
             if any || moved {
                 let steps = if moved && self.hands.is_some() && !any { HAND } else { CONTACT };
                 self.hands = Some(hands);
                 self.bring(hands, steps);
             }
-            for l in self.loud.iter() { if let Some(left) = l.left() { run = run.min(left.div_ceil(2)) } }
+            for l in self.loud.iter() { if let Some(left) = l.left() { next = next.min(left.div_ceil(2)) } }
+            let run = next.min(until - from);
+            let first = !std::mem::replace(&mut self.midway, run < next);
             let (out, other) = (&mut left[from..from + run], &mut right[from..from + run]);
             from += run;
-            let seconds = run as f32 / self.sr;
+            let seconds = if first { next as f32 / self.sr } else { 0.0 };
             let quiet: [bool; 3] = std::array::from_fn(|i| self.loud[i].silent());
             let key = self.closed[TRIGGER] >> FIRST_KEY != 0;
             let was = self.idle_s;
@@ -344,19 +358,22 @@ impl Engine for Organ {
                 if was <= REST_S { self.clear() }
                 self.percussion.rest(2.0 * run as f64, key, p.fast);
                 self.scanner += 2.0 * run as f64 * turn;
-                self.rotors.rest(to, run);
-                self.wheels.begin(2 * run);
+                self.unheard += run;
+                if run == next { self.rotors.rest(to, std::mem::take(&mut self.unheard)) }
+                self.wheels.pass(2 * run);
                 self.pass(run);
                 continue;
             }
             if resting[1] { self.percussion.rest(2.0 * run as f64, key, p.fast) }
 
-            self.wheels.begin(2 * run);
+            if first || any || moved { self.wheels.begin() }
+            self.wheels.pass(2 * run);
             let many = if quiet[PEDALS] { WHEELS } else { SINES };
             for (l, r) in out.iter_mut().zip(other.iter_mut()) {
                 let [pedal, cabinet, level, _] = self.smooth.next(&goal);
                 self.output.press(share(pedal as f64));
                 let (wet, dry) = (p.cabinet || cabinet > 1e-3, !p.cabinet || cabinet < 0.999);
+                if !wet { self.unheard += 1 } else if self.unheard > 0 { self.rotors.rest(to, std::mem::take(&mut self.unheard)) }
                 let mut line = [0.0; 2];
                 let two = [0, 1].map(|i| {
                     let y = self.wheels.next(&mut self.loud, many).map(|y| y as f64);
@@ -391,7 +408,7 @@ impl Engine for Organ {
                     self.down_rate[0].clear();
                     self.through = 0.0;
                 }
-                self.rotors.rest(to, run);
+                if run == next { self.rotors.rest(to, std::mem::take(&mut self.unheard)) }
             }
             if resting[0] { self.scanner += 2.0 * run as f64 * turn }
             for l in self.loud.iter_mut() { let steps = l.left().map_or(0, |left| left.min(2 * run)); l.pass(steps) }

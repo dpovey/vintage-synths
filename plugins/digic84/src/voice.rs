@@ -4,6 +4,7 @@
 //! in notes/digi-c84.md say where each comes from.
 
 use crate::output::{self, Output};
+use synth_dsp::around::{Pace, Turn};
 use synth_dsp::notes::NoteStack;
 use synth_dsp::oversample::Decimate2;
 use synth_dsp::phase_distortion::{Chip, LINES, Modulation, RATE, Wave, Window, amp_level, pitch_level, warp_level};
@@ -213,9 +214,13 @@ pub struct Distorted {
     late: [Late; 2],
     offset: f32,
     coupling: f32,
-    /// The loudest of the last block.
+    /// The loudest of the last 32 samples.
     tail: f32,
+    /// The same of those since.
+    loud: f32,
+    still: bool,
     volume: synth_dsp::Smooth<1>,
+    pace: Pace,
 }
 
 #[derive(Clone, Copy)]
@@ -509,7 +514,7 @@ impl Distorted {
         self.resample.reset();
         self.decimate.reset();
         self.late.iter_mut().for_each(|l| l.held.fill(0.0));
-        (self.offset, self.tail) = (0.0, 0.0);
+        (self.offset, self.tail, self.loud) = (0.0, 0.0, 0.0);
     }
     fn resting(&self) -> bool { self.chip.lines.iter().all(|l| !l.on) }
 }
@@ -522,6 +527,7 @@ impl Engine for Distorted {
         // how long after a key each of the two sounds comes, in samples
         let (original, clean) = ((Resample::DELAY as f64 / output::OUT + output::DELAY) * sr, Decimate2::DELAY as f64);
         Self {
+            pace: Pace::default(),
             chip: Chip::default(),
             voices: Default::default(),
             running: Default::default(),
@@ -546,6 +552,8 @@ impl Engine for Distorted {
             offset: 0.0,
             coupling: 1.0 - (-std::f32::consts::TAU * 5.0 / sample_rate).exp(),
             tail: 0.0,
+            loud: 0.0,
+            still: false,
             volume: synth_dsp::Smooth::new(sample_rate),
         }
     }
@@ -570,6 +578,7 @@ impl Engine for Distorted {
         self.gain = 1.0;
     }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.all_off();
         (self.chip, self.running, self.swing) = (Chip::default(), Default::default(), Swing::default());
         (self.clock, self.swung, self.made, self.tick) = (0, 0, None, 0.0);
@@ -583,18 +592,30 @@ impl Engine for Distorted {
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t, &mut left[t.at()], &mut right[t.at()]) }
+    }
+
+    fn sounding(&self) -> u128 {
+        self.voices.iter().filter(|v| v.key != Key::Up).fold(0, |k, v| k | 1 << v.note.min(127))
+    }
+    fn silent(&self) -> bool { self.resting() && self.tail < SILENT }
+}
+
+impl Distorted {
+    fn stretch(&mut self, p: &Patch, t: Turn, left: &mut [f32], right: &mut [f32]) {
         self.prepare(p);
         // until a switch is made, the patch before it
         let mut now = self.made.unwrap_or(*p);
         let mut switching = self.switching(p);
         let fade = 1.0 / (FADE * self.sample_rate as f32);
-        if self.silent() {
+        // that it is silent is found out when it is time
+        self.still = if t.due { self.silent() } else { self.still && self.resting() };
+        if self.still {
             if self.tail != 0.0 { self.clear() }
             left.fill(0.0);
             right.fill(0.0);
             return;
         }
-        let mut tail = 0.0f32;
         let twice = 2.0 * self.sample_rate;
         for (l, r) in left.iter_mut().zip(right) {
             if switching && self.gain <= 0.0 {
@@ -631,17 +652,12 @@ impl Engine for Distorted {
                 self.gain = (self.gain + if switching { -fade } else { fade }).clamp(0.0, 1.0);
                 x *= self.gain * self.gain * (3.0 - 2.0 * self.gain);
             }
-            tail = tail.max(x.abs());
+            self.loud = self.loud.max(x.abs());
             *l = x * self.volume.next(&[p.volume.powi(3) * OUTPUT])[0];
             *r = *l;
         }
-        self.tail = tail;
+        if t.whole() { self.tail = std::mem::take(&mut self.loud) }
     }
-
-    fn sounding(&self) -> u128 {
-        self.voices.iter().filter(|v| v.key != Key::Up).fold(0, |k, v| k | 1 << v.note.min(127))
-    }
-    fn silent(&self) -> bool { self.resting() && self.tail < SILENT }
 }
 
 impl Distorted {
