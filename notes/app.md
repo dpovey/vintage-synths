@@ -62,7 +62,10 @@ plays a key; `--tour` opened them all. Moving the window to another screen is no
 the same scale but smaller keeps the old screen's limit until the panel is next opened. [Packaging](packaging.md) covers its installer and
 signing.
 
-- The menu of synths has only been compiled for Windows, not opened there. The app's own drawing probably stands still while it is open.
+- The menu of synths stops the app's own drawing while it is open, and its timers: with `--for` the app doesn't quit until the menu has closed.
+- Windows doesn't open a window in the middle of the screen, and lets it hang over the edges. The app learns the screen's size only after it
+  has opened, and then takes another. So when the page or the synth changes, it also puts the window between the screen's edges and above the taskbar
+  (`embed::desk`), but not when the player drags the panel to another size. The first page leaves room for the 16 points that Windows adds to a window's width.
 - `synth-plugin`'s live control and `scripts/synth` use Unix sockets.
 - `cpal`'s default there is WASAPI, with more delay than Core Audio. ASIO needs Steinberg's SDK, whose licence must be checked first.
 - `app/tests/midi.rs` makes its own MIDI ports, which Windows' MIDI interface can't.

@@ -113,7 +113,7 @@ app="$all/Vintage Synths/Vintage Synths.exe"; board="$all/Vintage Synths/Vintage
 details "$app" && details "$board" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
 win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true
 grep -q '^peak' "$L/app.txt" && say ok "the app opened every panel" || say FAIL "the app"
-mkdir -p "$L/winapp"; win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")" > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
+mkdir -p "$L/winapp" "$L/winapp-synth"; { win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp-synth")" monom70 && win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winapp")"; } > "$L/winapp.txt" && say ok "the app's window" || { say FAIL "the app's window"; cat "$L/winapp.txt"; }
 # the pedalboard: every pedal drawn, with sound devices that don't exist
 win "$board" --made-up --background --data "$(native "$L/board")" --every --picture "$(native "$L/board.png")" --for 8 > "$L/board.txt" || true
 re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
