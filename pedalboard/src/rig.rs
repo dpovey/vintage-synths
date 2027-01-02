@@ -124,6 +124,8 @@ impl Drop for Clock {
     }
 }
 
+pub const APART: &str = "The system doesn't keep these two devices in step. If the sound comes late, choose one device for both.";
+
 pub struct Rig {
     store: Store,
     system: Box<dyn System>,
@@ -164,6 +166,8 @@ pub struct Rig {
 
     /// Things to tell the player, each once.
     pub news: Vec<String>,
+    /// The two devices that this was last said of: the system doesn't keep them in step.
+    apart: Option<(String, String)>,
     /// It can't be written.
     pub unsaved: Option<String>,
     saved: Option<Board>,
@@ -188,7 +192,7 @@ impl Rig {
         let mut r = Self {
             store, system, kept: settings.clone(), settings, link, player: Arc::default(), stream: None, clock: None, devices: Vec::new(), silence: Some(Silence::First), off: None,
             tried: Instant::now(), failed: 0, opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
-            midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), unsaved: None, saved: None, named: None,
+            midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), apart: None, unsaved: None, saved: None, named: None,
             looked: Instant::now(), hears_midi: true, measuring: None, began: None, found: None,
         };
         r.set_volume(QUIET);
@@ -670,6 +674,10 @@ impl Rig {
         if !(8000.0..=400_000.0).contains(&s.rate()) { return Err(format!("its sample rate is {} Hz", s.rate())) }
         self.player().chain.start(s.rate(), &self.link);
         s.start()?;
+        if !s.in_step() && self.apart.as_ref().is_none_or(|(i, o)| (&**i, &**o) != (input, output)) {
+            self.apart = Some((input.into(), output.into()));
+            self.news.push(APART.into());
+        }
         self.stream = Some(s);
         self.tell_delay();
         Ok(())

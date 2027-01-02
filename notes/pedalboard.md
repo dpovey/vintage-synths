@@ -284,7 +284,7 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 | Can the board tell a knob from bare metal? | Yes: the panel says whether the mouse has hold of a control. |
 | What does `cpal` 0.18 give for input with output? | Two streams, each with its own callback. A queue between them adds delay, and nothing follows the drift between two devices. |
 | Does Core Audio keep time at 64 samples? | Yes, with silence and other programs busy: the longest wait between callbacks was 1.37 ms for blocks of 1.33. |
-| Can an aggregate device be made without the user? | Yes, in 9 ms, private to the program, with drift correction. It was not started, because that opens the microphone. |
+| Can an aggregate device be made without the user? | Yes, in 9 ms, private to the program, and its input can be made to follow the output's clock (F-2077). It was not started, because that opens the microphone. |
 
 ## Checked, and not
 
