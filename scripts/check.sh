@@ -253,6 +253,11 @@ use Mono-R82 Mo82
 # Freed memory is overwritten, so that using it shows. The graphics driver takes and returns some 95 MB when it likes; panels that stayed would take over 400.
 local got; got=$(MallocScribble=1 host reopen 24 600 255 | tail -1) || got="the host ended: $got"
 [[ $got =~ '^reopen: 0 views and 0 contexts left, (-?[0-9.]+) MB more, (-?[0-9.]+) of it on the heap$' ]] && (( match[1] < 200 && match[2] < 3 )) && echo "ok   closed panels leave memory: $got" || { echo "FAIL closed panels stay in memory: $got"; exit 1; }
+# A panel stays open while a host changes the rate or the block size, and works: before the unit is ready again, and after (F-2079)
+expect 'Cutoff = 0.8500' open idle rate 96000 512 drag 701 142 -16 get Cutoff
+expect 'Cutoff = 0.8500' open idle drag 701 142 -16 wait .3 get Cutoff
+expect 'Cutoff = 0.8500' open idle drag 701 142 -16 rate 44100 1024 get Cutoff
+expect 'Cutoff = 0.5500' open idle set Cutoff=.3 wait .3 drag 701 142 -16 wait .3 get Cutoff
 }
 # a program needs both to ask for the microphone, which to macOS every input is
 allowed_to_hear() {

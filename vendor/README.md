@@ -24,6 +24,8 @@ compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `i
 - `wrappedview.asinclude.mm`, `viewDidMoveToWindow`: an Audio Unit's view that comes back to a window gets a new editor. Upstream closes the editor when the view leaves its window and never makes another, so
   the panel stayed empty (F-2079). The view may outlive the Audio Unit, whose functions it calls for this, so the two share a flag that says whether it is still there (`_alive`, in `auv2_shared.h`,
   `auv2_base_classes.h` and `wrapasauv2.cpp`). `scripts/panels.m` checks it.
+- `wrapasauv2.cpp`, `Cleanup()`: an open editor stays open when a host uninitialises the Audio Unit, as it does to change the sample rate or the block size. Upstream closed it if that was on the main thread,
+  and left it open on any other; the panel then stayed empty (F-2079). `scripts/panels.m` checks that too, and `closing` in `scripts/check.sh` that the panel works meanwhile and afterwards.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there, and compiles no C++ when
 `CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in
