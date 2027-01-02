@@ -97,6 +97,7 @@ class WrappedView : public Steinberg::IPlugView,
  private:
   void ensure_ui();
   void drop_ui();
+  void destroy_ui();
   void releaseAdditionalReferences();
   const clap_plugin_t *_plugin = nullptr;
   const clap_plugin_gui_t *_extgui = nullptr;
@@ -106,6 +107,8 @@ class WrappedView : public Steinberg::IPlugView,
   IPlugFrame *_plugFrame = nullptr;
   ViewRect _rect = {0, 0, 0, 0};
   bool _created = false;
+  // vintage-synths patch: _created is whether there is an editor now; this is whether there ever was, and with it what _onDestroy has to undo
+  bool _everCreated = false;
   bool _attached = false;
 
 #if LIN

@@ -32,6 +32,8 @@ typedef struct ui_connection
   Clap::Plugin *_plugin = nullptr;  // points to the plugin instance
   /// Serializes host lifecycle calls with editor calls and outlives either connection endpoint.
   std::shared_ptr<ausdk::AUMutex> _mainThreadMutex;
+  // vintage-synths patch: false once the instance has gone, and with it all that the functions below use. Read and written under the mutex.
+  std::shared_ptr<bool> _alive;
   clap_window_t *_window = nullptr;  // points to a window handle, actually ptr to wrapping NSView class
   uint32_t *_canary = nullptr;       // a canary in the Windows class
   std::function<void(clap_window_t *, uint32_t *)> _registerWindow = nullptr;

@@ -1,7 +1,8 @@
 // Opens the panels of several plug-ins in one process, as a host with several of them does. No sound, and nothing comes to the front.
 //   panels BUNDLE.component...
 // First each Audio Unit's in turn, and all stay open; they are closed; then each alone, from the last to the first, where it draws before its window is
-// displayed. Every one must come from its own bundle and be drawn. auhost.m has one plug-in to a process, so it can't see what two of them share.
+// displayed. Every one must come from its own bundle and be drawn. The first three must also stay while the sample rate changes, and
+// are taken out of their window and put back, as some hosts do. auhost.m has one plug-in to a process, so it can't see what two of them share.
 #import <AppKit/AppKit.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AUCocoaUIView.h>
@@ -24,6 +25,10 @@ static void fail(Panel *p, const char *why) { printf("FAIL %s: %s\n", p->name.UT
 static void look(double s) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
 static OSType four(NSString *s) { const char *c = s.UTF8String; return c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3]; }
 
+static TestWindow *window(NSSize s) {
+  TestWindow *w = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, s.width, s.height) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+  w.releasedWhenClosed = NO; w.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1; return w;
+}
 // `early`: the panel's own timer comes before the window's first display, as a slow or busy Mac has it now and then. What it drew then was once lost, and its place stayed
 // empty (F-2078).
 static void show(Panel *p, int early) { @autoreleasepool {
@@ -37,8 +42,7 @@ static void show(Panel *p, int early) { @autoreleasepool {
   p->view = [(id<AUCocoaUIBase>)[[k alloc] init] uiViewForAudioUnit:p->au withSize:NSZeroSize]; if (!p->view) return fail(p, "no panel");
   if (![@(class_getImageName(p->view.class)).stringByResolvingSymlinksInPath hasPrefix:p->bundle.bundlePath.stringByResolvingSymlinksInPath]) fail(p, "another bundle's panel");
   NSSize s = p->view.frame.size;
-  p->win = [[TestWindow alloc] initWithContentRect:NSMakeRect(60, 100, s.width, s.height) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-  p->win.releasedWhenClosed = NO; p->win.level = CGWindowLevelForKey(kCGMinimumWindowLevelKey) + 1;
+  p->win = window(s);
   [p->win.contentView addSubview:p->view]; [p->view setFrameOrigin:NSZeroPoint];
   if (early) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
   [p->win orderFrontRegardless];
@@ -63,6 +67,39 @@ static void hide(Panel *p) { @autoreleasepool {
   [p->view removeFromSuperview]; p->view = nil; [p->win orderOut:nil]; p->win = nil; look(.02);
   if (p->au) { AudioUnitUninitialize(p->au); AudioComponentInstanceDispose(p->au); p->au = 0; }
 } }
+static NSView *editor(NSView *v) {
+  if ([v isKindOfClass:NSClassFromString(@"NSOpenGLView")]) return v;
+  for (NSView *i in v.subviews) { NSView *e = editor(i); if (e) return e; }
+  return nil;
+}
+// A host uninitialises a unit to change its sample rate or its blocks. The panel stays as it is meanwhile, and afterwards (F-2079).
+static void rates(Panel *p) { @autoreleasepool {
+  NSView *e = editor(p->view); CK(AudioUnitUninitialize(p->au)); drawn(p);
+  for (int scope = kAudioUnitScope_Input; scope <= kAudioUnitScope_Output; scope++) {   // a synth has no input
+    AudioStreamBasicDescription f; UInt32 z = sizeof f; if (AudioUnitGetProperty(p->au, kAudioUnitProperty_StreamFormat, scope, 0, &f, &z)) continue;
+    f.mSampleRate = 96000; CK(AudioUnitSetProperty(p->au, kAudioUnitProperty_StreamFormat, scope, 0, &f, sizeof f));
+  }
+  UInt32 most = 2048; CK(AudioUnitSetProperty(p->au, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0, &most, sizeof most));
+  CK(AudioUnitInitialize(p->au)); drawn(p);
+  if (e && editor(p->view) != e) fail(p, "another sample rate closed its editor");
+} }
+// Out of its window the editor closes, and back in one it must be made again, at once or later, in the same window or another (F-2079). A view that only changes windows
+// keeps the editor it has. One that comes back after its Audio Unit has gone stays empty and does no harm,
+// whether it was in a window then or, with `out`, not.
+static void back(Panel *p, BOOL out) { @autoreleasepool {
+  NSView *v = p->view; TestWindow *home = p->win, *other = window(v.frame.size); [other orderFrontRegardless];
+  for (int i = 0; i < 3; i++) {
+    [v removeFromSuperview]; if (editor(v)) fail(p, "out of its window the editor stays");
+    if (i == 1) look(.2);
+    p->win = i == 2 ? other : home; [p->win.contentView addSubview:v]; drawn(p);
+  }
+  NSView *e = editor(v); p->win = home; [home.contentView addSubview:v]; drawn(p);
+  if (e && editor(v) != e) fail(p, "a move to another window made a second editor");
+  e = nil; if (out) [v removeFromSuperview];
+  AudioUnitUninitialize(p->au); AudioComponentInstanceDispose(p->au); p->au = 0; if (editor(v)) fail(p, "its editor outlives its Audio Unit");
+  [v removeFromSuperview]; [home.contentView addSubview:v]; look(.1); if (editor(v)) fail(p, "an editor without an Audio Unit");
+  [other orderOut:nil];
+} }
 
 int main(int argc, char **argv) { @autoreleasepool {
   setvbuf(stdout, 0, _IOLBF, 0);
@@ -85,6 +122,7 @@ int main(int argc, char **argv) { @autoreleasepool {
   for (Panel *p in all) drawn(p);
   for (Panel *p in all) hide(p);
   for (Panel *p in all.reverseObjectEnumerator) { show(p, 1); drawn(p); hide(p); }
+  for (int i = 0; i < 3 && i < all.count; i++) { Panel *p = all[i]; show(p, 0); drawn(p); if (p->view) { rates(p); back(p, i % 2); } hide(p); }
   if (!bad) printf("ok   %d panels in one process, open together and one after the other\n", (int)all.count);
   return bad;
 } }

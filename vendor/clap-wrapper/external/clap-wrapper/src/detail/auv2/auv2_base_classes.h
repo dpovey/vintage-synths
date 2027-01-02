@@ -899,6 +899,8 @@ class WrapAsAUV2 : public ausdk::AUBase,
 
   /// Shares the SDK's non-realtime entry lock with idle callbacks and the Cocoa editor.
   std::shared_ptr<ausdk::AUMutex> _mainThreadMutex = std::make_shared<ausdk::AUMutex>();
+  // vintage-synths patch: for the view, which may outlive this
+  std::shared_ptr<bool> _alive = std::make_shared<bool>(true);
 
   // the wrapped CLAP:
   std::string _clapname;

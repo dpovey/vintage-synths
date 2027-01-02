@@ -120,6 +120,8 @@ class ProcessAdapter
   // survive this one being destroyed. Returns how many moved. See
   // WrapAsAUV2::deactivateCLAP().
   size_t transferPendingParametersTo(ProcessAdapter &other);
+  // Patch (vintage-synths): hands over the gestures that are still open, so their end reaches the host.
+  void transferGesturesTo(ProcessAdapter &other);
   // void startNote()
   ~ProcessAdapter();
 
