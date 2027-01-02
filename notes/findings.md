@@ -1275,6 +1275,20 @@ Source: *the sheet*, Korg's [MP-7 over-all circuit diagram](https://electro-musi
 - **F-1859** (2027-01-02, measured) Drum-K66's hiss has other volts standing beside it at each place of its trimmer, up to 4.3 V from those in the middle. Only the middle's were taken off, so after a silence a first stroke with NOISE elsewhere banged, was 25 dB too soft or was silent. The volts of 33 places are now worked out when it is made. The test that should have seen it had a tone in place of the hiss. Evidence: `from_rest_the_noise_is_as_from_an_awake_voice`. Affects: any test that puts a tone in place of a part that has volts of its own.
 - **F-1860** (2027-01-02, measured) Its two cymbal trimmers worked the wrong way round: up made them 4.5 dB softer. They are the collectors' resistors, so more ohms are louder. No patch had moved them. Evidence: `every_trimmer_is_wired_to_its_voice`, which also holds the other trimmers, both speeds and VOLUME's taper.
 - **F-1861** (2027-01-02, measured) Drum-K66 takes 0.2 % of a core with nothing sounding, 8.3 with the rhythm it opens with, 11.2 with Hot Preamp, its dearest patch, and up to 17.2 with every voice eight times a second: 30, 1,035, 1,343 and 2,139 million instructions a second at 48 kHz, least of three runs. Evidence: `PATCHES=all ROUNDS=3 scripts/cost.py`.
+- **F-2075** (2027-01-02, measured) With FINE in live playing, and from 88.2 kHz, Drum-K66 lets 18 sounds ring at once in its four copies together. Beyond that the weakest that rings in two copies or more gives way (`synth_dsp::copies::spare`), never the stroke just played. All fifteen voices by hand in sixteenths at 120, buffers of 64 samples, each one's least time in 3 runs, in % of how long it lasts, on an M5 Pro with no builds running; and how far 30 ms are off at the worst from playing without a limit, over eight sets of velocities with FINE:
+
+  | Limit | FINE, mean and worst | 88.2 kHz | Lost in sixteenths | In eighths |
+  |---|---|---|---|---|
+  | 15 | 31, 48 | 28, 47 | 4.7 to 10.0 dB | 1.6 to 8.1 dB |
+  | **18** | 39, 55 | 37, 59 | 1.8 to 2.7 | 0.5 to 2.7 |
+  | 20 | 44, 60 | 40, 62 | 1.1 to 2.6 | 0.4 to 1.3 |
+  | 22 | 45, 61 | 42, 65 | 0.8 to 2.9 | up to 1.0 |
+  | None, as before | 49, 96 | 45, 70 | | |
+
+  18 is the highest that stays under 60 % at the worst in both; on a busy Mac all of these are nearly twice as much. In plain strokes the same passage takes 19 and 28 with FINE. Two beats by hand, one on four voices and one on nine, lose nothing at any of these limits.
+  At 44.1 and 48 kHz without FINE there is no limit: 24 and 37 %, and 26 and 40. Nor is there one in a bounce, which can wait. 200 renders, plain and with soft strokes, at 44.1, 48 and 96 kHz, with FINE and in a bounce, are the same to the bit as before.
+  What gives way fades within milliseconds. Its coil and capacitors still ring in the circuit that all noises share, and there they would be heard as loud as the loudest beside them: a soft tambourine that gave way beside a loud hi-hat came back 7.6 times as strong as it was, and a soft cymbal 2.5 times. So it is muted until it is struck again or all noises of its copy rest.
+  Evidence: `no_more_sounds_ring_than_may_and_the_last_stroke_always_does`, `a_stroke_that_others_give_way_to_is_whole`, `what_gives_way_goes_without_a_click`, `the_weakest_that_rings_twice_gives_way_to_the_stroke_just_played`. Affects: F-2046's figures for Drum-K66 with FINE; whether Drum-R78 and Drum-R81 need a limit.
 
 ### Drum-R81 (based on the Roland TR-606)
 
