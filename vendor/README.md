@@ -21,6 +21,16 @@ compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `i
 - A tail that changes while the plug-in runs. CLAP has the plug-in say so on the audio thread. For an Audio Unit (`wrapasauv2.cpp`) that now only sets a flag, and the idle tick tells
   the host, at most ten times a second and always of the last value; upstream ran the host's listeners on the audio thread. For a VST3 (`wrapasvst3.cpp`) it does nothing: VST3 has no
   message for it, and upstream's `kLatencyChanged` makes a host stop and start the plug-in. `scripts/formats.cpp` counts such requests.
+- `wrappedview.asinclude.mm`, `viewDidMoveToWindow`: an Audio Unit's view that comes back to a window gets a new editor. Upstream closes the editor when the view leaves its window and never makes another, so
+  the panel stayed empty (F-2079). The view may outlive the Audio Unit, whose functions it calls for this, so the two share a flag that says whether it is still there (`_alive`, in `auv2_shared.h`,
+  `auv2_base_classes.h` and `wrapasauv2.cpp`). `scripts/panels.m` checks it.
+- `wrapasauv2.cpp`, `Cleanup()`: an open editor stays open when a host uninitialises the Audio Unit, as it does to change the sample rate or the block size. Upstream closed it if that was on the main thread,
+  and left it open on any other; the panel then stayed empty (F-2079). `scripts/panels.m` checks that too, and `closing` in `scripts/check.sh` that the panel works meanwhile and afterwards.
+- `detail/auv2/process.cpp`, `transferGesturesTo()`: a control that is held while the Audio Unit stops or starts is let go for the host too (F-2079). Upstream keeps the list of held controls in an adapter that it makes
+  anew each time, and drops the end of a gesture whose begin the new one doesn't know.
+- `detail/vst3/plugview.cpp`, `removed()`: a VST3's editor closes when the host takes its view out of its parent, and `attached()` makes another. Upstream kept it in the old parent: put back elsewhere the panel
+  was empty, and on a Mac it ended the host if that parent had been freed (F-2080). The view stays known to the wrapper and keeps its run loop on Linux until it is released, so `_everCreated` (in `plugview.h`) says
+  whether there ever was an editor. `scripts/vst3view.cpp` checks it, on Windows too.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there, and compiles no C++ when
 `CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in

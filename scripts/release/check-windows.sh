@@ -2,7 +2,7 @@
 # Installs, checks and uninstalls the Windows installer that windows.sh made, on Windows (in Git Bash) or, on a Mac, under Wine.
 #   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
 # Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
-# validator and pluginval too. Then the app opens every panel, scripts/winapp.c works its window, and the pedalboard draws every pedal.
+# validator and pluginval too; three go through scripts/vst3view.cpp. Then the app opens every panel, scripts/winapp.c works its window, and the pedalboard draws every pedal.
 # CABLE=1, where VB-CABLE is installed, and FlexASIO set to play through it: the pedalboard also plays through both. On Windows this uses the real
 # folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
 # Unless its name says "unsigned", every program in it must carry the signature of windows-signer.txt, or of CERT=THUMBPRINT for a test.
@@ -20,6 +20,7 @@ if [[ $(uname) == Darwin ]]; then
   C="$WINEPREFIX/drive_c"; native() { echo "Z:$1" | tr / '\\'; }
   user="$C/users/$(id -un)"
   "$bin/x86_64-w64-mingw32-clang++" -std=c++17 -O1 -static -Wno-format-security -include exception -I $V/clap/include -I $V/vst3sdk scripts/formats.cpp -o "$L/formats.exe" -lole32
+  "$bin/x86_64-w64-mingw32-clang++" -std=c++17 -O1 -static -Wno-pragma-pack -include exception -I $V/vst3sdk scripts/vst3view.cpp -o "$L/vst3view.exe" -lole32 -lopengl32 -lgdi32 -luser32
   "$bin/x86_64-w64-mingw32-clang" -O1 -I $V/clap/include scripts/winhost.c -o "$L/winhost.exe" -lopengl32 -lgdi32 -luser32
   "$bin/x86_64-w64-mingw32-clang" -O1 -D_WIN32_WINNT=0x0A00 scripts/winapp.c -o "$L/winapp.exe" -luser32
   at_once=6
@@ -30,6 +31,7 @@ else
   cl=(cl /nologo /O1 /MT /D_CRT_SECURE_NO_WARNINGS "/Fo$(cygpath -w "$L")\\")
   export MSYS2_ARG_CONV_EXCL='*'
   "${cl[@]}" /std:c++17 /EHsc /I$V/clap/include /I$V/vst3sdk scripts/formats.cpp "/Fe$(cygpath -w "$L/formats.exe")" ole32.lib > "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
+  "${cl[@]}" /std:c++17 /EHsc /I$V/vst3sdk scripts/vst3view.cpp "/Fe$(cygpath -w "$L/vst3view.exe")" ole32.lib opengl32.lib gdi32.lib user32.lib >> "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
   "${cl[@]}" /std:c11 /I$V/clap/include scripts/winhost.c "/Fe$(cygpath -w "$L/winhost.exe")" opengl32.lib gdi32.lib user32.lib >> "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
   "${cl[@]}" /std:c11 /D_WIN32_WINNT=0x0A00 scripts/winapp.c "/Fe$(cygpath -w "$L/winapp.exe")" user32.lib >> "$L/cl.txt" || { cat "$L/cl.txt"; exit 1; }
   unset MSYS2_ARG_CONV_EXCL
@@ -109,6 +111,10 @@ done
 wait
 cat "$L"/*.said.txt | sort; ! grep -q '^FAIL' "$L"/*.said.txt || bad=1
 per=4; (( $(cat "$L"/*.said.txt | grep -c '^ok') >= n * per )) || bad=1
+# a panel taken out of its place and put back: the wrapper's part of it is the same in all
+for name in "${names[@]:0:3}"; do
+  win "$L/vst3view.exe" "$(native "$all/Common Files/VST3/$name.vst3/Contents/x86_64-win/$name.vst3")" > "$L/$name.vst3view.txt" && { say ok "the VST3's panel put back: $name"; grep '^skip' "$L/$name.vst3view.txt" || true; } || { say FAIL "the VST3's panel put back: $name"; cat "$L/$name.vst3view.txt"; }
+done
 app="$all/Vintage Synths/Vintage Synths.exe"; board="$all/Vintage Synths/Vintage Pedalboard.exe"
 details "$app" && details "$board" && details "$OUT/$exe" && say ok "names and versions" || say FAIL "the name and version of an app or the installer"
 win "$app" --silent --data "$(native "$L/app")" --tour --for 30 > "$L/app.txt" || true

@@ -247,12 +247,23 @@ echo "-- all in one host"
 source scripts/bundles.sh
 local p b=(); for p in $P; do named $p; b+=target/bundle/$NAME.component; done
 turn $one scripts/own_names.py check $b; turn target/panels $b 2>/dev/null | grep -v clap-wrapper
+# the wrapper's part of it is the same in all
+for p in ${P[1,3]}; do named $p; turn target/vst3view target/bundle/$NAME.component/Contents/MacOS/$NAME 2>/dev/null | grep '^ok\|^FAIL\|^skip' || { echo "FAIL $p: its VST3's panel isn't taken out and put back"; exit 1; }; done
 }
 closing() {
 use Mono-R82 Mo82
 # Freed memory is overwritten, so that using it shows. The graphics driver takes and returns some 95 MB when it likes; panels that stayed would take over 400.
 local got; got=$(MallocScribble=1 host reopen 24 600 255 | tail -1) || got="the host ended: $got"
 [[ $got =~ '^reopen: 0 views and 0 contexts left, (-?[0-9.]+) MB more, (-?[0-9.]+) of it on the heap$' ]] && (( match[1] < 200 && match[2] < 3 )) && echo "ok   closed panels leave memory: $got" || { echo "FAIL closed panels stay in memory: $got"; exit 1; }
+# A panel stays open while a host changes the rate or the block size, and works: before the unit is ready again, and after (F-2079)
+expect 'Cutoff = 0.8500' open idle rate 96000 512 drag 701 142 -16 get Cutoff
+expect 'Cutoff = 0.8500' open idle drag 701 142 -16 wait .3 get Cutoff
+expect 'Cutoff = 0.8500' open idle drag 701 142 -16 rate 44100 1024 get Cutoff
+expect 'Cutoff = 0.5500' open idle set Cutoff=.3 wait .3 drag 701 142 -16 wait .3 get Cutoff
+# and a knob held meanwhile is let go for the host too, or it would take it for held from then on
+expect 'touches = 1 begun, 1 ended' touches open hold 701 142 0 -16 idle rate 96000 512 drop touches
+expect 'touches = 1 begun, 1 ended' touches open hold 701 142 0 -16 idle drop wait .3 rate 96000 512 touches
+expect 'touches = 1 begun, 1 ended' touches open idle hold 701 142 0 -16 wait .3 rate 96000 512 drop touches
 }
 # a program needs both to ask for the microphone, which to macOS every input is
 allowed_to_hear() {
@@ -384,6 +395,7 @@ if (( hosts )); then
 clang -O2 -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/auhost.m -o target/auhost
 clang -O2 -Wall -fobjc-arc -framework AppKit -framework AudioToolbox -framework AudioUnit -framework CoreAudioKit scripts/panels.m -o target/panels
 clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/clap-wrapper/external/vst3sdk scripts/formats.cpp -o target/formats
+clang++ -std=c++17 -O1 -Wno-deprecated-declarations -x objective-c++ -fobjc-arc -I vendor/clap-wrapper/external/vst3sdk scripts/vst3view.cpp -framework AppKit -o target/vst3view
 fi
 (( ! $#first )) || together $first || { finish $$; costs; exit 1; }
 [[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
