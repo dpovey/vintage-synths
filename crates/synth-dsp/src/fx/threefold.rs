@@ -50,6 +50,8 @@ pub const INFO: Info = Info {
 };
 /// Until the slowest release has let go so far that nobody hears it.
 pub const TAIL_S: f32 = 30.0;
+/// How long its side chains take to come to rest after a knob was turned in a silence.
+const SETTLES_S: f32 = 2.0;
 
 /// The peak of a sine at digital full scale, as a studio's converters are often set: +4 dBu, the usual level, is at -18 dB.
 const FULL_V: f64 = 13.8;
@@ -156,6 +158,9 @@ struct Threefold {
     /// Volts for both gates, for this step and for the one before.
     drive: [[f64; 2]; 2],
     hands: Option<[f64; HANDS]>,
+    /// The knobs in the last sample of a rest, and for how many more samples it goes on by itself because one was turned.
+    seen: Option<[f32; MAX_KNOBS]>,
+    settles: usize,
     /// It has run since it was made or cleared. Before that the expander is shut, as with the power just on.
     awake: bool,
     /// Samples until the gate listens: the cell jumps shut when it starts, and it would hear that.
@@ -174,7 +179,7 @@ impl Threefold {
             rate: twice.then(Default::default), still: [0.0; 2], settle: pole(STILL_HZ, sr), sr,
             sound: sound::board(rate), amplifier: curves::amplifier(), line: Line::new(rate), clamps: Clamps::new(rate), rectifier: Rectifier::new(rate),
             hold: Hold::new(rate), peak: Peak::new(rate), lifters: Lifters::new(), lifted: 0.0, lift: Lift::new(host), meeting: Meeting::new(), met: [0.0; 2],
-            ahead: 0.0, ratio: 0.0, middle: [0.0; 2], drive: [[0.0; 2]; 2], hands: None, awake: false, deaf: 0, glide: pole(HAND_HZ, sr) as f64, needle: Needle::new(sr), lamps: [0.0; 2], fade: pole(8.0, sr),
+            ahead: 0.0, ratio: 0.0, middle: [0.0; 2], drive: [[0.0; 2]; 2], hands: None, seen: None, settles: 0, awake: false, deaf: 0, glide: pole(HAND_HZ, sr) as f64, needle: Needle::new(sr), lamps: [0.0; 2], fade: pole(8.0, sr),
         };
         it.clear();
         it
@@ -286,7 +291,16 @@ impl Effect for Threefold {
         self.hands = Some(now);
     }
     fn wake(&mut self) {
-        self.hands = None;
+        (self.hands, self.seen, self.settles) = (None, None, 0);
+    }
+    /// A switch or a knob that is turned in a silence moves the gates and the expander's capacitors, and the next note isn't to hear that: it goes on until they stand still again.
+    fn rest(&mut self, v: &[f32], samples: usize) {
+        let mut knobs = [0.0; MAX_KNOBS];
+        knobs[..v.len()].copy_from_slice(v);
+        if self.seen.replace(knobs).is_some_and(|seen| seen != knobs) { self.settles = (SETTLES_S * self.sr) as usize }
+        let some = samples.min(self.settles);
+        self.settles -= some;
+        for _ in 0..some { self.run(v, &mut [0.0], &mut [0.0]) }
     }
     /// It replaces the dry sound.
     fn levels(&self, _: &[f32]) -> [f32; 2] {
@@ -305,7 +319,7 @@ impl Effect for Threefold {
         self.peak.clear();
         self.hold.clear();
         self.lift.rest(OFF_V, [[circuit::LIFT_REST_V; 2]; 2]);
-        (self.hands, self.awake, self.lamps) = (None, false, [0.0; 2]);
+        (self.hands, self.seen, self.settles, self.awake, self.lamps) = (None, None, 0, false, [0.0; 2]);
         self.needle.clear();
         let drive = self.mixed(0.0);
         self.drive = [drive; 2];

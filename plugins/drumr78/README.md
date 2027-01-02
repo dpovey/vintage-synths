@@ -88,6 +88,6 @@ The MK2's PLAY and STOP turn START/STOP on and off; REWIND and FAST FORWARD load
 - **Some voices miss Roland's own test figures,** because the values that Roland printed do. The claves ring at 2366 Hz and not 2630, the rim shot is shorter and louder, and the cow bell is quieter. [The figures](../../notes/drum-r78.md#against-rolands-test-figures).
 - Pitch wheel and mod wheel do nothing.
 
-**What it costs,** on one core of an M5 Pro at 48 kHz: about 1 % while nothing sounds, 5 to 6 % with the first patch's rhythm, 12 to 13 % with Carnival Float, the dearest patch, and up to 26 % with every voice struck eight times a second.
+**What it costs,** on one core of an M5 Pro at 48 kHz: about 1 % while nothing sounds, 5 to 6 % with the first patch's rhythm, 12 to 13 % with Carnival Float, the dearest patch, and up to 26 % with every voice struck eight times a second, or 45 % by hand with every stroke of another loudness.
 
 How it works, with the measurements: [design](../../notes/drum-r78.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r78-based-on-the-roland-cr-78).

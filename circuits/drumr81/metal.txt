@@ -1,0 +1,52 @@
+# The TR-606's six oscillators and the two bands of their sum, for the cymbal and the hi-hats. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+# The first version is from serial number 148400 on, where R226 went "to shift the generator's frequency relative to others' for better CY sound"
+versions late early
+output high HIGH
+output low LOW
+
+C99 capacitor 15n in1 ground
+IC16a inverter HD14584 in1 osc1
+R226 resistor 680k/330k in1 osc1
+C107 capacitor 15n in6 ground
+IC16f inverter HD14584 in6 osc6
+R244 resistor 560k in6 osc6
+C108 capacitor 12n in5 ground
+IC16e inverter HD14584 in5 osc5
+R245 resistor 560k in5 osc5
+C109 capacitor 12n in4 ground
+IC16d inverter HD14584 in4 osc4
+R246 resistor 470k in4 osc4
+C98 capacitor 10n in2 ground
+IC16b inverter HD14584 in2 osc2
+R225 resistor 470k in2 osc2
+C97 capacitor 10n in3 ground
+IC16c inverter HD14584 in3 osc3
+R224 resistor 330k in3 osc3
+# their sum
+R229 resistor 150k osc1 sum
+R232 resistor 150k osc6 sum
+R231 resistor 150k osc5 sum
+R230 resistor 150k osc4 sum
+R228 resistor 150k osc2 sum
+R227 resistor 150k osc3 sum
+R210 resistor 1k sum ground
+# the high band, about 7 kHz
+C96 capacitor 1n sum c96
+R211 resistor 22k c96 minus1
+IC15a op-amp 3M plus1 minus1 high
+R212 resistor 82k minus1 high
+C95 capacitor 3.3n minus1 mid1
+C94 capacitor 3.3n mid1 high
+R223 resistor 560 mid1 ground
+R215 resistor 100k +15 plus1
+R209 resistor 100k plus1 ground
+# and the low one, about 3.5 kHz
+C92 capacitor 3.3n sum c92
+R221 resistor 33k c92 minus2
+IC15b op-amp 3M plus2 minus2 low
+R220 resistor 82k minus2 low
+C91 capacitor 6.8n minus2 mid2
+C90 capacitor 6.8n mid2 low
+R222 resistor 560 mid2 ground
+R214 resistor 100k +15 plus2
+R213 resistor 100k plus2 ground

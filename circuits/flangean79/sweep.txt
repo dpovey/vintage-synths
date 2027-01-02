@@ -1,0 +1,58 @@
+# What moves the clock of an A/DA Flanger: a slow triangle, the MANUAL knob, and the transistor that sets how quickly the clock's capacitor charges. Drawing and names as in sound.txt.
+supply +15 15
+supply lfo-supply 15
+supply clock-supply 15
+supply ic-supply 15
+output sweep TRIANGLE
+output control CLOCK
+
+# the triangle
+R55 resistor 47 +15 lfo-supply
+C22 capacitor 33u lfo-supply ground
+R56 resistor 68k lfo-supply t3-top
+# so that the triangle's top is where MANUAL's is, which the maker's calibration asks for
+T3 pot 20k t3-top turns t3-low at 0.118
+R57 resistor 82k t3-low ground
+IC4A chip MC1458 turns-plus turns square lfo-supply
+C23 capacitor 0.01u turns square
+R58 resistor 100k square turns-plus
+R59 resistor 75k sweep turns-plus
+R60 resistor 1k square speed-end
+P5 pot 500kC speed-end ramp-minus falls
+C24 capacitor 33u sweep c24-c25
+C25 capacitor 33u ramp-minus c24-c25
+IC4B chip MC1458 ramp-middle ramp-minus sweep lfo-supply
+R47 resistor 2.7k ramp-middle ground
+R61 resistor 2.7k ramp-middle lfo-supply
+
+# the volts of MANUAL. A pedal in place of the knob would go between R50 and ground
+R48 resistor 100k ic-supply third
+R49 resistor 51k third ground
+IC2A chip RC3403 third five five ic-supply
+R50 resistor 100 five pedal
+P3 pot 10kB ground manual five
+R51 resistor 22k five level
+R52 resistor 100k level ground
+R53 resistor 510k manual manual-minus
+R54 resistor 1M manual-minus manual-volts
+IC3D chip LM324 level manual-minus manual-volts ic-supply
+P4 pot 50kB sweep range manual-volts
+
+# the clock. T4 and T5 stand where it goes from 34.8 kHz to 1.3 MHz, as the maker's calibration has it
+R62 resistor 47 +15 clock-supply
+C26 capacitor 33u clock-supply ground
+R63 resistor 20k clock-supply t4-top
+T4 pot 20k t4-top level-4 t4-low at 0.378
+R64 resistor 20k t4-low ground
+C27 capacitor 4.7u level-4 ground
+R65 resistor 82k range t5-end
+T5 pot 100k t5-end control-minus at 0.203
+IC3C chip LM324 level-4 control-minus control clock-supply
+R66 resistor 51k control-minus control
+C28 capacitor 0.1u control-minus control
+R67 resistor 10k control ground
+IC5 p-channel CD4007 control charge charge-source
+R68 resistor 47 charge-source timing
+R69 resistor 1M timing charge
+C29 capacitor 51p timing clock-foot
+IC6 inverter CD4047 timing clock-foot

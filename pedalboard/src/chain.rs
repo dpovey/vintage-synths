@@ -10,8 +10,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
 use synth_dsp::door;
 use synth_host::clap::{MAX_EVENTS, MAX_FRAMES, Synth};
 
-/// On one board.
-pub const MOST: usize = 32;
+/// On one board: room for one of each, and some twice.
+pub const MOST: usize = 48;
+const _: () = assert!(crate::pedals::ALL.len() <= MOST);
 /// Inputs whose level is measured, for the player to pick one.
 pub const INPUTS: usize = 64;
 /// Seconds that a pedal takes to fade in or out; that a new one plays unheard before that; and the same for the whole board when it starts.

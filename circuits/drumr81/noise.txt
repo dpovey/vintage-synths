@@ -1,0 +1,17 @@
+# The TR-606's noise: a transistor's junction that breaks down, and its amplifier. Page 5 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+output white WN
+
+R151 resistor 100 +15 c54
+C54 capacitor 47u c54 ground
+R150 resistor 1M c54 junction
+Q31 npn 2SC945:P ground open junction
+C53 capacitor 1u plus junction
+R119 resistor 680k +15 plus
+R148 resistor 680k plus ground
+IC10b op-amp 700k plus minus white
+R116 resistor 1M minus white
+C36 capacitor 22p minus white
+R117 resistor 22k minus tm3
+# page 8: set for 130 mV
+TM3 pot 10kB tm3 c55 at 0.5
+C55 capacitor 1u c55 ground

@@ -7,6 +7,8 @@ const KNOB: f32 = 30.0;
 const FOLD: f32 = 12.0;
 /// The slot that a small switch slides in.
 const SLOT: Vec2 = vec2(38.0, 14.0);
+/// What is printed on a light plate.
+const INK: Color32 = Color32::from_rgb(0x16, 0x16, 0x18);
 /// Push buttons in a row, of which one stays down: a button, and from one to the next.
 const CAP: Vec2 = vec2(46.0, 30.0);
 const APART: f32 = 72.0;
@@ -107,6 +109,11 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
     p.thin(pos2(0.5 * r.min.x, jacks - 20.0), Align2::CENTER_CENTER, "OUT", 11.0, true);
     case(p, r, paint);
 
+    for (r, _) in &l.blocks {
+        p.fill(r.expand(1.5), 4.0, shade(170));
+        p.grad(*r, &[(0.0, Color32::from_gray(0xee)), (1.0, Color32::from_gray(0xd4))]);
+    }
+
     // the name between two rules
     let (x, y) = (r.center().x, jacks);
     for d in [-30.0, 36.0] { p.line(pos2(r.min.x + 40.0, y + d), pos2(r.max.x - 40.0, y + d), 2.0, p.ink()) }
@@ -120,6 +127,9 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
         p.thin(at + vec2(0.0, 17.0), Align2::CENTER_CENTER, title, 11.0, true);
     }
     for c in &l.controls {
+        let plated = l.blocks.iter().any(|(r, _)| r.contains(c.rect.center()));
+        let dark = Pen { p: p.p.clone(), s: p.s, style: Style { ink: INK, ..p.style } };
+        let p = if plated { &dark } else { p };
         let _own = p.own(c);
         let (q, m) = (&ps[c.index], c.rect.center());
         let hot = v.hover == Some(Hit::Control(c.index));
@@ -128,7 +138,10 @@ pub(super) fn panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v:
                 switch(p, m, q.value() > 0.5, hot);
                 p.thin(m + vec2(0.0, SWITCH + 14.0), Align2::CENTER_CENTER, c.label, 12.0, true);
             }
-            Kind::Switch(names) => slide(p, m, names, q.value() > 0.5, hot),
+            Kind::Switch(names) => {
+                slide(p, m, names, q.value() > 0.5, hot);
+                p.thin(m + vec2(0.0, 18.0), Align2::CENTER_CENTER, c.label, 12.0, true);
+            }
             Kind::Choice(names) => buttons(p, c, names, (q.value() * q.steps().unwrap_or(1) as f32).round() as u8, hot),
             _ => {
                 let marks = if let Kind::Rotary(names) = c.kind { names.len() - 1 } else { 10 };

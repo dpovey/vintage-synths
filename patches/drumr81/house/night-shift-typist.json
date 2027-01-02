@@ -1,0 +1,10 @@
+{
+  "name": "Night Shift Typist",
+  "basis": "our own",
+  "demo": "24:6.56:.05",
+  "values": {
+    "tempo": 148, "volume": 0.8, "vary": 1, "every": 4, "accent": 0.8, "bd_level": 0.7, "sd_level": 0.5, "hh_level": 0.65,
+    "a_ac": 5193, "a_bd": 513, "a_sd": 4112, "a_ch": 65535, "b_ac": 9362, "b_bd": 16961, "b_sd": 4112, "b_oh": 16384,
+    "b_ch": 49151, "f_ac": 65365, "f_bd": 4369, "f_sd": 56173, "f_ch": 65535
+  }
+}

@@ -164,7 +164,10 @@ The claves and the rim shot are higher there than the drawing gives. The bongos 
 - **Accent:** 0, 7.7 and 13.3 dB with ACCENT at 0, half and full.
 - **Keys while the rhythm fades:** they play at full loudness, through a second amplifier that the fades don't move, and neither cuts the other off. The original has one amplifier and no keys.
 - **A key's trigger** lasts 5 ms at any tempo, so a second stroke 12 ms after the first is heard. The guiro's keys last 11 and 5 clocks.
-- **All notes off** ends what sounds within 20 ms, and the rhythm runs on.
+- **All notes off** ends what sounds within 20 ms, and the rhythm runs on. A stroke in the same sample or up to 3 ms later is whole, and what sounded still fades.
+- **A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it; each circuit is there four times. Beside one that rings, its own voice or one that shares the circuit, 10 to 300 ms before, at velocities of 3 to 64, each is as loud as by itself within 0.1 dB, and what rings within 0.5 (F-2045).
+  Plain and accented strokes share one copy, as on the original. With all four ringing, the weakest gives way, but never a stroke that has just begun (F-2046).
+- **Hi-hat, cymbal and maracas follow the velocity** like all other voices: a hi-hat at 25 is 13 dB softer than when they opened their transistor less far.
 - **Fades:** with FADE OUT off the sound is gone 0.1 s after STOP, with SHORT after 3.6 s and with LONG after 8.7 s.
 - **The guiro** scrapes for 0.48 s at 120 beats a minute in the test's rhythm and 0.94 s at 60. Every other voice changes by less than 0.1 dB from 40 to 300.
 
@@ -202,6 +205,7 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 | 0.9 (116) | 5.1 (634) | 11.5 (1,350) | 23.7 (2,768) |
 
 The instructions repeat to half a percent. The share of a core hangs on what else the Mac does: another run of these gave 0.8, 6.0, 12.7 and 25.5 %. FINE takes up to twice as much.
+Played by hand, where hardly two strokes are as loud, a beat on four voices takes 6 %, and every voice on every sixteenth at 120, which keeps all four copies of each circuit ringing, 25 to 45; with FINE 10, and 53 to 86 (F-2046).
 
 **In a browser** (`web/test.mjs` in Chromium) it opens, a key is heard, and START/STOP starts and stops the rhythm.
 

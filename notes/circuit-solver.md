@@ -36,6 +36,7 @@ simulation 12 to 34 dB more closely than the formula it replaced (F-689). The re
 6. **Say what is emptied within a sample** (`Circuit::emptied`): a capacitor that a transistor shorts. Otherwise its voltage swings from sample to sample and hard strokes sound different (F-621). To find such a place, add a microvolt to the input:
    what comes out must hardly change, as in `a_microvolt_is_not_heard`.
    The same goes for a capacitor that a diode or transistor fills within about a sample, as a pulse does: it is left with more than the pulse had, 22 V from 14 in the worst case (F-746).
+   If a coil rings on through such a capacitor, say `Circuit::damped` instead, which neither swings nor ends the ring. And let a test change the input by a billionth: what differs should stay that small (F-2020).
 7. **Let a pair that turns over within a sample charge its capacitor with the mean** (`Circuit::switched`, for `Steps`): a comparator, or an input pair with much gain in its loop. Solved only at the end of each sample, high notes lock to whole samples (F-664).
    Only the capacitor's charge is a mean. What the bases take pulls at the feedback at once, so it is an ordinary `pair` beside it; averaged too, high notes go sharp. Tell `switched` how many ohms that current goes through, because the bases' voltage then lingers while the pair turns over (F-697).
 8. **Start it at its bias.** A circuit with a supply takes seconds to charge its large capacitors, and thumps. Solve the same circuit without the capacitors once, `charge` each to the volts it would have, and call `begins_here`, so that `settle` goes back there. `Steps::at_rest` does all of it for a circuit that rests in one place, as in `Eight` in [`voicing.rs`](../plugins/stringa74/src/voicing.rs).
@@ -58,11 +59,13 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Fuzz-Da66 |  | 480 | 371 (4.0 %) | 770 (10.7 %) | 17 (0.1 %) |
 | Fuzz-Se73 |  |  | 337 (4.1 %) | 548 (7.9 %) | 17 (0.1 %) |
 | Fuzz-Ty75 |  |  | 634 (6.4 %) | 2,097 (21.8 %) | 17 (0.1 %) |
+| Fuzz-If75 |  |  | 496 (4.6 %) | 1,504 (12.4 %) | 20 (0.1 %) |
 | Drive-Ib79 |  | 832 | 548 (5.4 %) | 889 (13.7 %) | 17 (0.1 %) |
 | Phase-Se68 | 1,325 | 580 | 577 (4.7 %) | 2,438 (19.1 %) | 48 (0.4 %) |
 | Phase-Mx74 |  | 292 | 244 (2.1 %) | 603 (5.5 %) | 25 (0.2 %) |
 | Phase-Mx75 |  | 190 | 147 (1.4 %) | 218 (2.5 %) | 26 (0.2 %) |
 | Filter-Ma74 |  | 253 | 214 (1.8 %) | 387 (3.9 %) | 18 (0.1 %) |
+| Filter-Sy75 |  |  | 397 (2.9 %) | 720 (5.2 %) | 21 (0.1 %) |
 | Flange-Eh78, which has no part that bends |  | 279 | 279 (2.1 %) | 292 (2.2 %) | 20 (0.2 %) |
 | Wah-Du82 | 543 | 233 | 206 (1.8 %) | 496 (4.9 %) | 17 (0.1 %) |
 | Bass-R81 | 1,415 | 975 | 694 (6.2 %) | 761 (6.9 %) | 182 (1.3 %) |
@@ -75,9 +78,10 @@ Whole plug-ins as they open, at 48 kHz, for a second of sound. Compare the milli
 | Drum-R80 | 56 | 56 | 56 (0.4 %) | 3,433 (31.7 %) | 55 (0.3 %) |
 | Drum-R78 |  |  | 444 (4.4 %) | 1,951 (20.4 %) | 60 (0.4 %) |
 | Drum-R83 |  | 87 | 84 (0.6 %) | 2,269 (20.9 %) | 82 (0.6 %) |
+| Drum-R81 |  |  | 31 (0.2 %) | 3,039 (21.9 %) | 30 (0.2 %) |
 | Comp-Te62 |  | 298 | 269 (3.1 %) | 406 (5.1 %) | 181 (1.9 %) |
 
-Drum-R80 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
+Drum-R80, Drum-R81 and Drum-R83 open with an empty pattern, so their everything counts: 4,059 and 2,973 for the first and the last in 0.4.0. The sweeps of the phasers and the flanger go on at rest.
 
 Desk-E71 and Grid-E71 go on at full cost once a key has been touched, because their circuits are never off (F-1029). Desk-E71's dearest patch among those measured, Far Carriage, takes 1,755 all the time, 15 % of a core.
 
@@ -103,6 +107,8 @@ The answer is the same as `Steps` gives: Organ-H55's circuits agree to 128 dB be
 
 - **Its valves must not switch,** and each needs a grid that holds no steady volts of its own: a part that changes may not carry a steady current, or the rest would move. `Tangent::new` says so if it does.
 - **It is for one voice.** For several, or for parts that switch, use `Steps`.
+- **Where a sample jumps too far** for Newton's method, it is looked for again from up to 50 other places, spread over the voltages that the parts can have (F-1969). Full-scale noise needs this.
+- **`hush` leaves out what can't be heard:** below the current that it is given, a valve counts as its slope alone.
 - **Test it against `Steps`** with the same circuit, as `they_are_as_the_solver` in [`plugins/organh55`](../plugins/organh55/src/circuits/tests.rs) does.
 
 **A square wave that switches a transistor** has edges within samples. `Steps::shared` solves such a sample once for each side of the edge and takes the mean by how long each lasts; one solution at the voltage in the middle is ten times further off (F-896). A circuit whose oscillators never stop needs them to have run a while, then `Steps::begins_here`, or its capacitors charge up during the first strokes.
@@ -174,6 +180,7 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Drive-Pc79 | the whole sound path of the [Rat](drive-pc79.md), with a simpler model of its chip; 8 steps a sample | S | |
 | done | Fuzz-Eh70 | the whole sound path of the [Big Muff](fuzz-eh70.md) in four versions, which share one list of steps; 4 steps a sample | S | |
 | done | Filter-Ma74 | the whole sound path of the [Maestro FSH-1](filter-ma74.md), a follower and two CA3080s; its envelope follower, clock and sample-and-hold are formulas, worked out once a sample | S | |
+| done | Filter-Sy75 | the whole sound path of the [Harmonic Energizer](filter-sy75.md), a follower and the four amplifiers of two TL022; 4 steps a sample | S | |
 | done | Filter-Mu72 | the whole sound path of the [Mu-Tron III](filter-mu72.md), four op-amps; its envelope follower, lamp and light sensors are formulas, worked out once a sample | S | |
 | done | Organ-Vo66 | the [Vox Continental's](organ-vo66.md) generator cards, 14 transistors each, solved beforehand at 8 million steps a second, and played from their harmonics; its preamplifiers and its vibrato as you play. | M | |
 | done | Flange-Eh78 | the sound path of the [Deluxe Electric Mistress](flange-eh78.md) round its delay chip, which is a [block of its own](bucket-brigade.md); nothing in it bends, so it is a linear circuit | S | |
@@ -181,16 +188,20 @@ A synth moves where its circuit is known, even if it then sounds the same: the a
 | done | Chorus-R79 | the sound path of the [Roland Dimension D](chorus-r79.md), both sides, round the same two blocks; the rest is linear | S | |
 | done | Echo-Eh78 | the sound path of the [Deluxe Memory Man](echo-eh78.md) round the same two blocks, with feedback round both; its first amplifier, which cuts sounds off, is solved by hand and the rest is linear | S | |
 | done | Echo-Bo81 | the sound path of the [Boss DM-2](echo-bo81.md) round the same two blocks, as four circuits with four transistors and two op-amps that stop at their supply; the foot switch's transistor is a resistance that moves | S | |
+| done | Chorus-Bo79 | the sound path of the [Boss CE-2](chorus-bo79.md) round one delay chip, as four circuits with three transistors and two op-amps that stop at their supply; its triangle is solved for two capacitors | S | |
 | done | Echo-R77 | the amplifiers, pots and tone controls of the [RE-301](echo-r77.md); the recording amplifier bends, the rest is linear. Tape, motor, delay chip and spring are models | M | |
 | done | Fuzz-Da66 | the whole sound path of the [Fuzz Face and the Rangemaster](fuzz-da66.md), with the guitar's coil and volume pot before it; three fuzzes share one list of steps; 4 steps a sample | S | |
 | done | Fuzz-Se73 | the whole sound path of the [FY-2](fuzz-se73.md), two transistors and a filter, with the guitar before it; 4 steps a sample | S | |
 | done | Fuzz-Ty75 | the whole sound path of the [Octavia](fuzz-ty75.md), three transistors, a transformer as resistors round one coil, and two diodes, with the guitar before it; 4 steps a sample | S | |
+| done | Fuzz-If75 | the whole sound path of the [Harmonic Percolator](fuzz-if75.md) in two sets of values, two transistors and two diodes, with the guitar before it; 4 steps a sample | S | |
 | done | Phase-Mx74 | the whole sound path of the [Phase 90](phase-mx74.md), with ideal chips, and its oscillator | S | |
 | done | Drive-Ib79 | the whole sound path of the [Tube Screamer](drive-ib79.md) in two versions and of the SD-1, cut at the chips' outputs into four circuits; 4 steps a sample | S | |
 | done | Phase-Mx75 | the whole sound path of the [Phase 45](phase-mx75.md), with ideal chips in its stages, and its oscillator | S | |
 | done | Phase-Mu75 | both sound paths of the [Bi-Phase](phase-mu75.md), twenty op-amps, worked out by hand from the same list of parts, as its ideal chips cut them into pieces of one sum each; the solver gives the same and is the test. The solver makes a table of what lights its LEDs; its sweep generators are formulas | M | |
 | done | Comp-Ad72 | the transistor that turns the sound down in the [F760X](comp-ad72.md); what only bends round it is solved once, when the plug-in starts, and played as curves | S | |
+| done | Comp-Ur70 | the transistor that turns the sound down in the [1176LN](comp-ur70.md) with the three of its preamplifier, as half of the sound goes back to its gate; the line amplifier as a curve, the side chain's capacitors by hand | S | |
 | done | Phase-Eh74 | the whole sound path of the [Small Stone](phase-eh74.md), its four chips a [block of their own](../crates/synth-dsp/src/transconductance.rs); its sweep is the circuit's two turning points and the curve between, as formulas | S | |
+| done | Flange-An79 | the whole sound path of the [A/DA Flanger](flange-an79.md) round its delay chip, and its threshold. Its sweep is formulas and a table | M | |
 | done | Phase-Mx76 | the oscillator of the [Phase 100](phase-mx76.md) with the transistors that light its LEDs. Its sound path is formulas, one for each stage, held to the solver and to ngspice | S | |
 | – | Phase-Cm74, Chorus-R82, Ensemble-A74, Talk-E76, Talk-E77 | not looked into yet | ? | |
 | no | Digi-Y83, Hybrid-R87, Sample-F83, Drum-L82, Drum-Ob80, Pitch-Ev75, Tape-70 | digital or sampled, or a tape machine: the sound isn't in a circuit of parts | | |

@@ -1,0 +1,10 @@
+{
+  "name": "Triplet Turnstile",
+  "basis": "our own",
+  "demo": "24:8.0:.05",
+  "values": {
+    "tempo": 120, "scale": 0, "last": 12, "vary": 1, "every": 4, "accent": 0.6, "bd_level": 0.8, "hh_level": 0.5,
+    "a_ac": 585, "a_bd": 65, "a_sd": 520, "a_ch": 2925, "b_ac": 585, "b_bd": 325, "b_sd": 520, "b_ch": 2925,
+    "f_ac": 585, "f_bd": 65, "f_sd": 3840, "f_lt": 240, "f_ht": 14
+  }
+}

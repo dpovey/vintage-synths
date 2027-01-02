@@ -81,6 +81,10 @@ impl Circuit {
     pub fn soft_p_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
         [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Valve(2.0 * 0.02585, shut, 2.0), (a, gate), vec![(a, b, 1.0)], amperes))
     }
+    /// The same for an n-channel one.
+    pub fn soft_n_channel(&mut self, gate: Node, drain: Node, source: Node, amperes: f64, shut: f64) -> [Which; 2] {
+        [(source, drain), (drain, source)].map(|(a, b)| self.bend(Curve::Valve(2.0 * 0.02585, shut, 2.0), (gate, a), vec![(b, a, 1.0)], amperes))
+    }
     /// Holds its anode no more than `volts` below its cathode: what it passes there is `amperes`. The other way round it passes nothing here.
     pub fn zener(&mut self, cathode: Node, anode: Node, volts: f64, amperes: f64) -> Which {
         self.bend(Curve::Limit(volts), (cathode, anode), vec![(cathode, anode, 1.0)], amperes)
@@ -379,6 +383,7 @@ impl<const S: usize, const B: usize, const E: usize, const L: usize, const O: us
     pub fn new(c: &Circuit, outside: [In; E], linked: [In; L], outputs: [Out; O], sample_rate: f64) -> Self {
         assert!(c.capacitors.len() == S && c.bends.len() == B, "{} capacitors and {} bending parts", c.capacitors.len(), c.bends.len());
         assert!(c.bends.iter().all(|b| b.charges.is_none()), "only `Steps` has `switched` pairs");
+        assert!((0..c.capacitors.len()).all(|i| !c.is_damped(i)), "only `Steps` has `damped` capacitors");
         let inputs: Vec<In> = outside.iter().chain(&linked).copied().collect();
         let z = Linear::new(c, &inputs, sample_rate).expect("a node of the circuit goes nowhere");
         let between = |d, a, b| z.between(d, a, b);

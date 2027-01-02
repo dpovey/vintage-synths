@@ -29,8 +29,9 @@ impl<M: Machine, const N: usize> Stage<M, N> {
 
 pub struct Stepped<M, const N: usize> {
     sr: f32,
-    /// For 2, 4 and 8 steps. The last is made when it is first needed.
-    stages: [Option<Stage<M, N>>; 3],
+    /// For 2, 4 and 8 steps. The last is made when it is first needed. Each in memory of its own: a machine has tens of kilobytes, and whatever holds three of them is moved over the stack several
+    /// times as a plug-in is made.
+    stages: [Option<Box<Stage<M, N>>>; 3],
     now: usize,
     ahead: bool,
     /// What came out last, and what is left of it after a change of steps.
@@ -48,7 +49,7 @@ impl<M: Machine, const N: usize> Stepped<M, N> {
         all
     }
     fn make(&mut self, i: usize) {
-        if self.stages[i].is_none() { self.stages[i] = Some(Stage::new(self.sr, 2 << i)) }
+        if self.stages[i].is_none() { self.stages[i] = Some(Box::new(Stage::new(self.sr, 2 << i))) }
     }
     fn wanted(&self, fine: bool) -> usize {
         let most = if self.ahead { FINEST_HZ } else if fine { FINE_HZ } else { 0.0 };
@@ -66,6 +67,8 @@ impl<M: Machine, const N: usize> Stepped<M, N> {
         self.settle();
         self.rest = last;
     }
+    /// How many times a second the circuits are solved while somebody waits for it, and nothing if the host renders ahead of time.
+    pub fn live_hz(&self) -> f32 { if self.ahead { 0.0 } else { self.steps() as f32 * self.sr } }
     /// How many steps there are to a sample of the host's.
     pub fn steps(&self) -> usize { 2 << self.now }
     fn stage(&mut self) -> &mut Stage<M, N> { self.stages[self.now].as_mut().expect("made before it is chosen") }
@@ -119,6 +122,16 @@ mod tests {
         }
     }
 
+    /// However large a machine is, what holds its stages is small.
+    #[test]
+    fn a_large_machine_is_not_moved_over_the_stack() {
+        struct Large { _all: [f64; 5000] }
+        impl Machine for Large {
+            fn new(_: f32) -> Self { Self { _all: [0.0; 5000] } }
+            fn settle(&mut self) {}
+        }
+        assert!(size_of::<Stepped<Large, 7>>() < 200);
+    }
     #[test]
     fn the_steps_go_by_the_host_and_the_switch() {
         for (sr, live, fine, ahead) in [(44100.0, 2, 4, 8), (48000.0, 2, 4, 8), (96000.0, 2, 2, 4), (192000.0, 2, 2, 2), (384000.0, 2, 2, 2)] {
@@ -128,6 +141,7 @@ mod tests {
                 s.ahead(a);
                 s.fine(f);
                 *g = s.steps();
+                assert_eq!(s.live_hz(), if a { 0.0 } else { *g as f32 * sr });
             }
             assert_eq!(got, [live, fine, ahead, ahead], "{sr}");
         }

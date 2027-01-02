@@ -80,6 +80,8 @@ impl Effect for Drive {
     fn gap_s(&self, _: &[f32]) -> f32 {
         0.0
     }
+    /// What is turned while nothing plays is there when the next note comes.
+    fn wake(&mut self) { self.set = None }
     fn clear(&mut self) {
         (self.side, self.set) = ([Side::new(); 2], None);
     }

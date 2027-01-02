@@ -248,6 +248,8 @@ impl Effect for Phase {
     fn gap_s(&self, _: &[f32]) -> f32 {
         TAIL_S
     }
+    /// What is turned while nothing plays is there when the next note comes.
+    fn wake(&mut self) { self.knobs = None }
     fn clear(&mut self) {
         (self.held, self.knobs, self.follower.level) = ([[0.0; STAGES]; 2], None, 0.0);
         self.fault.clear();

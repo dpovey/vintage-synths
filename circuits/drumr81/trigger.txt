@@ -1,0 +1,20 @@
+# What strikes the TR-606's voices: the common trigger, which an accent makes higher. Page 4 of Roland's TR-606 service notes of 6 January 1982, on the main board. How to read this: circuits/README.md
+input pulse PI2
+input accent AC
+output trigger TRIG
+
+D6 diode 1S2473 pulse base
+D7 diode 1S2473 both pulse
+D12 diode 1S2473 both accent
+R41 resistor 47k +5 both
+R42 resistor 33k both ground
+Q10 npn 2SC945:P both r40 ground
+R40 resistor 22k r40 b9
+R39 resistor 4.7k b9 +15
+Q9 pnp 2SA733:P b9 vr2 +15
+VR2 pot 10kB vr2 base falls
+R43 resistor 4.7k base ground
+R53 resistor 100 +15 c14
+C14 capacitor 47u c14 ground
+Q11 npn 2SC945:P base c14 trigger
+R44 resistor 4.7k trigger ground

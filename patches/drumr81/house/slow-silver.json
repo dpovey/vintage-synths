@@ -1,0 +1,10 @@
+{
+  "name": "Slow Silver",
+  "basis": "our own",
+  "demo": "24:12.9:.05",
+  "values": {
+    "tempo": 74, "vary": 1, "every": 4, "accent": 0.55, "bd_level": 0.85, "sd_level": 0.65, "cy_level": 0.5,
+    "hh_level": 0.45, "a_ac": 4113, "a_bd": 1153, "a_sd": 4112, "a_oh": 16384, "a_ch": 5589, "b_ac": 4113,
+    "b_bd": 33797, "b_sd": 4112, "b_ch": 21973, "f_ac": 4369, "f_bd": 1025, "f_sd": 55312, "f_cy": 1
+  }
+}

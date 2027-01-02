@@ -69,7 +69,8 @@ fn plays_for_a_script() {
 impl Kit {
     /// Solved as if it sounded, without a stroke.
     fn wake(&mut self, d: Drum) {
-        self.life[group(d)] = Life { awake: true, quiet: 0 };
+        let l = &mut self.copies[0].life[group(d)];
+        (l.ring.awake, l.quiet) = (true, 0);
         self.ways[0].awake = true;
     }
 }
@@ -279,4 +280,22 @@ fn high_has_more_treble_than_low() {
         println!("HIGH at {hz} Hz: {got:+.2} dB, drawn {want:+.2}");
         assert!((got - want).abs() < 0.2, "{hz}");
     }
+}
+/// What gives way when more strokes of different loudness ring than there are copies.
+#[test]
+fn played_by_hand_nothing_is_missed() {
+    use Drum::*;
+    let allowed = bench::Allowed { patterns: [-30.0, 0.95, 0.5], low: [-14.0, 0.95, 1.0], others: [-10.0, 0.95, 3.0] };
+    bench::played_by_hand(COPIES, [Hat, Cymbal], &[Conga, LowBongo, Bass, HighBongo], &[Snare, Maracas, Tambourine, Guiro, Metal, Bell], &allowed, with_copies, |kit, d, loud| kit.hit(d, false, 0.005, loud, false), |kit| kit.next(&ALL_UP, Fades::default())[0]);
+}
+/// Two strokes at once, while every copy rings.
+#[test]
+fn strokes_fall_together_and_all_are_heard() {
+    use Drum::*;
+    bench::strokes_fall_together(COPIES, &[[Hat, Cymbal], [Hat, Maracas], [Cymbal, Maracas]], [0.9, 1.0], with_copies, |kit, d, loud| kit.hit(d, false, 0.005, loud, false), |kit| kit.next(&ALL_UP, Fades::default())[0]);
+}
+fn with_copies(copies: usize) -> Kit {
+    let mut kit = Kit::new(96e3);
+    kit.copies = vec![kit.copies[0].clone(); copies].into();
+    kit
 }

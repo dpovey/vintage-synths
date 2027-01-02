@@ -1,0 +1,10 @@
+{
+  "name": "Thirty-Seconds",
+  "basis": "our own",
+  "demo": "24:8.57:.05",
+  "values": {
+    "tempo": 140, "scale": 3, "vary": 1, "every": 3, "accent": 0.7, "bd_level": 0.85, "hh_level": 0.55, "a_ac": 257,
+    "a_bd": 16385, "a_sd": 256, "a_ch": 54773, "b_ac": 257, "b_bd": 65, "b_sd": 256, "b_ch": 65365, "f_ac": 257,
+    "f_bd": 1025, "f_sd": 64768, "f_ch": 255
+  }
+}

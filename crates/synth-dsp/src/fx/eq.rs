@@ -44,6 +44,8 @@ impl Effect for Eq {
     fn gap_s(&self, _: &[f32]) -> f32 {
         0.0
     }
+    /// What is turned while nothing plays is there when the next note comes.
+    fn wake(&mut self) { self.gain = None }
     fn clear(&mut self) {
         (self.low, self.high, self.gain) = ([0.0; 2], [0.0; 2], None);
     }

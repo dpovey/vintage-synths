@@ -1,7 +1,7 @@
 # Effects to build next
 
 A list for whoever picks the next effect plug-in: pedals and studio units, from a search for schematics, manuals and recordings on 30 December 2026. The aim is to build them all, in time.
-Twenty-five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mu75](phase-mu75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Echo-Bo81](echo-bo81.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md), [Comp-Ad72](comp-ad72.md) and [Rotor-Le63](rotor-le63.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
+Thirty-one are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Drive-Pc79](drive-pc79.md), [Fuzz-Eh70](fuzz-eh70.md), [Fuzz-Da66](fuzz-da66.md), [Fuzz-Se73](fuzz-se73.md), [Fuzz-Ty75](fuzz-ty75.md), [Fuzz-If75](fuzz-if75.md), [Filter-Ma74](filter-ma74.md), [Filter-Mu72](filter-mu72.md), [Filter-Sy75](filter-sy75.md), [Phase-Mx74](phase-mx74.md), [Phase-Mx75](phase-mx75.md), [Phase-Mu75](phase-mu75.md), [Phase-Mx76](phase-mx76.md), [Flange-Eh78](flange-eh78.md), [Flange-An79](flange-an79.md), [Drive-Ib79](drive-ib79.md), [Comp-Te62](comp-te62.md), [Echo-R77](echo-r77.md), [Chorus-Bo79](chorus-bo79.md), [Chorus-Bo85](chorus-bo85.md), [Chorus-R79](chorus-r79.md), [Echo-Eh78](echo-eh78.md), [Echo-Bo81](echo-bo81.md), [Plate-Et57](plate-et57.md), [Phase-Eh74](phase-eh74.md), [Comp-Ad72](comp-ad72.md), [Comp-Ur70](comp-ur70.md), [Rotor-Le63](rotor-le63.md) and [Eq-Pu61](eq-pu61.md). The others are research and a plan only. How to go about one: [Building an effect from its circuit](building-an-effect.md). "Size" compares the rows with each other.
 
 "Seen" means that we opened the document and it is what it says. "Listed" means that a search or a catalogue names it. Who used what is from the page linked there, or from memory where it says so: check it before a manual repeats it.
 
@@ -27,9 +27,10 @@ Twenty-five are built: [Phase-Se68](phase-se68.md), [Wah-Du82](wah-du82.md), [Dr
 | 7, built | Mu-Tron Bi-Phase | two phasers that share two sweep generators and a pedal | M | no type is given for its light sensors, and no recording we may use found |
 | 7, built | MXR Phase 45 and Phase 90 | recordings of a 45, and a paper on the 90 | S each | each pedal's transistors differ. The 45 is a circuit of its own, not a switch on the 90 |
 | 8, built | Roland RE-301, the RE-201 with a chorus | its tape loop then serves the Echoplex and the Echorec | L | the notes give no number for the tape's overload, nor how much it wavers; no recording with its dry sound found |
-| 9 | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its valves and transformers are most of the colour, and least described |
+| 9, built | Pultec EQP-1A | boosts and cuts the same bass at once; a passive network we can calculate from its parts | M | its output transformer's iron is fitted to one published distortion, the other two to assumed ones; no recording that we may use found |
 | 10, built | Audio & Design F760X "Compex" | compressor, limiter and expander on one transistor; named among the Radiophonic Workshop's effects | M | no recordings we may use found |
-| 10, next | UREI 1176LN, then Fairchild 670 | the fast compressor, whose gain cell is of the same kind as the F760's, and the valve one | M, L | no recordings we may use found |
+| 10, built | UREI 1176LN | the fast compressor, whose gain cell is of the same kind as the F760's | M | its transistor was picked by the maker; the one recording is at one setting |
+| 10, next | Fairchild 670 | the valve compressor | L | no recordings we may use found |
 
 After these, take the lists below in any order.
 
@@ -60,16 +61,16 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Mu-Tron III | [Bootsy Collins](https://www.guitarworld.com/features/the-mu-tron-iii-without-it-there-aint-no-bootsy) | seen: [the maker's drawing](https://www.pisotones.com/MuTron-III/imgs/mutron3.jpg), [patent](https://patents.google.com/patent/US3911776A/en), [redraw](https://generalguitargadgets.com/pdf/ggg_neutron_sc.pdf) | S |
 | Maestro FSH-1 | Frank Zappa (from memory) | [built](filter-ma74.md). Seen: [redraw with every value](https://generalguitargadgets.com/pdf/ggg_fsh_sc_orig.pdf), [a photograph of its board](https://www.matrixsynth.com/2022/04/vintage-tom-oberheim-designed-maestro.html) | S |
 | MXR Envelope Filter | a filter that opens with how hard you play; a clock switches its parts on and off to move it | seen: [redraw](https://generalguitargadgets.com/wp-content/uploads/mxr_envelope_filter_sc.gif) | S |
-| Systech Harmonic Energizer | [Frank Zappa, Adrian Belew](https://delicious-audio.com/interchange-noises-on-air/) | seen: [a clone's document with schematic](https://aionfx.com/app/files/docs/parsec_documentation.pdf): one filter, with its frequency, width and gain on knobs | S |
+| Systech Harmonic Energizer | [Frank Zappa, Adrian Belew](https://delicious-audio.com/interchange-noises-on-air/) | built: [Filter-Sy75](filter-sy75.md#sources) has the sources, which all go back to one tracing | S |
 | **Flangers** | | | |
 | Electro-Harmonix Deluxe Electric Mistress | Andy Summers of The Police (from memory) | seen: [redraw with its first chip, the SAD1024](https://generalguitargadgets.com/pdf/ggg_dmist_sc.pdf); [a clone's document with schematic](https://madbeanpedals.com/projects/_folders/FilterMod/pdf/CurrentLover24.pdf) | built |
 | MXR 117 | Eddie Van Halen, "Unchained" (from memory) | no maker's found; seen: [a clone's schematic](https://madbeanpedals.com/projects/_folders/FilterMod/pdf/Collosalus2022.pdf), with another delay chip | S |
 | Boss BF-2 | Robert Smith of The Cure (from memory) | seen: [a clone's schematic](https://madbeanpedals.com/projects/_folders/FilterMod/pdf/Fraudhacker.pdf); listed: [the factory's](https://elektrotanya.com/boss_bf-2_flanger_sch.pdf/download.html) | S |
-| A/DA Flanger | its very wide sweep (from memory) | seen: [the maker's schematics of revisions 3 and 4, parts lists, manual and calibration sheet](https://moosapotamus.net/2012/01/a-da-flanger-sad1024/), in the archive on that page | S-M |
+| A/DA Flanger | its very wide sweep (from memory) | seen: [the maker's schematics of revisions 3 and 4, parts lists, manual and calibration sheet](https://moosapotamus.net/2012/01/a-da-flanger-sad1024/), in the archive on that page. Both drawings have the MN3010; the first units had an SAD1024A | built |
 | **Choruses** | | | |
 | Boss CE-1 | the first chorus pedal | [what it can be matched to](vintage-choruses.md) | S |
 | Roland Dimension D | studio chorus | seen: [service notes](https://archive.org/details/roland_SDD-320_SERVICE_NOTES) | built |
-| Boss CE-2 | the small chorus pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossCE-2.gif); [stage by stage](https://electrosmash.com/posts/boss-ce2-analysis/) | S |
+| Boss CE-2 | the small chorus pedal | built: [Chorus-Bo79](chorus-bo79.md) | S |
 | Boss CE-3 | its stereo successor | seen: [Boss's service notes](https://archive.org/details/lost_manuals_Boss--CE-3--service--ID10972), with the schematic and the sweep's rates; [recordings](vintage-choruses.md#ce-3) | S |
 | Boss DC-2 | the Dimension D as a pedal | seen: [factory schematic](https://generalguitargadgets.com/wp-content/uploads/BossDC-2.gif) | built |
 | Electro-Harmonix Small Clone | [Kurt Cobain, "Come As You Are"](https://catalinbread.com/blogs/kulas-cabinet/electro-harmonix-small-clone) | seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/FilterMod/pdf/Touchstone24.pdf), with the MN3007. Units had either of two delay chips, by the page on the left | S |
@@ -78,7 +79,7 @@ hardware clones, and nearer than a second original, which the authors suspect wa
 | Electro-Harmonix Big Muff | [Carlos Santana, David Gilmour](https://en.wikipedia.org/wiki/Big_Muff); [J Mascis](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part2.html) | seen: redraws of the [Triangle](https://generalguitargadgets.com/pdf/ggg_bmp_tri_sc.pdf), [Ram's Head](https://generalguitargadgets.com/pdf/ggg_bmp_ram_sc.pdf), [late 1970s](https://generalguitargadgets.com/pdf/ggg_bmp_l70_sc.pdf) and [Green Russian](https://generalguitargadgets.com/pdf/ggg_bmp_rusg_sc.pdf), which are one circuit with other values; [stage by stage](https://electrosmash.com/posts/big-muff-pi-analysis/); [the versions' history](https://www.bigmuffpage.com/Big_Muff_Pi_versions_schematics_part1.html), with traces of real ones, by which the late 1970s redraw is [the odd one out](fuzz-eh70.md#where-the-sources-differ-and-what-decided). Not built: the [op-amp version](fuzz-eh70.md#the-op-amp-version), another circuit | S for all four |
 | Dallas Arbiter Fuzz Face, Rangemaster | Jimi Hendrix; Brian May (from memory) | built: [Fuzz-Da66](fuzz-da66.md#sources) has the sources. Both are one plug-in | S each |
 | Shin-ei FY-2 | [William Reid of The Jesus and Mary Chain](https://en.wikipedia.org/wiki/Shin-ei_Companion_FY-2) | built: [Fuzz-Se73](fuzz-se73.md#sources) has the sources | S |
-| Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | none of the maker's found; seen: [a clone's schematic](https://www.madbeanpedals.com/projects/_folders/1590A/pdf/PepperSpray2018.pdf), with two sets of values: Albini's and the usual | S |
+| Interfax Harmonic Percolator | [Steve Albini](https://sonicstate.com/news/2026/06/17/steve-albinis-rare-fuzzbox-revisited/) | built: [Fuzz-If75](fuzz-if75.md#sources) has the sources, with two sets of values on a switch. None of the maker's was found | S |
 | Tycobrahe Octavia | Roger Mayer's, after which it was made: Jimi Hendrix | built: [Fuzz-Ty75](fuzz-ty75.md#sources) has the sources; on a switch [the older pedal](fuzz-ty75.md#the-older-pedal) that Tycobrahe traced | S |
 | Foxx Tone Machine, Ampeg Scrambler, Maestro Brassmaster | octave fuzzes | seen: redraws of the [Tone Machine](https://generalguitargadgets.com/pdf/ggg_ftm_sc.pdf), [Scrambler](https://generalguitargadgets.com/pdf/ggg_scramb_sc.pdf) and [Brassmaster](https://generalguitargadgets.com/pdf/ggg_brassm_sc.pdf) | S each |
 | **Overdrive and distortion** | | | |
@@ -113,11 +114,11 @@ Our compressor is already modelled on one, the dbx 160 (F-264). It is a clean on
 | **Compressors** | | | |
 | Teletronix LA-2A | a glowing panel and a light sensor; the release is half done in about 60 ms, and the rest takes seconds, by how much it was turned down before (its manual says 0.5 to 5 s in one place, 1 to 15 in another) | seen: [manual of 1966 with schematic](https://tile.loc.gov/storage-services/master/mbrs/recording_preservation/manuals/Teletronix%20Model%20LA-2A%20Leveling%20Amplifier.pdf) | S-M |
 | Audio & Design F760X | three side chains that set one transistor, and the highest wins; its expander doubles as a gate | seen: [the maker's drawings](http://www.brianroth.com/library/audio+design/compex-schematics.pdf), which [`comp-ad72.md`](comp-ad72.md) reads | M |
-| UREI 1176LN | a transistor as a variable resistor; very fast, and dirty when pushed | seen: [manual, 60 pages](https://archive.org/details/Urei_1176LN_owners_manual), with a schematic for each revision from A to H and for K, a log of what changed, and UREI's test procedure | M |
+| UREI 1176LN | a transistor as a variable resistor; very fast, and dirty when pushed. Built: [Comp-Ur70](comp-ur70.md) | seen: [manual, 60 pages](https://archive.org/details/Urei_1176LN_owners_manual), with a schematic for each revision from A to H and for K, a log of what changed, and UREI's test procedure | M |
 | Fairchild 670 | valves whose gain falls as they are turned down | seen: [schematic](https://archive.org/details/JL10881); listed: [manual](https://archive.org/details/JL10878), [paper on a model](https://www.dafx.de/paper-archive/details/fXaFOgrmG4Fm3OHNSlHn6g) | L |
 | SSL 4000 G bus compressor | gentle, for a whole mix | [console service manual, 335 pages](https://funkwerkes.com/web/wp-content/techdocs/MixedProAudio/SSL-4000G-Console-Service-Manual-v1_1.pdf), with the compressor's cards at pages 203 to 206 | M |
 | **EQs** | | | |
-| Pultec EQP-1A | boost and cut of the same bass at once, which don't cancel | seen: [amplifier's schematic](https://archive.org/details/Pultec_EQP-1A_owners_manual); [paper on its passive half](https://repositori.upf.edu/server/api/core/bitstreams/a5b72470-a1f4-4020-a42e-670709310c85/content) | M |
+| Pultec EQP-1A | boost and cut of the same bass at once, which don't cancel | built: [Eq-Pu61](eq-pu61.md). Seen: [amplifier's schematic](https://archive.org/details/Pultec_EQP-1A_owners_manual); [paper on its passive half](https://repositori.upf.edu/server/api/core/bitstreams/a5b72470-a1f4-4020-a42e-670709310c85/content) | M |
 | Neve 1073 | inductors in the EQ, transformers at both ends | seen: [Neve's drawing EH10023](https://archive.org/details/neve_1073_channel_amplifer_schematic_EH10023). The amplifiers are boxes on it, so their cards' drawings are needed too | M |
 | API 550A | a narrower curve the more it boosts (from memory) | seen: [sales sheet with schematic](https://archive.org/details/api_API_550_orig_sales_lit_w_schem), faint in places. Its sales pages are for the 550 and its installation page for the 550A; the schematic doesn't say which | S-M |
 | **Tape and oddities** | | | |
@@ -155,14 +156,15 @@ Build a part once, in `synth-dsp`, when the first effect needs it.
 | A transconductance amplifier, CA3094 or CA3080 | Small Stone: built, `transconductance.rs` in `synth-dsp`; without its follower it is `Circuit::pair` | the Mu-Tron III, compressors such as the Dyna Comp, synth filters |
 | An op-amp that is slow and stops short of its supply | Rat: built, `lm308` in `fx/rat_circuit.rs`, from `Circuit::pair` and `limited_between` | the op-amp Big Muff, the MXR Distortion +. The Tube Screamer's only needs its speed and input current: built, `clipper` in `fx/overdrive_circuit.rs` |
 | A panel that glows with the sound, and its light sensor, which remembers | LA-2A: built, `glow.rs` | other compressors with a light cell |
-| Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A | Fairchild, Pultec, Fender's tremolos |
-| A field-effect transistor that turns the sound down as a resistor, and opens softly | F760: built, `Circuit::soft_p_channel` | 1176 |
-| How a compressor's gain moves after a jump, measured the same way in every test | F760: built, `bench::jump` and `reached` | 1176, Fairchild |
-| A VU meter's needle | LA-2A: built, `vu.rs` | 1176, Fairchild |
-| A coil | wah: built, `Circuit::inductor`, without a core that saturates | Pultec, Neve |
+| Valves | LA-2A: built, `Circuit::triode` and `pentode`, for the 12AX7A, 12BH7A and 6AQ5A; Pultec: built | Fairchild, Fender's tremolos |
+| A field-effect transistor that turns the sound down as a resistor, and opens softly | F760 and 1176: built, `Circuit::soft_p_channel` and `soft_n_channel` | other limiters of the kind |
+| How a compressor's gain moves after a jump, measured the same way in every test | F760: built, `bench::jump` and `reached` | Fairchild |
+| A VU meter's needle | LA-2A: built, `vu.rs` | Fairchild |
+| A coil | wah: built, `Circuit::inductor`, without a core that saturates | Neve |
+| A transformer's iron, which saturates and remembers | Pultec: built, `iron.rs`, fitted by `scripts/iron_fit.py` | Neve, tape machines, the Fairchild |
 | A guitar's pickup, cable and volume pot in front of a pedal | Fuzz Face: built, `fx/guitar.rs`, with or without a tone pot | pedals with a low input: the Tone Bender |
-| A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender, the Harmonic Percolator |
-| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive; the 1176's dirt |
+| A germanium transistor with its leakage | Fuzz Face: built, `Transistor` in `fx/face_circuit.rs` | the Tone Bender |
+| A transistor or diode clipper at double rate or more | Rat: built, `Raised` in `oversample.rs` for the rate, and `Circuit::diode` | every fuzz and overdrive |
 | An envelope follower of an op-amp and two diodes | Maestro FSH-1, Mu-Tron III: built, `follower.rs` | other pedals that follow the playing |
 | A clock of one op-amp, and a capacitor that keeps a voltage | Maestro FSH-1: built, `clocked.rs` | other sample-and-holds |
 | A bucket-brigade delay chip: its stages, a clock that sweeps, its loss, curve and noise | Electric Mistress: built, [`bucket.rs`](bucket-brigade.md) in `synth-dsp` | flangers, choruses, the Memory Man, the DM-2; the filters and the feedback are each pedal's own |

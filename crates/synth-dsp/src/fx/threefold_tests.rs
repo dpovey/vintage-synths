@@ -356,7 +356,7 @@ fn the_curves_stand_where_it_says() {
     for v in [-12.0, -8.0, -4.0, -1.0, 0.0, 1.0, 4.0, 8.0, 12.0] { print!("{:.3} ", amplifier.at(v)) }
     println!();
     // what 220 k leave of a small sound says what it goes into
-    let [far, near] = [220e3, 1.0].map(|ohms| { let [t, _] = Table::walk(circuit::expander(ohms), 0, ([-0.02, 0.0, 0.02], 64)); t.at(0.01) - t.at(-0.01) });
+    let [far, near] = [220e3, 1.0].map(|ohms| { let [t, _] = curves::walk(circuit::expander(ohms), 0, ([-0.02, 0.0, 0.02], 64)); t.at(0.01) - t.at(-0.01) });
     println!("into {:.1} of {:.1} kOhm", 0.22e3 * far / (near - far), Lifters::INTO / 1e3);
     assert!((220e3 * far / (near - far) / Lifters::INTO - 1.0).abs() < 1e-2);
     assert!(((amplifier.at(0.05) - amplifier.at(-0.05)) / 0.1 - 1.0).abs() < 1e-3);

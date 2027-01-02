@@ -1,4 +1,5 @@
 use super::*;
+use synth_dsp::bench;
 use crate::beat::{Program, Variation};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -479,6 +480,30 @@ fn quality_can_change_while_it_plays() {
         assert!(top < 1.5 * usual, "{top} for {usual}");
     }
 }
+
+
+/// Strokes by hand, in milliseconds, and all of it. Key 0 is all notes off.
+fn played(p: &Patch, strokes: &[bench::Stroke], ms: f64) -> Vec<f32> {
+    let (mut v, mut all, at) = (Voice::new(SR), vec![], |ms: f64| (ms * 48.0) as usize);
+    for (i, (from, key, velocity)) in strokes.iter().enumerate() {
+        if *key == 0 { v.all_off() } else { v.note_on(*key, *velocity, p) }
+        let to = strokes.get(i + 1).map_or(ms, |s| s.0);
+        all.extend(render(&mut v, p, at(to) - at(*from), 32, |_| None).mix);
+    }
+    all
+}
+/// All notes off and a stroke in the same sample: what sounded still fades, and the stroke is whole.
+#[test]
+fn a_stroke_lets_the_last_one_end() { bench::a_stroke_lets_the_last_one_end(&[36, 38, 37, 42, 49, 70, 75, 56, 60, 61, 64, 54, 82, 74, 53], |strokes, ms| played(&Patch { outputs: Outputs::Low, ..all_up() }, strokes, ms)) }
+fn stand_alone(every: bool) {
+    bench::strokes_stand_alone(&[[42, 49], [42, 70], [49, 70], [54, 82], [74, 73], [36, 36], [38, 38], [37, 37], [42, 42], [49, 49], [70, 70], [75, 75], [56, 56], [60, 60], [61, 61], [64, 64], [54, 54], [82, 82], [74, 74], [53, 53]], 100, if every { &[3, 10, 25, 64] } else { &[10] }, every, |strokes, ms| played(&Patch { outputs: Outputs::Low, ..all_up() }, strokes, ms));
+}
+/// A soft stroke beside what rings, and a plain one beside a soft one. `-- --ignored` has all of the table.
+#[test]
+fn every_stroke_is_as_loud_as_by_itself() { stand_alone(false) }
+#[test]
+#[ignore]
+fn every_stroke_is_as_loud_as_by_itself_at_any_moment() { stand_alone(true) }
 
 /// `cargo test -p drumr78 cost -- --ignored --nocapture`: of real time, by the wall's clock. `scripts/cycles.py` is the exact one.
 #[test]
