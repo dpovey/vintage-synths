@@ -130,9 +130,10 @@ if [[ -n "${CABLE:-}" ]]; then
   for n in 64 256 512 asio; do
     f="$L/cable-$n.txt"; ends=("CABLE Output" "CABLE Input" --frames "$n")
     [[ $n != asio ]] || ends=(FlexASIO FlexASIO --frames 256)
-    # a gap or two in 20 s are this shared computer's: another program had them there too (F-2065). What was wrong with ours mostly made 11 and more
-    for _ in 1 2; do
+    # a gap or two in 20 s are this shared computer's: another program had them there too (F-2081). Both tries stay in the log
+    for try in 1 2; do
       win "$board" --cable "${ends[@]}" --for 20 > "$f" || true
+      echo "     sound by cable, $n, try $try: $(tail -1 "$f")"; cp "$f" "${f%.txt}-try$try.txt"
       grep -q 'clicks took.* with [0-2] breaks' "$f" && break
     done
     grep -q 'clicks took.* with [0-2] breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
