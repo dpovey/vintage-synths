@@ -42,7 +42,7 @@ scripts/parameters.sh OUT.txt polys78  # what projects save and hosts show of ev
 a list of what it left out, and never says that all checks passed. An effect's circuit and its tests are usually in `synth-dsp`, which the
 plug-in's name doesn't bring: `cargo test -p synth-dsp fx::wah` runs them.
 
-**All the checks** run [on GitHub](#checked-by-github), and a merge to `main` needs them. `scripts/check.sh` without a name does the same here in up to three times the time, with every core that it may have: only for a branch that can't be pushed.
+**All the checks** run [on GitHub](#checked-by-github), and a merge to `main` needs them. `scripts/check.sh` without a name does the same here, in some 40 minutes on a busy Mac where GitHub takes 12: only for a branch that can't be pushed.
 
 **Tests** run with `cargo test`, not `cargo test --release`: they already optimise every crate here that makes sound, and `--release` compiles everything a second time. Only a
 measurement of speed needs it. They are compiled without what a debugger needs; `CARGO_PROFILE_DEV_DEBUG=2` brings it back for one build.
