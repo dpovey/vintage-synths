@@ -15,6 +15,8 @@ use synth_plugin::glow;
 /// The first page, as small as it goes.
 const LEAST: Vec2 = vec2(720.0, 420.0);
 const BAR: f32 = 38.0;
+/// What Windows adds to a window's width.
+const EDGES: f32 = 16.0;
 /// The narrowest a synth's card gets, and the space between two.
 const CARD: f32 = 196.0;
 const GAP: f32 = 10.0;
@@ -270,20 +272,18 @@ impl eframe::App for App {
                 let (w, h) = p.face.with_panel(Panel::size).unwrap_or(p.face.size());
                 vec2(w as f32, h as f32 + BAR)
             }
-            // the window's title and the menu bar need room too
             _ => {
-                let room = ctx.input(|i| i.viewport().monitor_size).map_or(Vec2::INFINITY, |m| m - vec2(0.0, 90.0));
+                let room = ctx.input(|i| i.viewport().monitor_size).map_or(Vec2::INFINITY, room);
                 self.home_size.unwrap_or_else(|| first_page(synths::ALL.len(), self.around.unwrap_or(AROUND), room)).min(room).max(LEAST)
             }
         };
         // only the first page can be dragged to another size; a panel has a corner of its own for that
         let showing = self.rack.as_ref().is_some_and(|r| r.playing.is_some()) && !self.home;
         if size != self.size {
-            // before a synth is picked; later the player may have put it where it is
-            if self.rack.as_ref().is_some_and(|r| r.playing.is_none())
-                && let (Some(outer), Some(inner)) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().inner_rect))
-            {
-                let to = place(outer, size + outer.size() - inner.size(), (size.x - self.size.x) / 2.0, desk(frame));
+            if let (Some(outer), Some(inner)) = ctx.input(|i| (i.viewport().outer_rect, i.viewport().inner_rect)) {
+                // in the middle before a synth is picked; later the player may have put it where it is
+                let half = if self.rack.as_ref().is_some_and(|r| r.playing.is_none()) { (size.x - self.size.x).max(0.0) / 2.0 } else { 0.0 };
+                let to = place(outer, size + outer.size() - inner.size(), half, desk(frame));
                 if to != outer.min { ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(to)) }
             }
             self.size = size;
@@ -539,10 +539,15 @@ fn first_page(synths: usize, around: Vec2, room: Vec2) -> Vec2 {
     (1..=synths).map(grid).min_by_key(rank).unwrap_or(LEAST).max(LEAST)
 }
 
-/// Where the window `at` goes as it gets this size, wider by twice `half`: it stays in the middle, or its right edge could leave the screen. Windows doesn't
-/// open it in the middle, and lets it leave; so there it also keeps to the `desk`, and if it is larger, its top left corner does.
+/// What a screen has for the first page: the window's title and the menu bar need some too, or on Windows the taskbar and the window's edges, which aren't seen.
+fn room(screen: Vec2) -> Vec2 {
+    screen - vec2(if cfg!(windows) { EDGES } else { 0.0 }, 90.0)
+}
+
+/// Where the window `at` goes as it gets this size: `half` of what it grows to the left, so that it stays in the middle, or its right edge could leave the
+/// screen. Windows doesn't open it in the middle, and lets it leave; so there it also keeps to the `desk`, and if it is larger, its top left corner does.
 fn place(at: egui::Rect, size: Vec2, half: f32, desk: Option<egui::Rect>) -> egui::Pos2 {
-    let to = at.min - vec2(half.max(0.0), 0.0);
+    let to = at.min - vec2(half, 0.0);
     desk.map_or(to, |d| to.min(d.max - size).max(d.min))
 }
 
@@ -686,22 +691,26 @@ mod tests {
     #[test]
     fn the_first_page_opens_on_the_screen() {
         use egui::{Rect, pos2};
-        // Windows, 1920 x 1080 with a taskbar: where it puts a new window, and what it has around ours
-        let (desk, edges) = (Rect::from_min_max(pos2(0.0, 0.0), pos2(1920.0, 1040.0)), vec2(16.0, 39.0));
-        // on a second screen too
-        for d in [desk, desk.translate(vec2(-1920.0, 200.0))] {
-            for n in 1..60 {
-                let (before, after) = (first_page(n, AROUND, Vec2::INFINITY), first_page(n, AROUND, vec2(1920.0, 990.0)));
-                let at = Rect::from_min_size(d.min + vec2(86.0, 78.0), before + edges);
-                let now = Rect::from_min_size(place(at, after + edges, (after.x - before.x) / 2.0, Some(d)), after + edges);
-                assert!(now.min.x >= d.min.x && now.min.y >= d.min.y, "{n} synths: {now}");
-                if now.width() <= d.width() && now.height() <= d.height() { assert!(d.contains_rect(now), "{n} synths: {now}") }
+        // what Windows has around ours, and its taskbar; 1920 x 1080, the same at 125 and 150 %, and two others
+        let (edges, bar) = (vec2(EDGES, 39.0), vec2(0.0, 48.0));
+        for screen in [vec2(1920.0, 1080.0), vec2(1536.0, 864.0), vec2(1280.0, 720.0), vec2(1366.0, 768.0), vec2(2560.0, 1440.0)] {
+            // on a second screen too
+            for corner in [pos2(0.0, 0.0), pos2(-1920.0, 200.0)] {
+                let (desk, room) = (Rect::from_min_size(corner, screen - bar), screen - vec2(EDGES, 90.0));
+                for n in 1..60 {
+                    let (before, after) = (first_page(n, AROUND, Vec2::INFINITY), first_page(n, AROUND, room).min(room));
+                    for at in [vec2(26.0, 26.0), vec2(86.0, 78.0), vec2(208.0, 208.0)] {
+                        let at = Rect::from_min_size(corner + at, before.min(screen) + edges);
+                        let now = Rect::from_min_size(place(at, after + edges, (after.x - before.x).max(0.0) / 2.0, Some(desk)), after + edges);
+                        assert!(desk.contains_rect(now), "{n} synths, {screen} at {at}: {now}");
+                    }
+                }
             }
         }
         // a Mac opens it in the middle, and it stays there
         let at = Rect::from_min_size(pos2(226.0, 30.0), vec2(1468.0, 900.0));
         assert_eq!(place(at, vec2(1880.0, 900.0), 206.0, None), pos2(20.0, 30.0));
-        assert_eq!(place(at, vec2(1262.0, 900.0), -103.0, None), at.min);
+        assert_eq!(place(at, vec2(1262.0, 900.0), 0.0, None), at.min);
     }
 
     #[test]
