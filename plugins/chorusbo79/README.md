@@ -27,7 +27,7 @@ Nobody has listened to it yet, neither alone nor beside a real one, and it hasn'
 
 - **It is one pedal with one input and one output.** Left and right are added together, and the result is mono. For a stereo chorus take [Chorus-Bo85](../chorusbo85/README.md) or [Chorus-R79](../chorusr79/README.md).
 - **There is no knob for the mix,** as on the original. The chorus is a little softer than the dry sound: by 2 to 3 dB from 400 Hz up, and by 5 dB at 120 Hz.
-- **It can come out louder than it went in,** by up to 5 dB for a steady tone at the pitches where the two add up, and much softer where they cancel. The peaks of a bright sound can rise by up to 9 dB.
+- **It can come out louder than it went in,** by up to 5 dB for a steady tone at the pitches where the two add up, and much softer where they cancel. The peaks of a bright sound can rise by 10 dB and more.
 - **The dry sound goes through the pedal as well.** It comes out a third of a decibel softer, and its treble starts to distort when the track peaks near 0 dBFS.
 - **The sweep goes on in silence,** so the same note doesn't always begin at the same place in it. When your music software starts the plug-in again, as for a bounce, it begins anew.
 

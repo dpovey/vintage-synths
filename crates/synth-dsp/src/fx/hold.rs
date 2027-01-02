@@ -183,6 +183,7 @@ impl Effect for Hold {
     fn gap_s(&self, v: &[f32]) -> f32 {
         if self.mover.rests(by(v)) { 0.0 } else { 10.0 }
     }
+    fn gap_moves(&self) -> bool { true }
     fn clear(&mut self) {
         self.rate.clear();
         self.path.clear();

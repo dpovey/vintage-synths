@@ -128,8 +128,8 @@ impl Effect for Percolator {
     fn levels(&self, _: &[f32]) -> [f32; 2] {
         [0.0, 1.0]
     }
-    fn gap_s(&self, _: &[f32]) -> f32 {
-        AWAKE_S
+    fn gap_s(&self, v: &[f32]) -> f32 {
+        crate::fx::unheard_s(v[1], TAIL_S).max(AWAKE_S)
     }
     fn clear(&mut self) {
         self.rate.clear();

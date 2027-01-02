@@ -471,7 +471,7 @@ fn once_silent_it_stays_so() {
             let (mut quiet, mut longest) = (0, 0);
             for x in &y { if x.abs() < HUSH { quiet += 1 } else { (longest, quiet) = (longest.max(quiet), 0) } }
             println!("circuit {c}: {hz} Hz at {loud}, harmonics {harmonics}, diodes {diodes}: silent for good after {:.1} s, before that for {:.2} s at most", 25.0 - quiet as f32 / 48e3, longest as f32 / 48e3);
-            assert!((longest as f32) < 0.5 * r.gap_s(&[]) * 48e3);
+            assert!((longest as f32) < 0.5 * r.gap_s(&v) * 48e3);
         }
     }
 }

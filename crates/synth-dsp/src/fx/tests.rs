@@ -376,6 +376,8 @@ fn the_classic_sweeps_are_the_built_in_chorus() {
         let dry = blend(v[1], 1.0)[0];
         let o = run(&mut Slot::new(&sweeps::INFO, SR), true, &v, x);
         let mut built_in = crate::chorus::Chorus::new(SR);
+        // both begin at the sweep: one that glides there stops some thousandths of a sample short, where a step is less than the last digit
+        built_in.settle(sweep);
         let off = x.iter().zip(o[0].iter().zip(&o[1])).map(|(x, (l, r))| {
             let (a, b) = built_in.process(*x, *x, Some(sweep));
             (l - dry * a).abs().max((r - dry * b).abs())
@@ -766,8 +768,8 @@ fn what_resting_costs() {
     for info in every() {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
         let (mut l, mut r) = ([0.0; 256], [0.0; 256]);
-        // to rest
-        for _ in 0..3000 { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) }
+        // to rest, for which a compressor wants half a minute
+        for i in 0..(60.0 * SR) as usize / 256 { if i == 0 || s.sounding() { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) } }
         assert!(!s.sounding(), "{}", info.name);
         let best = (0..20).map(|_| {
             let from = std::time::Instant::now();

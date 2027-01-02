@@ -33,6 +33,8 @@ impl Effect for Pitch {
     fn gap_s(&self, v: &[f32]) -> f32 {
         v[2] + 0.03
     }
+    /// It begins again as the shifter by itself does after a silence, at the knobs as they are now.
+    fn wake(&mut self) { self.0.clear() }
     fn clear(&mut self) {
         self.0.clear();
     }

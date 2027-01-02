@@ -38,6 +38,14 @@ fn effects_neither_allocate_nor_free_while_they_run() {
         assert_eq!(COUNT.get(), before, "{}", info.name);
         // and it came to rest, where it goes another way
         assert!(!s.sounding(), "{}", info.name);
+        // woken by a second note, with the knobs elsewhere; then once more as they were
+        for v in [&settings[1], &settings[0]] {
+            for _ in 0..4 { s.process(true, v, &mut [0.0; 512], &mut [0.0; 512]) }
+            for _ in 0..8 { s.process(true, v, &mut [0.1; 512], &mut [-0.1; 512]) }
+            for _ in 0..4000 { if !s.sounding() { break } s.process(true, &settings[0], &mut [0.0; 512], &mut [0.0; 512]) }
+            assert!(!s.sounding(), "{}", info.name);
+        }
+        assert_eq!(COUNT.get(), before, "{}", info.name);
     }
 }
 

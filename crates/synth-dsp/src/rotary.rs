@@ -137,6 +137,8 @@ pub struct Rotors {
     by: [[Way; WAYS + 1]; 2],
     until: usize,
     fresh: bool,
+    /// Samples of rest that it has yet to turn by: it turns `LOOK` at a time then too, however the host cuts its blocks.
+    rested: usize,
     /// How loud the horn and the drum are.
     loud: [f32; 2],
 }
@@ -148,7 +150,7 @@ impl Rotors {
             sr, horn: Turner::horn(), drum: Turner::drum(),
             cross: [svf(CROSSOVER_HZ, FRAC_1_SQRT_2), svf(CROSSOVER_HZ, FRAC_1_SQRT_2)], mouth: HORN.map(|(hz, q, _)| svf(hz, q)),
             split: SPLIT_HZ.map(|hz| Soft::new(hz, sr)), vented: svf(BOX_HZ, FRAC_1_SQRT_2), above: Soft::new(DRUM_HZ, sr),
-            air: std::array::from_fn(|_| vec![[0.0; 4]; room].into()), at: 0, ways: Default::default(), by: Default::default(), until: 0, fresh: true, loud: [1.0; 2],
+            air: std::array::from_fn(|_| vec![[0.0; 4]; room].into()), at: 0, ways: Default::default(), by: Default::default(), until: 0, fresh: true, rested: 0, loud: [1.0; 2],
         }
     }
     /// How loud the horn and the drum are to be, 1 as they are. It takes `LOOK` samples to get there.
@@ -167,7 +169,7 @@ impl Rotors {
     pub fn reset(&mut self) {
         self.clear();
         (self.horn, self.drum) = (Turner::horn(), Turner::drum());
-        (self.at, self.until, self.fresh) = (0, 0, true);
+        (self.at, self.until, self.fresh, self.rested) = (0, 0, true, 0);
     }
     /// From the start: both at the speed they are set to.
     pub fn settle(&mut self, to: Turning) {
@@ -176,9 +178,16 @@ impl Rotors {
     }
     /// Time goes by in silence.
     pub fn rest(&mut self, to: Turning, samples: usize) {
-        for t in [&mut self.horn, &mut self.drum] { t.step(to, samples as f32 / self.sr) }
-        (self.until, self.fresh) = (0, true);
+        // it has turned by the rest of its last look already
+        let ahead = self.until.min(samples);
+        (self.until, self.fresh) = (self.until - ahead, true);
+        self.rested += samples - ahead;
+        while self.rested >= LOOK {
+            self.turn(to, LOOK);
+            self.rested -= LOOK;
+        }
     }
+    fn turn(&mut self, to: Turning, samples: usize) { for t in [&mut self.horn, &mut self.drum] { t.step(to, samples as f32 / self.sr) } }
     fn look(&self, mics: Mics) -> [[Way; WAYS + 1]; 2] {
         let metres = mics.metres.clamp(0.3, FURTHEST_M);
         std::array::from_fn(|side| {
@@ -220,8 +229,12 @@ impl Rotors {
     pub fn process(&mut self, x: f32, to: Turning, mics: Mics) -> [f32; 2] {
         if self.until == 0 {
             self.until = LOOK;
-            if self.fresh { (self.ways, self.fresh) = (self.look(mics), false) }
-            for t in [&mut self.horn, &mut self.drum] { t.step(to, LOOK as f32 / self.sr) }
+            if self.fresh {
+                let late = std::mem::take(&mut self.rested);
+                self.turn(to, late);
+                (self.ways, self.fresh) = (self.look(mics), false);
+            }
+            self.turn(to, LOOK);
             let next = self.look(mics);
             for (by, (from, to)) in self.by.iter_mut().zip(self.ways.iter().zip(&next)) { for i in 0..=WAYS { by[i] = Way::share(&from[i], &to[i]) } }
         }
