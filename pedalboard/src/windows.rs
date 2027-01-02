@@ -499,6 +499,8 @@ struct Duplex {
     last: Option<f64>,
     late: u32,
     mixer: Mixer,
+    /// Times that it missed some while it played.
+    misses: u32,
 }
 
 impl Duplex {
@@ -511,7 +513,7 @@ impl Duplex {
         let room = output.buffer as usize;
         let d = Self {
             call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep: output.period, since: Instant::now(),
-            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), input, output,
+            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), misses: 0, input, output,
         };
         d.tell();
         // nothing that the buffer happens to hold is to be heard
@@ -532,11 +534,13 @@ impl Duplex {
         self.shared.blocks.store(self.output.period + before + (self.follower.distance() * o / i).round() as u32, Relaxed);
     }
 
-    fn begin(&self) -> Result<()> {
+    fn begin(&mut self) -> Result<()> {
         unsafe {
             self.input.client.Start()?;
-            self.output.client.Start()
+            self.output.client.Start()?;
         }
+        self.since = Instant::now();
+        Ok(())
     }
 
     fn run(&mut self) {
@@ -569,7 +573,8 @@ impl Duplex {
     /// `signals`: whether the output's has come, and the input's.
     fn turn(&mut self, signals: [bool; 2], again: &mut [u32; 2]) -> Result<()> {
         for (a, s) in again.iter_mut().zip(signals) { *a = if s { self.looks } else { a.saturating_sub(1) } }
-        if self.take()? { again[1] = 0 }
+        // a device alone is asked only when something has signalled: it gives each block once for each signal
+        if (!self.input.alone || signals != [false; 2]) && self.take()? { again[1] = 0 }
         if signals[0] && self.output.alone { self.signalled() }
         if again[0] > 0 {
             if self.give()? { again[0] = 0 }
@@ -609,27 +614,38 @@ impl Duplex {
         if self.last.replace(now).is_some_and(|l| now - l > 1.9 * period) { self.late += 1 }
     }
 
+    /// Looks whether the mixer went without some before it asked for these.
+    fn missed(&mut self, n: u32, now: f64) {
+        let missed = self.mixer.took(n, now);
+        if missed == 0 { return }
+        let (quiet, keep) = (now < QUIET, self.keep);
+        if !quiet {
+            self.late += missed;
+            self.misses += 1;
+        }
+        // its buffer has room for another. Once it plays, one miss may have been an accident
+        if quiet || self.misses.is_multiple_of(3) { self.keep = (keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(keep) }
+        // one block more in the buffer makes up for one that is missing
+        if self.keep - keep < missed * self.output.period { self.follower.jump() }
+    }
+
     /// Fills what the output has room for, and says whether it had any.
     fn give(&mut self) -> Result<bool> {
         let now = self.since.elapsed().as_secs_f64();
         let n = if self.output.alone { self.output.buffer } else { self.keep.saturating_sub(unsafe { self.output.client.GetCurrentPadding()? }) };
         if n == 0 { return Ok(false) }
-        if !self.output.alone && self.mixer.took(n, now) > 0 {
-            self.late += 1;
-            // its buffer has room for another. Once it plays, one miss may have been an accident
-            if now < QUIET || self.late.is_multiple_of(3) { self.keep = (self.keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(self.keep) }
-        }
+        let p = match unsafe { self.to.GetBuffer(n) } {
+            // not now; it is asked again
+            Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => return Ok(false),
+            r => r?,
+        };
+        if !self.output.alone { self.missed(n, now) }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
         self.follower.pull(ins, now);
         (self.call)(&[Strip { samples: ins, channels: ic }], &mut [StripMut { samples: outs, channels: of.channels }], n as usize);
         // Safety: the system gives room for so many samples of this format, ours until they are given back
         unsafe {
-            let p = match self.to.GetBuffer(n) {
-                // not now; it signals again
-                Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => { self.late += 1; return Ok(true) }
-                r => r?,
-            };
             for (k, x) in outs.iter().enumerate() { of.kind.put(p.add(k * of.kind.bytes()), *x) }
             self.to.ReleaseBuffer(n, 0)?;
         }

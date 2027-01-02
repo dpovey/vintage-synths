@@ -53,6 +53,9 @@ pub struct Follower {
     /// Goes up from 0 to 1 after a gap.
     fade: f32,
     lost: u32,
+    jumps: bool,
+    /// When the last block came, and the spare then.
+    last: (f64, f64),
 }
 
 impl Follower {
@@ -78,7 +81,7 @@ impl Follower {
         let room = ((input as usize).max(8 * block) + 4 * half).next_power_of_two();
         Self {
             channels, rate: input, base, half, filter, ring: vec![0.0; room * channels], room, written: 0, block: block as f64, came: None, anew: false, tardy: 0, read: 0.0, runs: false, off: 0.0, sum: 0.0, age: 0.0,
-            spare: SPARE.0, fade: 0.0, lost: 0,
+            spare: SPARE.0, fade: 0.0, lost: 0, jumps: false, last: (f64::MAX, SPARE.0),
         }
     }
 
@@ -97,6 +100,11 @@ impl Follower {
         self.behind() + self.off.max(0.0)
     }
 
+    /// The output has missed some: go to where it should be at once.
+    pub fn jump(&mut self) {
+        self.jumps = true;
+    }
+
     /// The input says that it has lost something.
     pub fn broke(&mut self) {
         self.anew = true;
@@ -110,6 +118,9 @@ impl Follower {
             for c in 0..self.channels { self.ring[at + c] = sample(f, c) }
         }
         self.written += frames as u64;
+        // away for so long it wasn't uneven, it has lost something: what that took in hand while it watches isn't needed
+        if self.age < WATCHES.1 && now - self.last.0 > 2.0 * self.block / self.rate + 0.003 { (self.spare, self.runs) = (self.last.1, false) }
+        self.last = (now, self.spare);
         self.block = self.block.max((frames as f64).min(self.room as f64 / 8.0));
         let long = frames as f64 / self.rate;
         let tardy = self.came.is_some_and(|t| now - t - long > (0.8 * self.block / self.rate).max(0.0015));
@@ -130,6 +141,8 @@ impl Follower {
         // as if the input came sample by sample: it would be here. One that has stopped doesn't go on for ever
         let here = self.written as f64 + ((now - came) * self.rate).clamp(-self.block, 2.0 * self.block);
         let need = n as f64 * self.base;
+        // what is still in the ring is old
+        if !self.runs && now - came > 1.5 * self.block / self.rate + self.spare { return true }
         if !self.runs {
             self.read = here - self.behind() - need;
             if self.read < self.half as f64 || !self.has(need) { return true }
@@ -137,7 +150,7 @@ impl Follower {
         }
         let mut off = here - self.read - need - self.behind();
         let mut whole = true;
-        if off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate + 0.5 * self.block {
+        if std::mem::take(&mut self.jumps) || off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate + 0.5 * self.block {
             // one side has missed some
             self.read += off;
             (off, self.off, self.fade, whole) = (0.0, 0.0, 0.0, false);
@@ -210,12 +223,12 @@ pub struct Mixer {
     /// How far it was behind the clock with them at best, and the same for the last quarter of a second only, with the end of that.
     usual: Option<f64>,
     best: f64,
-    until: f64,
+    until: Option<f64>,
 }
 
 impl Mixer {
     pub fn new(period: u32, rate: u32) -> Self {
-        Self { period: period as f64, rate: rate as f64, given: 0.0, usual: None, best: f64::MAX, until: 0.25 }
+        Self { period: period as f64, rate: rate as f64, given: 0.0, usual: None, best: f64::MAX, until: None }
     }
 
     /// It has room for `n` more. How many blocks it turns out to have missed.
@@ -223,12 +236,24 @@ impl Mixer {
         const WINDOW: f64 = 0.25;
         self.best = self.best.min(now * self.rate - self.given);
         self.given += n as f64;
-        if now < self.until { return 0 }
-        // the clocks may differ by half a thousandth
-        let usual = self.usual.map_or(self.best, |u| u + 0.0005 * WINDOW * self.rate);
-        let missed = ((self.best - usual) / self.period - 0.1).round().max(0.0);
-        self.usual = Some((usual + missed * self.period).min(self.best));
-        (self.best, self.until) = (f64::MAX, now + WINDOW);
+        // a device may take a while to start: the first quarter of a second says nothing
+        let Some(until) = self.until else {
+            (self.best, self.until) = (f64::MAX, Some(now + WINDOW));
+            return 0;
+        };
+        if now < until { return 0 }
+        let mut missed = 0.0;
+        self.usual = Some(match self.usual {
+            None => f64::MAX,
+            Some(f64::MAX) => self.best,
+            // the clocks may differ by two thousandths
+            Some(u) => {
+                let usual = u + 0.002 * WINDOW * self.rate;
+                missed = ((self.best - usual) / self.period - 0.1).round().max(0.0);
+                (usual + missed * self.period).min(self.best)
+            }
+        });
+        (self.best, self.until) = (f64::MAX, Some(now + WINDOW));
         missed as u32
     }
 }
@@ -396,6 +421,43 @@ mod tests {
                 if f.lost() != lost { lost = f.lost(); when.push((t * 100.0).round() / 100.0) }
             }
             println!("{name}: {} gaps {when:?}, {:.1} ms spare", f.lost(), f.spare * 1000.0);
+        }
+    }
+
+    #[test]
+    fn old_samples_are_not_played_again_when_the_input_stops() {
+        for block in [128, 144, 480] {
+            let (mut f, mut out, mut sound) = (Follower::new(1, 48000.0, 48000.0, block), vec![0.0; block], 0);
+            f.spare = SPARE.2;
+            for k in 1..6 * 48000 / block {
+                let now = (k * block) as f64 / 48000.0;
+                if now < 3.0 { f.push(block, now, |_, _| 0.5) }
+                f.pull(&mut out, now + 0.0001);
+                if now > 3.1 { sound += out.iter().filter(|x| x.abs() > 1e-6).count() }
+            }
+            assert!(sound == 0 && f.lost() <= 1, "{block}: {sound} samples, {} gaps", f.lost());
+        }
+    }
+
+    #[test]
+    fn a_gap_while_it_watches_costs_no_delay() {
+        for long in [0.012, 0.03, 0.1] {
+            let (mut f, mut out) = (Follower::new(1, 48000.0, 48000.0, 144), vec![0.0; 144]);
+            for k in 1..1000 {
+                let now = k as f64 * 0.003;
+                if !(0.5..0.5 + long).contains(&now) { f.push(144, now, |_, _| 0.5) }
+                f.pull(&mut out, now + 0.0001);
+            }
+            assert!(f.spare < 0.002 && out.iter().all(|x| *x > 0.49), "{long}: {} s", f.spare);
+        }
+    }
+
+    #[test]
+    fn a_device_that_starts_slowly_has_missed_nothing() {
+        for pause in [0.05, 0.15] {
+            let mut m = Mixer::new(144, 48000);
+            let all: u32 = (0..1000).map(|k| m.took(144, k as f64 * 0.003 + if k > 0 { pause } else { 0.0 })).sum();
+            assert_eq!(all, 0, "{pause}");
         }
     }
 
