@@ -21,7 +21,8 @@ from choose import sh
 # Parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers. So there are no more parts
 # for Macs than five, or the last would wait for a whole other one: these, app, mac-tests, and `numbers` with `together` on one
 MACS, LINUX = 2, 3
-LATER = 300   # seconds of processor time that `together` has less for the plug-ins' checks than the Macs that compile them
+# Two others check plug-ins when they have done their own work. By how many seconds of processor time each is behind those that compile them
+LATER = {"together": 370, "app-then": 450}
 MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"
 # Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
 OURS = {}
@@ -96,16 +97,18 @@ def parts():
     out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, board=1, chosen=["app", "pedalboard"])
     out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
     placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels", "guide"} | set(OURS)
-    # The Macs that compile plug-ins hand them over at once, and `together` checks some of them too
-    *shares, last = spread(set(jobs.body) - placed, [0] * MACS + [LATER], lambda j: JOBS.get(j, 5))
+    # The Macs that compile plug-ins hand them over at once, so that others can check some of them too
+    shares = spread(set(jobs.body) - placed, [0] * MACS + [*LATER.values()], lambda j: JOBS.get(j, 5))
+    shares, later = shares[:MACS], dict(zip(LATER, ([j for j in jobs.body if j in some] for some in shares[MACS:])))
     plays = [set().union(*(jobs.plays[j] for j in some)) for some in shares]
     for p in sorted(set(jobs.plugins) - set().union(*plays)):
         min(plays, key=len).add(p)
     for i, some in enumerate(shares):
         out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays[i]), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
+    out["app-then"] = empty | dict(on=MAC, P=sorted(set().union(*(jobs.plays[j] for j in later["app-then"]))), hosts=1, chosen=later["app-then"])
     out["numbers"] = empty | dict(on=MAC, chosen=["learn", "guide"], kinds=MAC_KINDS)
     # a process with all the plug-ins in it, and the last release's list, want them all
-    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels", *(j for j in jobs.body if j in last)])
+    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels", *later["together"]])
     return out
 
 
@@ -135,8 +138,8 @@ def settings(name):
 
 
 def matrix(kind, intel):
-    """`documents` has a job of its own in the workflow, and `numbers` shares one with `together`."""
-    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "numbers", "together") and (p["on"] == MAC) == (kind == "mac")}
+    """`documents` has a job of its own in the workflow, `numbers` shares one with `together`, and `app-then` follows `app`."""
+    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "numbers", "together", "app-then") and (p["on"] == MAC) == (kind == "mac")}
     print(json.dumps([{"part": n, "on": INTEL if intel and on == MAC else on} for n, on in some.items()]))
 
 
