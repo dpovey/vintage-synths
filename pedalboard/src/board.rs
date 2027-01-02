@@ -32,6 +32,8 @@ const LARGE: f32 = 1.6;
 const HEAD: f32 = 46.0;
 /// The second click of two isn't for the large view that the first one opened, in seconds.
 const CALM: f64 = 0.3;
+/// The same for a click beside it, which only costs another: some double-click slowly.
+const BESIDE: f64 = 0.5;
 
 /// A pedal as it lies there, or on its way.
 struct Lying {
@@ -40,6 +42,8 @@ struct Lying {
     speed: Vec2,
     /// The mouse button went down on its panel.
     pressed: bool,
+    /// Where the mouse was on it last, as shares of the whole panel.
+    last: Vec2,
 }
 
 /// A pedal in the hand.
@@ -88,8 +92,8 @@ pub struct Board {
     tapped: Option<u32>,
     /// The one that is shown large, over the others.
     pub large: Option<u32>,
-    /// When the mouse opened it, and whether its button went down too soon after that.
-    opened: (f64, bool),
+    /// When the mouse opened it, and how long after that its button went down last.
+    opened: (f64, f64),
     /// A menu of the window was open just now, and one of the board's at the last look: a click then only closes it.
     pub menu: bool,
     own_menu: bool,
@@ -170,6 +174,7 @@ impl Board {
         let mut said = Said::default();
         egui::ScrollArea::vertical().auto_shrink(false).drag_to_scroll(false).enable_scrolling(self.hand.is_none()).show(ui, |ui| {
             let window = (view.width(), view.height());
+            self.let_loose(ui);
             self.forget(rig);
             self.lay(rig, window);
             let (area, _) = ui.allocate_exact_size(vec2(view.width(), self.layout.tall.max(view.height() - 1.0)), Sense::hover());
@@ -180,6 +185,17 @@ impl Board {
             self.paint(ui, rig, area);
         });
         said
+    }
+
+    /// The button is up, and a panel wasn't told: the pedal had failed or left the board by then, or the mouse was gone from the window.
+    fn let_loose(&mut self, ui: &Ui) {
+        let (still, modifiers) = ui.input(|i| (i.pointer.primary_down() || i.pointer.primary_released(), i.modifiers));
+        if still { return }
+        for l in self.lying.values_mut().filter(|l| l.pressed) {
+            l.picture.press(l.last, false, modifiers);
+            l.picture.leave();
+            l.pressed = false;
+        }
     }
 
     /// Pictures of pedals that are no more give their plates back.
@@ -240,7 +256,7 @@ impl Board {
                 h.order.insert(to, id);
             }
             if let Some(l) = self.lying.get_mut(&h.id) { (l.at, l.speed) = (at, Vec2::ZERO) }
-            else if let Some(i) = rig.item(h.id) { self.lying.insert(h.id, Lying { picture: Picture::new(&*i.drawn), at, speed: Vec2::ZERO, pressed: false }); }
+            else if let Some(i) = rig.item(h.id) { self.lying.insert(h.id, Lying { picture: Picture::new(&*i.drawn), at, speed: Vec2::ZERO, pressed: false, last: Vec2::ZERO }); }
         }
         if escape { return self.put_down(rig, true) }
         if up { return self.put_down(rig, false) }
@@ -284,7 +300,7 @@ impl Board {
             let size = vec2(spot.w, spot.h);
             let l = self.lying.entry(id).or_insert_with(|| {
                 // it comes down from a little above its place
-                Lying { picture: Picture::new(&*item.drawn), at: pos2(spot.x, spot.y - 30.0), speed: Vec2::ZERO, pressed: false }
+                Lying { picture: Picture::new(&*item.drawn), at: pos2(spot.x, spot.y - 30.0), speed: Vec2::ZERO, pressed: false, last: Vec2::ZERO }
             });
             // it is at work in `enlarged`
             if self.large == Some(id) { continue }
@@ -300,11 +316,12 @@ impl Board {
             let corner = body.size() == whole && mouse.is_some_and(|m| { let p = share(m) * whole; p.x > whole.x - CORNER && p.y > whole.y - CORNER });
             if let Some(m) = mouse && !held && !item.broken {
                 if l.pressed {
-                    l.picture.point(share(m));
+                    l.last = share(m);
+                    l.picture.point(l.last);
                     if released { l.picture.press(share(m), false, modifiers); l.pressed = false }
                 } else if r.contains_pointer() && panel.contains(m) && self.hand.is_none() && self.grab.is_none() && free && !corner {
                     l.picture.point(share(m));
-                    if pressed { l.picture.press(share(m), true, modifiers); l.pressed = true }
+                    if pressed { l.picture.press(share(m), true, modifiers); (l.pressed, l.last) = (true, share(m)) }
                     if !scrolls { for w in &wheels { l.picture.wheel(w.clone()) } }
                 } else {
                     l.picture.leave();
@@ -352,7 +369,7 @@ impl Board {
         match todo {
             Some(Do::Large(id)) => {
                 self.enlarge(id);
-                self.opened = (ui.input(|i| i.time), false);
+                self.opened = (ui.input(|i| i.time), f64::INFINITY);
             }
             Some(Do::Step(id)) => rig.step_on(id),
             Some(Do::Hide(id)) => rig.hide(id),
@@ -364,7 +381,7 @@ impl Board {
     }
 
     pub fn enlarge(&mut self, id: u32) {
-        (self.large, self.selected, self.by_keys, self.opened) = (Some(id), Some(id), false, (f64::NEG_INFINITY, false));
+        (self.large, self.selected, self.by_keys, self.opened) = (Some(id), Some(id), false, (f64::NEG_INFINITY, f64::INFINITY));
         // the mouse is no longer over any of them
         for l in self.lying.values_mut() { l.picture.leave() }
     }
@@ -389,8 +406,9 @@ impl Board {
             i.pointer.latest_pos(), i.pointer.primary_pressed(), i.pointer.primary_released(), i.modifiers,
             i.events.iter().filter(|e| matches!(e, Event::MouseWheel { .. })).cloned().collect::<Vec<_>>(),
         ));
-        if pressed { self.opened.1 = ctx.input(|i| i.time) - self.opened.0 < CALM }
-        let calm = self.opened.1;
+        // a click that closes a menu does no more either
+        if pressed { self.opened.1 = if self.menu { 0.0 } else { ctx.input(|i| i.time) - self.opened.0 } }
+        let calm = self.opened.1 < CALM;
         let pressed = pressed && !calm;
         let share = |p: Pos2| ((p - panel.min) / k + body.min.to_vec2()) / whole;
         let (mut close, mut step) = (false, false);
@@ -401,15 +419,16 @@ impl Board {
             ui.set_clip_rect(view.with_max_y(view.max.y + 8.0));
             ui.painter().rect_filled(ui.clip_rect(), 10.0, Color32::from_black_alpha(215));
             let r = ui.interact(panel, Id::new(("large", id)), Sense::click_and_drag());
-            close = beside.clicked();
+            close = beside.clicked() && self.opened.1 >= BESIDE;
             let corner = body.size() == whole && mouse.is_some_and(|m| { let p = share(m) * whole; p.x > whole.x - CORNER && p.y > whole.y - CORNER });
             if let Some(m) = mouse && !item.broken {
                 if l.pressed {
-                    l.picture.point(share(m));
+                    l.last = share(m);
+                    l.picture.point(l.last);
                     if released { l.picture.press(share(m), false, modifiers); l.pressed = false }
                 } else if r.contains_pointer() && !corner {
                     l.picture.point(share(m));
-                    if pressed { l.picture.press(share(m), true, modifiers); l.pressed = true }
+                    if pressed { l.picture.press(share(m), true, modifiers); (l.pressed, l.last) = (true, share(m)) }
                     for w in &wheels { l.picture.wheel(w.clone()) }
                 } else {
                     l.picture.leave();

@@ -245,8 +245,10 @@ impl Window {
             if ctx.input(|i| i.key_pressed(Key::Escape)) && *p != Page::Refused { self.page = None }
             return;
         }
-        if command(Key::Z, true) { self.rig.redo() }
-        if command(Key::Z, false) { self.rig.undo() }
+        // that may move and size the pedals, and a knob in the hand would jump
+        let held = self.board.held();
+        if command(Key::Z, true) && !held { self.rig.redo() }
+        if command(Key::Z, false) && !held { self.rig.undo() }
         if command(Key::S, true) { self.name_it() }
         if command(Key::S, false) { self.save() }
         if self.board.in_hand() || ctx.wants_keyboard_input() { return }
@@ -256,7 +258,7 @@ impl Window {
             egui::Event::Key { key, pressed: true, modifiers: m, repeat, .. } if !m.command && !m.alt && (!repeat || goes_on(*key, m.shift)) => Some((*key, m.shift)),
             _ => None,
         }).collect());
-        let (chosen, held) = (self.board.large.or(self.board.selected), self.board.held());
+        let chosen = self.board.large.or(self.board.selected);
         for (key, shift) in pressed {
             match key {
                 // with a knob in the hand only the sound and the switches

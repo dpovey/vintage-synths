@@ -341,6 +341,7 @@ impl Rig {
         let (kind, saved) = self.item(id).map(|i| (i.kind, save(i, None)))?;
         let new = self.make(kind, Some(&saved));
         self.renewed.push((id, new));
+        if self.learning == Some(id) { self.learning = Some(new) }
         let swap = |i: &mut u32| if *i == id { *i = new };
         for o in [&mut self.order].into_iter().chain(&mut self.past).chain(&mut self.next) {
             o.on.iter_mut().for_each(swap);

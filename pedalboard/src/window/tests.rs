@@ -689,3 +689,73 @@ fn a_switch_is_learnt_for_a_pedal_that_is_large_too() {
     d.plain(Key::Escape);
     assert_eq!((d.w().rig.learning, d.w().board.large), (None, Some(ids[0])));
 }
+
+#[test]
+fn the_keys_work_again_however_a_knob_was_let_go() {
+    let (mut d, ids) = Desk::playing("let-go", &["phasemx74", "fuzzeh70", "phasemx74"]);
+    let fail = |d: &mut Desk, id, is| d.w().rig.items.iter_mut().find(|i| i.id == id).unwrap().broken = is;
+    let up = |pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE };
+    // undo waits for it
+    let knob = d.on(ids[2], 230.0, 100.0);
+    d.drag(knob, knob);
+    assert!(d.w().board.held());
+    d.key(Key::Z, Modifiers::COMMAND);
+    assert_eq!(d.order(), ids);
+    // it leaves the board all the same
+    d.w().rig.undo();
+    d.wait(2);
+    d.drop(knob);
+    assert!(!d.w().board.held());
+    // it fails meanwhile
+    let knob = d.on(ids[0], 230.0, 100.0);
+    d.drag(knob, knob - vec2(0.0, 30.0));
+    fail(&mut d, ids[0], true);
+    d.drop(knob - vec2(0.0, 30.0));
+    assert!(!d.w().board.held());
+    fail(&mut d, ids[0], false);
+    // the button goes up outside the window
+    for large in [false, true] {
+        if large { d.w().board.enlarge(ids[0]) }
+        d.wait(3);
+        let knob = if large { let (at, k) = d.large(ids[0]); at + vec2(230.0, 100.0) * k } else { d.on(ids[0], 230.0, 100.0) };
+        d.drag(knob, knob - vec2(0.0, 20.0));
+        let was = d.get(ids[0], "speed");
+        d.frame(vec![up(pos2(-20.0, -20.0)), Event::PointerGone]);
+        d.wait(3);
+        assert!(!d.w().board.held());
+        d.point(knob + vec2(0.0, 60.0));
+        d.wait(2);
+        assert_eq!(d.get(ids[0], "speed"), was, "large: {large}");
+    }
+    d.plain(Key::Escape);
+    assert_eq!(d.w().board.large, None);
+}
+
+#[test]
+fn a_slow_double_click_and_one_that_closes_a_menu_leave_the_pedal_large() {
+    let (mut d, ids) = Desk::playing("slow", &["phasemx74", "fuzzeh70", "flangeeh78", "drivepc79"]);
+    let metal = d.on(ids[0], 110.0, 250.0);
+    d.click(metal);
+    d.wait(20);
+    d.click(metal);
+    d.wait(30);
+    assert_eq!(d.w().board.large, Some(ids[0]));
+    d.click_on("Board without a name");
+    d.wait(3);
+    d.click(metal);
+    d.wait(3);
+    assert!(d.find("New, empty board").is_none());
+    assert_eq!(d.w().board.large, Some(ids[0]));
+    d.click(metal);
+    assert_eq!(d.w().board.large, None);
+}
+
+#[test]
+fn a_pedal_that_starts_anew_goes_on_waiting_for_its_switch() {
+    let (mut d, ids) = Desk::playing("waits", &["phasemx74"]);
+    d.w().rig.learning = Some(ids[0]);
+    d.w().rig.items[0].broken = true;
+    d.w().rig.step_on(ids[0]);
+    let now = d.order()[0];
+    assert!(now != ids[0] && d.w().rig.learning == Some(now));
+}
