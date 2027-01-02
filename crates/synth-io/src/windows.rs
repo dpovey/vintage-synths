@@ -496,6 +496,10 @@ struct Duplex {
     mixer: Mixer,
     /// Times that it missed some while it played.
     misses: u32,
+    next: u64,
+    packet: f64,
+    gave: f64,
+    woke: f64,
 }
 
 impl Duplex {
@@ -511,7 +515,7 @@ impl Duplex {
         let keep = if long { (2 * output.period).min(output.buffer) } else { output.period };
         let d = Self {
             call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep, since: Instant::now(),
-            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), misses: 0, input, output,
+            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), misses: 0, next: 0, packet: 0.0, gave: 0.0, woke: 0.0, input, output,
         };
         d.tell();
         // nothing that the buffer happens to hold is to be heard
@@ -545,6 +549,22 @@ impl Duplex {
         let mut n = 0;
         // Safety: a name that the system knows; it is undone below
         let quick = unsafe { AvSetMmThreadCharacteristicsW(w!("Pro Audio"), &mut n) };
+        // trial: a thread that does nothing but look at the clock. If it stops too, the computer did
+        let over = Arc::new(AtomicBool::new(false));
+        let (o, since) = (over.clone(), self.since);
+        let dog = std::thread::spawn(move || {
+            let (mut n, mut said) = (0, Vec::with_capacity(4000));
+            let _ = unsafe { AvSetMmThreadCharacteristicsW(w!("Pro Audio"), &mut n) };
+            let t = Soon::new();
+            let mut last = since.elapsed().as_secs_f64();
+            while !o.load(Relaxed) {
+                match &t { Some(t) => { t.set(); unsafe { WaitForMultipleObjects(&[t.0.0], false, 500) }; } None => std::thread::sleep(Duration::from_millis(1)) }
+                let now = since.elapsed().as_secs_f64();
+                if now - last > 0.003 && said.len() < 3900 { said.push((now, "stopped", 1000.0 * (now - last), 0.0)) }
+                last = now;
+            }
+            said
+        });
         // the output before the input: if both have signalled, it can't wait
         let mut all = vec![self.shared.stop.0, self.output.event.0, self.input.event.0];
         let soon = Soon::new();
@@ -564,12 +584,22 @@ impl Duplex {
         unsafe {
             let _ = self.output.client.Stop();
             let _ = self.input.client.Stop();
+            over.store(true, Relaxed);
+            let mut said = std::mem::take(&mut self.follower.said);
+            said.extend(dog.join().unwrap_or_default());
+            said.sort_by(|a, b| a.0.total_cmp(&b.0));
+            eprintln!("trial: in {}/{} alone {}, out {}/{} alone {}, keep {}, pro {}, mixer {}, follower {}, behind {:.1} ms", self.input.period, self.input.buffer, self.input.alone, self.output.period, self.output.buffer,
+                self.output.alone, self.keep, quick.is_ok(), self.late, self.follower.lost(), 1000.0 * self.follower.behind() / self.input.format.rate as f64);
+            for (t, w, a, b) in said { if t > 1.0 { eprintln!("  event {t:.4} {w} {a:.2} {b:.2}") } }
             if let Ok(q) = quick { let _ = AvRevertMmThreadCharacteristics(q); }
         }
     }
 
     /// `signals`: whether the output's has come, and the input's.
     fn turn(&mut self, signals: [bool; 2], again: &mut [u32; 2]) -> Result<()> {
+        let now = self.since.elapsed().as_secs_f64();
+        let wait = now - std::mem::replace(&mut self.woke, now);
+        if wait > 1.5 * self.input.period.max(self.output.period) as f64 / self.output.format.rate as f64 { self.note("asleep", 1000.0 * wait, 0.0) }
         for (a, s) in again.iter_mut().zip(signals) { *a = if s { self.looks } else { a.saturating_sub(1) } }
         // a device alone isn't asked between the signals
         if (!self.input.alone || signals != [false; 2]) && self.take()? { again[1] = 0 }
@@ -583,12 +613,18 @@ impl Duplex {
         Ok(())
     }
 
+    fn note(&mut self, what: &'static str, a: f64, b: f64) {
+        let now = self.since.elapsed().as_secs_f64();
+        if self.follower.said.len() < 3900 { self.follower.said.push((now, what, a, b)) }
+    }
+
     /// Takes in what the input has, and says whether that was anything.
     fn take(&mut self) -> Result<bool> {
         let (f, mut some) = (self.input.format, false);
         loop {
             let (mut p, mut n, mut flags) = (std::ptr::null_mut::<u8>(), 0, 0);
-            match unsafe { self.from.GetBuffer(&mut p, &mut n, &mut flags, None, None) } {
+            let mut pos = 0_u64;
+            match unsafe { self.from.GetBuffer(&mut p, &mut n, &mut flags, Some(&mut pos), None) } {
                 Err(e) if e.code() == AUDCLNT_E_BUFFER_ERROR => return Ok(some),
                 r => r?,
             }
@@ -598,6 +634,11 @@ impl Duplex {
             let now = self.since.elapsed().as_secs_f64();
             // the first block always says so
             if flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0 { self.follower.broke() }
+            if flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0 { self.note("discontinuity", pos as f64 - self.next as f64, n as f64) }
+            else if pos != self.next { self.note("jump", pos as f64 - self.next as f64, n as f64) }
+            self.next = pos + n as u64;
+            let wait = now - std::mem::replace(&mut self.packet, now);
+            if wait > 1.5 * self.input.period as f64 / f.rate as f64 { self.note("packet", 1000.0 * wait, n as f64) }
             let silent = flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || p.is_null();
             // Safety: the system gave so many samples of this format, ours until they are given back
             self.follower.push(n as usize, now, |k, c| if silent { 0.0 } else { unsafe { f.kind.get(p.add((k * f.channels + c) * f.kind.bytes())) } });
@@ -620,6 +661,7 @@ impl Duplex {
         if !quiet {
             self.late += missed;
             self.misses += 1;
+            self.note("mixer", missed as f64, self.keep as f64);
         }
         // its buffer has room for another. Once it plays, one miss may have been an accident
         if quiet || self.misses.is_multiple_of(3) { self.keep = (keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(keep) }
@@ -635,7 +677,11 @@ impl Duplex {
             Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => return Ok(false),
             r => r?,
         };
-        if !self.output.alone { self.missed(n, now) }
+        if !self.output.alone {
+            let wait = now - std::mem::replace(&mut self.gave, now);
+            if n >= self.keep { self.note("empty", 1000.0 * wait, n as f64) }
+            self.missed(n, now)
+        }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
         self.follower.pull(ins, now);

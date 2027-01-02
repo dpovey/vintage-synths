@@ -22,7 +22,11 @@ const WATCHES: (f64, f64) = (0.1, 1.0);
 /// This far and half a block from where it should be, evened out, it jumps: to catch up would take seconds, out of tune.
 const FAR: f64 = 0.003;
 
+/// Trial only: what happened when, with a figure or two.
+pub type Said = Vec<(f64, &'static str, f64, f64)>;
+
 pub struct Follower {
+    pub said: Said,
     channels: usize,
     /// Samples a second of the input, and how many of them go into one of the output.
     rate: f64,
@@ -81,8 +85,8 @@ impl Follower {
         }
         let room = ((input as usize).max(8 * block) + 4 * half).next_power_of_two();
         Self {
-            channels, rate: input, base, half, filter, ring: vec![0.0; room * channels], room, written: 0, block: block as f64, came: None, anew: false, tardy: 0, read: 0.0, runs: false, off: 0.0, sum: 0.0, age: 0.0,
-            spare: SPARE.0, fade: 0.0, lost: 0, bursts: false, last: (f64::MAX, None),
+            said: Said::with_capacity(4000), channels, rate: input, base, half, filter, ring: vec![0.0; room * channels], room, written: 0, block: block as f64, came: None, anew: false, tardy: 0, read: 0.0, runs: false, off: 0.0, sum: 0.0, age: 0.0,
+            spare: std::env::var("TRIAL_SPARE").ok().and_then(|x| x.parse().ok()).unwrap_or(SPARE.0), fade: 0.0, lost: 0, bursts: false, last: (f64::MAX, None),
         }
     }
 
@@ -146,8 +150,10 @@ impl Follower {
         }
         let mut off = here - self.read - need - self.behind();
         let mut whole = true;
+        let watches0 = self.age < WATCHES.1;
         if off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate + 0.5 * self.block {
             // one side has missed some
+            if !watches0 { self.said.push((now, "far", 1000.0 * off / self.rate, 1000.0 * self.off / self.rate)) }
             self.read += off;
             (off, self.off, self.fade, whole) = (0.0, 0.0, 0.0, false);
             self.lost += 1;
@@ -164,6 +170,7 @@ impl Follower {
         if !self.has(need) {
             if watches { self.age += need / self.rate } else { self.spare = (self.spare + SPARE.1).min(SPARE.2) }
             (self.runs, self.anew) = (false, true);
+            if !watches { self.said.push((now, "short", 1000.0 * (self.end(need) - self.written as f64) / self.rate, 1000.0 * self.spare)) }
             if whole && !watches { self.lost += 1 }
             return false;
         }

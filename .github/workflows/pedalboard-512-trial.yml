@@ -1,0 +1,73 @@
+name: pedalboard 512 trial
+on:
+  push:
+    branches: [pedalboard-512-trial]
+permissions:
+  contents: read
+concurrency:
+  group: pedalboard-512-trial
+  cancel-in-progress: true
+jobs:
+  go:
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [1, 2, 3]
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: A sound cable
+        # the runner has no sound device. This one plays into its own input
+        shell: powershell
+        run: |
+          $d = "$env:RUNNER_TEMP\cable"; New-Item -ItemType Directory $d | Out-Null
+          Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip -OutFile "$d.zip"
+          if ((Get-FileHash "$d.zip" -Algorithm SHA256).Hash -ne 'b950e39f01af1d04ea623c8f6d8eb9b6ea5c477c637295fabf20631c85116bfb') { throw 'another file than the one we know' }
+          Expand-Archive "$d.zip" $d
+          # without its maker among those we trust, Windows would ask somebody
+          $c = (Get-AuthenticodeSignature "$d\vbaudio_cable64_win10.cat").SignerCertificate
+          Export-Certificate -Cert $c -FilePath "$d.cer" | Out-Null
+          Import-Certificate "$d.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          Start-Process "$d\VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait
+          Start-Service Audiosrv
+          # nobody has said yes here to programs that hear the microphone, and the cable's end counts as one
+          foreach ($k in '', '\NonPackaged') {
+            $k = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$k"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Value Allow
+          }
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+          # a free ASIO driver, which plays through the cable
+          Invoke-WebRequest https://github.com/dechamps/FlexASIO/releases/download/flexasio-1.10b/FlexASIO-1.10b.exe -OutFile "$d\flexasio.exe"
+          if ((Get-FileHash "$d\flexasio.exe" -Algorithm SHA256).Hash -ne 'fe496bcc08d6c421c6244c8a60ac7b538560bda138000fd1a54ab8ebce031209') { throw 'another file than the one we know' }
+          Start-Process "$d\flexasio.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          @'
+          backend = "Windows WASAPI"
+          [input]
+          deviceRegex = '^CABLE Output \(VB-Audio Virtual Cable\)$'
+          [output]
+          deviceRegex = '^CABLE Input \(VB-Audio Virtual Cable\)$'
+          '@ | Set-Content "$env:USERPROFILE\FlexASIO.toml" -Encoding ascii
+      - name: Build
+        run: cargo build --release -p synth-pedalboard; python -m pip install -q sounddevice==0.5.1 numpy
+      - name: Take turns
+        run: |
+          b=$(ls target/release/*edalboard*.exe | head -1); echo "$b"
+          ours() { "$b" --cable "$1" "$2" --frames "$3" --for 20 2>&1 || true; }
+          play() {
+            case $1 in
+              256|480|960) ours "CABLE Output" "CABLE Input" "$1";;
+              spare) TRIAL_SPARE=0.004 ours "CABLE Output" "CABLE Input" 480;;
+              flex) ours FlexASIO FlexASIO 480;;
+              shared|alone) python trial/reference.py "$1" 2>&1 | tail -2 || true;;
+            esac
+          }
+          arms=(256 480 shared 960 alone spare flex)
+          for r in 0 1 2 3 4 5; do for k in "${!arms[@]}"; do a=${arms[(k+r)%7]}; echo "== round $r arm $a"; play "$a"; done; done
