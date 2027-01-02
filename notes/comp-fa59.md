@@ -228,4 +228,7 @@ By `crates/synth-dsp/src/fx/variable_tests.rs`, `scripts/variable_mu_circuit.py`
 
 **The sound path isn't solved by hand.** It takes 6 to 8 % of a core of the 13 to 22, and the valves' curves alone are 4 to 6 of that: a version by hand needs them too. It would save a tenth of the whole, or a fifth if it also left shut grids out (F-2007). What would help more is the solver not working out a group of parts that are all shut, in every unit with valves.
 
+**Do the tests notice a fault?** 49 were planted, one at a time: a part's value changed, or a line of the code wrong. Ten slipped by the eleven tests of its sound; the pause's test finds one of them, and two tests were extended for four more: the iron's distortion at 40 Hz, and the right channel's own THRESHOLD. The other five
+move no level by more than 0.02 dB, the distortion by 0.2 points at most and the attack by 0.04 ms: RB or R142 at twice its value, R316 a third lower, and the first cathodes' volts or the drawn-on step left out of what goes back.
+
 **Against recordings:** none. We found no recording of a real one together with its dry sound under a licence we can use.

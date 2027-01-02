@@ -147,6 +147,8 @@ fn it_keeps_what_the_book_promises() {
         let y = free(hz, 18.0);
         println!("{hz} Hz: {y:.3?}");
         assert!(y[1] < 1.0);
+        // ours, and no source's: without the iron it is 0.42, and with its sign or its flux wrong 0.57 and 0.39
+        if hz == 40.0 { assert!((y[1] - 0.295).abs() < 0.02) }
     }
     // 10 dB of limiting at +12 dBm
     let y = stairs(unit(RATE, 1.0, 0.0, 0), RATE, &[10.4 + 12.1], 12.1);
@@ -390,6 +392,13 @@ fn it_is_two_limiters() {
     alone[GANG] = 0.0;
     alone[INPUT + 1] = 14.0;
     assert!((play(&alone)[1] - free[1] - 4.0).abs() < 0.1);
+    // and the right one's THRESHOLD is its own then, and not with GANG in
+    for (gang, less) in [(0.0, 0.0), (1.0, free[0] - apart[0])] {
+        let (mut l, mut r) = (loud.clone(), loud.clone());
+        Variable::new(48e3).run(&with(&[(GANG, gang), (THRESHOLD, 1.0), (THRESHOLD + 1, 0.0)]), &mut l, &mut r);
+        let y = [level(&l, 48e3, 1000.0), level(&r, 48e3, 1000.0)];
+        assert!((y[0] - apart[0]).abs() < 0.1 && (free[0] - less - y[1]).abs() < 0.1, "{y:?}");
+    }
 }
 /// Opened again it is a copy, and plays what one plays that was made by itself.
 #[test]
