@@ -56,7 +56,7 @@ jobs:
           deviceRegex = '^CABLE Input \(VB-Audio Virtual Cable\)$'
           '@ | Set-Content "$env:USERPROFILE\FlexASIO.toml" -Encoding ascii
       - name: Build
-        run: cargo build --release -p synth-pedalboard; python -m pip install -q sounddevice==0.5.1 numpy
+        run: RUSTC_WRAPPER= cargo build --release -p synth-pedalboard; python -m pip install -q sounddevice==0.5.1 numpy
       - name: Take turns
         run: |
           b=$(ls target/release/*edalboard*.exe | head -1); echo "$b"
