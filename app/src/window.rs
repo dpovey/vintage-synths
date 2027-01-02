@@ -49,6 +49,8 @@ struct App {
     inputs: Vec<synth_io::Device>,
     /// The voice, as the meter shows it: up at once, and slowly down.
     voice: f32,
+    /// What was said of it when `inputs` was last read.
+    told: Voice,
     /// How many messages the keyboards had sent when last looked at, and when that changed.
     heard: (u32, Option<Instant>),
     glow: glow::Setting,
@@ -147,6 +149,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             devices: Audio::devices(),
             inputs,
             voice: 0.0,
+            told: Voice::Unwanted,
             heard: (0, None),
             glow: glow::Setting::default(),
             about: false,
@@ -210,6 +213,10 @@ impl eframe::App for App {
         if !self.menu.is_open() { self.keys.update(ctx, &rack.audio.link) }
         let heard = rack.audio.link.heard.load(std::sync::atomic::Ordering::Relaxed);
         if heard != self.heard.0 { self.heard = (heard, Some(Instant::now())) }
+        if self.told != rack.audio.voice {
+            self.told = rack.audio.voice.clone();
+            self.inputs = rack.audio.inputs();
+        }
         self.voice = rack.audio.voice_level().max(self.voice * 0.8);
 
         let mut pick = self.menu.picked();
@@ -432,13 +439,15 @@ impl App {
         ui.horizontal_top(|ui| {
             let on = input.as_ref().and_then(|id| self.inputs.iter().find(|d| d.id == *id));
             let channels = on.map_or(&[][..], |d| &d.inputs);
-            let wide = ui.available_width() - if channels.len() > 1 { SMALL + 10.0 } else { 0.0 };
+            // also to get away from a channel that isn't there
+            let several = channels.len() > 1 || on.is_some() && channel as usize >= channels.len();
+            let wide = ui.available_width() - if several { SMALL + 10.0 } else { 0.0 };
             let name = match (&input, on) { (None, _) => "No input", (_, Some(d)) => &d.name, _ => GONE };
             let menu = egui::ComboBox::from_id_salt("input").width(wide).truncate().selected_text(name).show_ui(ui, |ui| {
                 ui.selectable_value(&mut input, None, "No input");
                 for d in &self.inputs { ui.selectable_value(&mut input, Some(d.id.clone()), &d.name); }
             });
-            if channels.len() > 1 {
+            if several {
                 egui::ComboBox::from_id_salt("channel").width(SMALL).selected_text((channel + 1).to_string()).show_ui(ui, |ui| {
                     for (i, c) in channels.iter().enumerate() {
                         let name = if c.is_empty() { format!("Channel {}", i + 1) } else { format!("{}: {c}", i + 1) };
@@ -536,7 +545,8 @@ fn small(text: impl Into<String>) -> RichText {
     RichText::new(text).color(DIM).size(13.0)
 }
 
-/// What keeps the voice from a vocoder, and a button for what helps; on the first page with the whole story. True if the first page is wanted.
+/// What keeps the voice from a vocoder, and a button for what helps; on the first page with the whole story. True if the first page is wanted,
+/// where there is room for it: a hover text in the bar would be under the panel.
 fn voice(ui: &mut egui::Ui, rack: &mut Rack, whole: bool) -> bool {
     let say = |ui: &mut egui::Ui, short: &str, long: &str| {
         if whole { ui.label(RichText::new(long).color(AMBER).size(13.0)) } else { ui.label(RichText::new(short).color(AMBER).size(13.0)).on_hover_text(long) };
@@ -549,8 +559,13 @@ fn voice(ui: &mut egui::Ui, rack: &mut Rack, whole: bool) -> bool {
             if ui.button("Allow the microphone").clicked() { rack.audio.show_setting() }
             say(ui, "No voice", "The app isn't allowed to use the microphone, and to the system every sound input is one.");
         }
-        Voice::Gone => say(ui, "No voice input", "The chosen input isn't connected."),
-        Voice::Trouble(e) => say(ui, "No voice input", &format!("The input doesn't open: {e}.")),
+        Voice::Gone | Voice::NoChannel(_) | Voice::Trouble(_) if !whole => return ui.button(RichText::new("No voice input").color(AMBER)).clicked(),
+        Voice::Gone => say(ui, "", "The chosen input isn't connected."),
+        Voice::NoChannel(n) => say(ui, "", &format!("The input has no channel {n}. Choose another.")),
+        Voice::Trouble(e) => {
+            say(ui, "", &format!("The input doesn't open: {e}."));
+            if ui.button("Try again").clicked() { rack.audio.again() }
+        }
         Voice::Aloud => {
             let why = "The input is this computer's own microphone. It would hear the vocoder through the loudspeakers, and that can howl.";
             if ui.button("I wear headphones").on_hover_text(why).clicked() { rack.audio.wear_headphones() }

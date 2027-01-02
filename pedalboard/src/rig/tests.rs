@@ -1626,34 +1626,34 @@ fn a_refused_microphone_doesnt_stop_a_driver() {
 #[test]
 fn a_driver_that_cant_isnt_loaded_again_and_again() {
     let mut b = Bench::new("stubborn", with_a_driver());
-    b.world.world().trouble = Some("no lamp".into());
-    b.world.world().changes = false;
+    b.world.world().fails = Some("no lamp");
     b.r().settings.started = true;
     b.r().choose(Some("driver".into()), Some("driver".into()));
-    for _ in 0..10 { b.r().tried -= Duration::from_secs(60); b.later(); }
-    assert_eq!(b.world.world().opened, 2, "once more by itself");
-    assert!(!b.r().tries());
-    // what the driver itself stirred up by trying doesn't count
-    b.world.world().changes = true;
-    b.r().tried = Instant::now();
-    b.r().looked -= Duration::from_secs(2);
-    b.r().tick();
+    let first = b.world.world().opens;
+    // every try stirs the devices up, which the next look sees at once
+    let passes = |b: &mut Bench| {
+        b.r().looked -= Duration::from_secs(2);
+        b.r().tick();
+        b.r().tried -= Duration::from_secs(60);
+        b.r().tick();
+    };
+    for _ in 0..10 { passes(&mut b) }
+    assert_eq!(b.world.world().opens, first + 1, "once more by itself");
     assert!(!b.r().tries());
     // something is plugged in
-    b.later();
-    b.world.world().changes = false;
-    b.later();
-    assert_eq!(b.world.world().opened, 3);
-    b.world.world().trouble = None;
+    b.world.world().devices.push(Nature::new("Other", 1, 1, 48000.0));
+    for _ in 0..10 { passes(&mut b) }
+    assert_eq!(b.world.world().opens, first + 2);
+    b.world.world().fails = None;
     b.r().try_again();
     assert!(b.world.runs() && b.r().can_sound());
     // another device is tried for as long as it takes
     b.r().choose(Some("box in".into()), Some("box out".into()));
-    b.world.world().trouble = Some("busy".into());
+    b.world.world().fails = Some("busy");
     b.r().open();
-    let before = b.world.world().opened;
-    for _ in 0..4 { b.r().tried -= Duration::from_secs(60); b.later(); }
-    assert!(b.world.world().opened >= before + 4);
+    let before = b.world.world().opens;
+    for _ in 0..4 { passes(&mut b) }
+    assert!(b.world.world().opens >= before + 4);
 }
 
 #[test]
@@ -1673,11 +1673,11 @@ fn a_driver_that_took_the_program_down_waits_for_the_player() {
     let mut s = store.settings().0;
     s.loading = Some("driver".into());
     store.keep_settings(&s).unwrap();
-    let n = b.world.world().opened;
+    let n = b.world.world().opens;
     b.begin();
     assert!(!b.world.runs() && matches!(&b.r().silence, Some(Silence::Trouble(t)) if t.contains("loaded Driver")), "{:?}", b.r().silence);
     for _ in 0..3 { b.later(); }
-    assert_eq!(b.world.world().opened, n);
+    assert_eq!(b.world.world().opens, n);
     b.r().try_again();
     assert!(b.world.runs());
 }

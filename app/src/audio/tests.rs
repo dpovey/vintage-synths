@@ -195,8 +195,7 @@ fn a_device_that_goes_is_replaced_and_the_synth_plays_on() {
     // the device stops calling without a word, and then says so
     a.output = Output::None;
     a.link.lost.store(true, Release);
-    a.tried -= Duration::from_secs(2);
-    a.tick();
+    later(&mut a, 2);
     a.link.peak.store(0, Relaxed);
     a.link.send([0x90, 50, 100]);
     assert!(heard(&a), "silent after the change");
@@ -237,6 +236,13 @@ fn a_vocoder_speaks_only_while_a_voice_is_let_in() {
         b.speak(e, true);
         assert!(b.play(1.0) > 0.02, "{} is silent after what was no number", e.id);
     }
+}
+
+/// Looks again after so many seconds.
+fn later(a: &mut Audio, seconds: u64) {
+    let d = Duration::from_secs(seconds);
+    (a.tried, a.looked) = (a.tried - d, a.looked - d);
+    a.tick();
 }
 
 /// With a microphone of its own, an interface whose second channel has the voice, and loudspeakers.
@@ -295,23 +301,22 @@ fn what_keeps_the_voice_away_is_said_and_mended() {
     let s = studio();
     s.world().allowed = Allowed::Unasked;
     let mut a = with(&s, Some("interface"));
-    let later = |a: &mut Audio| { a.tried -= Duration::from_secs(2); a.tick() };
     a.put(Synth::new(&vocoder().synth));
     assert_eq!(a.voice, Voice::Unasked);
     s.world().allowed = Allowed::No;
-    a.open();
+    later(&mut a, 2);
     assert_eq!(a.voice, Voice::Refused);
     s.world().allowed = Allowed::Yes;
-    later(&mut a);
+    later(&mut a, 2);
     assert_eq!(a.voice, Voice::Heard);
     let gone = s.unplug("Interface");
-    later(&mut a);
+    later(&mut a, 2);
     assert_eq!(a.voice, Voice::Gone);
     s.world().devices.push(gone);
-    later(&mut a);
+    later(&mut a, 2);
     assert_eq!(a.voice, Voice::Heard, "it isn't taken back");
     s.set_rate("Interface", 48000.0);
-    later(&mut a);
+    later(&mut a, 2);
     assert_eq!((a.voice.clone(), a.rate), (Voice::Heard, 48000));
 }
 
@@ -331,4 +336,135 @@ fn the_computers_own_microphone_waits_for_headphones() {
     a.choose_input(Some("interface".into()), 0);
     a.choose_input(Some("computer".into()), 0);
     assert_eq!(a.voice, Voice::Aloud);
+}
+
+#[test]
+fn headphones_are_asked_about_again_when_the_sound_moves() {
+    let s = studio();
+    let usual = Arc::new(std::sync::Mutex::new("computer".to_string()));
+    let mut a = with(&s, Some("computer"));
+    a.usual = Box::new({ let u = usual.clone(); move || Some(u.lock().unwrap().clone()) });
+    a.choose_input(Some("computer".into()), 0);
+    // the chosen output isn't there, so it is the system's
+    a.device = Some("made:gone".into());
+    a.put(Synth::new(&vocoder().synth));
+    assert!(a.voice == Voice::Aloud && a.trouble.is_some());
+    a.wear_headphones();
+    *usual.lock().unwrap() = "speakers".into();
+    later(&mut a, 2);
+    assert_eq!((a.voice.clone(), a.place.as_str()), (Voice::Aloud, "Playing through Speakers"));
+    a.link.send([0x90, 48, 100]);
+    assert!(loudest(&s.play(48000, &mut |_, k| vowel(k))[0]) < 1e-3, "it is let in");
+    *usual.lock().unwrap() = "computer".into();
+    later(&mut a, 2);
+    assert_eq!(a.voice, Voice::Aloud, "something else may be in the socket by now");
+    a.wear_headphones();
+    // as where one output is both the socket and the loudspeakers
+    s.set_rate("Computer", 44100.0);
+    later(&mut a, 2);
+    assert_eq!((a.voice.clone(), a.rate), (Voice::Aloud, 44100));
+    a.wear_headphones();
+    a.choose(Some("made:speakers".into()), 128);
+    assert_eq!(a.voice, Voice::Aloud);
+    // the chosen one goes, and comes back
+    let gone = s.unplug("Speakers");
+    later(&mut a, 2);
+    assert!(a.voice == Voice::Aloud && a.place == "Playing through Computer" && a.trouble.is_some());
+    s.world().devices.push(gone);
+    later(&mut a, 2);
+    assert_eq!((a.voice.clone(), a.place.as_str(), &a.trouble), (Voice::Aloud, "Playing through Speakers", &None));
+}
+
+#[test]
+fn an_input_that_fails_is_left_alone_until_something_changes() {
+    let s = studio();
+    s.world().fails = Some("it is in use");
+    let mut a = with(&s, Some("interface"));
+    a.put(Synth::new(&vocoder().synth));
+    let trouble = Voice::Trouble("it is in use".into());
+    // twice more, in case it was for a moment
+    for _ in 0..10 { later(&mut a, 60) }
+    assert_eq!((&a.voice, s.world().opens), (&trouble, 3));
+    // the output may be reopened without it
+    a.link.lost.store(true, Release);
+    later(&mut a, 60);
+    assert_eq!((&a.voice, s.world().opens), (&trouble, 3));
+    // another device comes: once, and not at once after the failure
+    s.world().devices.push(Nature::new("Other", 1, 0, 48000.0));
+    a.tried = Instant::now();
+    a.looked -= Duration::from_secs(2);
+    a.tick();
+    assert_eq!(s.world().opens, 3);
+    for _ in 0..3 { later(&mut a, 60) }
+    assert_eq!((&a.voice, s.world().opens), (&trouble, 4));
+    a.again();
+    s.world().fails = None;
+    later(&mut a, 3);
+    assert_eq!(a.voice, Voice::Heard, "a fault that passes");
+}
+
+#[test]
+fn a_stream_that_keeps_stopping_is_given_up() {
+    let s = studio();
+    s.world().stops = true;
+    let mut a = with(&s, Some("interface"));
+    a.put(Synth::new(&vocoder().synth));
+    for _ in 0..10 { later(&mut a, 5) }
+    assert!(matches!(a.voice, Voice::Trouble(_)) && s.world().opens == 3, "{:?} {}", a.voice, s.world().opens);
+    s.world().stops = false;
+    a.again();
+    // it stops calling without a word
+    s.play(128, &mut |_, _| 0.0);
+    later(&mut a, 2);
+    assert_eq!(s.world().opens, 4);
+    a.called.1 -= STALLED;
+    later(&mut a, 20);
+    assert_eq!((a.voice.clone(), s.world().opens), (Voice::Heard, 5));
+}
+
+#[test]
+fn an_input_without_the_channel_or_any_says_so() {
+    let s = studio();
+    let mut a = with(&s, Some("interface"));
+    a.choose_input(Some("interface".into()), 6);
+    a.put(Synth::new(&vocoder().synth));
+    assert!(a.voice == Voice::NoChannel(7) && !s.runs());
+    a.choose_input(Some("interface".into()), 1);
+    assert_eq!(a.voice, Voice::Heard);
+    a.choose_input(Some("speakers".into()), 0);
+    let opens = s.world().opens;
+    for _ in 0..3 {
+        a.looked -= Duration::from_secs(2);
+        a.tried -= Duration::from_secs(60);
+        assert!(!a.stale());
+        a.tick();
+    }
+    assert_eq!((a.voice.clone(), s.world().opens), (Voice::Gone, opens));
+}
+
+#[test]
+fn a_call_with_an_input_does_not_allocate() {
+    let s = studio();
+    s.world().around = |f| {
+        COUNT.set(Some(0));
+        f();
+        assert_eq!(COUNT.take(), Some(0));
+    };
+    let mut a = with(&s, Some("interface"));
+    a.put(Synth::new(&vocoder().synth));
+    a.link.send([0x90, 48, 100]);
+    assert!(loudest(&s.play(44100, &mut |_, k| vowel(k))[0]) > 0.02);
+}
+
+#[test]
+fn a_dead_stream_gives_the_vocoder_back_and_opens_no_input_for_it() {
+    let s = studio();
+    let mut a = with(&s, Some("interface"));
+    a.put(Synth::new(&vocoder().synth));
+    s.play(128, &mut |_, _| 0.0);
+    // nothing calls any more
+    let given = a.take().expect("the synth is lost");
+    assert!(given.hears() && !s.runs() && s.world().opens == 1);
+    a.put(given);
+    assert!(s.runs() && a.voice == Voice::Heard);
 }

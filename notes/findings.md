@@ -2051,6 +2051,13 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   same with freed memory unmapped (`libgmalloc`), where using it would end the host. Not tried: Logic itself, and the app's own menu open as the window closes. Evidence: `reopen` in `scripts/auhost.m`, `closing` in `scripts/check.sh`, `vendor/README.md`.
 - **F-471** (2026-12-29, measured) Notes sent from outside play while the app's menu of synths is open on a Mac. An open menu takes key presses even when another app is in front, so no check opens it: they pick by its
   lines without showing it. Not tried on Windows. Evidence: `app/src/menu.rs`; `scripts/synth play` during an open menu.
+- **F-2066** (2027-01-02, measured) On a Mac, joining two devices into an aggregate of our own, and parting them again, each counts as a change of the system's device list, although the aggregate is private.
+  A program that tries a failed input again when that list changes therefore tries for ever: with an open that failed after 2 s, seven in 12.7 s held the app's window for 12.1 s. The app compares the devices
+  themselves, and waits longer after each failure. Measured with a small Core Audio probe and made-up devices; the probe is not kept. Evidence: `an_input_that_fails_is_left_alone_until_something_changes` in
+  `app/src/audio/tests.rs`. Affects: every user of `synth-io` that looks at `changed()`.
+- **F-2067** (2027-01-02, measured) A Mac with Apple silicon lists its headphone socket and its loudspeakers as two outputs, so unplugging headphones moves the system's output to another device. "I wear headphones"
+  is therefore kept with the output it was said about, and the app asks again when the sound moves. Seen on one MacBook Pro; the switch itself was tried with made-up devices only. Evidence:
+  `headphones_are_asked_about_again_when_the_sound_moves` in `app/src/audio/tests.rs`. Affects: the computer's own microphone with a vocoder.
 
 ## The pedalboard
 

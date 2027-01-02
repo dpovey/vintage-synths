@@ -20,8 +20,6 @@ type Property = AudioObjectPropertyAddress;
 const ALL: u32 = kAudioObjectPropertyScopeGlobal;
 const IN: u32 = kAudioObjectPropertyScopeInput;
 const OUT: u32 = kAudioObjectPropertyScopeOutput;
-/// Our own aggregate device's name for the system starts so; the process follows, since two programs may run.
-const OURS: &str = "dev.dpvy.joined.";
 /// Streams of one device that the call is given: a device with more has the rest silent.
 const STREAMS: usize = 64;
 
@@ -150,7 +148,7 @@ impl System for Mac {
     fn devices(&self) -> Vec<Device> {
         let seen = |id: Id| {
             let (i, o) = (names(id, IN), names(id, OUT));
-            let uid = uid(id).filter(|u| !u.starts_with(OURS))?;
+            let uid = uid(id).filter(|u| !u.starts_with(JOINED))?;
             if i.is_empty() && o.is_empty() { return None }
             let name = text(id, property(kAudioObjectPropertyName, ALL, 0)).unwrap_or_else(|| uid.clone());
             let built_in = number(id, kAudioDevicePropertyTransportType, ALL) == kAudioDeviceTransportTypeBuiltIn;
@@ -238,7 +236,7 @@ impl Aggregate {
         };
         let parts = CFArray::<CFDictionary<CFString, CFType>>::from_retained_objects(&[part(input, true), part(output, false)]);
         static COUNT: AtomicU32 = AtomicU32::new(0);
-        let (name, own) = (string(name), string(&format!("{OURS}{}.{}", std::process::id(), COUNT.fetch_add(1, Relaxed))));
+        let (name, own) = (string(name), string(&format!("{JOINED}{}.{}", std::process::id(), COUNT.fetch_add(1, Relaxed))));
         let (clock, parts): (_, &CFType) = (string(output.0), &parts);
         let about = dictionary(&[
             (kAudioAggregateDeviceUIDKey, &own), (kAudioAggregateDeviceNameKey, &name), (kAudioAggregateDeviceIsPrivateKey, yes),
@@ -275,10 +273,11 @@ struct Shared {
     span: AtomicU32,
 }
 
-/// What a device has to stay for its stream to go on: there, at its rate, with its channels.
-type Shape = (bool, u64, Vec<usize>, Vec<usize>);
+/// What a device has to stay for its stream to go on: there, at its rate, with its channels, and playing to the same place. On some Macs one output is
+/// both the headphone socket and the loudspeakers, and that place is its "data source".
+type Shape = (bool, u64, Vec<usize>, Vec<usize>, u32);
 fn shape(d: Id) -> Shape {
-    (number(d, kAudioDevicePropertyDeviceIsAlive, ALL) != 0, rate(d).to_bits(), streams(d, IN), streams(d, OUT))
+    (number(d, kAudioDevicePropertyDeviceIsAlive, ALL) != 0, rate(d).to_bits(), streams(d, IN), streams(d, OUT), number(d, kAudioDevicePropertyDataSource, OUT))
 }
 
 struct Duplex {
@@ -300,7 +299,7 @@ impl Duplex {
         for &d in &self.watched {
             for (s, scope) in [
                 (kAudioDevicePropertyDeviceIsAlive, ALL), (kAudioDevicePropertyNominalSampleRate, ALL), (kAudioDevicePropertyStreamConfiguration, IN),
-                (kAudioDevicePropertyStreamConfiguration, OUT),
+                (kAudioDevicePropertyStreamConfiguration, OUT), (kAudioDevicePropertyDataSource, OUT),
             ] { all.push((d, property(s, scope, 0))) }
         }
         let context = &raw const *self.shared as *mut c_void;

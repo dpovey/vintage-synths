@@ -30,6 +30,7 @@ Talk-E76 and Talk-E77 need a voice as well as notes:
 1. On the first page, choose the microphone or the interface under **Sound in**, and the channel if it has several.
 2. Click Talk-E76 or Talk-E77. The first time, macOS asks whether the app may use the microphone.
 3. With the computer's own microphone, put headphones on and press **I wear headphones**. Through loudspeakers it would hear the vocoder and could howl, so it stays out until then.
+   The app asks again when the sound moves to another output. On some Windows computers it can't notice that headphones are unplugged, so choose **No input** first.
    With any other microphone, use headphones too, or turn the loudspeakers down.
 4. Hold a chord and speak. The meter above the panel shows the voice.
 
