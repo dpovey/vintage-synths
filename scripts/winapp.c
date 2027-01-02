@@ -114,12 +114,13 @@ int main(int argc, char **argv) {
     resized(b);
     p = panel("made larger", &a);
     printf("%s it is larger\n", ok(a.cx > b.cx));
-    int high = GetSystemMetrics(SM_CYSCREEN);
+    int high = GetSystemMetrics(SM_CYSCREEN); RECT before; GetWindowRect(app, &before);
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k + high, a.cy - 6 * k + high);
     resized(a);
     p = panel("made as large as it goes", &b);
     RECT whole; GetWindowRect(app, &whole);
     printf("%s it is no smaller, and the window fits the screen: %ld high of %d\n", ok(b.cx >= a.cx && whole.bottom - whole.top <= high), whole.bottom - whole.top, high);
+    printf("%s the window stays where it was under the drag: %ld, %ld, and before %ld, %ld\n", ok(whole.left == before.left && whole.top == before.top), whole.left, whole.top, before.left, before.top);
     INPUT key = {INPUT_KEYBOARD}; key.ki.wVk = 'A'; key.ki.wScan = 0x1e;
     SendInput(1, &key, sizeof key); Sleep(700); key.ki.dwFlags = KEYEVENTF_KEYUP; SendInput(1, &key, sizeof key);
   }
@@ -131,6 +132,7 @@ int main(int argc, char **argv) {
   HWND q = panel("the second synth", &a);
   // the new panel may be given the number the old one had
   for (int i = 0; i < 50 && p != q && IsWindow(p); i++) Sleep(100);
+  on_screen("the second synth");
   printf("%s the first synth's panel has gone%s\n", ok(p && q && (p == q || !IsWindow(p)) && !GetWindow(q, GW_HWNDNEXT)), p && p == q ? ", and the second has its number" : "");
   fflush(stdout);
 
