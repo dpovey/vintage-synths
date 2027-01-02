@@ -11,11 +11,6 @@ const RATES: [f32; 3] = [48_000.0, 44_100.0, 96_000.0];
 const TEMPO: f64 = 127.0;
 /// -100 dB: a host's position in the song is rounded at each block.
 const SAME: f32 = 1e-5;
-/// Those that don't yet, and why is in F-2036. The long test says when one does.
-const DIFFERENT: [&str; 17] = [
-    "Digi-C84", "Digi-Y83", "Duo-A78", "Frankensynth-26", "Mono-K78", "Mono-K78 Insert", "Mono-M70", "Mono-Ob74", "Octa-Ob80", "Organ-H55", "Poly-R82", "Poly-S78", "Quad-R78",
-    "Sample-F83", "String-A74", "Twin-Y77", "Wire-Om75",
-];
 
 /// What happens at a sample, wherever that is in a block.
 #[derive(Clone, Copy, Debug)]
@@ -99,7 +94,7 @@ impl<I: Instrument> Synth<I> {
         let patches = library.all();
         // the patch, or the knobs at random by this number
         let cases: Vec<Result<usize, u32>> = if every { (0..patches.len()).map(Ok).chain((0..24).map(Err)).collect() } else { vec![Ok(0), Ok(patches.len() / 2), Err(1)] };
-        let (mut wrong, mut worst) = (Vec::new(), 0.0f32);
+        let mut wrong = Vec::new();
         for (j, case) in cases.into_iter().enumerate() {
             // the rate, whether the song runs, its own pattern and a bounce don't go in step
             let (sr, song, run, ahead) = (RATES[j % if every { 3 } else { 2 }], j % 2 == 1, j % 3 != 0, j % 5 == 4);
@@ -122,18 +117,13 @@ impl<I: Instrument> Synth<I> {
             for &size in if every { &SIZES[..] } else { &[37, 0] } {
                 let other = play(size);
                 let off = usual.iter().zip(&other).flat_map(|(a, b)| a.iter().zip(b)).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
-                worst = worst.max(off);
                 if off > SAME {
                     let name = case.map_or("at random", |k| patches[k].name.as_str());
                     wrong.push(format!("{name} at {sr} Hz in blocks of {size} (0: of any size): {:.0} dB", 20.0 * off.log10()));
                 }
             }
         }
-        if DIFFERENT.contains(&I::NAME) {
-            assert!(!every || worst > SAME, "{} sounds the same in all blocks now: take it off DIFFERENT", I::NAME);
-        } else {
-            assert!(wrong.is_empty(), "{} sounds otherwise than in blocks of {USUAL}:\n{}", I::NAME, wrong.join("\n"));
-        }
+        assert!(wrong.is_empty(), "{} sounds otherwise than in blocks of {USUAL}:\n{}", I::NAME, wrong.join("\n"));
     }
     fn turn(&self, i: usize, to: f32) {
         // Safety: see `Send` for `Synth`

@@ -348,12 +348,9 @@ impl Engine for Poly {
     fn render(&mut self, p: &Both, left: &mut [f32], right: &mut [f32]) {
         self.keys.settle(&p.buttons);
         self.attend(p);
-        let mut at = 0;
-        while at < left.len() {
-            let (due, run) = self.pace.next(left.len() - at);
-            if due { self.slowly(p) }
-            self.run(p, &mut left[at..at + run], &mut right[at..at + run]);
-            at += run;
+        for t in self.pace.turns(left.len()) {
+            if t.due { self.slowly(p) }
+            self.run(p, &mut left[t.at()], &mut right[t.at()]);
         }
     }
 }

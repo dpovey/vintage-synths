@@ -22,7 +22,7 @@ const KEYS: Unit = Unit { name: "Mono-Ob74", make, cases: CASES, notes: NOTES, s
 #[test] fn reset() { KEYS.reset() }
 #[test] fn rate_and_back() { KEYS.rate_and_back() }
 #[test] fn state() { KEYS.state() }
-/// The oscillators wander by chance, once a run; without that, how long the host's blocks are changes nothing but the noise's trace.
+/// How long the host's blocks are changes nothing.
 #[test]
 fn blocks() {
     let play = |b: &[usize]| {

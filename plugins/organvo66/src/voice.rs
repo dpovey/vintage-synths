@@ -101,6 +101,9 @@ pub struct Organ {
     wheel: f32,
     swell: f32,
     idle_s: f32,
+    /// Samples since the clock stood as it does and nothing has changed but where the host's blocks end, and the loudest of them.
+    gone: usize,
+    loudest: f32,
 }
 
 impl Organ {
@@ -154,7 +157,8 @@ impl Organ {
         }
         next
     }
-    fn pass(&mut self, samples: usize) {
+    /// `whole`: something changes after these.
+    fn pass(&mut self, samples: usize, whole: bool) {
         for c in 0..4 {
             let mut keys = self.going[c];
             while keys != 0 {
@@ -163,7 +167,7 @@ impl Organ {
                 self.due[c][key] -= samples as u16;
             }
         }
-        self.clock.advance(samples);
+        if whole { self.clock.advance(std::mem::take(&mut self.gone)) }
         self.until -= samples;
     }
     fn tune(&mut self, p: &Patch) {
@@ -209,6 +213,8 @@ impl Engine for Organ {
             wheel: 0.0,
             swell: 1.0,
             idle_s: f32::MAX,
+            gone: 0,
+            loudest: 0.0,
         }
     }
 
@@ -248,7 +254,7 @@ impl Engine for Organ {
         // the pedal stays where the player has it
         (self.down, self.pedalled, self.closed, self.going) = (0, 0, [0; 4], [0; 4]);
         (self.wanted, self.heard, self.hanging) = ([[0; 4]; 128], 0, [0; 4]);
-        self.idle_s = f32::MAX;
+        (self.idle_s, self.gone, self.loudest) = (f32::MAX, 0, 0.0);
         self.preamp.clear();
         self.rate.clear();
         self.smooth = Smooth::new(self.sr);
@@ -276,13 +282,15 @@ impl Engine for Organ {
                 self.until = TURN;
                 self.tune(p);
             }
-            let run = self.arrive(self.until.min(n - from));
+            let next = self.arrive(self.until);
+            let run = next.min(n - from);
+            self.gone += run;
             let out = &mut left[from..from + run];
             from += run;
             if self.heard != 0 || self.going != [0; 4] { self.idle_s = 0.0 }
             if self.silent() {
                 out.fill(0.0);
-                self.pass(run);
+                self.pass(run, run == next);
                 continue;
             }
             if self.drawn != Some((drawbars, self.hanging)) {
@@ -297,7 +305,8 @@ impl Engine for Organ {
                 let note = heard.trailing_zeros() as usize;
                 heard &= heard - 1;
                 let mut wave = [0.0f32; BLOCK];
-                waves.of(note).read(self.clock.phase(note as u8), self.clock.step(note as u8), &mut wave[..run]);
+                let step = self.clock.step(note as u8);
+                waves.of(note).read(self.clock.phase(note as u8).wrapping_add(step.wrapping_mul((self.gone - run) as u32)), step, &mut wave[..run]);
                 for (bus, contacts) in buses.iter_mut().zip(self.wanted[note]) {
                     if contacts == 0 { continue }
                     let contacts = contacts as f32;
@@ -309,7 +318,6 @@ impl Engine for Organ {
             let ([a, b, c, d], beside) = self.shares;
             // a pot whose loudness goes about evenly with the foot
             let goal = [a as f32, b as f32, c as f32, d as f32, swell * swell * LEVEL * PEDAL as f32];
-            let mut loudest = 0.0f32;
             for (i, y) in out.iter_mut().enumerate() {
                 let [a, b, c, d, level] = self.smooth.next(&goal);
                 // milliamperes
@@ -319,16 +327,17 @@ impl Engine for Organ {
                     self.preamp.process(1e-3 * x as f64) as f32
                 };
                 let volts = if self.sr < FAST_HZ { let up = self.rate.up(x).map(amplify); self.rate.down(up) } else { amplify(x) };
-                loudest = loudest.max(volts.abs());
+                self.loudest = self.loudest.max(volts.abs());
                 *y = level * volts;
             }
-            self.idle_s = if loudest * LEVEL * PEDAL as f32 > QUIET { 0.0 } else { self.idle_s + run as f32 / self.sr };
+            let whole = run == next;
+            if whole { self.idle_s = if std::mem::take(&mut self.loudest) * LEVEL * PEDAL as f32 > QUIET { 0.0 } else { self.idle_s + self.gone as f32 / self.sr } }
             if self.silent() {
                 self.preamp.clear();
                 self.rate.clear();
                 self.smooth = Smooth::new(self.sr);
             }
-            self.pass(run);
+            self.pass(run, whole);
         }
         right.copy_from_slice(left);
     }

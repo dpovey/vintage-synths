@@ -5,7 +5,7 @@
 use crate::Patch;
 use synth_dsp::{
     Noise, Pink,
-    around::{Coupling, Glide, Wander},
+    around::{Coupling, Glide, Pace, Wander},
     env::{Adsr, Env},
     notes::{Allocator, NoteStack},
     oversample::Decimate2,
@@ -139,6 +139,7 @@ pub struct Poly {
     knobs: Smoothed<Knobs>,
     dec: [Decimate2; 2],
     coupling: [Coupling; 2],
+    pace: Pace,
 }
 
 impl Poly {
@@ -173,6 +174,7 @@ impl Engine for Poly {
 
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             rate: Rate::host(sr),
             voices: std::array::from_fn(Voice::new),
             alloc: Allocator::new(5),
@@ -240,6 +242,12 @@ impl Engine for Poly {
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Poly {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
         self.follow_mode(p);
         let rate = self.rate;
         let n = self.count as usize;
@@ -254,10 +262,9 @@ impl Engine for Poly {
 
         // what holds for this whole run, per voice
         struct Fixed { pan: [f32; 2], tune: [Semis; 2], cutoff: Octaves, width: f32, vel_filter: f32, fe: Adsr, ae: Adsr }
-        let run = rate.length(left.len());
         let fixed: [Fixed; VOICES] = std::array::from_fn(|i| {
             let v = &mut self.voices[i];
-            v.wander.step(run, &mut v.noise);
+            if due { v.wander.step(rate.length(Pace::EVERY), &mut v.noise) }
             let q = v.quirks;
             let (place, side) = places(i, n);
             let detune = if p.unison { 0.35 * p.detune * p.detune * place } else { 0.0 };

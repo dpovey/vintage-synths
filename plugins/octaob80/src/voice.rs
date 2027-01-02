@@ -5,6 +5,7 @@
 
 use synth_dsp::{
     Noise, Pink, Smooth,
+    around::Pace,
     env::{Adsr, Env},
     filter::{MAX_FEEDBACK, OtaLadder},
     highpass::HighPass,
@@ -296,6 +297,8 @@ struct Board {
     lfo: Lfo,
     smooth: Smooth<21>,
     awake: bool,
+    /// Whether one of its voices sounded when that was last looked at.
+    rings: bool,
 }
 
 pub struct Poly {
@@ -326,6 +329,7 @@ pub struct Poly {
     wheel: f32,
     volume: Smooth<1>,
     dec: [Decimate2; 2],
+    pace: Pace,
 }
 
 fn how(unison: bool) -> Assign {
@@ -351,6 +355,9 @@ impl Poly {
             }
             if is(c.start) {
                 v.velocity = self.velocity;
+                // an envelope left part of the way does not start the next note there
+                if !v.vca.active() { v.vcf = Env::default() }
+                self.boards[half].rings = true;
                 v.vcf.trigger();
                 v.vca.trigger();
             }
@@ -519,10 +526,11 @@ impl Engine for Poly {
 
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             sr,
             voices: std::array::from_fn(Voice::new),
             play: Play::One(LOWER),
-            boards: [1, 5].map(|seed| Board { assign: Assigner::new(VOICES, how(false)), unison: false, lfo: Lfo::new(seed), smooth: Smooth::new(sr), awake: false }),
+            boards: [1, 5].map(|seed| Board { assign: Assigner::new(VOICES, how(false)), unison: false, lfo: Lfo::new(seed), smooth: Smooth::new(sr), awake: false, rings: false }),
             keys: NoteStack::lowest_first(),
             down: 0,
             held: 0,
@@ -591,10 +599,15 @@ impl Engine for Poly {
 
     fn render(&mut self, p: &Both, left: &mut [f32], right: &mut [f32]) {
         self.settle(p);
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Poly {
+    fn stretch(&mut self, p: &Both, due: bool, left: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         let sr2 = 2.0 * sr;
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
-        let dt = left.len() as f32 / sr;
 
         let common = &p.halves[LOWER];
         let levers = p.levers.map(|lit| on(lit, 1.0));
@@ -618,7 +631,8 @@ impl Engine for Poly {
         let lever_rate = lfo_hz(common.lever_rate);
         let sine = |tri: f32| (ROUNDING * tri).tanh() / ROUNDING.tanh();
         // a half that no key can play goes on for as long as its last notes ring
-        let plays = [0, 1].map(|h| p.play.keys(h) != 0 || self.voices.iter().any(|v| v.half == h && v.vca.active()));
+        if due { for (h, b) in self.boards.iter_mut().enumerate() { b.rings = self.voices.iter().any(|v| v.half == h && v.vca.active()) } }
+        let plays = [0, 1].map(|h| p.play.keys(h) != 0 || self.boards[h].rings);
         for (b, plays) in self.boards.iter_mut().zip(plays) {
             // what its knobs did meanwhile is not to be heard
             if plays && !std::mem::replace(&mut b.awake, plays) { b.smooth = Smooth::new(sr) }
@@ -631,10 +645,9 @@ impl Engine for Poly {
             let v = &mut self.voices[i];
             let (loud, octaves) = if v.alone { (1.0, octaves) } else { (loud[v.half], octaves + p.shift[v.half]) };
             let p = &p.halves[v.half];
-            // so that an envelope left part of the way does not start the next note there
-            if !v.vca.active() { v.vcf = Env::default() }
-            // slow wander on top of what is fixed for the voice: about a second long, spread 1, however long the run is
-            for d in &mut v.drift { *d += (6.0 * dt).sqrt() * v.noise.next() - *d * dt }
+            // slow wander on top of what is fixed for the voice: about a second long, spread 1
+            let dt = Pace::EVERY as f32 / sr;
+            if due { for d in &mut v.drift { *d += (6.0 * dt).sqrt() * v.noise.next() - *d * dt } }
             // the estimates in notes/findings.md are at the middle of the knob
             let (q, k) = (v.quirks, 2.0 * p.variation);
             let fit = |e: &Adsr, q: f32| {
@@ -658,7 +671,7 @@ impl Engine for Poly {
             }
         });
 
-        for (v, f) in self.voices.iter_mut().zip(&fixed) { if !v.vca.active() { v.out = f.out } }
+        if due { for (v, f) in self.voices.iter_mut().zip(&fixed) { if !v.vca.active() { v.out = f.out } } }
         let nearer = 1.0 - (-1.0 / (OUT_S * sr)).exp();
 
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {

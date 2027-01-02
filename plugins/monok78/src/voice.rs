@@ -557,15 +557,15 @@ impl Engine for Voice {
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
         let (rate, sr) = (self.rate, self.rate.hz());
         let ratio = |s: Semis| Octaves::from(s).ratio();
-        let filter = |f: &FilterKnobs, high| FilterNow { cutoff: cutoff_octaves(f.cutoff, self.late), feedback: peak(f.peak, self.late, high), modulation: f.modulation.map(taper) };
-        let goal = Now {
+        let filter = |f: &FilterKnobs, high, late| FilterNow { cutoff: cutoff_octaves(f.cutoff, late), feedback: peak(f.peak, late, high), modulation: f.modulation.map(taper) };
+        let mut goal = Now {
             // half at 0, nothing at 10
             width: 0.5 * (1.0 - p.width),
             pitch: [ratio(p.tune) * p.octave[0].ratio(), ratio(p.tune + p.pitch2) * p.octave[1].ratio()],
             level: [taper(p.level[0]), loaded(p.level[1])],
             fm: p.fm.map(taper),
-            high: filter(&p.high, true),
-            low: filter(&p.low, false),
+            high: filter(&p.high, true, self.late),
+            low: filter(&p.low, false, self.late),
             lean: p.lean,
             volume: p.volume,
             sustain: p.eg2.sustain,
@@ -591,6 +591,7 @@ impl Engine for Voice {
                 self.fade -= fade;
                 if self.fade <= 0.0 {
                     (self.fade, self.late) = (0.0, p.late);
+                    (goal.high, goal.low) = (filter(&p.high, true, p.late), filter(&p.low, false, p.late));
                     self.filters[p.late as usize].high.reset();
                     self.filters[p.late as usize].low.reset();
                     self.amplifier = LateAmplifier::new(2.0 * self.rate.hz());

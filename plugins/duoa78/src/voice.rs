@@ -5,6 +5,7 @@
 
 use synth_dsp::{
     Noise, Pink, Smooth,
+    around::Pace,
     cascade::{IntegratorCascade, ceiling},
     env::{Adsr, Ar, Env},
     highpass::HighPass,
@@ -158,12 +159,14 @@ pub struct Voice {
     smooth: Smooth<26>,
     /// The amplifier's last gain.
     gain: f32,
+    pace: Pace,
 }
 
 impl Engine for Voice {
     type Patch = Patch;
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             sr,
             osc: [0.13, 0.57].map(Vco::at_phase),
             wander: [0.0; 2],
@@ -229,6 +232,12 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(out.len()) { self.stretch(p, t.due, &mut out[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Voice {
+    fn stretch(&mut self, p: &Patch, due: bool, out: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         let sr2 = 2.0 * sr;
         let [a, b] = &p.osc;
@@ -242,9 +251,9 @@ impl Engine for Voice {
         let auto_repeat = p.auto_repeat && !self.hushed;
         self.repeating = auto_repeat && (p.adsr_repeat || p.ar_repeat);
 
-        let dt = out.len() as f32 / sr;
-        for w in &mut self.wander {
-            *w += (6.0 * dt).sqrt() * self.noise.next() - *w * dt;
+        if due {
+            let dt = Pace::EVERY as f32 / sr;
+            for w in &mut self.wander { *w += (6.0 * dt).sqrt() * self.noise.next() - *w * dt }
         }
 
         for o in out.iter_mut() {

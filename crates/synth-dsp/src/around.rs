@@ -4,7 +4,7 @@ use crate::{
     Noise,
     unit::{Host, Pitch, Rate, Secs},
 };
-use std::f32::consts::TAU;
+use std::{f32::consts::TAU, ops::Range};
 
 /// The capacitor at an amplifier's output: a 5 Hz high-pass.
 #[derive(Clone, Default)]
@@ -45,12 +45,48 @@ pub struct Pace {
 }
 impl Pace {
     pub const EVERY: usize = 32;
-    /// Of so many samples still to come, how many to play before asking again, and whether it is time first.
+    /// Cuts so many samples where it is time.
     #[inline]
-    pub fn next(&mut self, left: usize) -> (bool, usize) {
-        let (due, run) = (self.gone == 0, left.min(Self::EVERY - self.gone));
-        self.gone = (self.gone + run) % Self::EVERY;
-        (due, run)
+    pub fn turns(&mut self, samples: usize) -> Turns {
+        let turns = Turns { gone: self.gone, from: 0, end: samples };
+        self.gone = (self.gone + samples) % Self::EVERY;
+        turns
+    }
+}
+pub struct Turns {
+    gone: usize,
+    from: usize,
+    end: usize,
+}
+/// A stretch of samples in which it is time at the first at most.
+#[derive(Clone, Copy, Debug)]
+pub struct Turn {
+    pub due: bool,
+    pub from: usize,
+    pub run: usize,
+    /// So many samples, the first of these among them, until it is time again.
+    pub left: usize,
+}
+impl Turn {
+    #[inline]
+    pub fn at(&self) -> Range<usize> {
+        self.from..self.from + self.run
+    }
+    /// After these it is time again.
+    #[inline]
+    pub fn whole(&self) -> bool {
+        self.run == self.left
+    }
+}
+impl Iterator for Turns {
+    type Item = Turn;
+    #[inline]
+    fn next(&mut self) -> Option<Turn> {
+        if self.from == self.end { return None }
+        let left = Pace::EVERY - self.gone;
+        let turn = Turn { due: self.gone == 0, from: self.from, run: left.min(self.end - self.from), left };
+        (self.from, self.gone) = (self.from + turn.run, (self.gone + turn.run) % Pace::EVERY);
+        Some(turn)
     }
 }
 

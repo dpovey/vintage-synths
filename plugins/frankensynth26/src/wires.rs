@@ -105,8 +105,8 @@ impl Wires {
         Self { all: [Wire { was: NONE, now: NONE, t: 1.0 }; ALL], any: false, step: 1.0 / (FADE_S * sample_rate) }
     }
     /// Takes up new cables, except where a fade is under way: ask again. `after`: where the high-pass is. `quiet`: no voice sounds, so theirs
-    /// change at once. `silent`: neither does what they share.
-    pub fn follow(&mut self, p: &Plugged, after: bool, quiet: bool, silent: bool) {
+    /// change at once. `silent`: neither does what they share. `due`: it is time to look whether a fade is over.
+    pub fn follow(&mut self, p: &Plugged, after: bool, quiet: bool, silent: bool, due: bool) {
         for i in JACKS.iter().position(|j| !j.out).unwrap_or(0)..ALL {
             let source = match i {
                 AFTER => p.source(J::hpf_in as usize).filter(|_| after),
@@ -117,7 +117,7 @@ impl Wires {
             let want = source.map_or(NONE, |s| End { from: s as u8, late: step(s) > 0 && step(s) >= step(i).max(1) });
             let at_once = if SHARED.iter().any(|j| *j as usize == i) { silent } else { quiet };
             let w = &mut self.all[i];
-            if want != w.now && (w.t >= 1.0 || at_once) { (w.was, w.now, w.t) = (w.now, want, 0.0) }
+            if want != w.now && (due && w.t >= 1.0 || at_once) { (w.was, w.now, w.t) = (w.now, want, 0.0) }
             if at_once { w.t = 1.0 }
         }
         self.any = self.all.iter().any(|w| w.now != NONE || w.t < 1.0);

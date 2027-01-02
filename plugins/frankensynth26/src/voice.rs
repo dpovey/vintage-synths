@@ -5,7 +5,7 @@
 
 use synth_dsp::{
     Noise, Pink,
-    around::{Coupling, Wander},
+    around::{Coupling, Pace, Wander},
     divider::Divider,
     fm::pair::PairSet,
     notes::{Allocator, NoteStack},
@@ -196,6 +196,8 @@ struct Voice {
     /// How far each oscillator and the filter are off, -1..1, and the oscillators' slow wander.
     off: [f32; 3],
     wander: Wander<2>,
+    /// It has ended, and so nothing of it needs a fade.
+    rests: bool,
 }
 
 /// Where voice `i` stands, -1..1: for detuning in order, and for panning so that neighbours in time land apart.
@@ -230,6 +232,7 @@ impl Voice {
             struck: false,
             off,
             wander: Wander::default(),
+            rests: true,
         }
     }
     /// What its parts are made with, and its second oscillator: two of the same kind must not start in step either.
@@ -254,7 +257,7 @@ impl Voice {
         (self.noise, self.pink) = (Self::own(voice).0, Pink::default());
         (self.last, self.outs, self.opened, self.risen, self.edge) = ([0.0; 3], Outs::default(), [false; 2], 0.0, 0.0);
         (self.note, self.key, self.velocity, self.pressed, self.gate, self.struck) = (60.0, 60, 1.0, 0.0, false, false);
-        self.wander = Wander::default();
+        (self.wander, self.rests) = (Wander::default(), true);
     }
     /// `own`: envelope 1 hears of the key too, because no cable is in its gate.
     fn start(&mut self, note: u8, velocity: f32, retrigger: bool, own: bool) {
@@ -318,6 +321,10 @@ pub struct Frankensynth {
     chorus: Slot<dyn Chorus>,
     /// Since the last voice stopped, which the chorus outlasts.
     idle_s: f32,
+    /// No voice sounds, and this of each level, as far as has been looked.
+    quiet: bool,
+    heard: [bool; 4],
+    pace: Pace,
     plugged: Plugged,
     wires: Wires,
     /// No cable is in envelope 1's gate.
@@ -395,6 +402,9 @@ impl Engine for Frankensynth {
             coupling: Default::default(),
             chorus: Slot::new(CHORUSES, &make, sr),
             idle_s: f32::MAX,
+            quiet: true,
+            heard: [false; 4],
+            pace: Pace::default(),
             plugged: Plugged::default(),
             wires: Wires::new(sr),
             own: true,
@@ -410,7 +420,8 @@ impl Engine for Frankensynth {
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         self.follow_mode(p);
         // while it is still quiet, so that the first note of a new patch has all its cables
-        self.follow_cables(p);
+        self.quiet = !self.voices.iter().any(Voice::active);
+        self.follow_cables(p, true);
         // where one note plays at a time, one that only the pedal holds is over
         let phrase = if p.mode == Mode::Poly { self.voices.iter().all(|v| !v.gate) } else { !self.stack.key_down() };
         if phrase { self.ring.tell_all(|r| r.key()) }
@@ -482,6 +493,7 @@ impl Engine for Frankensynth {
         (self.clocks, self.phrase_s) = ([(); 2].map(|_| (Divider::default(), f32::NAN)), 0.0);
         (self.rows, self.amounts, self.levels) = ([(Origin::Off, Target::Off); ROWS], [0.0; ROWS], [0.0; 4]);
         (self.keys, self.knobs, self.idle_s) = ([0.0; 128], Smoothed::new(sr), f32::MAX);
+        (self.quiet, self.heard, self.pace) = (true, [false; 4], Pace::default());
         (self.dec, self.coupling, self.out_dec, self.out_coupling) = Default::default();
         // the cables are still plugged in, and taken up again with the next note
         (self.wires, self.own) = (Wires::new(sr), true);
@@ -500,19 +512,26 @@ impl Engine for Frankensynth {
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         debug_assert!(left.len() <= BLOCK);
         self.follow_mode(p);
-        let quiet = !self.voices.iter().any(Voice::active);
-        self.follow_cables(p);
-        if self.wires.any() { self.run::<true>(p, quiet, left, right) } else { self.run::<false>(p, quiet, left, right) }
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
     }
 }
 
 impl Frankensynth {
+    /// As far as what changes slowly stays where it is. `due`: it is time for its next step.
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
+        // that a voice has ended is found out when it is time
+        let active = self.voices.iter().any(Voice::active);
+        self.quiet = !active && (due || self.quiet);
+        for v in &mut self.voices { v.rests = !v.active() && (due || v.rests) }
+        self.follow_cables(p, due);
+        if self.wires.any() { self.run::<true>(p, due, left, right) } else { self.run::<false>(p, due, left, right) }
+    }
     /// Takes up the cables that are plugged in now, as far as fades under way let it.
-    fn follow_cables(&mut self, p: &Patch) {
+    fn follow_cables(&mut self, p: &Patch, due: bool) {
         let after = HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.after;
         // what the voices share may still sound when they don't
-        let (quiet, silent) = (!self.voices.iter().any(Voice::active), self.silent());
-        self.wires.follow(&self.plugged, after, quiet, silent);
+        let (quiet, silent) = (self.quiet, self.silent());
+        self.wires.follow(&self.plugged, after, quiet, silent, due);
         let own = self.wires.source(J::gate1).is_none();
         if own != self.own {
             self.own = own;
@@ -523,15 +542,16 @@ impl Frankensynth {
         }
     }
     /// `WIRED`: with what cables need. Without it a patch without cables costs nothing more and gives the same samples as before there were any.
-    fn run<const WIRED: bool>(&mut self, p: &Patch, quiet: bool, left: &mut [f32], right: &mut [f32]) {
+    fn run<const WIRED: bool>(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
         let (rate, sr) = (self.rate, self.rate.hz());
-        let run = rate.length(left.len());
-        let seconds = run.0;
+        let quiet = self.quiet;
+        let run = rate.length(Pace::EVERY);
+        let seconds = if due { run.0 } else { 0.0 };
         self.idle_s = if quiet { self.idle_s + seconds } else { 0.0 };
         self.phrase_s += seconds;
 
         for ((now, want), amount) in self.rows.iter_mut().zip(&p.rows).zip(&self.amounts) {
-            if *now != (want.0, want.1) && (quiet || amount.abs() < 1e-3) { *now = (want.0, want.1) }
+            if *now != (want.0, want.1) && (quiet || due && amount.abs() < 1e-3) { *now = (want.0, want.1) }
         }
         let rows = self.rows;
         let amount: [f32; ROWS] = std::array::from_fn(|i| if rows[i] == (p.rows[i].0, p.rows[i].1) { p.rows[i].2 } else { 0.0 });
@@ -544,12 +564,14 @@ impl Frankensynth {
         let to = |t: Target| rows.iter().enumerate().any(|(i, r)| r.1 == t && (r.0 != Origin::Off || WIRED && self.wires.on(ROW[i])));
         // an oscillator that nothing listens to rests
         let sampled = |s| p.sample_source == s && from(Origin::Held);
-        let audible = |x: f32, now: usize, t| x > 0.0 || self.levels[now] > 1e-5 || to(t);
-        let ringing = audible(p.ring, 2, Target::Ring) || used(J::ring);
+        // that one is down is found out when it is time
+        for ((heard, want), now) in self.heard.iter_mut().zip([p.level[0], p.level[1], p.ring, p.noise]).zip(self.levels) { *heard = want > 0.0 || if due { now > 1e-5 } else { *heard } }
+        let audible = |now: usize, t| self.heard[now] || to(t);
+        let ringing = audible(2, Target::Ring) || used(J::ring);
         let synced = p.osc[1].sync && OSCILLATORS[p.osc[1].part.min(OSCILLATORS.len() - 1)].has.syncs;
-        let second = audible(p.level[1], 1, Target::Osc2) || ringing || from(Origin::Osc2) || sampled(Source::Osc2) || used(J::osc2) || used(J::sub2);
-        let needed = [audible(p.level[0], 0, Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced || used(J::osc1) || used(J::sub1), second];
-        let noisy = audible(p.noise, 3, Target::Noise) || from(Origin::Noise) || used(J::noise);
+        let second = audible(1, Target::Osc2) || ringing || from(Origin::Osc2) || sampled(Source::Osc2) || used(J::osc2) || used(J::sub2);
+        let needed = [audible(0, Target::Osc1) || ringing || from(Origin::Osc1) || sampled(Source::Osc1) || second && synced || used(J::osc1) || used(J::sub1), second];
+        let noisy = audible(3, Target::Noise) || from(Origin::Noise) || used(J::noise);
 
         let high = &HIGH_PASSES[p.high_pass.min(HIGH_PASSES.len() - 1)].has.steps;
         let high_hz = if high.is_empty() { p.high.0 } else { high[p.high_step.min(high.len() - 1)] };
@@ -590,24 +612,29 @@ impl Frankensynth {
         let rise = 1.0 / (0.003 * sr);
         let glide = if p.glide < Secs(1e-3) { 1.0 } else { 1.0 - (-4.6 / (p.glide.0 as f64 * sr as f64)).exp() };
 
-        self.lfo.choose(p.lfo, quiet);
-        self.ring.choose(p.ring_part, quiet);
-        self.amp.choose(p.amp, quiet);
-        self.chorus.choose(p.chorus, quiet);
+        // that a fade is over, and the next part's turn, is found out when it is time
+        if due || quiet {
+            self.lfo.choose(p.lfo, quiet);
+            self.ring.choose(p.ring_part, quiet);
+            self.amp.choose(p.amp, quiet);
+            self.chorus.choose(p.chorus, quiet);
+        }
         for v in &mut self.voices {
-            let rests = !v.active();
+            let rests = v.rests;
             // so that an envelope left part of the way does not start the next note there
             if rests {
                 v.env[0].stop();
                 v.risen = 0.0;
             }
-            for (o, set) in v.osc.iter_mut().zip(&p.osc) { o.choose(set.part, rests) }
-            v.high.iter_mut().for_each(|h| h.choose(p.high_pass, rests));
-            v.filter.choose(p.filter, rests);
+            if due || rests {
+                for (o, set) in v.osc.iter_mut().zip(&p.osc) { o.choose(set.part, rests) }
+                v.high.iter_mut().for_each(|h| h.choose(p.high_pass, rests));
+                v.filter.choose(p.filter, rests);
+            }
             // in all of them together: those with a clock of their own have to stay in step
-            v.sampler.choose(p.sampler, quiet);
+            if due || quiet { v.sampler.choose(p.sampler, quiet) }
             for (e, set) in v.env.iter_mut().zip(&p.env) { e.choose(set.0) }
-            v.wander.step(run, &mut v.noise);
+            if due { v.wander.step(run, &mut v.noise) }
         }
 
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {

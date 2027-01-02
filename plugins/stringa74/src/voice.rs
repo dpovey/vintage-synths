@@ -4,6 +4,7 @@
 use crate::Patch;
 use crate::voicing::{Eight, GROUPS, four};
 use std::{f32::consts::TAU, sync::LazyLock};
+use synth_dsp::around::{Pace, Turn};
 use synth_dsp::Smooth;
 use synth_dsp::circuit::Filter;
 use synth_dsp::divider::{Divider, Spikes};
@@ -165,13 +166,15 @@ pub struct Strings {
     /// Keys let go while the pedal is down.
     pedalled: u128,
     pedal: bool,
-    cut_s: f32,
+    cut: u32,
     swell: Swell,
     /// Keys that are to end now, whatever the slider says, and the same for the bass.
     hush: u128,
     hush_bass: bool,
     /// Levels of the 8' and 4' registers now, to skip what can't be heard.
     levels: [f32; 2],
+    /// Those, and the viola, as far as has been looked: switched off and faded out.
+    off: [bool; 3],
     bass_note: u8,
     bass_env: f32,
     bass_spike: [f32; 2],
@@ -191,6 +194,9 @@ pub struct Strings {
     vibrato: f32,
     tune: f32,
     idle_s: f32,
+    pace: Pace,
+    /// Silent samples the ensemble's sweeps haven't been told of: many short rests would be rounded otherwise than one.
+    rested: usize,
 }
 
 impl Strings {
@@ -205,6 +211,8 @@ impl Engine for Strings {
     fn new(sr: f32) -> Self {
         let sr2 = 2.0 * sr;
         Self {
+            pace: Pace::default(),
+            rested: 0,
             sr,
             key: Key::shared(),
             clock: Divider::default(),
@@ -214,11 +222,12 @@ impl Engine for Strings {
             down: 0,
             pedalled: 0,
             pedal: false,
-            cut_s: 0.0,
+            cut: 0,
             swell: Default::default(),
             hush: 0,
             hush_bass: false,
             levels: [0.0; 2],
+            off: [false; 3],
             bass_note: LOWEST,
             bass_env: BASS_OUT_TO,
             bass_spike: [0.0; 2],
@@ -244,7 +253,7 @@ impl Engine for Strings {
         let key = 1u128 << (note & 127);
         if self.held() == 0 { self.swell.start() }
         self.hush &= !key;
-        if self.held() & key == 0 { self.cut_s = CUT_S }
+        if self.held() & key == 0 { self.cut = (CUT_S * self.sr).ceil() as u32 }
         self.down |= key;
         self.pedalled &= !key;
         self.open |= key;
@@ -269,8 +278,9 @@ impl Engine for Strings {
         (self.hush, self.hush_bass) = (self.open, true);
     }
     fn reset(&mut self) {
+        (self.pace, self.rested) = (Pace::default(), 0);
         (self.clock, self.gate, self.open, self.down, self.pedalled) = (Divider::default(), [0.0; 128], 0, 0, 0);
-        (self.cut_s, self.swell, self.hush, self.hush_bass, self.levels) = (0.0, Default::default(), 0, false, [0.0; 2]);
+        (self.cut, self.swell, self.hush, self.hush_bass, self.levels) = (0, Default::default(), 0, false, [0.0; 2]);
         (self.bass_note, self.bass_env, self.bass_spike, self.bass_low) = (LOWEST, BASS_OUT_TO, [0.0; 2], Default::default());
         self.bass_filter.reset();
         self.eight.iter_mut().for_each(Eight::settle);
@@ -288,14 +298,20 @@ impl Engine for Strings {
     }
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Strings {
+    fn stretch(&mut self, p: &Patch, t: Turn, left: &mut [f32], right: &mut [f32]) {
         let n = left.len();
         let (sr, sr2) = (self.sr, 2.0 * self.sr);
-        let dt = n as f32 / sr;
+        let dt = if t.due { Pace::EVERY as f32 / sr } else { 0.0 };
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
 
         self.vibrato = (self.vibrato + VIBRATO_HZ * dt).fract();
         let tune = 0.01 * p.tune.0 + BEND * self.bend + VIBRATO * self.wheel * (TAU * self.vibrato).sin();
-        if tune != self.tune {
+        if t.due && tune != self.tune {
             // over a few blocks, so that a wheel's steps don't show
             self.tune = if self.tune.is_nan() || (tune - self.tune).abs() < 1e-4 { tune } else { self.tune + (tune - self.tune) * (1.0 - (-dt / 0.004).exp()) };
             self.clock.tune(self.tune, sr2);
@@ -316,15 +332,17 @@ impl Engine for Strings {
         ];
         if resting {
             // the clock and the sweeps run on; there is nothing else to hear
-            self.clock.advance(2 * n);
-            if self.idle_s - dt <= REST_S { self.eight.iter_mut().for_each(Eight::settle) }
+            if t.whole() { self.clock.advance(2 * Pace::EVERY) }
+            if t.due && self.idle_s - dt <= REST_S { self.eight.iter_mut().for_each(Eight::settle) }
             self.smooth = Smooth::new(sr);
             self.bass_env = BASS_OUT_TO;
             left.fill(0.0);
             right.fill(0.0);
-            self.ensemble.rest(2 * n, &Sweeps::CLASSIC);
+            self.rested += n;
+            if t.whole() { self.ensemble.rest(2 * std::mem::take(&mut self.rested), &Sweeps::CLASSIC) }
             return;
         }
+        if self.rested > 0 { self.ensemble.rest(2 * std::mem::take(&mut self.rested), &Sweeps::CLASSIC) }
 
         // the keys, into their groups
         let mut buses = [[[0.0f32; GROUPS]; 2 * BLOCK]; 2];
@@ -332,6 +350,14 @@ impl Engine for Strings {
         let shortest = Wire::at(0.0);
         let rate = |tau: f32| 1.0 - (-1.0 / (tau * sr)).exp();
         let opens = rate(self.key.opens_s);
+        // the clock stays where it was when it was last time, or what is rounded in a step would come out otherwise with each run
+        let gone = 2 * (Pace::EVERY - t.left) as u32;
+        let clock = self.clock.clone();
+        let from = |note: u8| { let step = clock.step(note); (clock.phase(note).wrapping_add(step.wrapping_mul(gone)), step) };
+        // that a register has faded out is found out when it is time
+        for ((off, wanted), level) in self.off.iter_mut().zip([p.viola || p.trumpet || p.horn, p.violin, p.viola]).zip([self.levels[0], self.levels[1], self.viola]) {
+            *off = !wanted && if t.due { level < 1e-6 } else { *off };
+        }
         let mut keys = self.open;
         while keys != 0 {
             let key = keys.trailing_zeros() as u8;
@@ -341,24 +367,24 @@ impl Engine for Strings {
             let mut g = self.gate[key as usize];
             for (i, x) in gate[..n].iter_mut().enumerate() {
                 g = if down { g + (1.0 - g) * opens } else {
-                    let wire = if self.cut_s > i as f32 / sr { lifted } else if hushed { shortest } else { slider };
+                    let wire = if self.cut > i as u32 { lifted } else if hushed { shortest } else { slider };
                     wire.falls(g, 1.0 / sr)
                 };
                 *x = HELD * g;
             }
-            if down && g > 0.9999 { g = 1.0 }
+            if t.whole() && down && g > 0.9999 { g = 1.0 }
             if g <= 0.0 { (self.open, self.hush) = (self.open & !(1 << key), self.hush & !(1 << key)) }
             let steady = self.gate[key as usize] >= 1.0 && g >= 1.0;
             self.gate[key as usize] = g;
             let group = (key.saturating_sub(LOWEST - 1) / GROUP_KEYS).min(GROUPS as u8 - 1) as usize;
-            for (bus, (note, wanted)) in buses.iter_mut().zip([(key, p.viola || p.trumpet || p.horn), (key + 12, p.violin)]) {
+            for (bus, note) in buses.iter_mut().zip([key, key + 12]) {
                 // a register just switched off fades out first. The gates' steady current flows whether it is heard or not: else switching it on would thump
-                let heard = wanted || self.levels[(note != key) as usize] >= 1e-6;
+                let heard = !self.off[(note != key) as usize];
                 let Some(band) = Spikes::band(self.clock.rate(note)).filter(|_| heard) else {
                     for (i, b) in bus[..2 * n].iter_mut().enumerate() { b[group] += Spikes::mean(gate[i / 2]) - gate[i / 2] }
                     continue;
                 };
-                let (mut at, step) = (self.clock.phase(note), self.clock.step(note));
+                let (mut at, step) = from(note);
                 for (i, b) in bus[..2 * n].iter_mut().enumerate() {
                     let level = if steady { HELD } else { gate[i / 2] };
                     // the gate's steady current, less what the spike takes over
@@ -369,16 +395,16 @@ impl Engine for Strings {
         }
 
         // a viola just switched off fades out first
-        let now = p.horn as usize + if p.viola || self.viola > 1e-6 { 0 } else { 2 };
+        let now = p.horn as usize + if self.off[2] { 2 } else { 0 };
         if now != self.now {
             let was = self.eight[self.now].clone();
             self.eight[now].take_over(&was);
             self.now = now;
         }
-        self.cut_s -= dt;
+        self.cut = self.cut.saturating_sub(n as u32);
         // the bass, an octave apart, both from the lowest key; there is no octave below the lowest twelve notes
-        let bass = [self.bass_note.checked_sub(12), Some(self.bass_note)].map(|b| b.map_or((0, 0), |b| (self.clock.phase(b), self.clock.step(b))));
-        self.clock.advance(2 * n);
+        let bass = [self.bass_note.checked_sub(12), Some(self.bass_note)].map(|b| b.map_or((0, 0), &from));
+        if t.whole() { self.clock.advance(2 * Pace::EVERY) }
         let spike_fall = BASS_SPIKE_S.map(|s| (-1.0 / (s * sr2)).exp());
         let bass_k = rate(bass_to.1);
         // below 20 kHz the corner would lie beyond half the rate, where the tangent is negative and the filter grows without end

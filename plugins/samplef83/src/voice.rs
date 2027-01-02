@@ -4,7 +4,7 @@
 use crate::page_r::{Event, Player, Plays};
 use crate::settings::{GLOBALS, Global, OF, Of, SETS};
 use std::sync::{Arc, atomic::Ordering::Relaxed};
-use synth_dsp::{arp::Transport, note_hz, oversample::Decimate2, stairs::Stairs};
+use synth_dsp::{around::{Pace, Turn}, arp::Transport, note_hz, oversample::Decimate2, stairs::Stairs};
 use synth_plugin::{BLOCK, Composer, Engine, Expression, Screen};
 use synth_samples::{Bank, LENGTH, SEGMENT, SEGMENTS, TIMES, bank::Heard, level};
 
@@ -132,7 +132,7 @@ impl Card {
 }
 
 /// What a card needs for a run of samples; worked out once for each.
-struct Pace {
+struct Going {
     /// Samples of the memory for one of ours.
     by: f32,
     k: f32,
@@ -172,6 +172,7 @@ pub struct Voices {
     key: (u8, f32),
     /// Runs since the last card was heard: the low-pass before the output has a little left.
     quiet: u32,
+    pace: Pace,
 }
 
 /// The pitch as the original's registers hold it: an octave, and 1,024 steps in it. In samples a second.
@@ -291,17 +292,18 @@ impl Voices {
 
     /// All cards for a run without anything of Page R's in it.
     fn cards(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
+        for t in self.pace.turns(left.len()) { self.stretch(p, t, &mut left[t.at()], &mut right[t.at()]) }
+    }
+    fn stretch(&mut self, p: &Patch, t: Turn, left: &mut [f32], right: &mut [f32]) {
         let len = left.len();
-        if len == 0 { return }
         self.bus.iter_mut().for_each(|b| b[..2 * len].fill(0.0));
-        self.quiet = (self.quiet + 1).min(100);
+        if t.due { self.quiet = (self.quiet + 1).min(100) }
         for n in 0..CARDS {
             if self.cards[n].rings() || self.cards[n].next.is_some() {
-                self.play(n, p, len);
+                self.play(n, p, t);
                 self.quiet = 0;
             }
         }
-        // a run may be a single sample
         if self.quiet > Decimate2::TAPS as u32 {
             left.fill(0.0);
             right.fill(0.0);
@@ -309,7 +311,7 @@ impl Voices {
         }
         let goal = p.all(Global::volume).powi(2);
         if self.volume < 0.0 { self.volume = goal }
-        let by = (goal - self.volume) / len as f32;
+        let by = (goal - self.volume) / t.left as f32;
         for (i, (l, r)) in left.iter_mut().zip(right).enumerate() {
             self.volume += by;
             *l = self.down[0].process(self.bus[0][2 * i], self.bus[0][2 * i + 1]) * self.volume;
@@ -317,7 +319,7 @@ impl Voices {
         }
     }
 
-    fn pace(&mut self, n: usize, p: &Patch, samples: usize) -> Pace {
+    fn going(&mut self, n: usize, p: &Patch, samples: usize) -> Going {
         let dt = samples as f32 / self.sr;
         let c = &mut self.cards[n];
         let s = c.now.sound;
@@ -354,27 +356,28 @@ impl Voices {
         let first = (get(Of::loop_start) as usize).clamp(1, SEGMENTS) - 1;
         let looped = (p.on(s, Of::looped) && c.stage != Stage::Tail).then(|| (first, (first + get(Of::loop_length).max(1.0) as usize).min(SEGMENTS)));
         let timed = p.on(s, Of::timed).then(|| SEGMENTS as f32 / (get(Of::time) * self.sr * 2.0));
-        Pace { by: clock / (2.0 * self.sr), k: g / (1.0 + g), gain: [amp * pan.cos(), amp * pan.sin()].map(|x| x * std::f32::consts::SQRT_2), env, looped, timed }
+        Going { by: clock / (2.0 * self.sr), k: g / (1.0 + g), gain: [amp * pan.cos(), amp * pan.sin()].map(|x| x * std::f32::consts::SQRT_2), env, looped, timed }
     }
 
     /// A run of samples of one card, added to the bus.
-    fn play(&mut self, n: usize, p: &Patch, len: usize) {
-        let mut pace = self.pace(n, p, len);
-        for i in 0..len {
+    fn play(&mut self, n: usize, p: &Patch, t: Turn) {
+        // the slides and the vibrato go on when it is time, and what follows them gets there by the next
+        let mut pace = self.going(n, p, if t.due { Pace::EVERY } else { 0 });
+        for i in 0..t.run {
             if self.cards[n].stage == Stage::Off && let Some(s) = self.cards[n].next && self.ready(s.sound) {
                 self.start(n, s, p);
-                pace = self.pace(n, p, len);
+                pace = self.going(n, p, 0);
             }
             let c = &mut self.cards[n];
             if c.fresh {
                 // a new note is at its own level and filter at once, unless the filter still rings from the last: then it goes there slowly, however short the runs
                 if c.poles.iter().all(|p| p.0.abs() < 1e-3) { (c.k, c.gain, c.ramp) = (pace.k, pace.gain, 0) } else { c.ramp = RAMP }
                 c.fresh = false;
-                if !c.now.gate { c.stage = Self::after(p, c.now.sound); c.env = 1.0; pace = self.pace(n, p, len); }
+                if !c.now.gate { c.stage = Self::after(p, c.now.sound); c.env = 1.0; pace = self.going(n, p, 0); }
             }
             let c = &mut self.cards[n];
             let sound = &self.memory[c.now.sound];
-            let near = 1.0 / (len - i).max(c.ramp) as f32;
+            let near = 1.0 / (t.left - i).max(c.ramp) as f32;
             c.ramp = c.ramp.saturating_sub(1);
             c.k += (pace.k - c.k) * near;
             for (g, to) in c.gain.iter_mut().zip(pace.gain) { *g += (to - *g) * near }
@@ -436,7 +439,7 @@ impl Engine for Voices {
     fn new(sample_rate: f32) -> Self {
         Self {
             sr: sample_rate, cards: std::array::from_fn(|_| Card::new()), count: 0, bank: None, memory: Box::new(std::array::from_fn(|_| Heard::default())), seen: [(0, 0); SETS], last: [None; SETS],
-            pedal: false, kept: 0, bend: 0.0, wheel: 0.0, pressure: 0.0, volume: -1.0, bus: [[0.0; 2 * BLOCK]; 2], down: Default::default(), player: Player::default(), composer: None, fresh_keys: 0, key: (0, 0.0), quiet: 9,
+            pedal: false, kept: 0, bend: 0.0, wheel: 0.0, pressure: 0.0, volume: -1.0, bus: [[0.0; 2 * BLOCK]; 2], down: Default::default(), player: Player::default(), composer: None, fresh_keys: 0, key: (0, 0.0), quiet: 9, pace: Pace::default(),
         }
     }
     fn bank(&mut self, b: &Arc<Bank>) {
@@ -485,7 +488,7 @@ impl Engine for Voices {
         self.cards = std::array::from_fn(|_| Card::new());
         (self.count, self.kept, self.last, self.fresh_keys) = (0, 0, [None; SETS], 0);
         self.player.reset();
-        (self.volume, self.bus, self.down, self.quiet) = (-1.0, [[0.0; 2 * BLOCK]; 2], Default::default(), 0);
+        (self.volume, self.bus, self.down, self.quiet, self.pace) = (-1.0, [[0.0; 2 * BLOCK]; 2], Default::default(), 0, Pace::default());
     }
     fn show(&mut self, s: &Screen) {
         for (i, c) in self.cards.iter().enumerate() {

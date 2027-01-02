@@ -4,6 +4,7 @@
 
 use synth_dsp::{
     Noise, Smooth,
+    around::Pace,
     arp::{Climb, Clock, OctaveArp, Transport},
     chorus::{Chorus, Sweep},
     env::{Adsr, Env},
@@ -206,6 +207,7 @@ pub struct Poly {
     chorus: Chorus,
     /// Since the last voice stopped, which the ensemble outlasts.
     idle_s: f32,
+    pace: Pace,
 }
 
 fn arpeggio(m: Mode) -> Option<Climb> {
@@ -223,6 +225,8 @@ impl Poly {
                 if !p.porta_on { v.note = v.key as f64 }
             }
             if is(c.start) {
+                // an envelope left part of the way does not start the next note there
+                if !v.vca.active() { v.vcf = Env::with_target(ATTACK_TARGET) }
                 v.vcf.trigger();
                 v.vca.trigger();
             }
@@ -291,6 +295,7 @@ impl Engine for Poly {
 
     fn new(sr: f32) -> Self {
         Self {
+            pace: Pace::default(),
             sr,
             voices: std::array::from_fn(Voice::new),
             assign: Assigner::new(VOICES, Assign::Rotate),
@@ -352,6 +357,7 @@ impl Engine for Poly {
         self.voices.iter_mut().for_each(Voice::release);
     }
     fn reset(&mut self) {
+        self.pace = Pace::default();
         self.voices = std::array::from_fn(Voice::new);
         (self.assign, self.mode) = (Assigner::new(VOICES, Assign::Rotate), Mode::Keys(Assign::Rotate));
         (self.arp, self.step, self.fresh_keys) = (OctaveArp::new(ARP_OCTAVES, HIGHEST, 0x3c6e_f372), None, 0);
@@ -380,15 +386,17 @@ impl Engine for Poly {
 
     fn render(&mut self, p: &Patch, left: &mut [f32], right: &mut [f32]) {
         self.settle(p);
+        for t in self.pace.turns(left.len()) { self.stretch(p, t.due, &mut left[t.at()], &mut right[t.at()]) }
+    }
+}
+
+impl Poly {
+    fn stretch(&mut self, p: &Patch, due: bool, left: &mut [f32], right: &mut [f32]) {
         let sr = self.sr;
         let sr2 = 2.0 * sr;
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
-        let dt = left.len() as f32 / sr;
+        let dt = if due { Pace::EVERY as f32 / sr } else { 0.0 };
 
-        for v in &mut self.voices {
-            // so that an envelope left part of the way does not start the next note there
-            if !v.vca.active() { v.vcf = Env::with_target(ATTACK_TARGET) }
-        }
         self.idle_s = if self.voices.iter().any(|v| v.vca.active()) { 0.0 } else { self.idle_s + dt };
         self.phrase_s += dt;
 
