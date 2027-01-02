@@ -133,7 +133,7 @@ To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` int
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
 | `plugins/<effect>` | parameters, panel layout | all but `patches` |
 | `app` | plays any of the synths without a DAW | all of the above |
-| `pedalboard` | the effects as pedals on a board, to play a guitar through, on a Mac ([design](notes/pedalboard.md)) | `synth-host`, every effect |
+| `pedalboard` | the effects as pedals on a board, to play a guitar through, on a Mac or Windows ([design](notes/pedalboard.md)) | `synth-host`, every effect |
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth

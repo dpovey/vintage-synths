@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the Windows installer: every synth and effect as a VST3, and the app, for x64. Installs nothing.
+# Builds the Windows installer: every synth and effect as a VST3, the app and the pedalboard, for x64. Installs nothing.
 #   scripts/release/windows.sh [FOLDER]       default target/release-windows. FOLDER/out gets the installer, unsigned.
 # On Windows, in Git Bash, it uses Microsoft's compiler: that is the build to release. On a Mac it uses llvm-mingw and Wine, to try the
 # same steps; the name then says "trial". Needs SYNTH_TOOLS (tools.sh) and, on Windows, the Rust target x86_64-pc-windows-msvc.
@@ -31,10 +31,11 @@ fi
 # a release is compiled from its sources, not from kache; and Windows can't start scripts/rustc.sh
 export RUSTC_WRAPPER=
 CARGO_TARGET_DIR="$D/plugins" cargo build --release --locked -j "${JOBS:-6}" "${packages[@]}" --features "$features" --target $target
-CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j "${JOBS:-6}" -p synth-app --target $target
+CARGO_TARGET_DIR="$D/app" cargo build --release --locked -j "${JOBS:-6}" -p synth-app -p synth-pedalboard --target $target
 
 # what windows-package.sh makes the installer from
 B="$D/built"; rm -rf "${B:?}"; mkdir -p "$B"
 cp "$D/app/$target/release/synth-app.exe" "$B/Vintage Synths.exe"
+cp "$D/app/$target/release/synth-pedalboard.exe" "$B/Vintage Pedalboard.exe"
 for env in plugins/*/bundle.env; do . "$env"; cp "$D/plugins/$target/release/$CRATE.dll" "$B/"; done
 scripts/release/windows-package.sh "$B" "$D/out"
