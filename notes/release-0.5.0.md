@@ -206,7 +206,7 @@ It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://
 
 **Windows will probably warn you.** It says "Windows protected your PC", because the file has no signature from a company Windows knows. The warning doesn't mean that something was found in the file, and it doesn't mean that the file was checked either. If you would rather not go on, wait for a signed version.
 
-1. Check that your copy is the one we published. In a Command Prompt, run `certutil -hashfile "%USERPROFILE%\Downloads\vintage-synths-0.5.0-windows-unsigned.exe" SHA256`. It must show `2afd1addaea41098a3b1fae1374cc69b97e053d4bf4fb2ba4e3d442f5531aa10`. If it shows anything else, delete the file.
+1. Check that your copy is the one we published. In a Command Prompt, run `certutil -hashfile "%USERPROFILE%\Downloads\vintage-synths-0.5.0-windows-unsigned.exe" SHA256`. It must show `SHA-256 OF THE EXE`. If it shows anything else, delete the file.
 2. Open it, choose *More info*, then *Run anyway*.
 
 If Smart App Control is on, Windows blocks the installer without offering *Run anyway*, and may block the plug-ins. We don't suggest turning it off for this.
