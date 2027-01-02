@@ -102,7 +102,7 @@ jobs:
             brew install -q ngspice $([ "$PART" != fxmatch ] || echo uv) ;;
           esac
           [ "$PART" != windows ] || rustup target add x86_64-pc-windows-msvc
-          case $PART in tests-*|mac-tests) kind=tests ;; mac-*) kind=mac ;; *) kind=$PART ;; esac
+          case $PART in *-dsp-*) kind=dsp ;; tests-*|mac-tests) kind=tests ;; mac-*) kind=mac ;; *) kind=$PART ;; esac
           echo "KEPT=$(scripts/parts.py --key "$RUNNER_OS-$RUNNER_ARCH-$kind")" >> "$GITHUB_ENV"
       # the libraries from elsewhere. They are kept with the time they were compiled, so ours in vendor/ must look older than that; the key has their content
       - id: kept
@@ -123,7 +123,7 @@ jobs:
         with:
           path: passes
           key: passes-${{ matrix.part }}.
-      # a Mac hands its plug-ins over before it checks them: `together` waits for them
+      # a Mac hands its plug-ins over before it checks them: `together` and `app-then` wait for them
       - if: ${{ runner.os == 'macOS' && startsWith(matrix.part, 'mac-') && matrix.part != 'mac-tests' }}
         run: SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --compile ${{ matrix.part }}
       - if: ${{ runner.os == 'macOS' && startsWith(matrix.part, 'mac-') && matrix.part != 'mac-tests' }}
@@ -182,10 +182,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          there() { gh api "$RUN/artifacts?name=made-$1" --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; }
           for part in $(scripts/parts.py --makers); do
-            until gh api "$RUN/artifacts?name=made-$part" --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; do
-              ended=$(gh api "$RUN/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$part\") | .conclusion // empty") || ended=
-              case $ended in ''|success) sleep 10 ;; *) echo "FAIL $part ended without plug-ins: $ended"; exit 1 ;; esac
+            until there "$part"; do
+              now=$(gh api "$RUN/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$part\") | .conclusion // .status") || now=
+              case $now in
+                success) sleep 10; there "$part" || { echo "FAIL $part has made its plug-ins, but GitHub no longer keeps them: run all jobs again"; exit 1; } ;;
+                # runs that wait for each other's Macs would all stand still
+                queued) (( SECONDS < 900 )) || { echo "FAIL no Mac was free for $part, and this one is needed: gh run rerun $GITHUB_RUN_ID --failed"; exit 1; }; sleep 10 ;;
+                ''|in_progress|waiting|pending) sleep 10 ;;
+                *) echo "FAIL $part ended without plug-ins: $now"; exit 1 ;;
+              esac
             done
             echo "$part has made its plug-ins"
           done
