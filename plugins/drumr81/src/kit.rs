@@ -58,10 +58,8 @@ struct Life {
     /// How long the stroke of each of its data lines still lasts, and the trigger's volts.
     left: [f64; 2],
     volts: f64,
-    /// A closed hi-hat in another copy still ends the open one here for so long.
-    choked: f64,
 }
-const STILL: Life = Life { ring: Ring::STILL, quiet: 0, left: [0.0; 2], volts: 0.0, choked: 0.0 };
+const STILL: Life = Life { ring: Ring::STILL, quiet: 0, left: [0.0; 2], volts: 0.0 };
 
 /// The five circuits once: strokes of one loudness go here.
 #[derive(Clone)]
@@ -77,13 +75,14 @@ struct Copy {
     struck: [f64; 2],
     cymbal: Drawn<2>,
     hats: Drawn<2>,
-    /// Volts at C41, and its farads.
+    /// Volts at C41, and at what a closed stroke fills to end the open one.
     counted: f64,
-    c41: f64,
+    choke: f64,
     life: [Life; VOICES],
 }
-/// What all copies share in a sample: the seconds that it lasts, the noise, the oscillators' two bands, and whether the clock ticks.
-struct Shared { dt: f64, white: f64, high: f64, low: f64, ticked: bool }
+/// What all copies share in a sample: the seconds that it lasts, the noise, the oscillators' two bands, whether the clock ticks, and the most volts that end an open
+/// hi-hat.
+struct Shared { dt: f64, white: f64, high: f64, low: f64, ticked: bool, choke: f64 }
 impl Copy {
     fn new(rate: f64) -> Self {
         let mut toms = voices::toms(rate);
@@ -91,7 +90,7 @@ impl Copy {
         toms.settle();
         Self {
             bass: voices::bass(rate), snare: voices::snare(rate), toms, level: voices::level(rate), stands: [low, high], swell: voices::swell(rate), struck: [0.0; 2], cymbal: voices::cymbal(rate),
-            hats: voices::hats(rate), counted: 0.0, c41: listed("hats").part("C41").number(), life: [STILL; VOICES],
+            hats: voices::hats(rate), counted: 0.0, choke: 0.0, life: [STILL; VOICES],
         }
     }
     fn awake(&self, of: Of) -> bool { self.life[of as usize].ring.awake }
@@ -130,14 +129,11 @@ impl Copy {
         }
         if self.awake(Of::Hats) {
             let [open, closed, trigger] = lines[Of::Hats as usize];
-            let mut charge = if s.ticked { (TICK_V - self.counted).max(0.0) / CLOCK_R * TICK_S } else { 0.0 };
-            let choked = &mut self.life[Of::Hats as usize].choked;
-            if *choked > 0.0 {
-                *choked -= s.dt;
-                charge += (TICK_V - self.counted).max(0.0) * self.c41;
-            }
+            let charge = if s.ticked { (TICK_V - self.counted).max(0.0) / CLOCK_R * TICK_S } else { 0.0 };
+            // a closed hi-hat in any copy ends the open one in all, as if they shared its capacitor C42
+            let more = (s.choke - self.choke).max(0.0) / CHOKE_R;
             self.hats.turn(set.levels[Of::Hats as usize]);
-            [volts[4], self.counted] = self.hats.next([open, closed, trigger, s.high, charge / s.dt]);
+            [volts[4], self.counted, self.choke] = self.hats.next([open, closed, trigger, s.high, charge / s.dt, more]);
         }
         volts
     }
@@ -152,7 +148,7 @@ impl Copy {
             1 => self.snare.settle(),
             2 => { self.toms.settle(); self.level.settle(); self.swell.settle(); self.struck = [0.0; 2] }
             3 => self.cymbal.settle(),
-            _ => { self.hats.settle(); self.counted = 0.0 }
+            _ => { self.hats.settle(); (self.counted, self.choke) = (0.0, 0.0) }
         }
     }
 }
@@ -167,6 +163,8 @@ pub struct Kit {
     /// The machine has one of each.
     copies: Box<[Copy]>,
     gone: Gone,
+    /// So many of them take strokes.
+    room: usize,
     ticked: bool,
     hiss: Hiss,
     metal: Metal,
@@ -198,7 +196,7 @@ impl Kit {
         let accents = std::array::from_fn(|i| height(5.0, i as f64 / PLACES as f64));
         let mut one = Copy::new(rate);
         let mut kit = Self {
-            dt: 1.0 / rate, settled: (QUIET_S * rate) as u32, pace: Pace::new(rate), set: Set::new(&HALF, &loads), loads, copies: Box::new([]), gone: Gone::default(),
+            dt: 1.0 / rate, settled: (QUIET_S * rate) as u32, pace: Pace::new(rate), set: Set::new(&HALF, &loads), loads, copies: Box::new([]), gone: Gone::default(), room: COPIES,
             ticked: false, hiss: Hiss::new(rate), metal: Metal::new(rate), mixer: mixer::mixer(rate), by, plain, accents, awake: false, quiet: 0,
             #[cfg(test)]
             tone: None,
@@ -209,7 +207,7 @@ impl Kit {
             let [_] = one.snare.next([0.0, 0.0, white]);
             let [_, _] = one.swell.next([0.0, 0.0, NOISE_RESTS + white]);
             let [_] = one.cymbal.next([0.0, 0.0, high, low]);
-            let [_, _] = one.hats.next([0.0, 0.0, 0.0, high, 0.0]);
+            let [_, _, _] = one.hats.next([0.0, 0.0, 0.0, high, 0.0, 0.0]);
         }
         for s in [&mut one.snare.steps, &mut one.swell.steps, &mut one.cymbal.steps, &mut one.hats.steps] { s.begins_here() }
         kit.copies = vec![one; COPIES].into_boxed_slice();
@@ -227,11 +225,13 @@ impl Kit {
         let i = (place as usize).min(PLACES - 1);
         [self.plain, self.accents[i] + (self.accents[i + 1] - self.accents[i]) * (place - i as f64)]
     }
+    /// How many copies take strokes from now on. What rings in the others rings on.
+    pub fn room(&mut self, copies: usize) { self.room = copies.clamp(1, self.copies.len()) }
     /// A stroke by a trigger of so many volts. `loud`: 1 as the original plays it.
     pub fn hit(&mut self, d: Drum, volts: f64, loud: f32) {
         let (of, line) = d.line();
         let of = of as usize;
-        let (i, gone) = copies::take(&mut self.copies, |c| &mut c.life[of].ring, loud as f64, 0);
+        let (i, gone) = copies::take(&mut self.copies[..self.room], |c| &mut c.life[of].ring, loud as f64, 0);
         if let Some((last, _)) = gone {
             // without a step, and the stroke sounds at once
             self.gone.add(last);
@@ -240,12 +240,6 @@ impl Kit {
         }
         let life = &mut self.copies[i].life[of];
         (life.quiet, life.volts, life.left[line]) = (0, volts, PULSE_S);
-        match d {
-            // as the clock ends it
-            Drum::ClosedHat => for (k, c) in self.copies.iter_mut().enumerate() { if k != i && c.awake(Of::Hats) { c.life[of].choked = PULSE_S } },
-            Drum::OpenHat => self.copies[i].life[of].choked = 0.0,
-            _ => {}
-        }
         (self.awake, self.quiet) = (true, 0);
     }
     /// The tempo's clock, 48 times a beat, which is what ends an open hi-hat.
@@ -271,7 +265,7 @@ impl Kit {
         let tone = None;
         let white = if on(Of::Snare) || on(Of::Toms) { tone.unwrap_or_else(|| self.hiss.next()) } else { 0.0 };
         let [high, low] = if on(Of::Cymbal) || on(Of::Hats) { match tone { Some(x) => self.metal.filtered(x), None => self.metal.next() } } else { [0.0; 2] };
-        let shared = Shared { dt: self.dt, white, high, low, ticked };
+        let shared = Shared { dt: self.dt, white, high, low, ticked, choke: self.copies.iter().fold(0.0, |most, c| most.max(c.choke)) };
         let mut sum = self.gone.next(&self.pace);
         for c in &mut self.copies {
             if c.life.iter().all(|l| !l.ring.awake) { continue }
@@ -282,7 +276,7 @@ impl Kit {
                 let amperes = volts[i] * self.by[i];
                 sum += l.ring.heard(amperes, &self.pace);
                 // a knob that is down hides what sounds
-                let (sounds, struck) = (amperes.abs() > QUIET_A[i] * (set.of[i] as f64).max(1e-3), l.left != [0.0; 2]);
+                let (sounds, struck) = (amperes.abs() * l.ring.weighs() > QUIET_A[i] * (set.of[i] as f64).max(1e-3), l.left != [0.0; 2]);
                 l.quiet = if sounds || struck { 0 } else { l.quiet + 1 };
                 if l.ring.ended() || l.quiet > self.settled { c.rest(i) }
             }
@@ -317,6 +311,8 @@ impl Kit {
 }
 /// R6.
 const CLOCK_R: f64 = 15e3;
+/// R135, from C42 to the transistor that ends the open hi-hat.
+const CHOKE_R: f64 = 330e3;
 /// Steps a second that bring the trigger's circuit to rest in a few of them.
 const SLOW_HZ: f64 = 20.0;
 

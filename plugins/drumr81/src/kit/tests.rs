@@ -395,12 +395,65 @@ fn a_last_digit_does_not_grow() {
 #[test]
 fn played_by_hand_nothing_is_missed() {
     use Drum::*;
-    bench::played_by_hand(COPIES, ClosedHat, Cymbal, &[LowTom, HighTom, Bass], &[Snare, OpenHat], |copies, strokes, ms| {
+    let four = bench::Allowed { patterns: [-30.0, 0.95, 0.5], low: [-14.0, 0.95, 1.0], others: [-7.0, 0.95, 5.0] };
+    // with FINE in live playing: more goes, but each stroke begins whole
+    let two = bench::Allowed { patterns: [0.0, 0.95, 1.0], low: [0.0, 0.95, 2.0], others: [0.0, 0.95, 12.0] };
+    for (copies, allowed) in [(COPIES, four), (2, two)] {
+        bench::played_by_hand(copies, [ClosedHat, Cymbal], &[LowTom, HighTom, Bass], &[Snare, OpenHat], &allowed, with_copies, |kit, d, loud| { let volts = kit.trigger(0.5)[0]; kit.hit(d, volts, loud) }, |kit| kit.next(&USUAL));
+    }
+}
+/// Two strokes at once, while every copy rings.
+#[test]
+fn strokes_fall_together_and_all_are_heard() {
+    use Drum::*;
+    // two: what there are with FINE in live playing
+    for copies in [COPIES, 2] { bench::strokes_fall_together(copies, &[[LowTom, HighTom], [ClosedHat, OpenHat]], [0.95, if copies == 2 { 2.0 } else { 0.5 }], with_copies, |kit, d, loud| { let volts = kit.trigger(0.5)[0]; kit.hit(d, volts, loud) }, |kit| kit.next(&USUAL)) }
+}
+fn with_copies(copies: usize) -> Kit {
+    let mut kit = Kit::new(96e3);
+    kit.copies = vec![kit.copies[0].clone(); copies].into();
+    kit.room(copies);
+    kit
+}
+/// The capacitor that a closed hi-hat fills is one for all copies: a soft one ends the open hi-hat as a plain one does, and holds the next one down as long.
+#[test]
+fn a_closed_hat_ends_an_open_one_in_any_copy() {
+    use Drum::*;
+    let play = |strokes: [(f64, Drum, f32); 2]| {
         let mut kit = Kit::new(96e3);
-        kit.copies = vec![kit.copies[0].clone(); copies].into();
-        (0..(ms * 96.0) as usize).map(|i| {
-            for (at, d, loud) in strokes { if i == (at * 96.0) as usize { let volts = kit.trigger(0.5)[0]; kit.hit(*d, volts, *loud) } }
+        (0..38400).map(|i| {
+            for (at, d, loud) in strokes { if i == (at * 96.0) as usize { let volts = kit.trigger(0.5)[0]; kit.hit(d, volts, loud) } }
             kit.next(&USUAL)
-        }).collect()
-    });
+        }).collect::<Vec<_>>()
+    };
+    // dB of the open one beside a closed one, 20 ms from so many after the second stroke
+    let open = |first: (f64, Drum, f32), then: (f64, Drum, f32), ms: f64| {
+        let whisper = |s: (f64, Drum, f32)| if s.1 == OpenHat { (s.0, s.1, 1e-5) } else { s };
+        let (both, without) = (play([first, then]), play([whisper(first), whisper(then)]));
+        let from = ((then.0 + ms) * 96.0) as usize;
+        10.0 * (from..from + 1920).map(|i| (both[i] - without[i]) as f64).map(|y| y * y).sum::<f64>().log10()
+    };
+    assert_eq!(listed("hats").part("R135").number(), CHOKE_R);
+    for ms in [20.0, 60.0, 140.0] {
+        let [plain, soft] = [1.0, 0.2].map(|loud| open((0.0, OpenHat, 1.0), (100.0, ClosedHat, loud), ms));
+        println!("CHOKE: {ms} ms after a closed one the open one is at {plain:.1} dB, after a soft one {soft:.1}");
+        // at first a plain one also bends what the other sends through the same transistor
+        assert!(ms < 60.0 || (soft - plain).abs() < 3.0, "{ms} ms");
+    }
+    for ms in [0.0, 20.0, 60.0] {
+        let [plain, soft] = [1.0, 0.2].map(|loud| open((0.0, ClosedHat, loud), (30.0, OpenHat, 1.0), ms));
+        println!("HELD: {ms} ms into an open one, 30 ms after a closed one, {plain:.1} dB, after a soft one {soft:.1}");
+        assert!((soft - plain).abs() < 2.0, "{ms} ms");
+    }
+}
+/// Fewer copies change nothing that rings already.
+#[test]
+fn fewer_copies_let_what_rings_ring_on() {
+    use Drum::*;
+    let play = |room: usize| {
+        let mut kit = Kit::new(96e3);
+        for loud in [0.9, 0.5, 0.25, 0.1] { for d in [LowTom, OpenHat, Cymbal] { let volts = kit.trigger(0.5)[0]; kit.hit(d, volts, loud) } }
+        (0..9600).map(|i| { if i == 2000 { kit.room(room) } kit.next(&USUAL) }).collect::<Vec<_>>()
+    };
+    assert!(play(COPIES) == play(2));
 }

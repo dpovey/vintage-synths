@@ -2,6 +2,7 @@
 
 use crate::kit::{DRUMS, Drum, KNOBS, Kit};
 use synth_dsp::{
+    copies::COPIES,
     Smooth,
     arp::{Clock, Transport},
     overload,
@@ -89,7 +90,14 @@ pub struct Voice {
     smooth: Smooth<KNOBS>,
 }
 
+/// Live and in steps so fine as with FINE, all seven drums by hand with four copies take more than a core, so strokes then get only two. A host that renders ahead of time can wait.
+const DEAR_HZ: f32 = 130e3;
 impl Voice {
+    fn steps(&mut self, p: &Patch) {
+        self.kit.fine(p.fine);
+        let room = if self.kit.live_hz() > DEAR_HZ { 2 } else { COPIES };
+        self.kit.machine().room(room);
+    }
     fn strike(&mut self, d: Drum, velocity: f32, p: &Patch) {
         let (over, under) = (((velocity - MIDDLE) / (1.0 - MIDDLE)).clamp(0.0, 1.0), (velocity / MIDDLE).clamp(0.0, 1.0));
         (self.since[d as usize], self.hard[d as usize]) = (0, velocity);
@@ -134,7 +142,7 @@ impl Engine for Voice {
 
     fn note_on(&mut self, note: u8, velocity: f32, p: &Patch) {
         // before the stroke, or a change of steps would silence it
-        self.kit.fine(p.fine);
+        self.steps(p);
         match note {
             RUN_KEY => self.run_key = true,
             FILL_KEY => self.drummer.fill(),
@@ -186,7 +194,7 @@ impl Engine for Voice {
     }
 
     fn render(&mut self, p: &Patch, out: &mut [f32], right: &mut [f32]) {
-        self.kit.fine(p.fine);
+        self.steps(p);
         self.settle(p);
         for (l, r) in out.iter_mut().zip(right.iter_mut()) {
             if self.ticks.next(TICK, self.sr) { self.kit.machine().tick() }

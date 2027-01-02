@@ -124,7 +124,7 @@ impl Copy {
             let d = Drum::Snare;
             let [opens, _] = self.gates[3].next(pin(d), self.snare.goes());
             let struck = self.body.next(pin(d));
-            sounds[SNARE] = self.snare.open() || struck.abs() > QUIET_A;
+            sounds[SNARE] = self.snare.open(self.life[SNARE].ring.sooner()) || struck.abs() > QUIET_A;
             bus[SNARE] = struck + self.snare.next(opens, s.hiss[1]);
         }
         if awake[group(Drum::Claves)] { bus[group(Drum::Claves)] = self.claves.next(pin(Drum::Claves)) }
@@ -133,28 +133,28 @@ impl Copy {
             let goes = self.hats.goes();
             let [[hat, _], [short, long], [maracas, _]] = std::array::from_fn(|i| self.gates[i].next(pin(GATED[i]), goes));
             bus[HATS] = self.hats.next([hat, short, long, maracas], s.hiss[0], s.to_hats);
-            sounds[HATS] = self.hats.open();
+            sounds[HATS] = self.hats.open(self.life[HATS].ring.sooner());
         }
         if awake[BELL] {
             let [opens, _] = self.gates[4].next(pin(Drum::Bell), self.bell.goes());
             bus[BELL] = self.bell.next(opens, s.bells);
-            sounds[BELL] = self.bell.open();
+            sounds[BELL] = self.bell.open(self.life[BELL].ring.sooner());
         }
         if awake[METAL] {
             let [opens, _] = self.gates[5].next(pin(Drum::Metal), self.metal.goes());
             bus[METAL] = s.metal * self.metal.next(opens, s.squares);
-            sounds[METAL] = self.metal.open();
+            sounds[METAL] = self.metal.open(self.life[METAL].ring.sooner());
         }
         if awake[JINGLES] {
             let opens = self.jingle_gate.next([pin(Drum::Tambourine), if soft { DOWN } else { SUPPLY }], self.jingles.goes());
             bus[JINGLES] = s.tambourine * self.jingles.next(opens, s.hiss[2]);
-            sounds[JINGLES] = self.jingles.open();
+            sounds[JINGLES] = self.jingles.open(self.life[JINGLES].ring.sooner());
         }
         if awake[GUIRO] {
             let [opens, foot] = self.scrape.next(pins[Drum::Guiro as usize], self.fast);
             self.guiro.stand(foot);
             bus[GUIRO] = s.guiro * self.guiro.next(opens, s.hiss[3]);
-            sounds[GUIRO] = self.guiro.open();
+            sounds[GUIRO] = self.guiro.open(self.life[GUIRO].ring.sooner());
         }
         for g in 0..GROUPS {
             let l = &mut self.life[g];

@@ -166,7 +166,7 @@ The claves and the rim shot are higher there than the drawing gives. The bongos 
 - **A key's trigger** lasts 5 ms at any tempo, so a second stroke 12 ms after the first is heard. The guiro's keys last 11 and 5 clocks.
 - **All notes off** ends what sounds within 20 ms, and the rhythm runs on. A stroke in the same sample or up to 3 ms later is whole, and what sounded still fades.
 - **A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it; each circuit is there four times. Beside one that rings, its own voice or one that shares the circuit, 10 to 300 ms before, at velocities of 3 to 64, each is as loud as by itself within 0.1 dB, and what rings within 0.5 (F-2045).
-  Plain and accented strokes share one copy, as on the original. With all four ringing, the weakest gives way (F-2046).
+  Plain and accented strokes share one copy, as on the original. With all four ringing, the weakest gives way, but never a stroke that has just begun (F-2046).
 - **Hi-hat, cymbal and maracas follow the velocity** like all other voices: a hi-hat at 25 is 13 dB softer than when they opened their transistor less far.
 - **Fades:** with FADE OUT off the sound is gone 0.1 s after STOP, with SHORT after 3.6 s and with LONG after 8.7 s.
 - **The guiro** scrapes for 0.48 s at 120 beats a minute in the test's rhythm and 0.94 s at 60. Every other voice changes by less than 0.1 dB from 40 to 300.

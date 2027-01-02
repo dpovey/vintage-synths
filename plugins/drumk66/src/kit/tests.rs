@@ -513,12 +513,17 @@ fn the_tambourines_coil_rings_on_without_noise() {
 #[test]
 fn played_by_hand_nothing_is_missed() {
     use Drum::*;
-    bench::played_by_hand(COPIES, Hat, Cymbal1, &[Conga, LargeBongo, Bass, SmallBongo], &[Snare1, Snare2, Cymbal2, Tambourine, Quijada, Guiro, CowBell], |copies, strokes, ms| {
-        let mut kit = Kit::new(96e3);
-        kit.copies = vec![kit.copies[0].clone(); copies].into();
-        (0..(ms * 96.0) as usize).map(|i| {
-            for (at, d, loud) in strokes { if i == (at * 96.0) as usize { kit.hit(*d, 0.005, *loud) } }
-            kit.next(&ALL_UP)
-        }).collect()
-    });
+    let allowed = bench::Allowed { patterns: [-30.0, 0.95, 0.5], low: [-14.0, 0.95, 1.0], others: [-7.0, 0.95, 5.0] };
+    bench::played_by_hand(COPIES, [Hat, Cymbal1], &[Conga, LargeBongo, Bass, SmallBongo], &[Snare1, Snare2, Cymbal2, Tambourine, Quijada, Guiro, CowBell], &allowed, with_copies, |kit, d, loud| kit.hit(d, 0.005, loud), |kit| kit.next(&ALL_UP));
+}
+/// Two strokes at once, while every copy rings.
+#[test]
+fn strokes_fall_together_and_all_are_heard() {
+    use Drum::*;
+    bench::strokes_fall_together(COPIES, &[[Cymbal1, Cymbal2]], [0.9, 1.0], with_copies, |kit, d, loud| kit.hit(d, 0.005, loud), |kit| kit.next(&ALL_UP));
+}
+fn with_copies(copies: usize) -> Kit {
+    let mut kit = Kit::new(96e3);
+    kit.copies = vec![kit.copies[0].clone(); copies].into();
+    kit
 }

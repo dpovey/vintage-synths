@@ -160,7 +160,7 @@ impl Copy {
         for d in Drum::ALL {
             let i = d as usize;
             if !self.life[i].awake { continue }
-            let sounds = match d.gate() { Some(g) => self.gates[g as usize].held > SHUT_V, None => sends[i].abs() > QUIET_A };
+            let sounds = match d.gate() { Some(g) => self.gates[g as usize].held > SHUT_V + self.sounds[own(d)].sooner(), None => sends[i].abs() > QUIET_A };
             let l = &mut self.life[i];
             l.quiet = if sounds || pins[i] { 0 } else { l.quiet + 1 };
             if self.sounds[own(d)].ended() || l.quiet > settled { self.rest(d) }

@@ -111,6 +111,8 @@ pub fn hats(sr: f64) -> Drawn<2> {
     let mut b = list.board();
     let mut inputs = given(&list, &mut b, &[("OH", 0.0), ("CH", 0.0), ("TRIG", 0.0), ("HIGH", 0.0)]);
     inputs.push((In::Amps(b.at("ticks")), 0.0));
+    // what a closed stroke in another copy adds through its own R135
+    inputs.push((In::Amps(b.at("b25")), 0.0));
     for d in ["D33", "D32"] { let [_, _] = chopped(&list, &mut b, d); }
     let chopper = [b.at("chopped"), synth_dsp::circuit::GROUND];
     list.real_follower(&mut b, "Q36");
@@ -119,5 +121,5 @@ pub fn hats(sr: f64) -> Drawn<2> {
     sends(&list, &mut b, "R149");
     list.place(&mut b, &[CLOCK]);
     for n in [chopper[0], b.at("ticks")] { b.c.emptied(n, synth_dsp::circuit::GROUND) }
-    Drawn::new(b, code::hats::WRITTEN, &inputs, &["wiper", "ticks"], level, sr)
+    Drawn::new(b, code::hats::WRITTEN, &inputs, &["wiper", "ticks", "choke"], level, sr)
 }

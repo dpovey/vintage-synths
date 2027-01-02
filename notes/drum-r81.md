@@ -30,8 +30,8 @@ Diagram: [drum-r81-flow.html](drum-r81-flow.html); select a box for what the ori
 Each drum is solved alone into what the mixer is to it, and the mixer then adds their currents.
 
 **A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it, so it neither quietens what still rings nor is drowned by it (F-2045). Each circuit is there four times.
-A stroke within half a decibel of what rings goes into the same copy, as on the original, where every stroke of a drum meets what the last one left. All plain and accented strokes do. With all four ringing, the weakest gives way (F-2046).
-A closed hi-hat shuts an open one in any copy.
+A stroke within half a decibel of what rings goes into the same copy, as on the original, where every stroke of a drum meets what the last one left. All plain and accented strokes do. With all four ringing, the weakest gives way, but never a stroke that has just begun (F-2046).
+A closed hi-hat ends an open one in any copy, as if they shared its capacitor C42. With FINE in live playing there are two copies, not four; a bounce has all.
 
 **How the open hi-hat ends.** A stroke empties a capacitor, C41. Every tick of the tempo's clock, 48 to a beat, puts a little charge back through a diode, and when enough has gathered the sound is shut off. So it lasts a beat, fast or slow. A closed stroke shuts it at once.
 Ours counts no ticks: each one brings its charge, and the circuit does the rest. The clock also runs while the pattern stands still.
@@ -142,7 +142,7 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 |---|---|---|---|
 | 0.2 (30) | 11.7 (1,672) | 15.5 (2,166) | 21.9 (3,039) |
 
-Played by hand, where hardly two strokes are as loud, it takes more: a beat on four drums 18 %, and all seven on every sixteenth at 120, which keeps all four copies ringing, 45; with FINE 29, and 86 to 127 in three runs, more than one core (F-2046).
+Played by hand, where hardly two strokes are as loud, it takes more: a beat on four drums 18 %, and all seven on every sixteenth at 120, which keeps all four copies ringing, 45; with FINE, which then has two copies, 52 (F-2046).
 By the wall's clock (the test `cost`), every drum on every step takes 21 %, and with FINE 35. The hi-hats and the cymbal are the dearest, at 6 to 7 each; the bass drum takes 1.4.
 
 **Not done:** nobody has listened to it, and it hasn't been opened in Logic.

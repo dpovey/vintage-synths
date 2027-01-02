@@ -335,3 +335,25 @@ fn cost() {
     time("everything on every step", &all);
     time("everything in fine steps", &Patch { fine: true, ..all });
 }
+/// Switched while every copy rings, what sounds fades: no step is larger than the strokes' own.
+#[test]
+fn fine_switches_without_a_click_while_all_copies_ring() {
+    let play = |fine: [bool; 2]| {
+        let (mut v, mut p, mut all) = (Voice::new(SR), patch(), vec![]);
+        p.fine = fine[0];
+        for velocity in [64, 50, 35, 22] {
+            for key in [36, 43, 46, 49] { v.note_on(key, velocity as f32 / 127.0, &p) }
+            all.extend(render(&mut v, &p, 960, 32, |_| None));
+        }
+        p.fine = fine[1];
+        all.extend(render(&mut v, &p, 4800, 32, |_| None));
+        all
+    };
+    let step = |y: &[f32]| y.windows(2).fold(0.0f32, |m, y| m.max((y[1] - y[0]).abs()));
+    for on in [true, false] {
+        let y = play([!on, on]);
+        let (at, before) = (step(&y[3800..]), step(&y[..3800]));
+        println!("SWITCH: FINE {on}: {at:.4} against {before:.4}");
+        assert!(at < before, "FINE {on}: {at} against {before}");
+    }
+}

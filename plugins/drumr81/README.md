@@ -69,6 +69,6 @@ The MK2's PLAY and STOP turn START/STOP on and off; REWIND and FAST FORWARD load
 - Pitch wheel and mod wheel do nothing.
 - **Nobody has listened to it yet,** nor opened it in Logic.
 
-**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, 11 to 16 % with the patches' patterns, and up to 22 % with every drum struck eight times a second. Played by hand with every stroke of another loudness, all drums that fast take up to 45 %, and with FINE more than one core. The metal is the dear part.
+**What it costs,** on one core of an M5 Pro at 48 kHz: next to nothing while it is silent, 11 to 16 % with the patches' patterns, and up to 22 % with every drum struck eight times a second. Played by hand with every stroke of another loudness, all drums that fast take up to 45 %, and with FINE about 52. FINE in live playing keeps two loudnesses of a drum ringing at once, not four; a bounce keeps all. The metal is the dear part.
 
 How it works, with the measurements: [design](../../notes/drum-r81.md). Where the numbers come from: [findings](../../notes/findings.md#drum-r81-based-on-the-roland-tr-606).
