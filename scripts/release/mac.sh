@@ -15,7 +15,7 @@
 # Then check what it made: scripts/release/check-mac.sh FOLDER/out/arm64, and the same for x86_64
 set -euo pipefail
 cd "${0:A:h}/../.."
-source scripts/bundles.sh
+source scripts/bundles.sh; source scripts/ended.sh
 D=${1:-target/release-mac}; mkdir -p "$D"; D=${D:A} OUT="${D:A}/out" J=${JOBS:-6}
 ID=dev.dpvy.vintage-synths NOTARY_PROFILE=${NOTARY_PROFILE:-vintage-synths}
 SECONDS=0; step() { printf '%-70s %4d s\n' "$1" $SECONDS; }
@@ -95,7 +95,7 @@ bundles() {
   finish "$O/App/Vintage Pedalboard.app" pedalboard/entitlements.plist
 }
 # runs one of these for each kind of processor at once, and stops if either fails
-each() { local ids=() i bad=0; for i in $arches; do ( $1 $i ) & ids+=$!; done; for i in $ids; do wait $i || bad=1; done; (( ! bad )) || exit 1; }
+each() { local ids=() i bad=0; for i in $arches; do ( $1 $i ) & ids+=$!; done; for i in $ids; do ended $i || bad=1; done; (( ! bad )) || exit 1; }
 each bundles
 step "ok   $#plugins plug-ins in two formats, and $apps"
 
