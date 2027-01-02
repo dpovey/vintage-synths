@@ -128,6 +128,11 @@ impl Follower {
         });
     }
 
+    /// Whether `pull` for `n` samples would find too little, so that it is better asked a little later.
+    pub fn short(&self, n: usize) -> bool {
+        self.runs && !self.has(n as f64 * self.base)
+    }
+
     /// Fills `out`, all channels of a sample together, or leaves it silent as long as too little has come. False if that is a gap.
     pub fn pull(&mut self, out: &mut [f32], now: f64) -> bool {
         out.fill(0.0);
@@ -459,6 +464,32 @@ mod tests {
             }
             assert_eq!(f.lost(), 0, "{block}: {} s in hand", f.spare);
         }
+    }
+
+    #[test]
+    fn a_little_patience_spares_a_gap_when_the_input_comes_late() {
+        // as Windows' mixer does it: blocks of 10 ms, and from the fourth second on every second one comes late
+        let run = |patience: f64| {
+            let (mut f, mut out, mut came, mut off) = (Follower::new(1, 48000.0, 48000.0, 480), vec![0.0; 480], 1, 0.0_f64);
+            let due = |k: usize| k as f64 * 0.01 + if k > 400 && k.is_multiple_of(2) { 0.0045 } else { 0.0 };
+            for k in 1..3000 {
+                let asked = k as f64 * 0.01 + 0.002;
+                let mut now = asked;
+                loop {
+                    while due(came) <= now { f.push(480, due(came), |_, _| 0.5); came += 1 }
+                    if !f.short(480) || now - asked >= patience { break }
+                    now += 0.0005;
+                }
+                let was = f.read;
+                f.pull(&mut out, asked);
+                if k > 1000 { off = off.max(((f.read - was) / 480.0 - 1.0).abs()) }
+            }
+            (f.lost(), f.spare, off)
+        };
+        let (gaps, _, _) = run(0.0);
+        assert!(gaps > 0, "the case is no case");
+        let (gaps, spare, off) = run(0.005);
+        assert!(gaps == 0 && spare <= SPARE.0 && off < 1e-3, "{gaps} gaps, {spare} s in hand, {off} off pitch");
     }
 
     #[test]

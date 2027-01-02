@@ -144,6 +144,8 @@ An interface's own report can be wrong by a few milliseconds; only a cable from 
 
 **The mixer's signals come unevenly,** and often before it has room. Left to the next signal, that block would be missing. So the program looks again every half millisecond. It also compares what the mixer has taken with the clock. If a block is missing, it keeps one more in the mixer's buffer: at once in the first second, later after every third time. With blocks of 10 ms there are two from the start.
 
+**An input through the mixer comes unevenly too:** often two blocks of 10 ms at once, then nothing for 20 ms. If it is late while the mixer still has a whole block to play, the output waits for it, half a block at most. That adds no delay, and took the gaps from 2.3 to 0.5 in 20 s (F-2081).
+
 **Two clocks.** An input and an output are two streams, and two devices differ by up to some hundred millionths. `follow.rs` works out from the times of the calls how far the input is, and reads it through a filter of 32 samples at a rate that moves by at most 0.3 %, while it settles. It keeps one block of the input, the filter's 16 samples and 0.5 ms in hand.
 If that runs out, there is a gap, and it keeps 0.5 ms more from then on, up to 12. If one side misses a block, it catches up within about a second, at most 5 cents out of tune; if more than 3 ms and half a block are missing, it jumps. For its first second it is silent and only watches how unevenly the calls come, and takes in hand what that needs, so that the first notes have no gaps. Input and output may also have different sample rates; the pedals run at the output's.
 
@@ -173,7 +175,7 @@ We found nothing that asks a licence for calling a driver without the kit, but d
 | The following: clocks up to 500 millionths apart, 44.1 to 48 and 96 to 44.1 kHz, calls up to 4 ms late, gaps of 10 to 100 ms at either side, an input that stops for a while, a device that starts slowly | tests with made-up clocks; what isn't the tone is at least 66 dB below it |
 | The window with 0.5.0's 30 pedals, and the list of devices | under Wine |
 | Sound out and in again, and the tests of the Windows part | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone. 12 of 15 recordings had no gap, in blocks of 96, 256 and 480; the other three had one or two (F-2065) |
-| The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512, and through FlexASIO. The check allows two gaps in 15 s and a second try; the faults that it is for mostly made 11 and more |
+| The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512, and through FlexASIO. The check allows two gaps in 20 s and a second try; the faults that it is for mostly made 11 and more |
 | ASIO: every kind of number, the order of the calls, drivers that refuse, hang, ask for a new start, have their window open or call from another thread to the last moment | a made-up driver in `asio_tests.rs`, on a Mac and on Windows |
 | ASIO: sound out and in again | GitHub's Windows, with [FlexASIO](https://github.com/dechamps/FlexASIO), a free driver that plays through Windows' own devices, over the same virtual cable: `--cable FlexASIO FlexASIO`. Every click and the tone came back in blocks of 128 to 1024, without a gap in 12 recordings of 15 s with the cable shared; taken alone, nine of 12 had one to three (F-2070) |
 | Windows' refusal of the microphone: the message | the same computer, which refused it at first |
