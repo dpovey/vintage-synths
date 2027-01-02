@@ -273,10 +273,11 @@ struct Shared {
     span: AtomicU32,
 }
 
-/// What a device has to stay for its stream to go on: there, at its rate, with its channels.
-type Shape = (bool, u64, Vec<usize>, Vec<usize>);
+/// What a device has to stay for its stream to go on: there, at its rate, with its channels, and playing to the same place. On some Macs one output is
+/// both the headphone socket and the loudspeakers, and that place is its "data source".
+type Shape = (bool, u64, Vec<usize>, Vec<usize>, u32);
 fn shape(d: Id) -> Shape {
-    (number(d, kAudioDevicePropertyDeviceIsAlive, ALL) != 0, rate(d).to_bits(), streams(d, IN), streams(d, OUT))
+    (number(d, kAudioDevicePropertyDeviceIsAlive, ALL) != 0, rate(d).to_bits(), streams(d, IN), streams(d, OUT), number(d, kAudioDevicePropertyDataSource, OUT))
 }
 
 struct Duplex {
@@ -298,7 +299,7 @@ impl Duplex {
         for &d in &self.watched {
             for (s, scope) in [
                 (kAudioDevicePropertyDeviceIsAlive, ALL), (kAudioDevicePropertyNominalSampleRate, ALL), (kAudioDevicePropertyStreamConfiguration, IN),
-                (kAudioDevicePropertyStreamConfiguration, OUT),
+                (kAudioDevicePropertyStreamConfiguration, OUT), (kAudioDevicePropertyDataSource, OUT),
             ] { all.push((d, property(s, scope, 0))) }
         }
         let context = &raw const *self.shared as *mut c_void;

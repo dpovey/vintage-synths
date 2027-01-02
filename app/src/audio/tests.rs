@@ -357,13 +357,19 @@ fn headphones_are_asked_about_again_when_the_sound_moves() {
     assert!(loudest(&s.play(48000, &mut |_, k| vowel(k))[0]) < 1e-3, "it is let in");
     *usual.lock().unwrap() = "computer".into();
     later(&mut a, 2);
-    assert_eq!(a.voice, Voice::Heard, "the same headphones");
+    assert_eq!(a.voice, Voice::Aloud, "something else may be in the socket by now");
+    a.wear_headphones();
+    // as where one output is both the socket and the loudspeakers
+    s.set_rate("Computer", 44100.0);
+    later(&mut a, 2);
+    assert_eq!((a.voice.clone(), a.rate), (Voice::Aloud, 44100));
+    a.wear_headphones();
     a.choose(Some("made:speakers".into()), 128);
     assert_eq!(a.voice, Voice::Aloud);
     // the chosen one goes, and comes back
     let gone = s.unplug("Speakers");
     later(&mut a, 2);
-    assert!(a.voice == Voice::Heard && a.trouble.is_some());
+    assert!(a.voice == Voice::Aloud && a.place == "Playing through Computer" && a.trouble.is_some());
     s.world().devices.push(gone);
     later(&mut a, 2);
     assert_eq!((a.voice.clone(), a.place.as_str(), &a.trouble), (Voice::Aloud, "Playing through Speakers", &None));
@@ -376,23 +382,25 @@ fn an_input_that_fails_is_left_alone_until_something_changes() {
     let mut a = with(&s, Some("interface"));
     a.put(Synth::new(&vocoder().synth));
     let trouble = Voice::Trouble("it is in use".into());
+    // twice more, in case it was for a moment
     for _ in 0..10 { later(&mut a, 60) }
-    assert_eq!((&a.voice, s.world().opens), (&trouble, 1));
+    assert_eq!((&a.voice, s.world().opens), (&trouble, 3));
     // the output may be reopened without it
     a.link.lost.store(true, Release);
     later(&mut a, 60);
-    assert_eq!((&a.voice, s.world().opens), (&trouble, 1));
+    assert_eq!((&a.voice, s.world().opens), (&trouble, 3));
     // another device comes: once, and not at once after the failure
     s.world().devices.push(Nature::new("Other", 1, 0, 48000.0));
     a.tried = Instant::now();
     a.looked -= Duration::from_secs(2);
     a.tick();
-    assert_eq!(s.world().opens, 1);
+    assert_eq!(s.world().opens, 3);
     for _ in 0..3 { later(&mut a, 60) }
-    assert_eq!((&a.voice, s.world().opens), (&trouble, 2));
-    s.world().fails = None;
+    assert_eq!((&a.voice, s.world().opens), (&trouble, 4));
     a.again();
-    assert_eq!(a.voice, Voice::Heard);
+    s.world().fails = None;
+    later(&mut a, 3);
+    assert_eq!(a.voice, Voice::Heard, "a fault that passes");
 }
 
 #[test]
@@ -446,4 +454,17 @@ fn a_call_with_an_input_does_not_allocate() {
     a.put(Synth::new(&vocoder().synth));
     a.link.send([0x90, 48, 100]);
     assert!(loudest(&s.play(44100, &mut |_, k| vowel(k))[0]) > 0.02);
+}
+
+#[test]
+fn a_dead_stream_gives_the_vocoder_back_and_opens_no_input_for_it() {
+    let s = studio();
+    let mut a = with(&s, Some("interface"));
+    a.put(Synth::new(&vocoder().synth));
+    s.play(128, &mut |_, _| 0.0);
+    // nothing calls any more
+    let given = a.take().expect("the synth is lost");
+    assert!(given.hears() && !s.runs() && s.world().opens == 1);
+    a.put(given);
+    assert!(s.runs() && a.voice == Voice::Heard);
 }

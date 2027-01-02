@@ -395,7 +395,9 @@ impl Audio {
         let to = wanted.flatten().or_else(|| own.as_deref().and_then(output)).ok_or(Voice::Trouble("it can't be joined with the sound output".into()))?;
         let call = call(self.player.clone(), self.link.clone(), self.sound == Sound::Muted);
         let mut stream = system.open(&from.id, &to.id, self.buffer, call).map_err(Voice::Trouble)?;
-        let (place, aloud) = (format!("Playing through {}", to.name), from.built_in && self.headphones.as_ref() != Some(&to.id));
+        // what was said about another output is over, also if the sound comes back to this one
+        self.headphones.take_if(|on| *on != to.id);
+        let (place, aloud) = (format!("Playing through {}", to.name), from.built_in && self.headphones.is_none());
         if !(8000.0..=400_000.0).contains(&stream.rate()) { return Err(Voice::Trouble(format!("its sample rate is {} Hz", stream.rate()))) }
         self.through = to.id.clone();
         self.missing = matches!(wanted, Some(None));
@@ -418,6 +420,8 @@ impl Audio {
             (Voice::Unasked, _) => system.allowed() != Allowed::Unasked,
             (Voice::Refused, _) => system.allowed() == Allowed::Yes,
             (Voice::Gone, _) => self.input.as_ref().is_some_and(|id| source(&system.devices(), id).is_some()),
+            // it may have been for a moment only
+            (Voice::Trouble(_), _) if self.failed < 3 => true,
             // a failure may itself count as a change, so the devices are compared
             (Voice::Trouble(_) | Voice::NoChannel(_), _) => (self.usual)() != self.seen.1 || system.changed() && system.devices() != self.seen.0,
             _ => false,
@@ -501,6 +505,8 @@ impl Audio {
         let since = self.tried.elapsed();
         if let Output::Duplex(s, _) = &self.output && (s.lost() || self.called.1.elapsed() > STALLED) {
             self.failed = if since > STEADY { 1 } else { self.failed + 1 };
+            // the headphones may be what has gone
+            self.headphones = None;
             self.open_without((self.failed >= 3).then(|| Voice::Trouble("it stops as soon as it starts".into())));
         }
         else if since > Duration::from_secs(1 << self.failed.min(5)) && self.stale() { self.open() }
@@ -522,7 +528,8 @@ impl Audio {
         self.output = Output::None;
         self.link.leave.store(false, Release);
         let s = self.link.left.pop().or_else(|| self.player().synth.take().map(|mut s| { s.stop(); s }));
-        self.open_without(self.standing());
+        self.hears = false; // `put` opens what the next one needs
+        self.open();
         s
     }
 
