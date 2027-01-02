@@ -33,6 +33,8 @@ type Result<T> = windows::core::Result<T>;
 const COMPUTER: GUID = GUID::from_u128(0x00000000_0000_0000_FFFF_FFFFFFFFFFFF);
 /// Windows counts time in steps of 100 ns.
 const SECOND: f64 = 1e7;
+/// The shortest block for a device alone, in seconds. A driver that said it could do 2 ms played some of them twice.
+const SHORTEST: f64 = 0.003;
 
 /// COM for this thread, as long as this lives. Objects made under it must be gone before.
 struct Com(bool);
@@ -367,11 +369,12 @@ struct Side {
 impl Side {
     fn new(all: &IMMDeviceEnumerator, id: &str, frames: u32) -> Result<Self> {
         let device = unsafe { all.GetDevice(&HSTRING::from(id))? };
-        let short = Self::mixed(&device, frames, Some(frames));
+        let rate = Self::activate::<IAudioClient>(&device).and_then(|c| Self::mix(&c))?.rate as f64;
+        // alone, two blocks are on their way, so a block of this length through the mixer is as quick as the shortest alone
+        let short = Self::mixed(&device, frames, Some(frames.max((SHORTEST * rate).round() as u32)));
         if let Ok(s) = short { return Ok(s) }
         // others play on if the system's own block isn't longer than what was asked for; otherwise the device alone is quicker
         let usual = { let mut n = 0; unsafe { Self::activate::<IAudioClient>(&device)?.GetDevicePeriod(Some(&mut n), None)?; } n as f64 / SECOND };
-        let rate = Self::activate::<IAudioClient>(&device).and_then(|c| Self::mix(&c))?.rate as f64;
         if usual * rate <= frames as f64 + 0.5 { return Self::mixed(&device, frames, None).or_else(|_| Self::plain(&device)) }
         Self::alone(&device, frames).or_else(|_| Self::mixed(&device, frames, None)).or_else(|_| Self::plain(&device))
     }
@@ -428,7 +431,7 @@ impl Side {
         let format = all.into_iter().find(|f| unsafe { c.IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, &f.write().Format, None) }.0 == 0).ok_or(AUDCLNT_E_UNSUPPORTED_FORMAT)?;
         let (rate, mut least) = (format.rate as f64, 0);
         unsafe { c.GetDevicePeriod(None, Some(&mut least))? };
-        let mut period = least.max((frames as f64 / rate * SECOND).round() as i64);
+        let mut period = least.max((SHORTEST.max(frames as f64 / rate) * SECOND).round() as i64);
         let start = |c: &IAudioClient, period| unsafe { c.Initialize(AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, period, period, &format.write().Format, None) };
         let c = match start(&c, period) {
             // it names a length that it can do, and a new client has to ask for that
@@ -488,9 +491,14 @@ struct Duplex {
     /// What is kept in the mixer's buffer after each signal. One block, until that has been too little.
     keep: u32,
     since: Instant,
+    /// How often to look again after a signal: for a whole block.
+    looks: u32,
     /// When the output last signalled, and how often it has come late.
     last: Option<f64>,
     late: u32,
+    /// Samples that the mixer has had, and the fewest that it was ever behind the clock with them.
+    given: f64,
+    least: f64,
 }
 
 impl Duplex {
@@ -503,7 +511,7 @@ impl Duplex {
         let room = output.buffer as usize;
         let d = Self {
             call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep: output.period, since: Instant::now(),
-            last: None, late: 0, input, output,
+            looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, given: 0.0, least: f64::MAX, input, output,
         };
         d.tell();
         // nothing that the buffer happens to hold is to be heard
@@ -560,9 +568,9 @@ impl Duplex {
 
     /// `signals`: whether the output's has come, and the input's.
     fn turn(&mut self, signals: [bool; 2], again: &mut [u32; 2]) -> Result<()> {
-        for (a, s) in again.iter_mut().zip(signals) { *a = if s { 8 } else { a.saturating_sub(1) } }
+        for (a, s) in again.iter_mut().zip(signals) { *a = if s { self.looks } else { a.saturating_sub(1) } }
         if self.take()? { again[1] = 0 }
-        if signals[0] { self.signalled() }
+        if signals[0] && self.output.alone { self.signalled() }
         if again[0] > 0 {
             if self.give()? { again[0] = 0 }
         } else {
@@ -594,18 +602,25 @@ impl Duplex {
         }
     }
 
-    /// Counts the output's signals that come late.
+    /// Counts the signals of a device alone that come late.
     fn signalled(&mut self) {
         let now = self.since.elapsed().as_secs_f64();
         let period = self.output.period as f64 / self.output.format.rate as f64;
-        let missed = self.last.replace(now).is_some_and(|l| now - l > 1.9 * period);
-        if missed {
-            self.late += 1;
-            // the mixer's buffer has room for another block; a device alone has just its two
-            if !self.output.alone && self.late.is_multiple_of(3) && self.keep < self.output.buffer {
-                self.keep = (self.keep + self.output.period).min(self.output.buffer).min(3 * self.output.period);
-            }
-        }
+        if self.last.replace(now).is_some_and(|l| now - l > 1.9 * period) { self.late += 1 }
+    }
+
+    /// Counts the blocks that the mixer had to do without: it has taken fewer than its clock says. Its signals don't tell, they come unevenly.
+    fn count(&mut self, n: u32, now: f64) {
+        let period = self.output.period as f64;
+        let behind = now * self.output.format.rate as f64 - self.given;
+        self.given += n as f64;
+        // both clocks may differ a little
+        self.least = behind.min(self.least + 0.0005 * n as f64);
+        if behind - self.least < 1.5 * period { return }
+        self.least += period;
+        self.late += 1;
+        // its buffer has room for another
+        if self.late.is_multiple_of(3) { self.keep = (self.keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(self.keep) }
     }
 
     /// Fills what the output has room for, and says whether it had any.
@@ -613,6 +628,7 @@ impl Duplex {
         let now = self.since.elapsed().as_secs_f64();
         let n = if self.output.alone { self.output.buffer } else { self.keep.saturating_sub(unsafe { self.output.client.GetCurrentPadding()? }) };
         if n == 0 { return Ok(false) }
+        if !self.output.alone { self.count(n, now) }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
         self.follower.pull(ins, now);
