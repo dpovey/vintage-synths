@@ -3,6 +3,7 @@
 #   scripts/check.sh                     all of it, as before a merge to main
 #   scripts/check.sh phasese68 wahdu82   only these: a plug-in with its tests and its jobs; another crate's tests; or a job, by its name below
 #   scripts/check.sh --part mac-1        one of the parts that GitHub runs side by side (scripts/parts.py lists them); together they are all of it
+#   scripts/check.sh --compile mac-1     only what that part compiles: the same command with --part then finds it ready
 #   scripts/check.sh --mac               only what GitHub's computers can't do, for a branch whose tests have passed there
 #   scripts/check.sh --changed           only what this branch can have changed since it left origin/main, or since a commit with --changed=REF (scripts/choose.py says how it knows)
 # The documents and the website's sources are checked each time. A part ends with a list of what it left out.
@@ -22,8 +23,8 @@ put() { (( $2 < 1 )) || repeat $2; do print -nu $1 +; done; }   # so many turns 
 step() { printf '%-60s %3d s\n' "$1" $SECONDS; }
 P=(plugins/*/bundle.env(:h:t))   # one without a bundle.env isn't ready to be shown: only its tests run
 part=0 app=1 board=1 crates=() chosen=() left=() first=() some= share= articles=(learn/*/article.html(:h:t)) kinds=(claims faults figures against_ngspice)
-(( ! $# )) || { set_by=$(if [[ $1 == --part ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
-[[ ${1:-} == --(part|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
+(( ! $# )) || { set_by=$(if [[ $1 == --(part|compile) ]]; then scripts/parts.py --set "${@:2}"; elif [[ $1 == --mac ]]; then scripts/parts.py --set ours; else scripts/choose.py "$@"; fi) || exit 1; some=--some; eval $set_by; }
+[[ ${1:-} == --(part|compile|mac) ]] && named=1 || { named=0 whole=$(( ! part )) hosts=$(( $#P > 0 )); }
 # A plug-in whose checks are missing, empty or misnamed would pass
 for p in $P; do grep -qsE '^ *use ' plugins/$p/checks.sh || { echo "FAIL $p has no plugins/$p/checks.sh with a line \"use NAME SUBTYPE\""; exit 1; }; done
 for f in plugins/*/*check*(.N); do [[ ${f:t} == checks(|-*).sh ]] || { echo "FAIL $f isn't run: call it checks.sh or checks-WHAT.sh"; exit 1; }; done
@@ -344,6 +345,7 @@ nothing_built=(tools site fxmatch parts learn guide)
 jobs=(glow effects formats order panels closing app pedalboard units reads tools site fxmatch parts learn guide)
 for f in plugins/*/checks*.sh; do own=${f:h:t}${${f:t:r}#checks}; functions[$own]="source $f"; jobs+=$own; done
 (( ! part )) || jobs=($chosen)
+[[ ${1:-} != --compile ]] || jobs=()
 rm -f target/check/{turns,door}-jobs; mkfifo target/check/{turns,door}-jobs; exec 6<>target/check/turns-jobs 5<>target/check/door-jobs; print -nu 5 +; export CHECK_TURNS=$PWD/target/check/turns-jobs   # scripts/tests.py takes its turns there too
 # at the end of a job, also of one that has failed
 collect() {
@@ -377,8 +379,9 @@ clang++ -std=c++17 -O1 -I vendor/clap-wrapper/external/clap/include -I vendor/cl
 fi
 (( ! $#first )) || together $first || { finish $$; costs; exit 1; }
 [[ -n $shared ]] && print -nu 7 ${kept:-} || unset MAKEFLAGS; exec 7>&-
+[[ ${1:-} != --compile ]] || { step "compiled for $2, and nothing checked"; exit; }
 step "ok   ${${(M)first:#compile_*}:+compiles${${(M)first:#*windows}:+, for Windows too}; }${${(M)first:#no_gpl}:+no GPL code; }${(M)first:#documents}"
-put 6 $(( ${SYNTH_TURNS:-$cores} - early )); start ${jobs:|at_once}
+put 6 $(( cores - early )); start ${jobs:|at_once}
 failed=(); # one that stopped early may still end well: an unset variable ends zsh's subshell so
 for j in $jobs; do wait $ids[$j] && [[ -e target/check/jobs/$j.done ]] || failed+=$j; done
 for j in $jobs; do cat target/check/$j.txt; done
