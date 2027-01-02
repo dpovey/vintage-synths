@@ -410,7 +410,7 @@ static void load(NSString *f) {
 }
 int main(int c, char **v) { @autoreleasepool {
   if (c < 3) { fprintf(stderr, "auhost DYLIB SUBTYPE actions...\n"); return 2; }
-  setenv("VINTAGE_SYNTHS_GLOW", "0", 0);   // whatever this Mac's own setting is
+  setenv("VINTAGE_SYNTHS_GLOW", "0", 0); setenv("VINTAGE_SYNTHS_GLOW_CONTROLS", "0", 0);   // whatever this Mac's own settings are
   [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; rec = [NSMutableData data];
   void *h = dlopen(v[1], RTLD_NOW); if (!h) { fprintf(stderr, "%s\n", dlerror()); return 1; }
   const char *s = v[2], *colon = strchr(s, ':');

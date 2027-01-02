@@ -45,7 +45,7 @@ struct App {
     devices: Vec<(String, String)>,
     /// How many messages the keyboards had sent when last looked at, and when that changed.
     heard: (u32, Option<Instant>),
-    glow: glow::Setting,
+    glows: [glow::Setting; 2],
     /// The page about the app covers the first one.
     about: bool,
     vst: Option<egui::TextureHandle>,
@@ -138,7 +138,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
             heard: (0, None),
-            glow: glow::Setting::default(),
+            glows: [&glow::PLAYED_KEYS, &glow::MOVED_CONTROLS].map(glow::Setting::of),
             about: false,
             vst: None,
             tour: quit.filter(|_| tour).map(|s| Tour {
@@ -403,8 +403,10 @@ impl App {
             if let Some((name, on)) = change { rack.listen(&name, on) }
             let own = format!("This computer's keys play too: A to P from {}, Z and X change octave.", self.keys.name());
             c[1].label(RichText::new(own).color(DIM).size(13.0));
-            let mut on = self.glow.on();
-            if c[1].checkbox(&mut on, glow::LABEL).changed() { self.glow.set(on) }
+            for g in &mut self.glows {
+                let mut on = g.on();
+                if c[1].checkbox(&mut on, g.label()).changed() { g.set(on) }
+            }
         });
         ui.add_space(12.0);
     }

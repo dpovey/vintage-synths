@@ -48,7 +48,8 @@ measurement of speed needs it.
 **On a shared machine,** `SYNTH_CORES=4` holds `check.sh`, the tests and the Python scripts to four cores. `check.sh` also uses the job server of a `make` or a queue that
 started it, so several cargos share one number of jobs. A test's time limit counts processor time, or is so long that only a hang reaches it, so a busy machine doesn't fail it. Keep new ones so.
 
-To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never). A host that doesn't draw in
+To film a panel with its keys glowing, whatever this Mac's own setting is, set `VINTAGE_SYNTHS_GLOW=1` for the host's process (`0`: never), and for its moved controls
+`VINTAGE_SYNTHS_GLOW_CONTROLS`. `VINTAGE_SYNTHS_KEYS=61-86`, the lowest and highest note of the part, puts the drawn keys in one octave for all of the film. A host that doesn't draw in
 real time also sets `VINTAGE_SYNTHS_CLOCK` to the film's time in seconds before each picture, as `film` in `scripts/auhost.m` does.
 
 All from `demo.py` to `cost.py` use what `scripts/check.sh` has built, so run that first. For `same_sound.py`, build again after the change, and give it the

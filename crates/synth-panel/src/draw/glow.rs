@@ -1,7 +1,8 @@
-//! The light in the keys that play, amber, and magenta for those that are pressed, over the panel's own drawing of them, and the box a right-click on the keys opens.
+//! The light in the keys that play, amber, and magenta for those that are pressed, over the panel's own drawing of them; the blue light under the controls that
+//! move; and the box a right-click on the keys opens.
 
 use super::*;
-use crate::glow::{LABEL, Light, Played};
+use crate::glow::{Light, MOVED_CONTROLS, PLAYED_KEYS, Played};
 
 /// The light's colours: at a key's dark edge, all through it, where it is hottest, and the moment it is struck.
 struct Colours([Color32; 4]);
@@ -83,7 +84,71 @@ fn halo(p: &Pen, r: Rect, round: f32, blur: f32, c: Color32, k: f32) {
     p.p.add(egui::epaint::RectShape::filled(p.r(r), round * p.s, c).with_blur_width(blur * p.s));
 }
 
-pub(super) fn keys(p: &Pen, look: Look, l: &Layout, v: &View) {
+/// What the keys themselves can't say, on small plates by their ends: that they stand in another octave, and which note plays that isn't on them.
+fn plates(p: &Pen, look: Look, l: &Layout, v: &View, cables: &Board) {
+    if let Look::Machines(_) = look { return }
+    let spots = spots(look, l, |_| 0.0);
+    let all = spots.iter().fold(0, |k, s| k | s.keys);
+    if all == 0 { return }
+    let (first, last) = (all.trailing_zeros() as u8, 127 - all.leading_zeros() as u8);
+    let (by, n) = (v.glow.by, v.glow.by.unsigned_abs());
+    let octave = (by != 0).then(|| (true, format!("{}{n} octave{}", if by > 0 { "+" } else { "\u{2212}" }, if n == 1 { "" } else { "s" }), None));
+    let beyond = [(true, first), (false, last)].into_iter().filter_map(|(left, key)| v.glow.keys.beyond(key, !left).map(|(n, k)| (left, key_name(n), Some(k))));
+    let said: Vec<(bool, String, Option<Light>)> = octave.into_iter().chain(beyond).collect();
+    if said.is_empty() { return }
+    let room = spots.iter().fold(Rect::NOTHING, |r, s| r.union(s.rect));
+    let design = |r: Rect| Rect::from_min_max((r.min.to_vec2() / p.s).to_pos2(), (r.max.to_vec2() / p.s).to_pos2());
+    let (solid, lines) = tip::Painted::new(p.p.ctx()).taken();
+    let own = [l.display, l.effects].into_iter().chain(l.controls.iter().map(|c| c.rect));
+    let solid = solid.into_iter().map(design).chain(own).map(|r| (r, 20.0)).chain([(room, 90.0)]);
+    let mut taken: Vec<(Rect, f32)> = solid.chain(lines.into_iter().map(|r| (design(r), 2.0))).filter(|r| r.0.is_positive()).collect();
+    // where a click does something
+    let busy = |at: Pos2| l.hit(look, false, at).is_some() || match look {
+        Look::Studio(s) => crate::studio::at(s, cables, l, &v.studio, at).is_some_and(|h| !matches!(h, crate::studio::Part::Module(_))),
+        Look::Monitor(_) => crate::monitor::at(&v.monitor, at).is_some(),
+        _ => false,
+    };
+    for (left, text, light) in said {
+        let c = light.map_or(AMBER, |k| colours(k.press)[1]);
+        let k = light.map_or(0.6, |k| k.glow);
+        let ink = c.gamma_multiply(0.45 + 0.55 * k);
+        let words = p.p.layout_no_wrap(text, FontId::new(9.5 * p.s, diagram::lettering()), ink);
+        let wide = words.size().x / p.s;
+        let r = free(vec2(wide + if light.is_some() { 21.0 } else { 12.0 }, 15.0), room, left, l.size, &taken, &busy);
+        taken.push((r, 20.0));
+        if light.is_some() { halo(p, r.expand(2.0), 5.0, 12.0, c, 0.7 * k) }
+        p.fill(r, 3.0, Color32::from_rgb(0x1a, 0x0c, 0x07));
+        p.edge(r, 3.0, 1.0, c.gamma_multiply(0.35 + 0.65 * k));
+        let x = if light.is_some() && left { r.max.x - 6.0 - wide } else { r.min.x + 6.0 };
+        p.p.galley(p.at(pos2(x, r.center().y)) - vec2(0.0, 0.5 * words.size().y), words, ink);
+        if light.is_some() {
+            let (x, d) = if left { (r.min.x + 9.0, -1.0) } else { (r.max.x - 9.0, 1.0) };
+            let tri = [(4.0 * d, 0.0), (-2.5 * d, -3.8), (-2.5 * d, 3.8)].map(|(a, b)| p.at(pos2(x + a, r.center().y + b))).to_vec();
+            p.p.add(Shape::convex_polygon(tri, ink, Stroke::NONE));
+        }
+    }
+}
+/// The place nearest to the upper corner of the keys, at one end of them, where something of this size covers nothing that is taken, or as little as it can.
+/// `taken` has with each room how bad a point of it is.
+fn free(size: Vec2, keys: Rect, left: bool, panel: Vec2, taken: &[(Rect, f32)], busy: &dyn Fn(Pos2) -> bool) -> Rect {
+    let corner = if left { keys.left_top() } else { keys.right_top() };
+    let (xs, ys) = (size.x + 170.0, size.y + 110.0);
+    let near: Vec<(Rect, f32)> = taken.iter().map(|r| (r.0.expand(1.5), r.1)).filter(|r| r.0.intersects(Rect::from_center_size(corner, 2.0 * vec2(xs, ys) + size))).collect();
+    let steps = |far: f32| { let n = (far / 3.0) as i32; (-n..=n).map(|i| 3.0 * i as f32) };
+    let within = Rect::from_min_size(Pos2::ZERO, panel).shrink(3.0);
+    let covered = |r: Rect| near.iter().map(|t| (t.0.intersect(r), t.1)).filter(|t| t.0.is_positive()).map(|t| 40.0 + t.1 * t.0.area()).sum::<f32>();
+    let clicks = |r: Rect| [r.left_top(), r.right_top(), r.center(), r.left_bottom(), r.right_bottom()].into_iter().filter(|c| busy(*c)).count() as f32;
+    let places = steps(ys).flat_map(|y| steps(xs).map(move |x| Rect::from_center_size(corner + vec2(x, y), size))).filter(|r| within.contains_rect(*r));
+    places.fold((f32::INFINITY, Rect::from_min_size(corner, size)), |best, r| {
+        let far = r.center().distance(corner);
+        // most are farther than one that is free
+        let worth = if far < best.0 { far + covered(r) } else { far };
+        let worth = if worth < best.0 { worth + 400.0 * clicks(r) } else { worth };
+        if worth < best.0 { (worth, r) } else { best }
+    }).1
+}
+
+pub(super) fn keys(p: &Pen, look: Look, l: &Layout, v: &View, cables: &Board) {
     let lit: Vec<(Spot, Light)> = spots(look, l, |key| v.glow.keys.hard(key)).into_iter().map(|s| { let k = v.glow.keys.brightest(s.keys); (s, k) }).filter(|s| s.1.glow > 0.0).collect();
     // the halos first, so that none lies over a key that is lit
     for (s, k) in &lit {
@@ -115,21 +180,45 @@ pub(super) fn keys(p: &Pen, look: Look, l: &Layout, v: &View) {
             p.grad(r.shrink(1.4), &[(0.0, c(mix(deep, warm, 0.5), 0.95)), (0.6, c(mix(warm, hot, 0.6), 0.95)), (1.0, c(warm, 0.95))]);
         }
     }
+    plates(p, look, l, v, cables);
 }
 
+/// The blue of the light under a control: no panel has it in its print, and it is far from the keys' amber and magenta.
+const BLUE: Color32 = Color32::from_rgb(0x28, 0xb4, 0xff);
+/// The light under a control whose body takes this room on the screen: wide and soft, and a narrow brighter one at its edge. On a dark panel, whose print
+/// is pale, less of it is as much to the eye.
+pub(super) fn under(p: &Pen, body: Rect, round: bool, k: f32) -> Shape {
+    let ink = p.ink();
+    let k = k * if ink.r() as u32 + ink.g() as u32 + ink.b() as u32 > 384 { 0.34 } else { 0.6 };
+    let light = |out: f32, blur: f32, a: f32| {
+        let r = body.expand(out * p.s);
+        let c = BLUE.gamma_multiply(a * k);
+        let c = Color32::from_rgba_premultiplied(c.r(), c.g(), c.b(), (c.a() as f32 * 0.9) as u8);
+        Shape::Rect(egui::epaint::RectShape::filled(r, if round { 0.5 * r.width() } else { (3.0 + out) * p.s }, c).with_blur_width(blur * p.s))
+    };
+    Shape::Vec(vec![light(7.0, 16.0, 0.55), light(2.5, 5.0, 0.75)])
+}
+
+const ROW: f32 = 25.0;
 /// The box: beside the mouse, all of it on the panel.
 pub(crate) fn asks(at: Pos2, size: Vec2) -> Rect {
-    let room = vec2(178.0, 30.0);
+    let room = vec2(202.0, 2.0 * ROW + 6.0);
     let min = at + vec2(2.0, -room.y - 2.0);
     Rect::from_min_size(pos2(min.x.min(size.x - room.x - 4.0).max(4.0), min.y.max(4.0)), room)
 }
-pub(super) fn question(p: &Pen, r: Rect, on: bool, hot: bool) {
+/// Its two lines: the played keys, and the moved controls.
+pub(crate) fn lines(r: Rect) -> impl Iterator<Item = Rect> {
+    (0..2).map(move |i| Rect::from_min_size(r.min + vec2(3.0, 3.0 + ROW * i as f32), vec2(r.width() - 6.0, ROW)))
+}
+pub(super) fn question(p: &Pen, r: Rect, on: [bool; 2], hot: Option<usize>) {
     p.shadow(r, 5.0, 3.0, 9.0, 170);
     p.fill(r, 5.0, Color32::from_rgb(0x1a, 0x0c, 0x07));
     p.edge(r, 5.0, 1.2, AMBER.gamma_multiply(0.5));
-    if hot { p.fill(r.shrink(3.0), 3.0, AMBER.gamma_multiply(0.22)) }
-    let b = Rect::from_center_size(pos2(r.min.x + 17.0, r.center().y), vec2(12.0, 12.0));
-    p.edge(b, 2.0, 1.2, AMBER);
-    if on { p.fill(b.shrink(3.0), 1.0, AMBER) }
-    p.text(pos2(r.min.x + 32.0, r.center().y), Align2::LEFT_CENTER, LABEL, 13.0, AMBER);
+    for (i, (line, what)) in lines(r).zip([&PLAYED_KEYS, &MOVED_CONTROLS]).enumerate() {
+        if hot == Some(i) { p.fill(line, 3.0, AMBER.gamma_multiply(0.22)) }
+        let b = Rect::from_center_size(pos2(line.min.x + 14.0, line.center().y), vec2(12.0, 12.0));
+        p.edge(b, 2.0, 1.2, AMBER);
+        if on[i] { p.fill(b.shrink(3.0), 1.0, AMBER) }
+        p.text(pos2(line.min.x + 29.0, line.center().y), Align2::LEFT_CENTER, what.label, 13.0, AMBER);
+    }
 }

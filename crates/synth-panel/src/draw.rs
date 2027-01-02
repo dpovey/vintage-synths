@@ -225,6 +225,10 @@ pub(super) struct Pen {
     style: Style,
 }
 
+/// Middle C, key 60, is C4.
+pub(super) fn key_name(k: u8) -> String {
+    format!("{}{}", ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][k as usize % 12], k as i32 / 12 - 1)
+}
 fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let f = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t) as u8;
     Color32::from_rgba_premultiplied(f(a.r(), b.r()), f(a.g(), b.g()), f(a.b(), b.b()), f(a.a(), b.a()))
@@ -560,7 +564,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Compact => compact::panel(&p, def, l, ps, sh, v, preset),
         Look::Sparse(m) => sparse::panel(&p, m, def, l, ps, sh, v, preset, library),
     }
-    if v.glow.on { glow::keys(&p, def.style.look, l, v) }
+    if v.glow.on { glow::keys(&p, def.style.look, l, v, cables) }
     if !board.is_empty() {
         let any_on = board.iter().any(|d| ps[d.switch].value() > 0.5);
         pedals::button(&p, l.effects, v.effects, any_on, v.hover == Some(Hit::Effects));
@@ -576,6 +580,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         p.text(pos2(w - 30.0, h - 22.0), Align2::RIGHT_BOTTOM, &t, 20.0, LED);
     }
     if let Some(words) = v.tip.shown().and_then(|(h, _)| crate::tip::words(h, def.style.look, l, ps, cables)) { tip::label(&p, l, &tip::Painted::new(ctx), v, words) }
+    if v.glow.controls.any() { tip::moved(&p, l, v) }
 }
 
 /// The button that opens the circuit, and beside it, when the circuit isn't the original, a mark that brings that back.
@@ -730,7 +735,7 @@ fn wood_panel(p: &Pen, def: &Panel, l: &Layout, ps: &[P1], sh: &Shared, v: &View
 }
 
 /// The box that a right-click on the keys opens.
-pub(super) fn question(ctx: &egui::Context, s: f32, def: &Panel, r: Rect, on: bool, hot: bool) {
+pub(super) fn question(ctx: &egui::Context, s: f32, def: &Panel, r: Rect, on: [bool; 2], hot: Option<usize>) {
     glow::question(&Pen { p: ctx.layer_painter(LayerId::background()), s, style: def.style }, r, on, hot);
 }
 

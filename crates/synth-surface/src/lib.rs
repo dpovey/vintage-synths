@@ -107,6 +107,8 @@ pub struct Shared {
     turned: Bits,
     /// The name of a patch set from outside, until an editor has sent its values to the host. Not for the audio thread.
     pub pending_name: Mutex<Option<String>>,
+    /// How many patches and projects have been loaded, for a panel that shows what is moved by hand.
+    loads: AtomicU32,
     /// How many patches on a keyboard's buttons ask for.
     patch_steps: AtomicI32,
     learning: AtomicU16,
@@ -240,6 +242,7 @@ impl Default for Shared {
             resend: Bits::default(),
             turned: Bits::default(),
             pending_name: Mutex::new(None),
+            loads: AtomicU32::new(0),
             patch_steps: AtomicI32::new(0),
             learning: AtomicU16::new(NO_PARAM),
             learned: AtomicU32::new(0),
@@ -530,8 +533,13 @@ impl Shared {
             if self.over[param].compare_exchange(was, f32::NAN.to_bits(), Relaxed, Relaxed).is_ok() { self.forget_sent(param) }
         }
     }
+    /// Tells the panel that the parameters change because something is loaded, not because somebody turns them.
+    pub fn loaded(&self) { self.loads.fetch_add(1, Relaxed); }
+    /// Changes with each load.
+    pub fn loads(&self) -> u32 { self.loads.load(Relaxed) }
     /// A project was loaded: its values are played, whatever was moved before.
     pub fn forget_moves(&self) {
+        self.loaded();
         for i in 0..MAX_PARAMS {
             put(&self.over[i], None);
             put(&self.committed[i], None);

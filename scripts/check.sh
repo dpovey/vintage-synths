@@ -100,16 +100,16 @@ has_effects() {
 }
 # groups of checks, side by side, each in its own windows
 glow() {
-# whether played keys glow is the computer's to keep: the next start and the next synth find it, and a saved project says nothing of it
-local home="$PWD/target/check/glow-home" kept="target/check/glow-home/Library/Application Support/vintage-synths/glow-on-played-keys" d=target/check/glow i
+# whether played keys glow, and moved controls, is the computer's to keep: the next start and the next synth find it, and a saved project says nothing of it
+local home="$PWD/target/check/glow-home" kept="target/check/glow-home/Library/Application Support/vintage-synths/glow-on-" d=target/check/glow i
 rm -rf $home $d; mkdir -p $home $d
-here() { HOME=$home VINTAGE_SYNTHS_GLOW= host "$@" >/dev/null; }
+here() { HOME=$home VINTAGE_SYNTHS_GLOW= VINTAGE_SYNTHS_GLOW_CONTROLS= host "$@" >/dev/null; }
 same() { cmp -s $d/$1 $d/$2; }
 use Mono-R82 Mo82
 here open midi 90 3C 64 shot $d/before.png save $d/before.aupreset
-[[ ! -e $kept ]] || { echo "FAIL it wrote the setting by itself"; exit 1; }
-here open rclick 210 560 run .1 click 301 543 run .1 save $d/after.aupreset
-[[ $(<$kept) == on ]] && echo "ok   the box on the keys" || { echo "FAIL the box on the keys"; exit 1; }
+[[ -z $(print -r -- ${kept}*(N)) ]] || { echo "FAIL it wrote the setting by itself"; exit 1; }
+here open rclick 210 560 run .1 click 301 517 run .1 rclick 210 560 run .1 click 301 542 run .1 save $d/after.aupreset
+[[ $(<${kept}played-keys) == on && $(<${kept}moved-controls) == on ]] && echo "ok   the box on the keys" || { echo "FAIL the box on the keys"; exit 1; }
 for i in before after; do plutil -convert xml1 -o - $d/$i.aupreset > $d/$i.xml; done
 same before.xml after.xml && echo "ok   not in a project" || { echo "FAIL a project keeps it"; exit 1; }
 here open midi 90 3C 64 shot $d/on.png
@@ -117,7 +117,9 @@ here open midi 90 3C 64 shot $d/on.png
 use Twin-Y77 Tw77
 here open midi 90 3C 64 shot $d/other.png; host open midi 90 3C 64 shot $d/other-off.png
 ! same other.png other-off.png && echo "ok   another synth" || { echo "FAIL another synth doesn't know"; exit 1; }
-[[ $(<$kept) == on ]] || { echo "FAIL a film changed the setting"; exit 1; }
+here open run .1 set Volume=0.3 run .1 shot $d/moved.png; host open run .1 set Volume=0.3 run .1 shot $d/moved-off.png
+! same moved.png moved-off.png && echo "ok   a control that moves" || { echo "FAIL a moved control is dark"; exit 1; }
+[[ $(<${kept}played-keys) == on && $(<${kept}moved-controls) == on ]] || { echo "FAIL a film changed the setting"; exit 1; }
 }
 export SYNTH_TIMEOUT=60
 # waits until the synth in process $pid can be reached; then $s speaks to it

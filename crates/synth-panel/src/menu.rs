@@ -195,7 +195,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
     let now = || ps.iter().map(P1::value).collect::<Vec<f32>>();
     // anything but COMPARE ends a comparison. The host takes a change in its own time, so what is put back can't be read from `ps` yet
     if part != Part::Compare && let Some(w) = d.edited.take() {
-        put(s, ps, &w);
+        put(s, &ed.surface, ps, &w);
         return 0.0;
     }
     let set = |i: usize, plain: f32| {
@@ -254,11 +254,11 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
         Part::Drawer => ed.turn_drawer(l),
         Part::Init => { desk.keep(ed, now()); choose(s, ed, ps, &all[0], None); desk.go(Book::Play, 0, 0, 0) }
         Part::Compare => match d.edited.take() {
-            Some(e) => put(s, ps, &e),
+            Some(e) => put(s, &ed.surface, ps, &e),
             None => {
                 let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
                 match all.iter().find(|p| p.name == name) {
-                    Some(p) => { d.edited = Some(now()); load_preset(s, ps, p, None, None) }
+                    Some(p) => { d.edited = Some(now()); load_preset(s, &ed.surface, ps, p, None, None) }
                     None => d.message = Some("Nothing to compare with".into()),
                 }
             }
@@ -272,7 +272,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, m: &Menu, ps: &[
             d.message = Some(if from == 0 { "COPIED upper to lower\nUNDO takes it back" } else { "COPIED lower to upper\nUNDO takes it back" }.into());
         }
         Part::Undo => match desk.undo.take() {
-            Some((name, was)) => { desk.keep(ed, now()); put(s, ps, &was); rename(ed, &name); d.cartridge = whose(&ed.library, &name).is_some_and(|w| w.0); d.message = Some("UNDO\nOnce more brings it back".into()) }
+            Some((name, was)) => { desk.keep(ed, now()); put(s, &ed.surface, ps, &was); rename(ed, &name); d.cartridge = whose(&ed.library, &name).is_some_and(|w| w.0); d.message = Some("UNDO\nOnce more brings it back".into()) }
             None => d.message = Some("Nothing to undo".into()),
         },
         Part::Transfer => { desk.go(Book::Play, 0, 0, 0); desk.transfer = turned.is_none() }

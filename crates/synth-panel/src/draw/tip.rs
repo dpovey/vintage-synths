@@ -89,6 +89,11 @@ impl Painted {
         let r = self.of(h).flat_map(|m| &self.rooms[m.1..m.2]).map(|r| r.0).filter(|r| r.is_positive()).fold(Rect::NOTHING, |a, b| a.union(b));
         r.is_positive().then_some(r)
     }
+    /// What something that has no place of its own is to leave free: the words and what belongs to a control or a jack; and the lines, if it can.
+    pub fn taken(&self) -> (Vec<Rect>, Vec<Rect>) {
+        let owned = self.marks.iter().filter_map(|m| self.room(m.0));
+        (self.prints.iter().map(|t| t.rect).chain(owned).collect(), self.lines.iter().map(|x| x.1).collect())
+    }
     /// A control's printed name, line by line. A name that is a sign, or that several share, isn't there.
     fn name(&self, c: &Placed) -> Option<Vec<&Print>> {
         let plain = |t: &str| t.trim().to_lowercase();
@@ -309,6 +314,45 @@ pub(super) fn lights(p: &Pen, l: &Layout, painted: &Painted, ps: &[P1], v: &View
             // in its turn, so that a board that lies over the control lies over this too
             list.mutate_shape(egui::layers::ShapeIdx(x.over), |s| s.shape = match std::mem::replace(&mut s.shape, Shape::Noop) { Shape::Noop => words, was => Shape::Vec(vec![was, words]) });
         });
+    }
+}
+
+/// The controls that were moved a moment ago, each with a light under its body: what it painted but for its print, its scale, its shadow, and a lamp or a plate
+/// that stands apart. It goes in before the control's first shape, so it covers nothing of the control.
+pub(super) fn moved(p: &Pen, l: &Layout, v: &View) {
+    let ctx = p.p.ctx();
+    let marks = ctx.data(|d| d.get_temp::<Marks>(store())).unwrap_or_default();
+    let all: Vec<(&Placed, f32)> = l.controls.iter().chain(&l.pedals).filter_map(|c| {
+        let up = if let Kind::Stick(y) = c.kind { v.glow.controls.light(y) } else { 0.0 };
+        Some((c, v.glow.controls.light(c.index).max(up))).filter(|c| c.1 > 0.0)
+    }).collect();
+    ctx.graphics_mut(|g| {
+        let list = g.entry(LayerId::background());
+        let lights: Vec<(usize, Shape)> = all.iter().filter_map(|(c, k)| {
+            let mine = || marks.iter().filter(|m| m.0 == Hit::Control(c.index) && m.2 > m.1);
+            let mut bodies = Vec::new();
+            for (i, e) in list.all_entries().enumerate() { if mine().any(|m| (m.1..m.2).contains(&i)) { body(&e.shape, &mut bodies) } }
+            bodies.retain(|b| b.0.intersects(p.r(c.rect)));
+            let r = bodies.iter().fold(Rect::NOTHING, |r, b| r.union(b.0)).intersect(p.r(Rect::from_min_size(Pos2::ZERO, l.size)));
+            let r = if r.is_positive() { r } else { p.r(c.rect.shrink2(0.2 * c.rect.size())) };
+            // a disc that is as large as all of it
+            let round = bodies.iter().any(|b| b.1 && b.0.width() > 0.9 * r.width() && b.0.height() > 0.9 * r.height());
+            Some((mine().next()?.1, glow::under(p, r, round, *k)))
+        }).collect();
+        for (at, light) in lights {
+            list.mutate_shape(egui::layers::ShapeIdx(at), |s| s.shape = Shape::Vec(vec![light, std::mem::replace(&mut s.shape, Shape::Noop)]));
+        }
+    });
+}
+/// The solid pieces of a shape, and whether each is a disc.
+fn body(s: &Shape, to: &mut Vec<(Rect, bool)>) {
+    match s {
+        Shape::Vec(all) => all.iter().for_each(|s| body(s, to)),
+        Shape::Rect(r) if r.fill.a() > 200 && r.blur_width == 0.0 => to.push((r.rect, r.corner_radius.nw as f32 > 0.45 * r.rect.width())),
+        Shape::Mesh(m) if m.vertices.iter().all(|v| v.color.a() > 200) => to.push((m.calc_bounds(), m.vertices.len() > 24)),
+        Shape::Circle(c) if c.fill.a() > 200 => to.push((Rect::from_center_size(c.center, Vec2::splat(2.0 * c.radius)), true)),
+        Shape::Path(c) if c.fill.a() > 200 => to.push((c.visual_bounding_rect(), c.points.len() > 5)),
+        _ => {}
     }
 }
 

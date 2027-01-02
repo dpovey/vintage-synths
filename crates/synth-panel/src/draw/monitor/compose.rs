@@ -3,9 +3,6 @@ use super::*;
 use crate::monitor::compose::{self as paper, BEATS, CELLS, DUR, GRIDS, KEY, MOVE, Paper, TIMES_, UNIT, VEL, WHAT, WINDOW};
 use synth_surface::composer::{Composer, INNER, List, Note, Play, SECTIONS, STEPS, Step, TICKS, TRACKS};
 
-fn key_name(k: u8) -> String {
-    format!("{}{}", ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][k as usize % 12], k as i32 / 12 - 1)
-}
 fn times(n: u8) -> String { if n == 0 { "EVER".into() } else { n.to_string() } }
 
 pub(super) fn page(p: &Pen, d: &Desk, sh: &Shared, chosen: usize, on: &dyn Fn(Part) -> bool) {

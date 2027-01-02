@@ -209,7 +209,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &L
     let was = if part == Part::Edit { None } else { d.edited.take() };
     let chooses = d.mode == Mode::Play && !d.armed && matches!(part, Part::Key(_)) || d.mode == Mode::Function && part == Part::Key(m.init as u8)
         || d.mode == Mode::Play && matches!(part, Part::No | Part::Yes);
-    if !chooses && let Some(w) = &was { put(s, ps, w) }
+    if !chooses && let Some(w) = &was { put(s, &ed.surface, ps, w) }
     let value = |i: usize| was.as_ref().map_or_else(|| ps[i].value(), |w| w[i]);
     if !matches!(part, Part::Key(_) | Part::Store) { d.armed = false }
     let (own, all) = (ed.library.own().len(), ed.library.all());
@@ -225,7 +225,7 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &L
         Part::Key(n) if d.mode == Mode::Play => match all.get(n as usize + if d.cartridge { own } else { 1 }) {
             Some(p) => choose(s, ed, ps, p, was),
             None => {
-                if let Some(w) = &was { put(s, ps, w) }
+                if let Some(w) = &was { put(s, &ed.surface, ps, w) }
                 d.say("NO CARTRIDGE:\nPRESS LOAD");
             }
         },
@@ -245,12 +245,12 @@ pub(super) fn press<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], l: &L
         Part::Store => d.armed = !d.armed,
         Part::Edit if d.mode != Mode::Edit => (d.mode, d.picked) = (Mode::Edit, None),
         Part::Edit => match d.edited.take() {
-            Some(e) => put(s, ps, &e),
+            Some(e) => put(s, &ed.surface, ps, &e),
             None => {
                 let name = ed.preset.read().map(|p| p.clone()).unwrap_or_default();
                 if let Some(p) = all.iter().find(|p| p.name == name) {
                     d.edited = Some(ps.iter().map(P1::value).collect());
-                    load_preset(s, ps, p, None, None);
+                    load_preset(s, &ed.surface, ps, p, None, None);
                 }
             }
         },
@@ -295,7 +295,8 @@ fn touch(s: &ParamSetter, ps: &[P1]) {
     ps[0].set_once(s, ps[0].value());
 }
 
-pub(super) fn put(s: &ParamSetter, ps: &[P1], values: &[f32]) {
+pub(super) fn put(s: &ParamSetter, sh: &Shared, ps: &[P1], values: &[f32]) {
+    sh.loaded();
     for (p, v) in ps.iter().zip(values) {
         if (p.value() - v).abs() > 1e-6 { p.set_once(s, *v) }
     }

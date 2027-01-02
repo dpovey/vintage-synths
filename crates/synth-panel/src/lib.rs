@@ -900,6 +900,10 @@ impl Look {
     fn is_effect(self) -> bool {
         matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
     }
+    /// Its keys may stand in another octave. An organ's lowest octave plays its pedals, and a machine's buttons are its own.
+    fn has_octaves(self) -> bool {
+        !self.is_effect() && !matches!(self, Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Boxed(_) | Look::Slabs(_) | Look::Machines(_) | Look::Drawbars(Organ::Console))
+    }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
             Look::Wood => Self::wood(w, h),
@@ -1067,8 +1071,10 @@ impl Panel {
 }
 
 impl Layout {
-    /// `size` is one of the panel's `shapes`; what lies below it is left out. `step`: where the parameters that decide are.
-    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), lid: bool, page: u8, module: Option<u8>, step: &dyn Fn(usize) -> u8) -> Self {
+    /// `size` is one of the panel's `shapes`; what lies below it is left out. `by`: how many octaves the keys stand from where they belong.
+    /// `step`: where the parameters that decide are.
+    #[allow(clippy::too_many_arguments)]
+    fn new(panel: &Panel, pedals: &[Pedal], size: (u32, u32), lid: bool, page: u8, module: Option<u8>, by: i8, step: &dyn Fn(usize) -> u8) -> Self {
         let (w, h) = (size.0 as f32, size.1 as f32);
         let (mut sections, mut controls, mut groups) = (Vec::new(), Vec::new(), Vec::new());
         let rows = panel.shown(step, Some((lid, page)));
@@ -1137,7 +1143,9 @@ impl Layout {
         }
         let modules = own().filter_map(|s| Some((s.module?, s.place?))).filter(|m| m.1.is_positive()).collect();
         let black = |n: u8| matches!(n % 12, 1 | 3 | 6 | 8 | 10);
-        let (first, last) = frame.range;
+        // in another octave the blacks are where they were
+        let (first, last) = glow::standing(frame.range, by);
+        let (first, last) = (first as u8, last as u8);
         let whites = (first..=last).filter(|n| !black(*n)).count() as f32;
         let (x0, y0) = (frame.keys.min.x, frame.keys.min.y);
         let kw = frame.keys.width() / whites;
@@ -1231,7 +1239,7 @@ struct View {
     last_click: Option<(Hit, Instant)>,
     drawn: Vec<u32>,
     /// Where everything is with the deciders at these steps and this shape.
-    layout: Option<(Vec<u8>, (u32, u32), (bool, u8, Option<u8>), Arc<Layout>)>,
+    layout: Option<(Vec<u8>, (u32, u32), (bool, u8, Option<u8>, i8), Arc<Layout>)>,
     resize_to: Option<f32>,
     /// The preset list is open.
     list: bool,
@@ -1266,9 +1274,9 @@ struct View {
     monitor: monitor::Desk,
     glow: glow::Glow,
     circuit: circuit::Desk,
-    /// The box that turns the glow on and off, while it is open.
+    /// The box that turns the two glows on and off, while it is open, and which of them the mouse is on.
     asks: Option<Rect>,
-    over_asks: bool,
+    over_asks: Option<usize>,
 }
 
 impl View {
@@ -1280,11 +1288,11 @@ impl View {
     fn place(&mut self, panel: &Panel, pedals: &[Pedal], size: (u32, u32), deciders: &[usize], ps: &[P1]) -> Arc<Layout> {
         let step = |i: usize| (ps[i].value() * ps[i].steps().unwrap_or(1) as f32).round() as u8;
         let now: Vec<u8> = deciders.iter().map(|i| step(*i)).collect();
-        let view = (self.lid, self.studio.page.max(self.monitor.page), self.studio.module);
+        let view = (self.lid, self.studio.page.max(self.monitor.page), self.studio.module, self.glow.by);
         match &self.layout {
             Some((then, was, seen, l)) if *then == now && *was == size && *seen == view => l.clone(),
             _ => {
-                let l = Arc::new(Layout::new(panel, pedals, size, view.0, view.1, view.2, &step));
+                let l = Arc::new(Layout::new(panel, pedals, size, view.0, view.1, view.2, view.3, &step));
                 self.layout = Some((now, size, view, l.clone()));
                 l
             }
@@ -1359,7 +1367,8 @@ fn list_items(list: Rect, presets: &[Arc<Preset>], only: Option<bool>) -> Vec<(R
 }
 
 /// `was` has the values that a partial preset leaves alone, if they aren't the present ones.
-fn load_preset(s: &ParamSetter, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>, library: Option<&Library>) {
+fn load_preset(s: &ParamSetter, sh: &Shared, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>, library: Option<&Library>) {
+    sh.loaded();
     for (i, p) in ps.iter().enumerate() {
         let v = match preset.values.iter().find(|(id, _)| *id == p.id) {
             _ if library.is_some_and(|l| l.pressed.contains(&i)) => p.default(),
@@ -1423,6 +1432,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
         // the panel is drawn afresh when it comes back
         view.drawn.clear();
         (view.drag, view.hover, view.under) = (None, None, None);
+        view.glow.forget();
         return circuit::frame(ctx, setter, ed, ps, c, &mut view.circuit);
     }
     let by = ed.surface.take_patch_steps();
@@ -1444,8 +1454,13 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     let sh = &ed.surface;
     let (time, at) = ctx.input(|i| (i.time, i.pointer.latest_pos().map(|p| (p.to_vec2() / scale).to_pos2())));
     let mut glow = std::mem::take(&mut view.glow);
-    glow.look(|| draw::glow::played(ed.panel.style.look, ps, sh, view));
+    // not while the mouse plays: what it holds would be another key
+    let home = ed.panel.style.look.has_octaves().then(|| ed.panel.style.look.frame(layout.size.x, layout.size.y).range).filter(|_| !matches!(view.drag, Some(Drag { hit: Hit::Key(_), .. })));
+    glow.look(|| draw::glow::played(ed.panel.style.look, ps, sh, view), home);
+    let wait = glow.watch(ps.iter().map(P1::value), sh.loads());
     view.glow = glow;
+    if let Some(s) = wait { ctx.request_repaint_after(std::time::Duration::from_secs_f64(s)) }
+    let layout = view.place(&ed.panel, &ed.pedals, size, deciders, ps);
     let learning = sh.learning().is_some();
     let mouse = tip::watch(ed.panel.style.look, &layout, ps, &ed.cables, view, at, scrolled.map(Hit::Control));
     view.tip.step(time, if learning { Default::default() } else { mouse });
@@ -1497,7 +1512,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     now.push(view.pin as u32);
     now.push(ed.circuit.as_ref().is_some_and(|c| c.bench.is_changed()) as u32);
     view.glow.digest(&mut now);
-    now.extend(view.asks.iter().flat_map(|r| [r.min.x.to_bits(), r.min.y.to_bits(), view.over_asks as u32]));
+    now.extend(view.asks.iter().flat_map(|r| [r.min.x.to_bits(), r.min.y.to_bits(), view.over_asks.map_or(9, |i| i as u32)]));
     now.push(Arc::as_ptr(&presets) as usize as u32);
     if now == view.drawn && !moved {
         return;
@@ -1509,7 +1524,7 @@ fn frame<P: Params>(ctx: &egui::Context, setter: &ParamSetter, ed: &Editor<P>, p
     draw::panel(ctx, scale, &ed.panel, &ed.pedals, &layout, ps, sh, view, &preset, &ed.library, &ed.cables);
     if let Some(c) = &ed.circuit { draw::circuit(ctx, scale, &ed.panel, circuit::places(c), c.bench.is_changed(), view.hover) }
     if view.list { draw::list(ctx, scale, &ed.panel, &layout, &list_items(layout.list, &presets, view.listed(ed.panel.style.look)), view.over_item, &preset, view.over_item.and_then(|i| presets.get(i)).map_or("", |p| &p.about)) }
-    if let Some(r) = view.asks { draw::question(ctx, scale, &ed.panel, r, view.glow.on, view.over_asks) }
+    if let Some(r) = view.asks { draw::question(ctx, scale, &ed.panel, r, [view.glow.on, view.glow.moving_on], view.over_asks) }
 }
 
 /// Sends hardware moves on to the host's parameters, and saves newly learned bindings.
@@ -1527,6 +1542,7 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edit
     if let (Some(name), Ok(mut p)) = (ed.surface.pending_name.lock().ok().and_then(|mut n| n.take()), ed.preset.write()) {
         *p = name;
         *edited = None;
+        ed.surface.loaded();
     }
     if let Some((ch, cc, i)) = ed.surface.take_learned() {
         if let (Ok(mut b), Some(p)) = (ed.bindings.write(), ps.get(i)) {
@@ -1537,7 +1553,7 @@ fn surface_to_params<P: Params>(ed: &Editor<P>, s: &ParamSetter, ps: &[P1], edit
 }
 
 fn choose<P: Params>(s: &ParamSetter, ed: &Editor<P>, ps: &[P1], preset: &Preset, was: Option<Vec<f32>>) {
-    load_preset(s, ps, preset, was, Some(&ed.library));
+    load_preset(s, &ed.surface, ps, preset, was, Some(&ed.library));
     // the engine of a matrix is to know that a patch came, whatever pins were in
     if !preset.partial && (ed.cables.is_matrix() || ed.cables.cables() != preset.cables) {
         ed.cables.set(&preset.cables);
@@ -1633,16 +1649,18 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     let Some(at) = pos.map(|p| (p.to_vec2() / scale).to_pos2()) else {
         // it has left the window
-        (v.under, v.over_item, v.over_asks, v.hover) = (None, None, false, v.drag.as_ref().map(|d| d.hit));
+        (v.under, v.over_item, v.over_asks, v.hover) = (None, None, None, v.drag.as_ref().map(|d| d.hit));
         return None;
     };
-    v.over_asks = v.asks.is_some_and(|r| r.contains(at));
+    let over = v.asks.and_then(|r| draw::glow::lines(r).position(|r| r.contains(at)));
+    v.over_asks = over;
     if v.asks.is_some() && (pressed || secondary) {
         // a click anywhere closes it, and does nothing else
         v.asks = None;
-        if pressed && v.over_asks {
-            let on = v.glow.setting.on();
-            v.glow.setting.set(!on);
+        if pressed && let Some(i) = over {
+            let s = if i == 0 { &mut v.glow.setting } else { &mut v.glow.moving };
+            let on = s.on();
+            s.set(!on);
         }
         return None;
     }
@@ -1650,7 +1668,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     if let (None, Look::Studio(st)) = (hit, ed.panel.style.look) { hit = studio::at(st, &ed.cables, l, &v.studio, at).map(Hit::Studio) }
     if let (None, Look::Monitor(_)) = (hit, ed.panel.style.look) { hit = monitor::at(&v.monitor, at).map(Hit::Monitor) }
     if let (None | Some(Hit::Control(_)), Some(c)) = (hit, &ed.circuit) { hit = circuit::hit(c, at).or(hit) }
-    if v.over_asks { hit = None }
+    if v.over_asks.is_some() { hit = None }
     v.under = hit;
     v.over_item = None;
     if v.list && v.drag.is_none() {
@@ -1692,7 +1710,7 @@ fn input<P: Params>(ctx: &egui::Context, s: &ParamSetter, ed: &Editor<P>, ps: &[
     }
     // the first touch of a control while voices are compared brings the edited one back
     if (pressed || wheel != 0.0) && matches!(hit, Some(Hit::Control(_))) && let Some(e) = v.deck.edited.take() {
-        deck::put(s, ps, &e);
+        deck::put(s, &ed.surface, ps, &e);
         return None;
     }
     let mut scrolled = None;

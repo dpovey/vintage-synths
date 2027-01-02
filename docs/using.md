@@ -19,7 +19,7 @@ arrow keys and Return; Escape closes it. The first letters of a name go to it. S
 - **Without a keyboard:** the computer's keys A to P play, laid out as in Logic's Musical Typing. Z and X change octave.
 - **Settings:** the app opens with the last synth as you left it, with its bindings. They are kept in
   `~/Library/Application Support/vintage-synths`.
-- **Glow on played keys:** a tick box on the first page, for all synths; see [On the panel](#on-the-panel).
+- **Glow on played keys** and **Glow on moved controls:** tick boxes on the first page, for all synths; see [On the panel](#on-the-panel).
 
 There is no song to follow, so Table-P82's arpeggio, Sample-F83's patterns and an echo set to a note keep 120 beats a minute. So do the arpeggiators of
 Mono-R82, Quad-R78 and Octa-R81 when their clock is set to the song's instead of their own. Once the pattern of Bass-R81, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-Ob80,
@@ -30,9 +30,13 @@ lists its options for testing.
 
 - **Mouse:** rest it on a control for half a second and a small label shows its name and value. While you turn a control, the label follows it.
 - **Hardware:** while a knob or fader on your controller moves a control, its printed name turns into its value, in amber.
-- **Glow on played keys**, for videos and lessons: right-click a key and click the box that opens; the same turns it off again. Each key lights in amber as it plays,
-  brighter the harder it was struck, and turns towards magenta with aftertouch, whether or not the patch uses that. Bass-R81's note buttons and the drum
-  machines' pads light too. The computer keeps the setting for all synths, not in a patch or a project; a sandboxed host keeps one of its own.
+- **Two glows**, for videos and lessons: right-click a key and click one of the two lines in the box that opens; the same turns it off again. The computer keeps
+  both settings for all synths, not in a patch or a project; a sandboxed host keeps its own.
+  - **Glow on played keys:** each key lights in amber as it plays, brighter the harder it was struck, and turns towards magenta with aftertouch, whether or not the
+    patch uses that. Bass-R81's note buttons and the drum machines' pads light too. For a note beyond the panel's keys, the keys move by whole octaves, and a tag at their left
+    end says how many; a click plays the note the key then shows. When what plays is wider than the keys, or the panel has buttons instead, the name of the note lights at that end.
+  - **Glow on moved controls:** a soft blue light around each control while it moves, whether by the mouse, a controller or the song's automation, which fades when it
+    stops. A patch or a project that is loaded lights nothing. Neither do the wheels, nor settings that are changed in a display.
 
 ## Controllers
 

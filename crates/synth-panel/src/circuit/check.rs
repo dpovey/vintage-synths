@@ -119,7 +119,7 @@ pub fn circuit<P: Params>(ed: &Editor<P>) {
         let with = w.put(i, stock, &vec![]);
         assert!((0..w.ready.len()).all(|j| w.has(j, stock, &with) == (i == j)) && r.take(stock, &with).is_empty(), "{} isn't alone", r.name);
     }
-    let layout = Layout::new(&ed.panel, &ed.pedals, ed.panel.size, false, 0, None, &|_| 0);
+    let layout = Layout::new(&ed.panel, &ed.pedals, ed.panel.size, false, 0, None, 0, &|_| 0);
     for r in places(c) { assert!(Rect::from_min_size(Pos2::ZERO, layout.size).contains_rect(r) && !layout.controls.iter().any(|q| q.rect.intersects(r)), "{r:?} on the panel is taken") }
 
     for size in [vec2(SIZE.0 as f32, SIZE.1 as f32), vec2(ed.panel.size.0 as f32, ed.panel.size.1 as f32), LEAST, vec2(1900.0, 1100.0)] { fits(ed, size) }
