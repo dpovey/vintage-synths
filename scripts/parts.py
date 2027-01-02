@@ -4,6 +4,7 @@
   scripts/parts.py                 the parts, and what is in each
   scripts/parts.py --set mac-1     what check.sh sets for a part (scripts/check.sh --part mac-1), or for what only our Mac can check (scripts/check.sh --mac)
   scripts/parts.py --matrix KIND   linux or mac: the parts with their computers, as GitHub's matrix wants them. With --intel, on Macs with Intel
+  scripts/parts.py --makers        the parts that compile plug-ins and hand them over to `together`
   scripts/parts.py --system PART   the packages that Ubuntu lacks for it
   scripts/parts.py --key NAME      under which name GitHub keeps the libraries that a part compiled: all that decides how they are compiled is in it
   scripts/parts.py --trim          leaves only those libraries in target/, before GitHub keeps it
@@ -17,7 +18,10 @@ from pathlib import Path
 import choose
 from choose import sh
 
-MACS, LINUX = 3, 3   # parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers
+# Parts for the plug-ins on Macs, and for the crates' tests on Linux. GitHub runs five Macs at a time for us, and twenty computers. So there are no more parts
+# for Macs than five, or the last would wait for a whole other one: these, app, mac-tests, and `numbers` with `together` on one
+MACS, LINUX = 2, 3
+LATER = 250   # seconds of processor time that `together` has less for the plug-ins' checks than the Macs that compile them
 MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"
 # Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
 OURS = {}
@@ -43,10 +47,10 @@ JOBS = {"frankensynth26": 171, "deske71": 152, "samplef83": 152, "hybridr87": 15
 
 
 def spread(things, bins, cost):
-    """The dearest first, each to the bin that has least."""
-    out = [[] for _ in range(bins)]
+    """The dearest first, each to the bin that has least. `bins`: what each has already."""
+    out = [[] for _ in bins]
     for t in sorted(things, key=lambda t: (-cost(t), t)):
-        min(out, key=lambda b: sum(map(cost, b))).append(t)
+        min(zip(bins, out), key=lambda b: b[0] + sum(map(cost, b[1])))[1].append(t)
     return out
 
 
@@ -75,7 +79,7 @@ def parts():
     mac_tests = {c for c, f in all_crates.items() if needs_a_mac(f)} | set(MAC_TESTS)
     empty = dict(first=[], P=[], crates=[], chosen=[], app=0, board=0, whole=0, hosts=0, share="", articles=articles, kinds=KINDS)
     out = {"documents": empty | dict(on=X64, first=["documents"], chosen=["site", "parts", "tools"])}
-    for i, some in enumerate(spread(set(all_crates) - mac_tests - {DSP}, LINUX, lambda c: COST.get(c, 5))):
+    for i, some in enumerate(spread(set(all_crates) - mac_tests - {DSP}, [0] * LINUX, lambda c: COST.get(c, 5))):
         out[f"tests-{i + 1}"] = empty | dict(on=ARM, first=["compile_tests"], crates=sorted(some), chosen=["units", "reads"])
     out["tests-x64"] = empty | dict(on=X64, first=["compile_tests"], crates=sorted(c for c in set(all_crates) - mac_tests - {DSP} if solves(all_crates[c])), chosen=["units"])
     for on, n in DSP_SHARES.items():
@@ -91,13 +95,16 @@ def parts():
     out["app"] = empty | dict(on=MAC, first=["compile_plugins"], app=1, board=1, chosen=["app", "pedalboard"])
     out["mac-tests"] = empty | dict(on=MAC, first=["compile_tests"], crates=sorted(mac_tests), chosen=["units", "reads"])
     placed = {j for p in out.values() for j in p["chosen"]} | {"formats", "order", "panels", "guide"} | set(OURS)
-    for i, some in enumerate(spread(set(jobs.body) - placed, MACS, lambda j: JOBS.get(j, 5))):
-        plays = set().union(*(jobs.plays[j] for j in some))
-        out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
-    # quick, and last: it takes the place of whichever Mac is ready first
+    # The Macs that compile plug-ins hand them over at once, and `together` checks some of them too
+    *shares, last = spread(set(jobs.body) - placed, [0] * MACS + [LATER], lambda j: JOBS.get(j, 5))
+    plays = [set().union(*(jobs.plays[j] for j in some)) for some in shares]
+    for p in sorted(set(jobs.plugins) - set().union(*plays)):
+        min(plays, key=len).add(p)
+    for i, some in enumerate(shares):
+        out[f"mac-{i + 1}"] = empty | dict(on=MAC, first=["compile_plugins"], P=sorted(plays[i]), hosts=1, chosen=["formats", *(j for j in jobs.body if j in some)])
     out["numbers"] = empty | dict(on=MAC, chosen=["learn", "guide"], kinds=MAC_KINDS)
-    # a process with all the plug-ins in it, and the last release's list, want them all. The Macs before have made them
-    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels"])
+    # a process with all the plug-ins in it, and the last release's list, want them all
+    out["together"] = empty | dict(on=MAC, P=jobs.plugins, hosts=1, chosen=["order", "panels", *(j for j in jobs.body if j in last)])
     return out
 
 
@@ -127,8 +134,8 @@ def settings(name):
 
 
 def matrix(kind, intel):
-    """`documents` and `together` have jobs of their own in the workflow."""
-    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "together") and (p["on"] == MAC) == (kind == "mac")}
+    """`documents` has a job of its own in the workflow, and `numbers` shares one with `together`."""
+    some = {n: p["on"] for n, p in parts().items() if not (intel and n in NOT_ON_INTEL) and n not in ("documents", "numbers", "together") and (p["on"] == MAC) == (kind == "mac")}
     print(json.dumps([{"part": n, "on": INTEL if intel and on == MAC else on} for n, on in some.items()]))
 
 
@@ -182,6 +189,8 @@ if __name__ == "__main__":
             settings(name)
         case ["--matrix", ("linux" | "mac") as kind, *intel]:
             matrix(kind, intel == ["--intel"])
+        case ["--makers"]:
+            print(*(f"mac-{i + 1}" for i in range(MACS)))
         case ["--system", part]:
             print("zsh", SYSTEM.get(part.split("-")[0], ""))
         case ["--key", name]:

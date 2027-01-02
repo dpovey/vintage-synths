@@ -91,7 +91,8 @@ jobs:
     timeout-minutes: 45
     steps: &steps
       - *source
-      - name: What the part needs
+      - &needs
+        name: What the part needs
         env:
           PART: ${{ matrix.part }}
         run: |
@@ -116,20 +117,34 @@ jobs:
           key: ${{ env.KEPT }}
       - run: git ls-files -z vendor | xargs -0 touch -t 202001010000
       # what main has worked out. GitHub lets no pull request write where main reads
-      - if: ${{ github.event_name == 'pull_request' && (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') }}
+      - &passes
+        if: ${{ github.event_name == 'pull_request' && (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: passes
           key: passes-${{ matrix.part }}.
-      - name: Check
+      # a Mac hands its plug-ins over before it checks them: `together` waits for them
+      - if: ${{ runner.os == 'macOS' && startsWith(matrix.part, 'mac-') && matrix.part != 'mac-tests' }}
+        run: SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --compile ${{ matrix.part }}
+      - if: ${{ runner.os == 'macOS' && startsWith(matrix.part, 'mac-') && matrix.part != 'mac-tests' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: made-${{ matrix.part }}
+          path: target/bundle
+          retention-days: 1
+          compression-level: 1
+      - &check
+        name: Check
         env:
           PART: ${{ matrix.part }}
           SYNTH_PASSES: ${{ github.workspace }}/passes
         run: |
+          [ -n "$PART" ] || exit 0
           rustc -V; node -v; ! command -v ngspice > /dev/null || ngspice -v | sed -n 2p
           export SYNTH_CORES=$(getconf _NPROCESSORS_ONLN)
           scripts/check.sh --part "$PART"
-      - if: ${{ !cancelled() }}
+      - &said
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: said-${{ matrix.part }}
@@ -139,14 +154,8 @@ jobs:
             target/check/jobs/*
             target/test-times.json
           retention-days: 5
-      - if: ${{ runner.os == 'macOS' && startsWith(matrix.part, 'mac-') && matrix.part != 'mac-tests' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: made-${{ matrix.part }}
-          path: target/bundle
-          retention-days: 1
-          compression-level: 1
-      - if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && github.event_name == 'push' }}
+      - &keep_passes
+        if: ${{ (startsWith(matrix.part, 'learn-') || matrix.part == 'numbers') && github.event_name == 'push' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: passes
@@ -178,20 +187,59 @@ jobs:
     timeout-minutes: 45
     steps: *steps
 
-  # what needs all the plug-ins in one place
+  # The articles' numbers, and what needs all the plug-ins in one place. On one Mac, because GitHub gives us five at a time: while it works out the numbers, the
+  # others compile the plug-ins. It waits for those and not for the others' checks, and then takes a share of the checks itself
   together:
-    needs: [what, mac]
+    needs: what
+    if: needs.what.outputs.all == 'yes'
+    strategy:
+      matrix:
+        part: ["${{ !inputs.intel && 'numbers' || '' }}"]
+    name: numbers, together
     runs-on: ${{ inputs.intel && 'macos-15-intel' || 'macos-26' }}
-    timeout-minutes: 15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     steps:
       - *source
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - *needs
+      - *passes
+      - *check
+      - *said
+      - *keep_passes
+      - name: Wait for the plug-ins
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for part in $(scripts/parts.py --makers); do
+            until gh api "$RUN/artifacts?name=made-$part" --jq '.artifacts[] | select(.expired | not) | .id' | grep -q .; do
+              ended=$(gh api "$RUN/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq ".jobs[] | select(.name == \"$part\") | .conclusion // empty") || ended=
+              case $ended in ''|success) sleep 10 ;; *) echo "FAIL $part ended without plug-ins: $ended"; exit 1 ;; esac
+            done
+            echo "$part has made its plug-ins"
+          done
+      - if: ${{ !cancelled() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: made-*
           path: target/bundle
           merge-multiple: true
-      - run: chmod +x target/bundle/*/Contents/MacOS/*   # an artifact doesn't keep that
-      - run: SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --part together
+      - if: ${{ !cancelled() }}
+        run: |
+          chmod +x target/bundle/*/Contents/MacOS/*   # an artifact doesn't keep that
+          SYNTH_CORES=$(getconf _NPROCESSORS_ONLN) scripts/check.sh --part together
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: said-together
+          path: |
+            target/check/*.txt
+            target/check/*.png
+            target/check/jobs/*
+          retention-days: 5
 
   # The one to look at, and to require. A job that was skipped counts for GitHub as if it had passed, so this one looks at each
   passed:
