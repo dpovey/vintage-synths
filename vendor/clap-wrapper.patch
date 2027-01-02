@@ -203,3 +203,69 @@
  }
  
  void ClapAsVst3::mark_dirty()
+--- detail/auv2/auv2_shared.h.orig
++++ detail/auv2/auv2_shared.h
+@@ -32,6 +32,8 @@
+   Clap::Plugin *_plugin = nullptr;  // points to the plugin instance
+   /// Serializes host lifecycle calls with editor calls and outlives either connection endpoint.
+   std::shared_ptr<ausdk::AUMutex> _mainThreadMutex;
++  // vintage-synths patch: false once the instance has gone, and with it all that the functions below use. Read and written under the mutex.
++  std::shared_ptr<bool> _alive;
+   clap_window_t *_window = nullptr;  // points to a window handle, actually ptr to wrapping NSView class
+   uint32_t *_canary = nullptr;       // a canary in the Windows class
+   std::function<void(clap_window_t *, uint32_t *)> _registerWindow = nullptr;
+--- detail/auv2/auv2_base_classes.h.orig
++++ detail/auv2/auv2_base_classes.h
+@@ -899,6 +899,8 @@
+ 
+   /// Shares the SDK's non-realtime entry lock with idle callbacks and the Cocoa editor.
+   std::shared_ptr<ausdk::AUMutex> _mainThreadMutex = std::make_shared<ausdk::AUMutex>();
++  // vintage-synths patch: for the view, which may outlive this
++  std::shared_ptr<bool> _alive = std::make_shared<bool>(true);
+ 
+   // the wrapped CLAP:
+   std::string _clapname;
+--- detail/auv2/wrappedview.asinclude.mm.orig
++++ detail/auv2/wrappedview.asinclude.mm
+@@ -188,6 +188,22 @@
+ 
+       assert(canary == 0);
+     }
++  }
++  else if (!canary && *ui._alive)
++  {
++    // vintage-synths patch: the editor was destroyed when the view left its window, and some hosts put the same view back. Without a new editor it
++    // stayed empty. A view that goes straight from one window to another still has its editor and doesn't come here.
++    LOGINFO("[clap-wrapper] - view is back in a window");
++    ui._registerWindow((clap_window_t *)self, &canary);
++    ui._createWindow();
++    canary = 0xbeebbeeb;
++    auto gui = ui._plugin->_ext._gui;
++    clap_window_t m;
++    m.api = CLAP_WINDOW_API_COCOA;
++    m.ptr = self;
++    gui->set_parent(ui._plugin->_plugin, &m);
++    if (gui->can_resize(ui._plugin->_plugin))
++      gui->set_size(ui._plugin->_plugin, [self frame].size.width, [self frame].size.height);
+   }
+   [super viewDidMoveToWindow];
+ }
+--- wrapasauv2.cpp.orig
++++ wrapasauv2.cpp
+@@ -187,6 +187,8 @@
+   // holding it could deadlock.
+   const auto destroyOpenUI = [this]
+   {
++    // vintage-synths patch: from here on a view that comes back to a window makes no editor
++    *_alive = false;
+     if (_uiIsOpened && _uiconn._canary)
+     {
+       *_uiconn._canary = 0;       // notify the view
+@@ -1202,6 +1204,7 @@
+       case kAudioUnitProperty_ClapWrapper_UIConnection_id:
+         _uiconn._plugin = _plugin.get();
+         _uiconn._mainThreadMutex = _mainThreadMutex;
++        _uiconn._alive = _alive;
+         _uiconn._window = nullptr;
+         _uiconn._registerWindow = [this](auto *x, auto *y)
+         {

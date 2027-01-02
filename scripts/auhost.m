@@ -323,6 +323,7 @@ static void reopen(int times, double x, double y) {
     @autoreleasepool {
       open_editor();
       switch (i % 4) {
+        case 0: { NSView *v = view; [v removeFromSuperview]; if (i % 8) pump(.05); [win.contentView addSubview:v]; look(4); } break;   // taken out and put back, which makes another
         case 1: [win close]; win = nil; view = nil; break;   // the window goes, and the editor with it
         case 2: { NSWindow *w = win; NSView *v = view; open_editor(); [v removeFromSuperview]; [w close]; } break;   // a second one takes over
         case 3: hold(x, y, 0, 0); drop(); hold(x + 5, y + 5, 0, 0); held = nil; break;   // a menu open in it, and the button down

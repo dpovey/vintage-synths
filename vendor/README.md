@@ -21,6 +21,9 @@ compiles: `aaxwrapper`, `auv3wrapper`, `auwrapper`, `basewrapper`, `hosting`, `i
 - A tail that changes while the plug-in runs. CLAP has the plug-in say so on the audio thread. For an Audio Unit (`wrapasauv2.cpp`) that now only sets a flag, and the idle tick tells
   the host, at most ten times a second and always of the last value; upstream ran the host's listeners on the audio thread. For a VST3 (`wrapasvst3.cpp`) it does nothing: VST3 has no
   message for it, and upstream's `kLatencyChanged` makes a host stop and start the plug-in. `scripts/formats.cpp` counts such requests.
+- `wrappedview.asinclude.mm`, `viewDidMoveToWindow`: an Audio Unit's view that comes back to a window gets a new editor. Upstream closes the editor when the view leaves its window and never makes another, so
+  the panel stayed empty (F-2079). The view may outlive the Audio Unit, whose functions it calls for this, so the two share a flag that says whether it is still there (`_alive`, in `auv2_shared.h`,
+  `auv2_base_classes.h` and `wrapasauv2.cpp`). `scripts/panels.m` checks it.
 
 `build.rs` also links Windows' `uuid` library, which its VST3 part needs there, and compiles no C++ when
 `CLAP_WRAPPER_NO_CPP` is set: `scripts/check.sh` sets it to check the Windows code on a computer without Windows' headers. Both are in

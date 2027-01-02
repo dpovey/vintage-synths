@@ -2113,6 +2113,14 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   panel has left it. With the mend off it named exactly the panels that a probe had seen present nothing: 38 of 128 in four tours, three of them at background priority. What it can't see: a panel that shows too late but within
   three seconds, a wrong or torn picture with enough colours, and a picture that is lost later. And it says nothing of a host that takes an Audio Unit's panel out of its window and puts it back: that panel stays empty for good, with
   or without this mend (36 of 36), because clap-wrapper closes the editor when its view leaves the window and nothing opens it again. Not mended.
+  Superseded in part by F-2079 (2027-01-02): a panel that is put back is made again.
+- **F-2079** (2027-01-02, measured) An Audio Unit's panel that a host takes out of its window and puts back is shown again. clap-wrapper closes the editor when the view leaves its window, as it must, or a closed panel
+  would stay in memory (F-476); nothing made another. Now the view makes one when it comes to a window without one. Mono-R82 and Phase-Mu75, each taken out and put back at once, after 0.2 s, and into another window, were
+  empty 6 of 6 times before, and now never, nor in 16 further runs of both, eight of them at background priority. A view that goes straight from one window to another keeps the editor it has, and one that is put back after
+  its Audio Unit has gone stays empty and does no harm. Closing still frees everything: after 24 and 96 rounds, a quarter of them with the panel taken out and put back, no view and no context is left. The heap grows by about
+  0.04 MB for each editor opened, as before. The same with freed memory unmapped (`libgmalloc`). With two views on one Audio Unit, the one that last came to a window has the editor and the other is empty. Still empty: a
+  panel whose host uninitialises the Audio Unit on the main thread while it is open, until the view is next put into a window. Not tried: Logic, a window in front, an Intel Mac. Evidence: `back` in `scripts/panels.m`,
+  `reopen` in `scripts/auhost.m`, `scripts/check.sh` (all in one host, and closing), `vendor/README.md`.
 - **F-476** (2026-12-29, measured) On a Mac a closed panel now leaves memory. baseview held two references to its OpenGL view, the one it was made with and a `retain`, and let go of one, so every panel ever opened stayed, in a
   DAW too. After 24 rounds of opening and closing Mono-82 as an Audio Unit, 38 of 38 views and 425 MB were left; now none, and under 1 MB. The app's tour of 22 synths ended at 873 MB with 19 views; now at 401 MB with
   the one that is open. Closed by taking the view away, with the host's window first, before it has drawn, with its own menu open and a button down, and by a second window on the same synth: 48 times each, no view left and no growth. The
