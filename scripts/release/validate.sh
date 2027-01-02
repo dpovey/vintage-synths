@@ -53,7 +53,8 @@ for u in $units; do jobs+="auval|$u"; done
 # eight at a time
 turns="$OUT/turns"; mkfifo "$turns"; exec 6<>"$turns"; rm "$turns"; print -nu 6 ++++++++
 for j in $jobs; do read -k 1 -u 6; { ( run "${(@s:|:)j}" ) || echo "FAIL ${j/|/ }: did not run"; print -nu 6 +; } >> "$OUT/summary.txt" & ids+=$!; done
-for i in $ids; do wait $i; done; ids=()
+# All have ended when the eight turns are back. Not `wait`: for a job that was stopped and went on meanwhile it gives that as a failure
+for i in {1..8}; do read -k 1 -u 6; done; ids=()
 sort "$OUT/summary.txt"
 bad=$(grep -c '^FAIL' "$OUT/summary.txt" || true)
 (( $(wc -l < "$OUT/summary.txt") == $#jobs )) || { echo "FAIL $#jobs jobs, and answers from $(( $(wc -l < "$OUT/summary.txt") ))"; exit 1; }
