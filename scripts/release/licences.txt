@@ -3,7 +3,7 @@ Vintage Synths: notices for the software, fonts and sounds inside
 
 Vintage Synths itself is under the MIT licence; see LICENSE.
 
-VST(R) is a registered trademark of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, shown by its rules. Audio Units, Logic and Mac are trademarks of Apple Inc.
+VST(R) is a registered trademark of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, shown by its rules. ASIO is a registered trademark of Steinberg Media Technologies GmbH; nothing of Steinberg's ASIO kit is used here. Audio Units, Logic and Mac are trademarks of Apple Inc.
 Names of the original instruments belong to their owners and are used only to say what each synth is based on.
 
 What follows is the work of others, each under its own licence. In short:
@@ -14,11 +14,23 @@ What follows is the work of others, each under its own licence. In short:
 - {fmt}: MIT, copyright 2012 - present, Victor Zverovich
 - PreSonus Plug-In Extensions: written and placed in the public domain by PreSonus Software Ltd.
 - the model of the sound chip in Digi-C84: written after MAME's upd933.cpp by Devin Acker, BSD-3-Clause (text below)
+- how Vintage Pedalboard talks to ASIO drivers: our own code, written after NAudio's description of their calls, MIT, copyright 2020 Mark Heath (text below)
 - the sounds of Drum-Ob80 and Drum-L82: ours, and recordings of real drums and hands whose makers gave them up under CC0 1.0: Karoryfer
   Samples; Versilian Studios, with the drummer Austin McMahon; and the sfzinstruments project. The list, sound by sound, is SOURCES.md in
   each one's folder at https://github.com/dpovey/vintage-synths. All other sounds are calculated
 - the fonts Michroma, Jost, Petit Formal Script and Liberation Sans: SIL Open Font License (texts below)
 - egui's fonts and the Rust crates: as listed below
+
+--------------------------------------------------------------------------------
+The calls of an ASIO driver, after src/NAudio.Asio of NAudio, https://github.com/naudio/NAudio
+
+Copyright 2020 Mark Heath
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
 Digi-C84's sound chip, after src/devices/sound/upd933.cpp of MAME, https://github.com/mamedev/mame

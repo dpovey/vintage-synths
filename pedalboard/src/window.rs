@@ -141,7 +141,7 @@ impl Window {
     /// Fills in an interface that the program knows, and its outputs if it has any. Among others nobody but the player can tell the guitar's from a keyboard's.
     fn propose(&mut self) {
         let all = &self.rig.devices;
-        let Some(i) = all.iter().find(|d| !d.inputs.is_empty() && Level::of(d).is_some()) else { return };
+        let Some(i) = all.iter().find(|d| !d.inputs.is_empty() && !d.whole && Level::of(d).is_some()) else { return };
         let o = (!i.outputs.is_empty()).then(|| i.id.clone());
         self.rig.choose(Some(i.id.clone()), o);
     }
@@ -363,7 +363,7 @@ impl Window {
     /// Why there is no sound, and what to do about it; or that the board is too much.
     fn note(&mut self, ctx: &Context) {
         #[derive(Clone, Copy)]
-        enum Do { Settings, On, Block(u32), Why }
+        enum Do { Settings, On, Block(u32), Why, Again }
         let (mut text, mut doing): (String, Vec<(String, Do)>) = (String::new(), Vec::new());
         let settings = || ("Sound settings".to_string(), Do::Settings);
         let input = self.rig.device(&self.rig.settings.input).map_or("The input".into(), |d| d.name.clone());
@@ -397,8 +397,9 @@ impl Window {
                 doing = vec![("Connect it".into(), Do::Settings)];
             }
             Some(Silence::Trouble(e)) => {
-                text = format!("The sound can't start: {e}.");
+                text = trouble(e);
                 doing = vec![settings()];
+                if !self.rig.tries() { doing.insert(0, ("Try again".into(), Do::Again)) }
             }
             _ => if let Some(e) = &self.rig.unsaved { text = e.clone() }
             else if self.late.1.is_some_and(|t| t.elapsed() < Duration::from_secs(8)) && self.load() > 0.7 {
@@ -421,6 +422,7 @@ impl Window {
             Some(Do::On) => self.rig.sound(true),
             Some(Do::Block(b)) => self.rig.choose_frames(b),
             Some(Do::Why) => self.page = Some(Page::Refused),
+            Some(Do::Again) => self.rig.try_again(),
             None => {}
         }
     }
@@ -580,6 +582,11 @@ impl Window {
             if !self.rig.midi.keyboards.is_empty() { self.midi(ui) }
         });
         ui.add_space(6.0);
+        if let Some(Silence::Trouble(e)) = self.rig.silence.clone() {
+            ui.label(medium(trouble(&e), 14.0).color(AMBER));
+            if !self.rig.tries() && ui.button("Try again").clicked() { self.rig.try_again() }
+            ui.add_space(6.0);
+        }
         ui.label(dim(self.explain()));
         ui.add_space(10.0);
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
@@ -613,7 +620,8 @@ impl Window {
         };
         ComboBox::from_id_salt("input").width(330.0).selected_text(name(self, &i)).show_ui(ui, |ui| for d in self.rig.devices.iter().filter(|d| !d.inputs.is_empty()) {
             let n = d.inputs.len();
-            if ui.selectable_label(i.as_ref() == Some(&d.id), format!("{} ({n} input{})", d.name, if n == 1 { "" } else { "s" })).clicked() {
+            let name = if d.unread { d.name.clone() } else { format!("{} ({n} input{})", d.name, if n == 1 { "" } else { "s" }) };
+            if ui.selectable_label(i.as_ref() == Some(&d.id), name).clicked() {
                 // as quick as it gets: the same interface for both, if it can
                 o = self.rig.partner(d, &i, &o);
                 i = Some(d.id.clone());
@@ -622,7 +630,10 @@ impl Window {
         ui.end_row();
         ui.label(dim("Sound goes to"));
         ComboBox::from_id_salt("output").width(330.0).selected_text(name(self, &o)).show_ui(ui, |ui| for d in self.rig.devices.iter().filter(|d| !d.outputs.is_empty()) {
-            if ui.selectable_label(o.as_ref() == Some(&d.id), &d.name).clicked() { o = Some(d.id.clone()) }
+            if ui.selectable_label(o.as_ref() == Some(&d.id), &d.name).clicked() {
+                i = self.rig.source(d, &i);
+                o = Some(d.id.clone());
+            }
         });
         ui.end_row();
         if (&i, &o) != (&self.rig.settings.input, &self.rig.settings.output) { self.rig.choose(i, o) }
@@ -667,13 +678,14 @@ impl Window {
 
     fn block(&mut self, ui: &mut Ui) {
         ui.label(dim("Block"));
-        let now = self.rig.settings.frames;
+        let now = self.rig.block();
         let mut to = now;
         let rate = self.rig.delay().map_or(48000.0, |d| d.2);
         ui.horizontal(|ui| {
             ComboBox::from_id_salt("block").width(156.0).selected_text(format!("{now} samples")).show_ui(ui, |ui| for b in BLOCKS {
                 ui.selectable_value(&mut to, b, format!("{b} samples: {:.1} ms twice", ms(b, rate)));
             });
+            if self.rig.has_panel() && ui.button("Driver's settings").on_hover_text("The window that the interface's maker gives. Some drivers take their block only from there.").clicked() { self.rig.show_panel() }
             if let Some((text, tip)) = self.delay() { ui.label(dim(text)).on_hover_text(tip); }
         });
         ui.end_row();
@@ -775,7 +787,10 @@ impl Window {
             ),
         };
         // what `windows.rs` does
-        let level = if cfg!(windows) { format!("{level}\n\nWith short blocks, most devices play for this program alone. With blocks of 10 ms or longer, such as 512 samples at 48 kHz, other programs can play along.") } else { level };
+        let whole = self.rig.device(&self.rig.settings.input).is_some_and(|d| d.whole);
+        let level = if whole { format!("{level}\n\nThis is the interface's own ASIO driver, past Windows' sound system. It may keep the interface from other programs while the board is open.") }
+            else if cfg!(windows) { format!("{level}\n\nWith short blocks, most devices play for this program alone. With blocks of 10 ms or longer, such as 512 samples at 48 kHz, other programs can play along. If your interface is also in the list as ASIO, that is its maker's own driver, and mostly the quickest.") }
+            else { level };
         let mixer = self.rig.device(&self.rig.settings.input).is_some_and(|d| d.inputs.len() > 4);
         if mixer { format!("{level}\n\nA mixer: choose the guitar's own channel, not the main mix, or our sound comes back in and howls. Turn that channel's fader down on the mixer, or you hear the guitar twice.") } else { level }
     }
@@ -800,6 +815,7 @@ impl Window {
             ]
         };
         for t in steps { ui.label(t); }
+        if self.rig.devices.iter().any(|d| d.whole) { ui.label("Or choose your interface's ASIO driver in the sound settings: Windows has no say over that."); }
         ui.add_space(6.0);
         ui.label(dim("It listens only while it is open. It records nothing but what you put on Tape-70, and sends nothing anywhere."));
         ui.add_space(10.0);
@@ -876,6 +892,11 @@ fn meter(ui: &mut Ui, high: f32, m: Meter) -> egui::Response {
     let (r, response) = ui.allocate_exact_size(vec2(16.0, high), Sense::hover());
     level_bar(ui.painter(), r, m, false);
     response
+}
+
+/// Why the sound can't start, as a sentence. A driver may have brought its own full stop.
+fn trouble(e: &str) -> String {
+    format!("The sound can't start: {e}{}", if e.ends_with(['.', '?', '!']) { "" } else { "." })
 }
 
 #[cfg(test)]

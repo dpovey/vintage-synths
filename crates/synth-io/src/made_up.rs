@@ -16,12 +16,14 @@ pub struct Nature {
     pub loops: Option<(usize, f32, usize)>,
     /// A limiter on the way back holds what comes in at that level, as in a mixer's output.
     pub limit: f32,
+    /// The channels that an `unread` device turns out to have.
+    pub truly: (Vec<String>, Vec<String>),
 }
 
 impl Nature {
     pub fn new(name: &str, inputs: usize, outputs: usize, rate: f64) -> Self {
-        let device = Device { id: name.to_lowercase(), name: name.into(), unit: name.to_lowercase(), inputs: vec![String::new(); inputs], outputs: vec![String::new(); outputs], built_in: false };
-        Self { device, rate, delay: (118, 73), loops: None, limit: 1e9 }
+        let device = Device { id: name.to_lowercase(), name: name.into(), unit: name.to_lowercase(), inputs: vec![String::new(); inputs], outputs: vec![String::new(); outputs], ..Default::default() };
+        Self { device, rate, delay: (118, 73), loops: None, limit: 1e9, truly: Default::default() }
     }
 }
 
@@ -173,10 +175,13 @@ impl System for MadeUp {
             w.told.1 = true;
             return Err(why.into());
         }
-        if w.allowed != Allowed::Yes { return Err("not allowed".into()) }
         let find = |id: &str| w.devices.iter().find(|d| d.device.id == id).cloned().ok_or(format!("{id} isn't there"));
-        let (i, o) = (find(input)?, find(output)?);
+        let (mut i, mut o) = (find(input)?, find(output)?);
+        if w.allowed != Allowed::Yes && !i.device.whole { return Err("not allowed".into()) }
+        if (i.device.whole || o.device.whole) && input != output { return Err("one of them goes with no other device".into()) }
         assert!(w.open.is_none(), "two streams at once");
+        for d in w.devices.iter_mut().filter(|d| d.device.id == input && d.device.unread) { (d.device.unread, d.device.inputs, d.device.outputs) = (false, i.truly.0.clone(), i.truly.1.clone()) }
+        if i.device.unread { (i.device.inputs, o.device.outputs) = i.truly.clone() }
         let lost = Arc::new(AtomicBool::new(false));
         w.open = Some(Open {
             call, frames: frames as usize, inputs: i.device.inputs.len(), outputs: o.device.outputs.len(), input: input.into(), output: output.into(),

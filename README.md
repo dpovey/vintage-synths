@@ -201,4 +201,4 @@ designs, and [the findings](notes/findings.md) with their evidence.
 - `vendor/` holds patched MIT, ISC and Apache-2.0 libraries with their licences (`vendor/README.md` lists the patches). The
   editor embeds egui's default fonts (OFL and Ubuntu font licence), and Michroma, Jost, Petit Formal Script and Liberation Sans, regular and bold (OFL,
   `crates/synth-panel/fonts`). [THIRD-PARTY.txt](THIRD-PARTY.txt) has every notice, and is in the installers and behind About in the app.
-- VST is a registered trademark of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, not under our licence.
+- VST and ASIO are registered trademarks of Steinberg Media Technologies GmbH. The VST Compatible logo is Steinberg's, not under our licence.

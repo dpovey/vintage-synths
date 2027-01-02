@@ -142,6 +142,8 @@ pub struct Rig {
     tried: Instant,
     /// How often in a row it couldn't be opened, or was lost as soon as it ran: it is tried less and less often.
     failed: u32,
+    /// The program ended while the chosen driver was loaded: it isn't loaded again before the player says so.
+    wary: bool,
     /// Another device or block was chosen, and waits since then for the sound to have faded out.
     opening: Option<Instant>,
     /// `Link::calls` when it last changed, and when that was.
@@ -187,7 +189,7 @@ impl Rig {
         let ears = Arc::new(Ears { link: link.clone(), steps: ArrayQueue::new(256) });
         let mut r = Self {
             store, system, kept: settings.clone(), settings, link, player: Arc::default(), stream: None, clock: None, devices: Vec::new(), silence: Some(Silence::First), off: None,
-            tried: Instant::now(), failed: 0, opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
+            tried: Instant::now(), failed: 0, wary: false, opening: None, called: (0, Instant::now()), items: Vec::new(), order: Places::default(), past: Vec::new(), next: Vec::new(), sent: Vec::new(), last_id: 0, hand: None,
             midi: Midi::named("Vintage Pedalboard", ears.clone()), ears, learning: None, news: wrong.into_iter().collect(), unsaved: None, saved: None, named: None,
             looked: Instant::now(), hears_midi: true, measuring: None, began: None, found: None,
         };
@@ -200,6 +202,7 @@ impl Rig {
             r.news.extend(wrong);
             r.named = named;
         }
+        r.wary = r.settings.loading.is_some() && r.settings.loading == r.settings.input;
         r.open();
         r
     }
@@ -538,10 +541,18 @@ impl Rig {
     }
     /// The output to go with a newly chosen input: the same interface's, unless the player has the sound go elsewhere than where the guitar came in, to something that is there.
     pub fn partner(&self, input: &Device, was: &Option<String>, output: &Option<String>) -> Option<String> {
+        if input.whole { return Some(input.id.clone()) }
         let unit = |id: &Option<String>| self.device(id).map(|d| d.unit.as_str());
         let free = self.device(output).is_none() || was == output || unit(was).is_some() && unit(was) == unit(output);
         let of = || self.devices.iter().find(|d| d.id == input.id && !d.outputs.is_empty()).or_else(|| self.devices.iter().find(|d| d.unit == input.unit && !d.outputs.is_empty()));
-        if free { of().map(|d| d.id.clone()).or_else(|| output.clone()) } else { output.clone() }
+        if free { of().map(|d| d.id.clone()).or_else(|| output.clone().filter(|_| !self.device(output).is_some_and(|d| d.whole))) } else { output.clone() }
+    }
+    /// The input to go with a newly chosen output: the one there was, unless one of the two goes with nothing else.
+    pub fn source(&self, output: &Device, input: &Option<String>) -> Option<String> {
+        if output.whole { return Some(output.id.clone()) }
+        if !self.device(input).is_some_and(|d| d.whole) { return input.clone() }
+        let with = |d: &&Device| !d.whole && !d.inputs.is_empty();
+        self.devices.iter().filter(with).find(|d| d.id == output.id).or_else(|| self.devices.iter().filter(with).find(|d| d.unit == output.unit)).map(|d| d.id.clone())
     }
     /// The input's number, counted from 0.
     pub fn channel(&self) -> u32 {
@@ -591,6 +602,7 @@ impl Rig {
 
     /// `open`, as soon as the sound has faded out.
     fn reopen(&mut self) {
+        (self.failed, self.wary) = (0, false);
         if self.faded() { return self.open() }
         self.opening = Some(Instant::now());
         self.speak();
@@ -639,11 +651,12 @@ impl Rig {
         self.link.input.store(channel, Relaxed);
         for (to, n) in self.link.outputs.iter().zip(pair) { to.store(n, Relaxed) }
 
-        let why = match (self.system.allowed(), &chosen) {
+        let why = match (self.allowed(), &chosen) {
             (Allowed::No, _) => Some(Silence::Refused),
             (_, [(None, _), _] | [_, (None, _)]) => Some(Silence::First),
             (Allowed::Unasked, _) => Some(Silence::Unasked),
             (_, [(Some(id), None), _] | [_, (Some(id), None)]) => Some(Silence::Gone(self.settings.names.get(id).unwrap_or(id).clone())),
+            (_, [(Some(_), Some(d)), _]) if self.wary => Some(Silence::Trouble(format!("the program ended the last time it loaded {}, so it hasn't loaded it again", d.name))),
             (_, [(Some(i), _), (Some(o), _)]) => match self.stream(i, o) {
                 Err(e) => Some(Silence::Trouble(e)),
                 Ok(()) => None,
@@ -651,9 +664,10 @@ impl Rig {
         };
         if self.stream.is_none() { self.on_the_clock() }
         // opening may have taken long
-        self.tried = Instant::now();
+        (self.tried, self.called.1) = (Instant::now(), Instant::now());
         if matches!(why, Some(Silence::Trouble(_))) { self.failed += 1 } else if self.stream.is_none() { self.failed = 0 }
-        let [(_, input), _] = &chosen;
+        // opening may have shown what channels it has
+        let input = self.device(&self.settings.input).cloned();
         self.silence = why.or_else(|| {
             let d = input.as_ref()?;
             if channel as usize >= d.inputs.len() { Some(Silence::NoChannel(channel + 1)) }
@@ -665,9 +679,33 @@ impl Rig {
         self.speak();
     }
 
+    /// Whether it tries by itself to open what couldn't be opened. Not a driver for long: it is in the list without its interface too, holds the window up while
+    /// it loads, and may show a message each time.
+    pub fn tries(&self) -> bool {
+        !self.device(&self.settings.input).is_some_and(|d| d.whole) || !self.wary && self.failed < 2
+    }
+    pub fn try_again(&mut self) {
+        self.reopen();
+    }
+
     fn stream(&mut self, input: &str, output: &str) -> Result<(), String> {
-        let mut s = self.system.open(input, output, self.settings.frames, io::call(self.player.clone(), self.link.clone()))?;
+        // somebody else's program is about to become a part of this one
+        if self.device(&self.settings.input).is_some_and(|d| d.whole) {
+            self.settings.loading = Some(input.into());
+            self.keep();
+        }
+        self.start(input, output)
+    }
+
+    fn start(&mut self, input: &str, output: &str) -> Result<(), String> {
+        let mut s = self.system.open(input, output, self.block(), io::call(self.player.clone(), self.link.clone()))?;
         if !(8000.0..=400_000.0).contains(&s.rate()) { return Err(format!("its sample rate is {} Hz", s.rate())) }
+        if self.devices.iter().any(|d| d.id == output && d.whole) {
+            // now it has told its channels. Its block may be one that was chosen in its own window
+            self.devices = self.system.devices();
+            self.settings.blocks.insert(output.into(), s.frames());
+            for (to, n) in self.link.outputs.iter().zip(self.pair()) { to.store(n, Relaxed) }
+        }
         self.player().chain.start(s.rate(), &self.link);
         s.start()?;
         self.stream = Some(s);
@@ -713,8 +751,15 @@ impl Rig {
         if other_out { self.set_volume(self.volume().min(QUIET)) }
         self.reopen();
     }
+    /// The block that the player wants.
+    pub fn block(&self) -> u32 {
+        self.settings.output.as_ref().and_then(|o| self.settings.blocks.get(o)).copied().unwrap_or(self.settings.frames)
+    }
     pub fn choose_frames(&mut self, frames: u32) {
-        self.settings.frames = frames;
+        match self.device(&self.settings.output).filter(|d| d.whole).map(|d| d.id.clone()) {
+            Some(id) => { self.settings.blocks.insert(id, frames); }
+            None => self.settings.frames = frames,
+        }
         self.reopen();
     }
     /// The audio thread fades out, takes it, and fades in.
@@ -747,8 +792,17 @@ impl Rig {
         self.doubt();
     }
 
+    /// Whether the driver has settings of its own to show, such as its block.
+    pub fn has_panel(&self) -> bool {
+        self.stream.as_ref().is_some_and(|s| s.has_panel())
+    }
+    pub fn show_panel(&self) {
+        if let Some(s) = &self.stream { s.show_panel() }
+    }
+
+    /// The system has no say over a driver that goes past it.
     pub fn allowed(&self) -> Allowed {
-        self.system.allowed()
+        if self.device(&self.settings.input).is_some_and(|d| d.whole) { Allowed::Yes } else { self.system.allowed() }
     }
     pub fn ask(&self) {
         self.system.ask()
@@ -859,21 +913,27 @@ impl Rig {
         let waited = self.tried.elapsed() > Duration::from_secs(1 << self.failed.saturating_sub(1).min(5));
         let runs = self.tried.elapsed() > SOON;
         if self.stream.is_some() && runs { self.failed = 0 }
+        // it has had time to fall over. One that did is remembered until the player says something
+        if runs && !self.wary { self.settings.loading = None }
         if self.stream.as_ref().is_some_and(|s| s.lost()) {
             if !runs { self.failed += 1 }
             if self.failed < 3 { self.open() } else { self.give_up("the device stops as soon as it starts".into()) }
         }
-        else if waited && self.stream.is_none() && self.settings.input.is_some() {
+        else if waited && self.stream.is_none() && self.settings.input.is_some() && self.tries() {
             // whatever was missing may be back
             self.tried = Instant::now();
             let now = self.system.devices();
             let there = |id: &Option<String>| now.iter().any(|d| Some(&d.id) == id.as_ref());
-            let answered = matches!(self.silence, Some(Silence::Refused | Silence::Unasked)) && self.system.allowed() == Allowed::Yes;
+            let answered = matches!(self.silence, Some(Silence::Refused | Silence::Unasked)) && self.allowed() == Allowed::Yes;
             if answered || matches!(self.silence, Some(Silence::Gone(_) | Silence::Trouble(_))) && there(&self.settings.input) && there(&self.settings.output) { self.open() }
         }
         if self.looked.elapsed() > Duration::from_secs(1) {
             self.looked = Instant::now();
-            if self.system.changed() { self.devices = self.system.devices() }
+            if self.system.changed() {
+                self.devices = self.system.devices();
+                // it may be the interface that the driver missed, unless the driver made it come and go by trying
+                if self.stream.is_none() && runs && !self.tries() { self.failed = 1 }
+            }
             if self.hears_midi { self.midi.scan(&self.settings.midi_off) }
             self.keep();
         }
@@ -887,6 +947,7 @@ impl Drop for Rig {
         let since = Instant::now();
         while !self.faded() && since.elapsed() < Duration::from_millis(80) { std::thread::sleep(Duration::from_millis(2)) }
         (self.stream, self.clock) = (None, None);
+        if !self.wary { self.settings.loading = None }
         let all = self.player().chain.empty();
         for p in all { self.home(p) }
         while let Some(o) = self.link.orders.pop() {

@@ -1558,6 +1558,133 @@ fn an_input_brings_its_own_interfaces_output_along() {
     assert_eq!(go("Both", id("Box in"), id("Box out")), id("Both"), "one device that is both");
 }
 
+/// An ASIO driver beside the same interface as Windows has it, in two halves.
+fn with_a_driver() -> Vec<Nature> {
+    let half = |name: &str, i, o| { let mut n = Nature::new(name, i, o, 48000.0); n.device.unit = "box".into(); n };
+    let mut driver = Nature::new("Driver", 1, 2, 48000.0);
+    (driver.device.whole, driver.device.unread) = (true, true);
+    driver.truly = (vec!["Mic".into(), "Inst".into()], (1..=4).map(|n| format!("Line {n}")).collect());
+    vec![half("Box in", 2, 0), half("Box out", 0, 2), driver]
+}
+
+#[test]
+fn a_driver_goes_with_nothing_else() {
+    let b = Bench::new("whole", with_a_driver());
+    let id = |n: &str| Some(n.to_lowercase());
+    let rig = b.rig.as_ref().unwrap();
+    let d = |n: &str| rig.device(&id(n)).unwrap();
+    assert_eq!(rig.partner(d("Driver"), &id("Box in"), &id("Box out")), id("Driver"));
+    assert_eq!(rig.partner(d("Box in"), &id("Driver"), &id("Driver")), id("Box out"));
+    assert_eq!(rig.source(d("Driver"), &id("Box in")), id("Driver"));
+    assert_eq!(rig.source(d("Box out"), &id("Driver")), id("Box in"));
+    assert_eq!(rig.source(d("Box out"), &None), None, "the player hasn't chosen");
+    let lone = Nature::new("Lone in", 1, 0, 48000.0).device;
+    assert_eq!(rig.partner(&lone, &id("Driver"), &id("Driver")), None, "better none than one that can't be");
+}
+
+#[test]
+fn a_driver_shows_its_channels_once_it_is_open() {
+    let mut b = Bench::new("unread", with_a_driver());
+    let id = || Some("driver".to_string());
+    b.r().settings.channels.insert("driver".into(), 1);
+    b.r().settings.pairs.insert("driver".into(), [2, 3]);
+    b.r().settings.started = true;
+    b.r().choose(id(), id());
+    let d = b.r().device(&id()).cloned().unwrap();
+    assert!(!d.unread && d.inputs == ["Mic", "Inst"] && d.outputs.len() == 4, "{d:?}");
+    assert_ne!(b.r().silence, Some(Silence::NoChannel(2)), "its second input is there after all");
+    b.r().sound(true);
+    b.r().set_volume(0.0);
+    b.silent(0.3);
+    let out = b.world.play(9600, &mut |c, k| if c == 1 { 0.3 * (k as f32 * 0.05).sin() } else { 0.0 });
+    let top = |c: usize| out[c].iter().fold(0.0_f32, |m, x| m.max(x.abs()));
+    assert!(top(0) == 0.0 && top(1) == 0.0 && top(2) > 0.01 && top(3) > 0.01, "the chosen input goes to the chosen outputs");
+    // another block for it is for it alone
+    let usual = b.r().settings.frames;
+    b.r().choose_frames(256);
+    b.silent(0.3);
+    assert_eq!((b.r().block(), b.r().frames(), b.r().settings.frames), (256, Some(256), usual));
+    // it comes back with fewer inputs than it had
+    { let mut w = b.world.world(); let d = w.devices.iter_mut().find(|d| d.device.whole).unwrap(); d.device.inputs.pop(); }
+    b.r().open();
+    assert_eq!(b.r().silence, Some(Silence::NoChannel(2)));
+    b.r().choose_channel(5);
+    b.r().open();
+    assert_eq!(b.r().silence, Some(Silence::NoChannel(6)));
+}
+
+#[test]
+fn a_refused_microphone_doesnt_stop_a_driver() {
+    let mut b = Bench::new("past", with_a_driver());
+    b.world.world().allowed = Allowed::No;
+    b.r().choose(Some("box in".into()), Some("box out".into()));
+    assert_eq!(b.r().silence, Some(Silence::Refused));
+    b.r().choose(Some("driver".into()), Some("driver".into()));
+    assert!(b.r().can_sound());
+}
+
+#[test]
+fn a_driver_that_cant_isnt_loaded_again_and_again() {
+    let mut b = Bench::new("stubborn", with_a_driver());
+    b.world.world().fails = Some("no lamp");
+    b.r().settings.started = true;
+    b.r().choose(Some("driver".into()), Some("driver".into()));
+    let first = b.world.world().opens;
+    // every try stirs the devices up, which the next look sees at once
+    let passes = |b: &mut Bench| {
+        b.r().looked -= Duration::from_secs(2);
+        b.r().tick();
+        b.r().tried -= Duration::from_secs(60);
+        b.r().tick();
+    };
+    for _ in 0..10 { passes(&mut b) }
+    assert_eq!(b.world.world().opens, first + 1, "once more by itself");
+    assert!(!b.r().tries());
+    // something is plugged in
+    b.world.world().devices.push(Nature::new("Other", 1, 1, 48000.0));
+    for _ in 0..10 { passes(&mut b) }
+    assert_eq!(b.world.world().opens, first + 2);
+    b.world.world().fails = None;
+    b.r().try_again();
+    assert!(b.world.runs() && b.r().can_sound());
+    // another device is tried for as long as it takes
+    b.r().choose(Some("box in".into()), Some("box out".into()));
+    b.world.world().fails = Some("busy");
+    b.r().open();
+    let before = b.world.world().opens;
+    for _ in 0..4 { passes(&mut b) }
+    assert!(b.world.world().opens >= before + 4);
+}
+
+#[test]
+fn a_driver_that_took_the_program_down_waits_for_the_player() {
+    let mut b = Bench::new("wary", with_a_driver());
+    b.r().choose(Some("driver".into()), Some("driver".into()));
+    b.r().settings.started = true;
+    assert_eq!(b.r().settings.loading.as_deref(), Some("driver"), "it may still fall over");
+    b.later();
+    assert_eq!(b.r().settings.loading, None);
+    b.r().open();
+    b.begin();
+    assert!(b.world.runs(), "after a good end it is opened");
+    // as the file is while a driver is loaded
+    b.rig = None;
+    let store = Store::new(b.dir.clone());
+    let mut s = store.settings().0;
+    s.loading = Some("driver".into());
+    store.keep_settings(&s).unwrap();
+    let n = b.world.world().opens;
+    b.begin();
+    assert!(!b.world.runs() && matches!(&b.r().silence, Some(Silence::Trouble(t)) if t.contains("loaded Driver")), "{:?}", b.r().silence);
+    for _ in 0..3 { b.later(); }
+    // nor at the start after that, if the player has done nothing
+    b.begin();
+    b.later();
+    assert_eq!(b.world.world().opens, n);
+    b.r().try_again();
+    assert!(b.world.runs());
+}
+
 #[test]
 fn a_device_that_stops_as_soon_as_it_starts_is_not_opened_again_and_again() {
     let mut b = Bench::playing("stops");

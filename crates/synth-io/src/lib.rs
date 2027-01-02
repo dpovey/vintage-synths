@@ -1,11 +1,15 @@
 //! Sound in and out for a program of ours that hears something: the devices there are, and one stream with input and output together. Core Audio is behind it on a
-//! Mac (`mac.rs`), WASAPI on Windows (`windows.rs`), and a made-up system in tests (`made_up.rs`). The pedalboard plays through it, and the app when a
+//! Mac (`mac.rs`), WASAPI on Windows (`windows.rs`) or an interface's ASIO driver (`asio.rs`), and a made-up system in tests (`made_up.rs`). The pedalboard plays through it, and the app when a
 //! vocoder is on. What only plays has less to keep in step, and the app uses `cpal` for it.
 
+#[cfg(any(windows, test))]
+pub mod asio;
 pub mod follow;
 #[cfg(target_os = "macos")]
 pub mod mac;
 pub mod made_up;
+#[cfg(any(windows, test))]
+mod number;
 #[cfg(windows)]
 pub mod windows;
 
@@ -22,6 +26,10 @@ pub struct Device {
     pub outputs: Vec<String>,
     /// The computer's own microphone or loudspeakers.
     pub built_in: bool,
+    /// It goes with no other device: its driver gives both ways at once (ASIO).
+    pub whole: bool,
+    /// Its channels are a guess until it has been opened.
+    pub unread: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -65,6 +73,11 @@ pub trait Stream {
     fn start(&mut self) -> Result<(), String>;
     /// It has ended by itself, or no longer is what it was: unplugged, or at another rate.
     fn lost(&self) -> bool;
+    /// Whether the driver has a window with settings of its own.
+    fn has_panel(&self) -> bool {
+        false
+    }
+    fn show_panel(&self) {}
 }
 
 pub trait System {

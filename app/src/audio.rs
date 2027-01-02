@@ -257,9 +257,9 @@ impl Audio {
         a
     }
 
-    /// Every input.
+    /// Every input that can go with the app's output. An ASIO driver is its own output, which the app can't choose yet.
     pub fn inputs(&self) -> Vec<Device> {
-        self.system.as_ref().map_or(Vec::new(), |s| s.devices().into_iter().filter(|d| !d.inputs.is_empty()).collect())
+        self.system.as_ref().map_or(Vec::new(), |s| s.devices().into_iter().filter(|d| !d.inputs.is_empty() && !d.whole).collect())
     }
 
     pub fn choose_input(&mut self, input: Option<String>, channel: u32) {

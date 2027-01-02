@@ -148,16 +148,35 @@ If that runs out, there is a gap, and it keeps 0.5 ms more from then on, up to 1
 
 **Delay:** two blocks of the output, one of the input, and 0.8 ms; more if the calls come unevenly. With 3 ms blocks that is about 10 ms, and what the device adds.
 
-**What it can't do:** ASIO. Interfaces on Windows are quickest with it, and many programs use nothing else. Steinberg's SDK comes under its own licence or the GPL, and this project takes no GPL code. So it is a decision of its own.
+### ASIO
+
+An interface's maker often gives a driver of this kind. Input and output come in one call, by one clock, so nothing has to be kept in step: the delay is two blocks and what the interface adds.
+
+**No Steinberg kit.** Their SDK comes under an agreement of its own or the GPL, and this project takes no GPL code. A driver is a COM object that Windows loads into the program, so a description of its 21 calls is enough. `asio.rs` describes them in our own words, after [NAudio](https://github.com/naudio/NAudio) (MIT; its notice is in `THIRD-PARTY.txt`).
+We found nothing that asks a licence for calling a driver without the kit, but didn't read Steinberg's agreement itself, and this isn't a lawyer's view.
+
+- **The list comes from the registry** (`HKEY_LOCAL_MACHINE\SOFTWARE\ASIO`). To ask a driver for its channels is to load it, and some then take the interface or show a window. So a driver counts as one input and two outputs until it has been opened once.
+- **One at a time.** A driver's calls don't say whose they are. Input and output are the same driver, and the choice of one brings the other along.
+- **A thread of its own** loads the driver, and passes on the messages for its windows. The blocks come on the driver's thread.
+- **The block** is the nearest that the driver allows. If it refuses that, it gets the one that it likes best.
+- **When the driver asks for a new start** (another block or rate, chosen in its window), the board opens it again, but not while that window keeps the driver busy. A block that was chosen there then replaces ours. So does the driver's favourite if it objects within 2 seconds.
+- **A driver that can't open** is tried once more by itself, then again when Windows says that a device has come or gone, or when the player presses "Try again". It is in the registry without its interface too, and may show a message each time.
+- **A driver that crashes** takes the program down, as it runs inside it. So the program notes which driver it is loading. If that note is still there at the next start, it waits for the player.
+- **A driver that hangs** keeps its thread. The window goes on and the board is taken from it; another ASIO driver then waits until it lets go.
+- **The synth app** doesn't offer these drivers yet: its output is chosen apart from its input.
+
+### What has been checked
 
 | Checked | How |
 |---|---|
 | The following: clocks up to 500 millionths apart, 44.1 to 48 and 96 to 44.1 kHz, calls up to 4 ms late, gaps of 10 to 100 ms at either side, an input that stops for a while, a device that starts slowly | tests with made-up clocks; what isn't the tone is at least 66 dB below it |
 | The window with 0.5.0's 30 pedals, and the list of devices | under Wine |
 | Sound out and in again, and the tests of the Windows part | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone. 12 of 15 recordings had no gap, in blocks of 96, 256 and 480; the other three had one or two (F-2065) |
-| The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512. The check allows two gaps in 15 s and a second try; the faults that it is for mostly made 11 and more |
+| The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512, and through FlexASIO. The check allows two gaps in 15 s and a second try; the faults that it is for mostly made 11 and more |
+| ASIO: every kind of number, the order of the calls, drivers that refuse, hang, ask for a new start, have their window open or call from another thread to the last moment | a made-up driver in `asio_tests.rs`, on a Mac and on Windows |
+| ASIO: sound out and in again | GitHub's Windows, with [FlexASIO](https://github.com/dechamps/FlexASIO), a free driver that plays through Windows' own devices, over the same virtual cable: `--cable FlexASIO FlexASIO`. Every click and the tone came back in blocks of 128 to 1024, without a gap in 12 recordings of 15 s with the cable shared; taken alone, nine of 12 had one to three (F-2070) |
 | Windows' refusal of the microphone: the message | the same computer, which refused it at first |
-| **Not checked:** a real interface, a guitar, a device pulled out while playing, whether the delay it shows is right (the virtual cable adds 8 to 120 ms of its own, other ones each time), Windows 11 | needs somebody with a PC: [what to try](#what-to-try-with-a-guitar), steps 1 to 10 |
+| **Not checked:** a real interface, by ASIO or without, a guitar, a device pulled out while playing, whether the delay it shows is right (the virtual cable adds 8 to 120 ms of its own, other ones each time), Windows 11 | needs somebody with a PC: [what to try](#what-to-try-with-a-guitar), steps 1 to 10 |
 
 ## Cost
 
