@@ -122,12 +122,12 @@ re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
 if [[ -n "${CABLE:-}" ]]; then
   for n in 64 256 512; do
     f="$L/cable-$n.txt"
-    # GitHub's computers stop for a moment now and then: a second try, if the first has a gap
+    # a gap or two in 20 s are this shared computer's: another program had them there too (F-2056). What was wrong with ours made 11 and more
     for _ in 1 2; do
       win "$board" --cable "CABLE Output" "CABLE Input" --frames $n --for 20 > "$f" || true
-      grep -q 'clicks took.* with 0 breaks' "$f" && break
+      grep -q 'clicks took.* with [0-2] breaks' "$f" && break
     done
-    grep -q 'clicks took.* with 0 breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
+    grep -q 'clicks took.* with [0-2] breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
   done
 fi
 
