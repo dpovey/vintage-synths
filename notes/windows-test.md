@@ -38,8 +38,8 @@ Write down:
 
 1. Double-click the installer. Windows will probably warn "Windows protected your PC": choose More info > Run anyway. Note
    whether it did. If there is no "Run anyway", stop and note the exact words.
-2. Choose "Install for all users", then "Everything": the app, and every synth and effect.
-3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 32 plug-ins, and that `C:\Program Files\Common Files\CLAP` has
+2. Choose "Install for all users", then "Everything": both apps, and every synth and effect.
+3. Check that `C:\Program Files\Common Files\VST3` has a folder for each of the 70 plug-ins, and that `C:\Program Files\Common Files\CLAP` has
    none of ours.
 
 ## 2. The app
@@ -51,10 +51,14 @@ Write down:
 | Synth | The whole panel shows, with sharp lettering | Clicking a key on the panel makes a sound | A knob or slider follows the mouse and changes the sound | Another preset loads from the list |
 |---|---|---|---|---|
 | Bass-R81 | | | | |
+| Drum-K66 | | | | |
 | Drum-K79 | | | | |
+| Drum-R78 | | | | |
 | Drum-R80 | | | | |
 | Drum-Ob80 | | | | |
 | Drum-L82 | | | | |
+| Drum-R81 | | | | |
+| Drum-R83 | | | | |
 | Mono-K78 | | | | |
 | Mono-R82 | | | | |
 | Poly-S78 | | | | |
@@ -83,6 +87,8 @@ Write down:
 4. If there is no sound, check the sound output chosen in Windows and, if it offers one, in the app.
 5. Close the app and open it again. Does it start normally?
 6. On a PC with a MIDI keyboard: plug it in and play. Does the sound feel late? A VM can't answer this.
+
+7. With a guitar and an audio interface: open Vintage Pedalboard from the Start menu too, and go through [what to try](pedalboard.md#what-to-try-with-a-guitar).
 
 ## 3. A plug-in in REAPER
 

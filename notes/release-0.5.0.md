@@ -5,11 +5,11 @@ The website takes some of these sections by their headings. The links are whole 
 
 ---
 
-Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 31 synths and 32 effects as plug-ins, and an app that plays the synths without other music software, for the Mac and Windows; on the Mac also an app to play a guitar through the effects. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
+Software versions of classic synths, and of effects from them, with panels that look and work like hardware. This is a beta: 32 synths and 38 effects as plug-ins, an app that plays the synths without other music software, and one to play a guitar through the effects, for the Mac and Windows. Free, with the source code under the MIT licence. [See and hear them all](https://github.com/dpovey/vintage-synths#readme), or [play the synths in your browser](https://dpovey.github.io/vintage-synths/play/) before you install anything.
 
 An independent project, not made or endorsed by the makers of the originals.
 
-New since 0.3.0 are eight synths, 25 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
+New since 0.3.0 are nine synths, 31 effects, an app for guitarists and a hands-on guide to circuits. Six synths play from more of their originals' circuits. There was no 0.4.0.
 
 ### Before you install it over an older version
 
@@ -28,12 +28,17 @@ New since 0.3.0 are eight synths, 25 effects, an app for guitarists and a hands-
 - **[Mono-Ob74](https://github.com/dpovey/vintage-synths/blob/main/plugins/monoob74/README.md),** based on the Oberheim SEM 1A, for one note or four. Its filter is calculated part by part from the original's circuit diagram. Its own patches take 2 to 9 % of a core, and four notes with everything turned up as much as 24.
 - **[Drum-R78](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr78/README.md),** a rhythm box based on the Roland CR-78. All fourteen voices are calculated from the parts of their circuits. It has 34 rhythms of our own in the styles that the original's buttons name, variations, fills and four programs that you draw. It takes 5 to 13 % of a core with a rhythm running.
 - **[Drum-K66](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumk66/README.md),** a drum machine based on the Korg Mini Pops 7 of 1966: fifteen voices calculated from its circuit, and twenty rhythms of our own. How long its coils ring is partly fitted to a recording of one unit. With VOLUME near the top, many voices struck together are rounded off. It takes about 8 % of a core with a rhythm running, 17 at most.
+- **[Drum-R81](https://github.com/dpovey/vintage-synths/blob/main/plugins/drumr81/README.md),** a small drum machine based on the Roland TR-606. All seven drums are calculated from the parts of their circuits; only the length of the pulse that strikes them was read from a recording. The open hi-hat lasts about a beat, whatever the tempo, as on the original. You write patterns of up to sixteen steps, with a second one and a fill. It takes 11 to 16 % of a core with its own patterns.
+
+**Played by hand, with every stroke of another loudness,** Drum-K66, Drum-R78 and Drum-R81 take more: 28 to 45 % of a core if every drum is struck eight times a second, and 41 to 53 with QUALITY at FINE.
 
 The two organs and Mono-Ob74 haven't been compared with a real one.
 
 ### New effects
 
 **Turn your speakers down before you turn up the feedback of Echo-Bo81, Echo-Eh78, Echo-R77 or Pitch-Ev75.** Past a point the echo grows by itself, and its peaks go beyond full scale. One note is enough to start it, and at short delays of Echo-Eh78 even a track's faint noise.
+
+**Filter-Sy75 can be loud too:** with all its knobs up, a soft note at its peak comes out 36 dB louder. Turn its VOLUME down as you turn up GAIN or BANDWIDTH.
 
 Each is calculated part by part from its original's circuit, apart from some parts that are models, which the manuals name: the steel sheet of Plate-Et57, the tape of Echo-R77 and the turning horn and drum of Rotor-Le63 among them. "Processor" is the share of one core of an M5 Pro that music takes, such as a guitar; loud noise takes up to five times as much.
 
@@ -46,7 +51,9 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Phase-Mu75](https://github.com/dpovey/vintage-synths/blob/main/plugins/phasemu75/README.md) | Musitronics Mu-Tron Bi-Phase | two phasers in a row or side by side, with two sweep generators and a pedal | 3.5 % |
 | [Phase-Eh74](https://github.com/dpovey/vintage-synths/blob/main/plugins/phaseeh74/README.md) | Electro-Harmonix Small Stone | a phaser with one knob, and a switch for more peaks and a longer, slower sweep | 6 to 7 % |
 | [Flange-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/flangeeh78/README.md) | Electro-Harmonix Deluxe Electric Mistress | a flanger | 2 % |
+| [Flange-An79](https://github.com/dpovey/vintage-synths/blob/main/plugins/flangean79/README.md) | A/DA Flanger | a flanger with a very wide sweep, from 15 ms to 0.4, a switch for even or odd harmonics, and a threshold below which only the clean sound is left | up to 12 %, held at its shortest delay 18 % |
 | [Chorus-R79](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusr79/README.md) | Roland Dimension D | a studio chorus with four buttons, which widens a sound and hardly moves it | 4 to 5 % |
+| [Chorus-Bo79](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusbo79/README.md) | Boss CE-2 | a mono chorus with two knobs | 4 % |
 | [Chorus-Bo85](https://github.com/dpovey/vintage-synths/blob/main/plugins/chorusbo85/README.md) | Boss DC-2 Dimension C | a stereo chorus with four buttons | 3 to 4 % |
 | [Echo-R77](https://github.com/dpovey/vintage-synths/blob/main/plugins/echor77/README.md) | Roland RE-301 | a tape echo with three heads, sound on sound, a chorus and a spring, in milliseconds or by the song's tempo | 5 to 8 % |
 | [Echo-Eh78](https://github.com/dpovey/vintage-synths/blob/main/plugins/echoeh78/README.md) | Electro-Harmonix Deluxe Memory Man | a dark echo of 40 to 520 ms with a chorus and a vibrato | 3 to 4 % |
@@ -56,28 +63,33 @@ Each is calculated part by part from its original's circuit, apart from some par
 | [Wah-Du82](https://github.com/dpovey/vintage-synths/blob/main/plugins/wahdu82/README.md) | Dunlop Cry Baby | a wah: drag its treadle, automate it, or use a foot pedal over MIDI | 2 % |
 | [Filter-Ma74](https://github.com/dpovey/vintage-synths/blob/main/plugins/filterma74/README.md) | Maestro FSH-1 | a filter that opens with each note, or jumps at each beat of a clock | 2 % |
 | [Filter-Mu72](https://github.com/dpovey/vintage-synths/blob/main/plugins/filtermu72/README.md) | Musitronics Mu-Tron III | a filter that each note sweeps up or down, the harder you play the further; its lamp follows your playing while it is off, so it starts in the right place when you switch it on | 3 % |
+| [Filter-Sy75](https://github.com/dpovey/vintage-synths/blob/main/plugins/filtersy75/README.md) | Systech Harmonic Energizer | a filter that lifts out one band, as a wah does that stands still, and overdrives it | 3 % |
 | [Drive-Ib79](https://github.com/dpovey/vintage-synths/blob/main/plugins/driveib79/README.md) | Ibanez Tube Screamer | an overdrive; its successor and the Boss SD-1 on a switch | 6 % |
 | [Drive-Pc79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drivepc79/README.md) | ProCo Rat | a distortion whose circuit you can change | 8 % |
 | [Fuzz-Eh70](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzeh70/README.md) | Electro-Harmonix Big Muff | a fuzz in four versions, from about 1972 to the 1990s | 5 % |
 | [Fuzz-Da66](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzda66/README.md) | Dallas Arbiter Fuzz Face and Dallas Rangemaster | three fuzzes and a treble booster, with the guitar's pickup and volume knob | 3 to 6 % |
 | [Fuzz-Se73](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzse73/README.md) | Shin-ei FY-2 | a harsh fuzz with the middle taken out | 4 % |
 | [Fuzz-Ty75](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzty75/README.md) | Tycobrahe Octavia | a fuzz that puts an octave on top of soft and high notes; on a switch the older pedal that the Octavia was made after, whose BOOST goes down further, for a much clearer octave on soft and medium notes | 5 to 6 % |
+| [Fuzz-If75](https://github.com/dpovey/vintage-synths/blob/main/plugins/fuzzif75/README.md) | Interfax Harmonic Percolator | a thick fuzz with a lot of the octave above, from one germanium and one silicon transistor; two sets of values on a switch | 5 % |
 | [Comp-Te62](https://github.com/dpovey/vintage-synths/blob/main/plugins/compte62/README.md) | Teletronix LA-2A | a leveling amplifier for voices, basses and whole tracks | 3 % |
 | [Comp-Ad72](https://github.com/dpovey/vintage-synths/blob/main/plugins/compad72/README.md) | Audio & Design F760X "Compex" | a compressor, a peak limiter and an expander or gate | 7 to 9 % |
+| [Comp-Ur70](https://github.com/dpovey/vintage-synths/blob/main/plugins/compur70/README.md) | UREI 1176LN | a limiter that acts within a tenth of a millisecond, for drums, voices and basses; all four ratio buttons go in at once | 4 to 6 % |
+| [Eq-Pu61](https://github.com/dpovey/vintage-synths/blob/main/plugins/eqpu61/README.md) | Pultec EQP-1A | a studio's valve equalizer that can boost and cut the same bass at once | 6 % in mono, 11 % in stereo |
 
 As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal to its parameter there.
 
 **You can change [Drive-Pc79](https://github.com/dpovey/vintage-synths/blob/main/plugins/drivepc79/README.md)'s circuit while you play.** CIRCUIT opens its drawing. Put in one of eight known changes, such as the Turbo RAT's red LEDs, or click a part and change its value, take it out, bridge it or add another. Your project keeps what you did.
 
-### Vintage Pedalboard, for the Mac
+### Vintage Pedalboard
 
-[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app to play an electric guitar through 30 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
+[Vintage Pedalboard](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md) is an app for the Mac and Windows to play an electric guitar through 36 of the effects, all but the two vocoders, without other music software. They stand on a board as pedals: change their order, hide them and add more while you play. You need an audio interface or a mixer with an instrument input, and an amplifier or something that sounds like one, as the app has none.
 
-- **macOS asks whether it may use the microphone,** because to macOS every sound input is one. The app records nothing but what you put on Tape-70, and sends nothing anywhere.
+- **macOS asks whether it may use the microphone,** because to macOS every sound input is one. Windows doesn't ask. The app records nothing but what you put on Tape-70, and sends nothing anywhere.
 - **Start with the volume low and the headphones off your ears.** If the sound comes back into its own input it howls. The app listens for that and turns itself off, but it can take some seconds, sometimes more than a minute, and it misses some cases, above all with Rotor-Le63 at FAST or a fast square sweep of Phase-Mu75. So use headphones, or keep the loudspeakers well away from the guitar and any microphone. It doesn't protect your hearing. [What it misses](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#if-it-howls).
 - **Loud playing without rests can look like such a loop, and the app then tests it:** it turns the sound down for an eighth of a second. Every third time it goes silent instead, for as long, or for up to a second if you mute the strings just then. You may hear such a silence up to four times in the first minute, and about once a minute after.
-- **A usual board of four pedals takes about 15 % of one core of an M5 Pro.** All 30 switched on at once are too much for it.
-- **Nobody has played a real guitar through it yet.**
+- **A usual board of four pedals takes about 15 % of one core of an M5 Pro.** All 36 switched on at once are too much for it.
+- **On Windows** it uses Windows' own way to the sound device. With short blocks it takes the device for itself, so other programs are silent meanwhile. [More about it](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#on-windows).
+- **Nobody has played a real guitar through it yet,** and the Windows one has never run on a real PC or with a real interface, only through a virtual cable.
 
 ### Settings to change in your own projects
 
@@ -138,6 +150,7 @@ The patches that come with these synths are set again where they needed it. Your
 - **Drum-R80 and Drum-K79 calculate more finely in a bounce,** so it can differ very slightly from what you heard. Their new switch QUALITY at FINE comes closer to it live, for nearly twice the processor time.
 - **Choruses go on through rests.** The chorus in every synth's effects, Chorus-R82 and Ensemble-A74 no longer stop turning while nothing plays, as the originals never do. After a pause, notes meet another point of the sweep than before.
 - **[Ensemble-A74](https://github.com/dpovey/vintage-synths/blob/main/plugins/ensemblea74/README.md)** is a little brighter above 5 kHz, and the String-A74 oscillator of [Frankensynth-26](https://github.com/dpovey/vintage-synths/blob/main/plugins/frankensynth26/README.md) a little fuller, by 1.3 dB at most in its lowest harmonic.
+- **What you change in a synth's effects while nothing plays** holds from the next note's first sample. Before, the next note could start much too loud after you turned the compressor's level down, or bend with the chorus. With the pitch shifter on, a note after a pause is no longer too soft at its start.
 - **When your music software resets a synth, it is silent at once.** In 13 synths the last notes' ends could still be heard, for example at the start of a bounce. Effects that sweep, such as the chorus, now also start from the same place each time.
 - **[Tape-70](https://github.com/dpovey/vintage-synths/blob/main/plugins/tape70/README.md) at SONG keeps its phrase when the tempo changes inside the recorded bars.** With some block sizes, what was recorded before the change was lost.
 - **Novation Launchkey MK2:** PLAY and STOP run Desk-E71's sequencer, as its manual already said. STOP no longer freezes [Talk-E76](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke76/README.md), [Talk-E77](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md) or their Inserts.
@@ -173,7 +186,7 @@ To see that your copy is the one we published, run `shasum -a 256` in Terminal w
 
 ## How close to the originals
 
-- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68, Plate-Et57 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
+- **Partly checked against recordings of the originals:** Bass-R81, Digi-C84, Drum-K66, Drum-K79, Drum-R78, Drum-R80, Drum-R81, Drum-R83, Duo-A78, Grid-E71, Hybrid-R87, Mono-K78, Mono-M70, Mono-R82, Poly-R82, Quad-R78, Sample-F83, String-A74, Twin-Y77, Chorus-R82, Comp-Te62, Comp-Ur70, Drive-Ib79, Drive-Pc79, Ensemble-A74, Flange-Eh78, Fuzz-Eh70, Phase-Cm74, Phase-Mx75, Phase-Se68, Plate-Et57 and Wah-Du82. Some recordings are of a close relative: a CZ-1 for Digi-C84, a RAT2 for Drive-Pc79, a Tube Screamer Mini for Drive-Ib79. [What agreed and what didn't](https://github.com/dpovey/vintage-synths/blob/main/notes/recordings.md).
 - **Fitted to measurements of the originals' sounds:** the drums of Drum-Ob80 and Drum-L82.
 - **Made from manuals, circuits and descriptions, and not compared with an original:** the others.
 - **No sound is copied from an original.** The waves of Table-P82, the sampled sounds of Hybrid-R87 and Sample-F83, and Drum-R83's hi-hats, crash and ride are ours; the drums of Drum-Ob80 and Drum-L82 are ours or free recordings of other drums.
@@ -183,7 +196,7 @@ The end of each manual says what was measured and what was left out.
 
 ## Windows
 
-**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 31 synths and 32 effects, as VST® 3, and the app for the synths. Vintage Pedalboard is for the Mac only.
+**A beta that nobody has played on a real PC.** It was built and tested only on GitHub's computers, which run Windows Server 2025 and have no sound and no graphics card. We have not tried it on Windows 11. It holds the same 32 synths and 38 effects, as VST® 3, and both apps. Vintage Pedalboard was tried there only through a virtual sound cable: no interface, no guitar.
 
 It is meant for Windows 11 on an Intel or AMD processor. [Live control](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md) doesn't work there yet, and Digi-Y83, Digi-C84 and Hybrid-R87 can't load or save patch files there.
 
@@ -202,9 +215,9 @@ If Smart App Control is on, Windows blocks the installer without offering *Run a
 - **Knobs on your controller:** a move made while the synth's window is closed is heard and saved with the project. But your music software records no automation from it, and may not ask you to save.
 - **Novation Launchkey MK3 and MK4:** their knobs and faders are bound by the numbers in Novation's guides, and not tried on either keyboard. The MK2's are what one really sends, but its transport buttons haven't been tried with the synths yet, and may start your music software's song instead. [Any controller's can be learned](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#controllers).
 - **Changing format:** a project saved with the Audio Unit doesn't find its settings in the VST 3.
-- **The app** plays one synth at a time and has no sound input, so the vocoders and Mono-K78 Insert are plug-ins only, and on Windows all effects.
-- **A bounce with another buffer size isn't an exact copy** in 17 of our 33 synths and vocoders. The notes stay where they are; drift, noise and slow sweeps fall a little differently.
-- **The [effects in every synth](https://github.com/dpovey/vintage-synths/blob/main/docs/using.md#effects-in-every-synth) after a pause:** with the pitch shifter on, the next note is 5 to 7 dB too soft for its first tenth of a second. A knob turned during the pause only starts to move as that note begins: its first 50 ms can be much too loud after you turn the compressor's level down, and the chorus can bend it. The next release mends both.
+- **The app** plays one synth at a time and has no sound input, so the vocoders and Mono-K78 Insert are plug-ins only. The other effects are in Vintage Pedalboard.
+- **A bounce with another buffer size isn't an exact copy** in 19 of our 34 synths and vocoders. Drift, noise and slow sweeps fall a little differently, and Duo-A78's sample and hold plays other notes.
+- **Soft strokes by hand on Drum-R80 and Drum-R83:** one after a louder stroke of the same drum turns down what still rings, and starts too loud itself. On Drum-R83 a soft closed hi-hat does the same to the open one.
 
 ## If something is wrong
 

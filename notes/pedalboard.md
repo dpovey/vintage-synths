@@ -153,7 +153,7 @@ If that runs out, there is a gap, and it keeps 0.5 ms more from then on, up to 1
 | Checked | How |
 |---|---|
 | The following: clocks up to 500 millionths apart, 44.1 to 48 and 96 to 44.1 kHz, calls up to 4 ms late, gaps of 10 to 100 ms at either side, an input that stops for a while, a device that starts slowly | tests with made-up clocks; what isn't the tone is at least 66 dB below it |
-| The window with 0.5.0's 30 pedals, and the list of devices | under Wine |
+| The window with 30 of its 36 pedals, and the list of devices | under Wine |
 | Sound out and in again, and the tests of the Windows part | GitHub's Windows, through [VB-CABLE](https://vb-audio.com/Cable/), a virtual cable: `--cable` sends clicks and a tone. 12 of 15 recordings had no gap, in blocks of 96, 256 and 480; the other three had one or two (F-2065) |
 | The program from the installer | the same computer and cable, asked for blocks of 64, 256 and 512. The check allows two gaps in 15 s and a second try; the faults that it is for mostly made 11 and more |
 | Windows' refusal of the microphone: the message | the same computer, which refused it at first |
