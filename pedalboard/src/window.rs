@@ -689,7 +689,7 @@ impl Window {
             ComboBox::from_id_salt("block").width(156.0).selected_text(format!("{now} samples")).show_ui(ui, |ui| for b in BLOCKS {
                 ui.selectable_value(&mut to, b, format!("{b} samples: {:.1} ms twice", ms(b, rate)));
             });
-            if let Some((text, tip)) = self.delay() { ui.label(dim(text)).on_hover_text(tip); }
+            if let Some((time, tip)) = self.delay() { ui.label(dim(format!("{time} from string to speaker"))).on_hover_text(tip); }
         });
         ui.end_row();
         if to != now { self.rig.choose_frames(to) }

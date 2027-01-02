@@ -108,7 +108,7 @@ Write down:
 
 ## 4. Uninstall
 
-1. Close REAPER and the app. In Settings > Apps > Installed apps, uninstall Vintage Synths.
+1. Close REAPER and the app. In Settings > Apps > Installed apps, uninstall Vintage Sims 0.5.0.
 2. Check that the VST3 folder from section 1 no longer holds our synths. If `C:\Program Files\Vintage Synths` is still there, it
    should hold only the three Mesa files.
 3. In the VM, delete the REAPER folder and shut the VM down. Check the Mac's free space again.

@@ -1,5 +1,5 @@
 Vintage Sims: notices for the software, fonts and sounds inside
-=================================================================
+===============================================================
 
 Vintage Sims itself is under the MIT licence; see LICENSE.
 

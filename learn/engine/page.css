@@ -1,6 +1,6 @@
 /* The site's colours: Drum-R80's grey face, black vinyl, and the orange of its step buttons. */
 :root {
-  --face: #b4b8ba; --raised: #c6cacb; --ink: #16181a; --quiet: #363a3d; --line: #878d90; --link: #0a3f6e; --paper: #f3f3ee; --hot: #8f2f08; --hot-soft: #f6d9c4; --cool: #0d4f86; --ghost: #8b9195;
+  --face: #b4b8ba; --raised: #c6cacb; --ink: #16181a; --quiet: #363a3d; --line: #878d90; --link: #0a3f6e; --paper: #f3f3ee; --hot: #7d2806; --hot-soft: #f6d9c4; --cool: #0d4f86; --ghost: #575d61;
   --cap: #f4801f; --cap-low: #bd5b0e; --cap-ink: #17120a; --vinyl: #17181a; color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --face: #2b2f32; --raised: #383d41; --ink: #f1efe6; --quiet: #bcc1c3; --line: #575d62; --link: #8cc6f5; --paper: #202325; --hot: #ff9c5a; --hot-soft: #5a3018; --cool: #8cc6f5; --ghost: #7c8489; } }

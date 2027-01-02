@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+Vintage Sims is the name of the whole project. The two apps in it are Vintage Synths and Vintage Pedalboard.
+
 Software versions of classic synths, and of effects from them, in Rust, with panels that look and work like hardware. They run as
 Audio Units in Logic Pro and MainStage, as VST® 3 plug-ins in [other music software](notes/packaging.md#formats), and the synths also in
 [an app of their own](#play-without-a-daw). MIT licensed.
