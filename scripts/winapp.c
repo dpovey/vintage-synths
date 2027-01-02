@@ -96,6 +96,26 @@ static int let_go_outside(int goes) {
   return took;
 }
 
+// Drags the corner inwards, and has Windows take the mouse away with the button still down, as it does when a dialog opens: that is a release too.
+static int taken_away(void) {
+  HWND place = GetWindow(app, GW_CHILD), p = place ? GetWindow(place, GW_CHILD) : NULL; RECT r = {0};
+  if (!p || !GetClientRect(p, &r) || !r.right) return 0;
+  SIZE was = {r.right, r.bottom}; POINT a = {was.cx - 6 * k, was.cy - 6 * k}; INPUT i = {INPUT_MOUSE};
+  ClientToScreen(p, &a); SetCursorPos(a.x, a.y); Sleep(150);
+  i.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; SendInput(1, &i, sizeof i); Sleep(150);
+  for (int s = 1; s <= 5; s++) { SetCursorPos(a.x - was.cx / 40 * s, a.y - was.cy / 40 * s); Sleep(40); }
+  SendMessageA(p, WM_CANCELMODE, 0, 0);
+  resized(was);
+  GetClientRect(p, &r);
+  i.mi.dwFlags = MOUSEEVENTF_LEFTUP; SendInput(1, &i, sizeof i); Sleep(300);
+  int took = r.right < was.cx;
+  // one that didn't take may do so now
+  GetClientRect(p, &r); SIZE now = {r.right, r.bottom};
+  click(p, now.cx - 6 * k, now.cy - 6 * k, was.cx, was.cy);
+  resized(now);
+  return took;
+}
+
 int main(int argc, char **argv) {
   if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
   char line[1024], said[4096] = "";
@@ -139,6 +159,7 @@ int main(int argc, char **argv) {
     printf("%s it is larger\n", ok(a.cx > b.cx));
     int goes = 3, took = let_go_outside(goes);
     printf("%s let go outside the window at once, %d of %d drags took\n", ok(took == goes), took, goes);
+    printf("%s let go when the mouse is taken away\n", ok(taken_away()));
     p = panel("after them", &a);
     int high = GetSystemMetrics(SM_CYSCREEN); RECT before; GetWindowRect(app, &before);
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k + high, a.cy - 6 * k + high);
