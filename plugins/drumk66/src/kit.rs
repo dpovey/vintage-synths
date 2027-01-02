@@ -90,17 +90,20 @@ impl Set {
 }
 
 #[derive(Clone, Copy)]
-struct Life { awake: bool, quiet: u32 }
+struct Life { awake: bool, quiet: u32, /** The most that its gate has let through since the stroke, in `Noises`' units. */ top: f64 }
 /// A voice rests after this long below these amperes into the bus, which are far below a ten thousandth of a volt at the jack.
 const QUIET_A: f64 = 3e-10;
 const QUIET_S: f64 = 0.08;
 /// The same for the amplifier, in volts at the jack, when all rest.
 const QUIET_V: f64 = 1e-5;
-/// Volts of a gate's charge from where nothing more is heard of its voice: 0.36 above what the emitters stand on, which opens a transistor for a hundredth of a microampere, and it begins with
-/// a tenth of a milliampere and more.
+/// Volts of a gate's charge above which its voice sounds on: 0.36 above what the emitters stand on, which opens a transistor for a hundredth of a microampere, and it begins with a tenth of a
+/// milliampere and more. Below that it sounds on for as long as it gives more than `HEARD` of its loudest: the noise, and above all the quijada's edges, come to the base on top of the charge and
+/// go on opening it, down to 0.65 V of charge (F-2076). From `EMPTY_V` down nothing does.
 const SHUT_V: f64 = 1.56;
+const EMPTY_V: f64 = 0.5;
+const HEARD: f64 = 0.0005;
 
-const STILL: Life = Life { awake: false, quiet: 0 };
+const STILL: Life = Life { awake: false, quiet: 0, top: 0.0 };
 
 /// Every voice's circuits once. Strokes of one drum that are as loud as each other go into the same.
 #[derive(Clone)]
@@ -137,12 +140,13 @@ impl Copy {
     fn next(&mut self, set: &Set, s: &Shared, pace: &Pace, settled: u32, sums: &mut [f64; DRUMS]) {
         let pins: [bool; DRUMS] = self.left.each_mut().map(|left| { let on = *left > 0.5 * s.dt; *left = (*left - s.dt).max(0.0); on });
         let volts = |d: Drum| if pins[d as usize] { STRIKES } else { RESTS };
-        let mut sends = [0.0; DRUMS];
+        let (mut sends, mut through) = ([0.0; DRUMS], [0.0; GATES]);
         for (i, d) in RINGS.into_iter().enumerate() { if self.awake(d) { sends[d as usize] = self.rings[i].next(volts(d)) } }
         if self.gated() {
             let (bases, mut open) = (self.noises.bases(), [0.0; GATES]);
             for (i, d) in GATED.into_iter().enumerate() { if self.awake(d) { open[i] = self.gates[i].next(volts(d), bases[i], set.trimmers[i]) } }
             let [cymbals, hat, snare1, snare2, tambourine, quijada] = self.noises.next(open, s.hiss, s.edges, &set.moves);
+            through = [cymbals, cymbals, hat, snare1, snare2, tambourine, quijada];
             sends[Drum::Cymbal1 as usize] = cymbals;
             sends[Drum::Hat as usize] = hat;
             sends[Drum::Snare1 as usize] = snare1;
@@ -159,8 +163,15 @@ impl Copy {
         for d in Drum::ALL {
             let i = d as usize;
             if !self.life[i].awake { continue }
-            let sounds = match d.gate() { Some(g) => self.gates[g as usize].held > SHUT_V + self.sounds[own(d)].sooner(), None => sends[i].abs() > QUIET_A };
             let l = &mut self.life[i];
+            let sounds = match d.gate() {
+                Some(g) => {
+                    let (held, y) = (self.gates[g as usize].held, through[g as usize].abs());
+                    l.top = l.top.max(y);
+                    held > SHUT_V + self.sounds[own(d)].sooner() || held > EMPTY_V && y > HEARD * l.top
+                }
+                None => sends[i].abs() > QUIET_A,
+            };
             l.quiet = if sounds || pins[i] { 0 } else { l.quiet + 1 };
             if self.sounds[own(d)].ended() || l.quiet > settled { self.rest(d) }
         }
@@ -230,7 +241,7 @@ impl Kit {
             for o in Drum::ALL { if own(o) == own(d) { c.rest(o) } }
             c.sounds[own(d)] = sounds;
         }
-        c.life[d as usize] = Life { awake: true, quiet: 0 };
+        c.life[d as usize] = Life { awake: true, quiet: 0, top: 0.0 };
         if let Some(g) = d.gate() { c.gates[g as usize].strike() }
         c.left[d as usize] = seconds;
         (self.awake, self.quiet) = (true, 0);
