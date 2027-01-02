@@ -280,6 +280,8 @@ impl Window {
                     }
                 }
                 Key::Space => if let Some(id) = chosen { self.rig.step_on(id) },
+                // a pedal's own menu would come back after the large view
+                Key::Enter if ctx.is_context_menu_open() => {}
                 Key::Enter => if self.board.large.take().is_none() && let Some(id) = chosen { self.board.enlarge(id) },
                 Key::H | Key::Backspace | Key::Delete => if let Some(id) = chosen { self.hide(id) },
                 Key::A => self.drawer = !self.drawer,

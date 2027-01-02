@@ -419,7 +419,7 @@ impl Board {
             ui.set_clip_rect(view.with_max_y(view.max.y + 8.0));
             ui.painter().rect_filled(ui.clip_rect(), 10.0, Color32::from_black_alpha(215));
             let r = ui.interact(panel, Id::new(("large", id)), Sense::click_and_drag());
-            close = beside.clicked() && self.opened.1 >= BESIDE;
+            close = beside.clicked() && !(released && self.opened.1 < BESIDE);
             let corner = body.size() == whole && mouse.is_some_and(|m| { let p = share(m) * whole; p.x > whole.x - CORNER && p.y > whole.y - CORNER });
             if let Some(m) = mouse && !item.broken {
                 if l.pressed {
@@ -458,6 +458,8 @@ impl Board {
             let text = p.with_clip_rect(Rect::from_min_max(head.min, pos2(head.max.x - 82.0, head.max.y)));
             text.text(pos2(name.max.x + 12.0, head.center().y + 1.0), Align2::LEFT_CENTER, item.kind.based_on(), FontId::proportional(14.0), DIM);
         });
+        // the keys press its buttons at any time
+        let calm = calm && released;
         if step && !calm { rig.step_on(id) }
         if close && !calm {
             if let Some(l) = self.lying.get_mut(&id) { l.picture.leave() }

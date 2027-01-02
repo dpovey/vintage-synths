@@ -759,3 +759,23 @@ fn a_pedal_that_starts_anew_goes_on_waiting_for_its_switch() {
     let now = d.order()[0];
     assert!(now != ids[0] && d.w().rig.learning == Some(now));
 }
+
+#[test]
+fn the_keys_close_the_large_view_after_a_double_click_and_open_none_under_a_menu() {
+    let (mut d, ids) = Desk::playing("tab", &["phasemx74", "fuzzeh70"]);
+    let metal = d.on(ids[0], 110.0, 250.0);
+    d.click(metal);
+    d.click(metal);
+    d.wait(40);
+    assert_eq!(d.w().board.large, Some(ids[0]));
+    let close = d.find("Close").unwrap();
+    let there = |d: &Desk| d.ctx.memory(|m| m.focused()).and_then(|f| d.ctx.read_response(f)).is_some_and(|r| r.rect.width() < 100.0 && r.rect.contains(close));
+    for _ in 0..200 { if !there(&d) { d.plain(Key::Tab) } }
+    assert!(there(&d));
+    d.plain(Key::Enter);
+    assert_eq!(d.w().board.large, None);
+    for pressed in [true, false] { d.frame(vec![Event::PointerButton { pos: metal, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE }]) }
+    d.wait(3);
+    d.plain(Key::Enter);
+    assert!(d.w().board.large.is_none() && d.find("Show it large").is_some());
+}
