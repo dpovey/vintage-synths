@@ -527,3 +527,32 @@ fn with_copies(copies: usize) -> Kit {
     kit.copies = vec![kit.copies[0].clone(); copies].into();
     kit
 }
+/// A sound that is cut off beside a loud one goes without a step and gets no louder. What is left after 20 ms is the preamplifier's capacitors, which settle slowly.
+#[test]
+fn what_gives_way_goes_without_a_click() {
+    use Drum::*;
+    let mut wrong = vec![];
+    for d in Drum::ALL { for (loud, after) in [(0.1, 0.03), (1.0, 0.015)] {
+        let beside = if matches!(d, Hat | Cymbal1 | Cymbal2) { Snare1 } else { Hat };
+        let play = |with: bool| {
+            let mut kit = Kit::new(96e3);
+            kit.hit(beside, 0.005, 1.0);
+            if with { kit.hit(d, 0.005, loud) }
+            let mut y: Vec<f32> = (0..(after * 96e3) as usize).map(|_| kit.next(&ALL_UP)).collect();
+            if with {
+                assert!(kit.copies[0].sounds[own(d)].awake);
+                kit.cut(0, own(d));
+            }
+            y.extend((0..2880).map(|_| kit.next(&ALL_UP)));
+            y
+        };
+        let own: Vec<f32> = play(true).iter().zip(play(false)).map(|(a, b)| a - b).collect();
+        let (was, is) = own.split_at(own.len() - 2880);
+        let peak = |y: &[f32]| y.iter().fold(0.0f32, |m, y| m.max(y.abs()));
+        let step = |y: &[f32]| y.windows(2).fold(0.0f32, |m, y| m.max((y[1] - y[0]).abs()));
+        let (louder, steeper, left) = (peak(is) / peak(was), step(is) / step(was), peak(&is[1920..]) / peak(was));
+        println!("CUT {d:?} at {loud} after {after} s: {louder:.2} of its peak, {steeper:.2} of its steps, {left:.4} left after 20 ms");
+        if louder > 1.05 || steeper > 1.05 || left > 0.2 { wrong.push((d, loud, after)) }
+    } }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

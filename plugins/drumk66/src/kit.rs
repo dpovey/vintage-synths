@@ -114,6 +114,8 @@ struct Copy {
     life: [Life; DRUMS],
     /// By `own`.
     sounds: [Ring; DRUMS],
+    /// It was cut off, and what its coil and capacitors still give isn't heard until it is struck again or all noises rest.
+    cut: [bool; DRUMS],
 }
 /// What all copies share in a sample: the seconds that it lasts, the noise, and the volts at the quijada's collector.
 struct Shared { dt: f64, hiss: f64, edges: f64 }
@@ -127,7 +129,7 @@ impl Copy {
                 Struck::new(struck::claves, &by(listed("claves"), &["RCL4"]), rate), Struck::new(struck::rim, &by(listed("rim"), &["RRS5"]), rate),
                 Struck::new(struck::cow_bell, &by(listed("cow-bell"), &["RCB6", "RCB7"]), rate),
             ],
-            gates: Gate::ALL.map(|g| Opens::new(rate, g)), noises: Box::new(Noises::new(rate)), guiro: Guiro::new(rate), left: [0.0; DRUMS], life: [STILL; DRUMS], sounds: [Ring::STILL; DRUMS],
+            gates: Gate::ALL.map(|g| Opens::new(rate, g)), noises: Box::new(Noises::new(rate)), guiro: Guiro::new(rate), left: [0.0; DRUMS], life: [STILL; DRUMS], sounds: [Ring::STILL; DRUMS], cut: [false; DRUMS],
         }
     }
     fn awake(&self, d: Drum) -> bool { self.life[d as usize].awake }
@@ -154,7 +156,7 @@ impl Copy {
         // what strays into a voice without a stroke, by the two diodes that all noises stand on, is as loud as the loudest of them
         let strays = if self.gated() { GATED.iter().map(|d| self.sounds[own(*d)].share()).fold(0.0, f64::max) } else { 0.0 };
         for i in 0..DRUMS {
-            sends[i] = if self.sounds[i].awake { self.sounds[i].heard(sends[i], pace) } else { sends[i] * strays };
+            sends[i] = if self.sounds[i].awake { self.sounds[i].heard(sends[i], pace) } else if self.cut[i] { 0.0 } else { sends[i] * strays };
             sums[i] += sends[i];
         }
         for d in Drum::ALL {
@@ -174,7 +176,10 @@ impl Copy {
         if d == Drum::Guiro { self.guiro.settle() }
         if let Some(g) = d.gate() {
             self.gates[g as usize].settle();
-            if !self.gated() { self.noises.settle() }
+            if !self.gated() {
+                self.noises.settle();
+                self.cut = [false; DRUMS];
+            }
         }
     }
 }
@@ -186,6 +191,8 @@ pub struct Kit {
     pace: Pace,
     set: Set,
     copies: Box<[Copy]>,
+    /// So many sounds ring at once, in all copies together.
+    most: usize,
     /// What had to give way, of each drum.
     gone: [Gone; DRUMS],
     hiss: Hiss,
@@ -206,7 +213,7 @@ impl Kit {
         let a = listed("amplifier");
         for (i, (pot, on)) in [("VRVQ", "RVQ1"), ("VRVG", "RVG1"), ("VRVT", "RVT1")].into_iter().enumerate() { assert!(a.part(pot).number() == SLIDER && a.part(on).number() == ON[i]) }
         Self {
-            dt: 1.0 / rate, settled: (QUIET_S * rate) as u32, pace: Pace::new(rate), set: Set::new(&HALF), copies: vec![Copy::new(rate); COPIES].into_boxed_slice(), gone: [Gone::default(); DRUMS],
+            dt: 1.0 / rate, settled: (QUIET_S * rate) as u32, pace: Pace::new(rate), set: Set::new(&HALF), copies: vec![Copy::new(rate); COPIES].into_boxed_slice(), most: usize::MAX, gone: [Gone::default(); DRUMS],
             hiss: Hiss::new(rate), quijada: Quijada::new(rate), edges: EDGES, amp: Amp::new(rate), awake: false, quiet: 0,
             #[cfg(test)]
             tone: None,
@@ -216,6 +223,8 @@ impl Kit {
         static MADE: Made<Kit> = Made::new();
         MADE.at(sr, Self::made)
     }
+    /// So many sounds ring at once from the next stroke on, in all copies together. One of each drum always can.
+    pub fn most(&mut self, sounds: usize) { self.most = sounds }
     /// A stroke that lasts so many seconds. `loud`: 1 as the original plays it.
     pub fn hit(&mut self, d: Drum, seconds: f64, loud: f32) {
         let (to, gone) = copies::take(&mut self.copies, |c| &mut c.sounds[own(d)], loud as f64, 0);
@@ -228,14 +237,31 @@ impl Kit {
             c.sounds[own(d)] = sounds;
         }
         c.life[d as usize] = Life { awake: true, quiet: 0 };
+        c.cut[own(d)] = false;
         if let Some(g) = d.gate() { c.gates[g as usize].strike() }
         c.left[d as usize] = seconds;
         (self.awake, self.quiet) = (true, 0);
+        while let Some(m) = copies::spare(self.copies.iter().flat_map(|c| c.sounds.iter().enumerate()), self.most, to * DRUMS + own(d)) { self.cut(m / DRUMS, m % DRUMS) }
+    }
+    /// Cuts off what rings in one copy, by `own`, without a step.
+    fn cut(&mut self, copy: usize, sound: usize) {
+        let c = &mut self.copies[copy];
+        self.gone[sound].add(c.sounds[sound].cut());
+        c.cut[sound] = true;
+        for o in Drum::ALL { if own(o) == sound { c.rest(o) } }
     }
     /// Ends all that sounds, within a few milliseconds.
     pub fn silence(&mut self) { for r in self.copies.iter_mut().flat_map(|c| &mut c.sounds) { r.end() } }
     #[cfg(test)]
     pub fn awake(&self) -> bool { self.awake }
+    /// How many sounds ring, and how many of them are this drum's, just struck and so loud.
+    #[cfg(test)]
+    pub fn ringing(&self, d: Drum, loud: f32) -> [usize; 2] {
+        [self.copies.iter().flat_map(|c| &c.sounds).filter(|r| r.awake).count(), self.copies.iter().filter(|c| c.sounds[own(d)].awake && c.sounds[own(d)].weighs() == loud as f64 && c.life[d as usize].awake && c.left[d as usize] > 0.0049).count()]
+    }
+    /// What the only one of this drum that rings has in it.
+    #[cfg(test)]
+    pub fn ring(&self, d: Drum) -> String { self.copies.iter().map(|c| &c.sounds[own(d)]).filter(|r| r.awake).map(|r| format!("{r:?}")).collect() }
     /// One sample at the jack HIGH.
     #[inline]
     pub fn next(&mut self, k: &[f32; KNOBS]) -> f32 {
