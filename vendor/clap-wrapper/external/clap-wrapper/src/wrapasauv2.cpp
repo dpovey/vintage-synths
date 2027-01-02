@@ -187,6 +187,8 @@ WrapAsAUV2::~WrapAsAUV2()
   // holding it could deadlock.
   const auto destroyOpenUI = [this]
   {
+    // vintage-synths patch: from here on a view that comes back to a window makes no editor
+    *_alive = false;
     if (_uiIsOpened && _uiconn._canary)
     {
       *_uiconn._canary = 0;       // notify the view
@@ -1202,6 +1204,7 @@ OSStatus WrapAsAUV2::GetProperty(AudioUnitPropertyID inID, AudioUnitScope inScop
       case kAudioUnitProperty_ClapWrapper_UIConnection_id:
         _uiconn._plugin = _plugin.get();
         _uiconn._mainThreadMutex = _mainThreadMutex;
+        _uiconn._alive = _alive;
         _uiconn._window = nullptr;
         _uiconn._registerWindow = [this](auto *x, auto *y)
         {

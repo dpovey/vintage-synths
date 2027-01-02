@@ -189,6 +189,22 @@ void CLAP_WRAPPER_TIMER_CALLBACK(CFRunLoopTimerRef timer, void *info)
       assert(canary == 0);
     }
   }
+  else if (!canary && *ui._alive)
+  {
+    // vintage-synths patch: the editor was destroyed when the view left its window, and some hosts put the same view back. Without a new editor it
+    // stayed empty. A view that goes straight from one window to another still has its editor and doesn't come here.
+    LOGINFO("[clap-wrapper] - view is back in a window");
+    ui._registerWindow((clap_window_t *)self, &canary);
+    ui._createWindow();
+    canary = 0xbeebbeeb;
+    auto gui = ui._plugin->_ext._gui;
+    clap_window_t m;
+    m.api = CLAP_WINDOW_API_COCOA;
+    m.ptr = self;
+    gui->set_parent(ui._plugin->_plugin, &m);
+    if (gui->can_resize(ui._plugin->_plugin))
+      gui->set_size(ui._plugin->_plugin, [self frame].size.width, [self frame].size.height);
+  }
   [super viewDidMoveToWindow];
 }
 
