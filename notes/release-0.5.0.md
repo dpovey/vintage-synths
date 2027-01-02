@@ -89,7 +89,8 @@ As far as we know, Logic Pro sends no MIDI to effects: assign Wah-Du82's pedal t
 - **Loud playing without rests can look like such a loop, and the app then tests it:** it turns the sound down for an eighth of a second. Every third time it goes silent instead, for as long, or for up to a second if you mute the strings just then. You may hear such a silence up to four times in the first minute, and about once a minute after.
 - **A usual board of four pedals takes about 15 % of one core of an M5 Pro.** All 36 switched on at once are too much for it.
 - **On Windows** it uses Windows' own way to the sound device. With short blocks it takes the device for itself, so other programs are silent meanwhile. [More about it](https://github.com/dpovey/vintage-synths/blob/main/pedalboard/README.md#on-windows).
-- **Nobody has played a real guitar through it yet,** and the Windows one has never run on a real PC or with a real interface, only through a virtual cable.
+- **It has been tried with one guitar, through a Zoom L-12 mixer on a Mac, and not without trouble.** The guitar came later and later, until the delay was plain to hear after about a quarter of an hour. Choosing another block length started the sound again, and that helped. Fuzzes and the wah also gave static. We don't know the causes yet.
+- **The Windows one** has never run on a real PC or with a real interface, only through a virtual cable.
 
 ### Settings to change in your own projects
 
