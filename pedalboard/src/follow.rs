@@ -53,9 +53,10 @@ pub struct Follower {
     /// Goes up from 0 to 1 after a gap.
     fade: f32,
     lost: u32,
-    jumps: bool,
-    /// When the last block came, and the spare then.
-    last: (f64, f64),
+    /// Whether the input was away for longer than it is uneven, at the start.
+    bursts: bool,
+    /// When the last block came, and the spare then, if it only watched.
+    last: (f64, Option<f64>),
 }
 
 impl Follower {
@@ -81,7 +82,7 @@ impl Follower {
         let room = ((input as usize).max(8 * block) + 4 * half).next_power_of_two();
         Self {
             channels, rate: input, base, half, filter, ring: vec![0.0; room * channels], room, written: 0, block: block as f64, came: None, anew: false, tardy: 0, read: 0.0, runs: false, off: 0.0, sum: 0.0, age: 0.0,
-            spare: SPARE.0, fade: 0.0, lost: 0, jumps: false, last: (f64::MAX, SPARE.0),
+            spare: SPARE.0, fade: 0.0, lost: 0, bursts: false, last: (f64::MAX, None),
         }
     }
 
@@ -100,11 +101,6 @@ impl Follower {
         self.behind() + self.off.max(0.0)
     }
 
-    /// The output has missed some: go to where it should be at once.
-    pub fn jump(&mut self) {
-        self.jumps = true;
-    }
-
     /// The input says that it has lost something.
     pub fn broke(&mut self) {
         self.anew = true;
@@ -118,9 +114,9 @@ impl Follower {
             for c in 0..self.channels { self.ring[at + c] = sample(f, c) }
         }
         self.written += frames as u64;
-        // away for so long it wasn't uneven, it has lost something: what that took in hand while it watches isn't needed
-        if self.age < WATCHES.1 && now - self.last.0 > 2.0 * self.block / self.rate + 0.003 { (self.spare, self.runs) = (self.last.1, false) }
-        self.last = (now, self.spare);
+        // away for so long it wasn't uneven, it has lost something: what that took in hand while it watched isn't needed. A second time, that is its way
+        if now - self.last.0 > 2.0 * self.block / self.rate + 0.003 && let Some(s) = self.last.1 { (self.spare, self.runs, self.bursts) = (s, false, true) }
+        self.last = (now, (self.age < WATCHES.1 && !self.bursts).then_some(self.spare));
         self.block = self.block.max((frames as f64).min(self.room as f64 / 8.0));
         let long = frames as f64 / self.rate;
         let tardy = self.came.is_some_and(|t| now - t - long > (0.8 * self.block / self.rate).max(0.0015));
@@ -150,7 +146,7 @@ impl Follower {
         }
         let mut off = here - self.read - need - self.behind();
         let mut whole = true;
-        if std::mem::take(&mut self.jumps) || off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate + 0.5 * self.block {
+        if off > self.block + 0.02 * self.rate || self.off.abs() > FAR * self.rate + 0.5 * self.block {
             // one side has missed some
             self.read += off;
             (off, self.off, self.fade, whole) = (0.0, 0.0, 0.0, false);
@@ -246,9 +242,9 @@ impl Mixer {
         self.usual = Some(match self.usual {
             None => f64::MAX,
             Some(f64::MAX) => self.best,
-            // the clocks may differ by two thousandths
+            // the clocks may differ by two thousandths, or less with the shortest blocks
             Some(u) => {
-                let usual = u + 0.002 * WINDOW * self.rate;
+                let usual = u + (0.002 * WINDOW * self.rate).min(0.2 * self.period);
                 missed = ((self.best - usual) / self.period - 0.1).round().max(0.0);
                 (usual + missed * self.period).min(self.best)
             }
@@ -441,14 +437,27 @@ mod tests {
 
     #[test]
     fn a_gap_while_it_watches_costs_no_delay() {
-        for long in [0.012, 0.03, 0.1] {
+        for (from, long) in [(0.5, 0.012), (0.5, 0.03), (0.5, 0.1), (1.0, 0.03), (1.09, 0.03)] {
             let (mut f, mut out) = (Follower::new(1, 48000.0, 48000.0, 144), vec![0.0; 144]);
             for k in 1..1000 {
                 let now = k as f64 * 0.003;
-                if !(0.5..0.5 + long).contains(&now) { f.push(144, now, |_, _| 0.5) }
+                if !(from..from + long).contains(&now) { f.push(144, now, |_, _| 0.5) }
                 f.pull(&mut out, now + 0.0001);
             }
-            assert!(f.spare < 0.002 && out.iter().all(|x| *x > 0.49), "{long}: {} s", f.spare);
+            assert!(f.spare < 0.002 && out.iter().all(|x| *x > 0.49), "{from}, {long}: {} s", f.spare);
+        }
+    }
+
+    #[test]
+    fn an_input_that_always_comes_in_bursts_is_learned_while_it_watches() {
+        for block in [128, 144] {
+            let (mut f, mut out) = (Follower::new(1, 48000.0, 48000.0, block), vec![0.0; block]);
+            for k in 1..3000 {
+                let now = (k * block) as f64 / 48000.0;
+                if k % 4 == 0 { for _ in 0..4 { f.push(block, now, |_, _| 0.5) } }
+                f.pull(&mut out, now + 0.0001);
+            }
+            assert_eq!(f.lost(), 0, "{block}: {} s in hand", f.spare);
         }
     }
 
@@ -463,7 +472,7 @@ mod tests {
 
     #[test]
     fn it_sees_that_the_mixer_missed_a_block() {
-        for (period, jitter) in [(128_u32, 0.004), (480, 0.004), (480, 0.0)] {
+        for (period, jitter) in [(48_u32, 0.001), (128, 0.004), (480, 0.004), (480, 0.0)] {
             let (mut m, mut seed, mut missed) = (Mixer::new(period, 48000), 1_u32, Vec::new());
             for k in 0..6000 {
                 // one is left out after a third, and two after two thirds; the clocks differ

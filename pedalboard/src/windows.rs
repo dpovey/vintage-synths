@@ -576,7 +576,7 @@ impl Duplex {
     /// `signals`: whether the output's has come, and the input's.
     fn turn(&mut self, signals: [bool; 2], again: &mut [u32; 2]) -> Result<()> {
         for (a, s) in again.iter_mut().zip(signals) { *a = if s { self.looks } else { a.saturating_sub(1) } }
-        // a device alone is asked only when something has signalled: it gives each block once for each signal
+        // a device alone isn't asked between the signals
         if (!self.input.alone || signals != [false; 2]) && self.take()? { again[1] = 0 }
         if signals[0] && self.output.alone { self.signalled() }
         if again[0] > 0 {
@@ -628,8 +628,6 @@ impl Duplex {
         }
         // its buffer has room for another. Once it plays, one miss may have been an accident
         if quiet || self.misses.is_multiple_of(3) { self.keep = (keep + self.output.period).min(self.output.buffer).min(3 * self.output.period).max(keep) }
-        // one block more in the buffer makes up for one that is missing
-        if self.keep - keep < missed * self.output.period { self.follower.jump() }
     }
 
     /// Fills what the output has room for, and says whether it had any.
