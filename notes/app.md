@@ -44,8 +44,10 @@ What another program of ours needs too is in a crate of its own, `synth-host`:
 - **A voice for a vocoder:** `cpal` opens input and output as two streams, which would need a queue and a resampler between them. So while a vocoder is on, the app
   uses `synth-io`, the pedalboard's sound devices, which have both in one call and keep two devices in step. For every other synth it stays with `cpal` and no input is open, so
   macOS shows no microphone light and a player without a vocoder is never asked. If the input can't be used, the vocoder runs without a voice; the app says why and looks
-  again each second.
-- **The computer's own microphone** hears the loudspeakers, so its sound is kept out until the player says that they wear headphones, each time the app runs. The pedalboard's guard against
+  each second whether that has changed: the permission, the devices, or the system's output. Opening can take two seconds, in which the window stands still, so after a failure it
+  waits for such a change or for **Try again**, and longer after each failure. An input lost three times within ten seconds of its start is left alone in the same way.
+- **The computer's own microphone** hears the loudspeakers, so its sound is kept out until the player says that they wear headphones, each time the app runs.
+  The answer is about the output in use: headphones that are unplugged move the sound to another output, and the app asks again. An interface with loudspeakers and headphones on one output can't be told apart. The pedalboard's guard against
   howling is not used here: it was made and tested for guitars.
 - **No sound output:** a thread calls the player on time and discards the sound, so controls and saving still work.
 - **Panel:** the plug-in's view sits inside a view of ours, which the window follows. On the first page it is moved out

@@ -19,6 +19,10 @@ use synth_io::{Allowed, Call, Device, Stream, System};
 
 /// How long a synth takes to fade when another is picked, in samples.
 const FADE: f32 = 480.0;
+/// An input's stream that hasn't called for so long won't.
+const STALLED: Duration = Duration::from_secs(3);
+/// One that is lost sooner than this after its start may never run; after three in a row the app goes on without it.
+const STEADY: Duration = Duration::from_secs(10);
 /// What the app offers, in samples; a device may not allow them all.
 pub const BUFFERS: [u32; 6] = [32, 64, 128, 256, 512, 1024];
 
@@ -39,6 +43,8 @@ pub struct Link {
     delay: AtomicU32,
     /// The device has gone or changed.
     lost: AtomicBool,
+    /// Counts the calls of a stream with an input.
+    calls: AtomicU32,
     /// Which channel of the input has the voice, whether it is let in, and the loudest sample of it since last looked at, as f32 bits.
     channel: AtomicU32,
     let_in: AtomicBool,
@@ -49,7 +55,7 @@ impl Default for Link {
     fn default() -> Self {
         Self {
             midi: ArrayQueue::new(1024), heard: AtomicU32::new(0), enter: ArrayQueue::new(1), left: ArrayQueue::new(1), leave: AtomicBool::new(false),
-            between: AtomicBool::new(false), load: AtomicU32::new(0), peak: AtomicU32::new(0), delay: AtomicU32::new(0), lost: AtomicBool::new(false),
+            between: AtomicBool::new(false), load: AtomicU32::new(0), peak: AtomicU32::new(0), delay: AtomicU32::new(0), lost: AtomicBool::new(false), calls: AtomicU32::new(0),
             channel: AtomicU32::new(0), let_in: AtomicBool::new(false), voice: AtomicU32::new(0),
         }
     }
@@ -188,6 +194,8 @@ pub enum Voice {
     Refused,
     /// The chosen input isn't connected.
     Gone,
+    /// The input hasn't as many channels as the one that was chosen, which counts from 1 here.
+    NoChannel(u32),
     Trouble(String),
     /// The input is the computer's own microphone, which hears its loudspeakers: kept out until somebody says that they wear headphones.
     Aloud,
@@ -209,8 +217,18 @@ pub struct Audio {
     input: Option<String>,
     /// The synth that is on hears.
     hears: bool,
-    /// Somebody has said so, about this input.
-    headphones: bool,
+    /// The output with the headphones, by its id: somebody has said so, about this input.
+    headphones: Option<String>,
+    /// The output of the stream with an input.
+    through: String,
+    /// The id of the output that the system uses.
+    usual: Box<dyn Fn() -> Option<String>>,
+    /// The devices, and the system's output, when an input was last to be opened.
+    seen: (Vec<Device>, Option<String>),
+    /// How often in a row it couldn't be, or was soon lost: it is tried less and less often.
+    failed: u32,
+    /// The stream's calls when last looked at, and when there was last a new one.
+    called: (u32, Instant),
     pub voice: Voice,
     /// Where the sound goes, in words, and what is wrong with it.
     pub place: String,
@@ -218,6 +236,7 @@ pub struct Audio {
     /// The wanted device wasn't there: go back to it when it is.
     missing: bool,
     tried: Instant,
+    looked: Instant,
 }
 
 impl Audio {
@@ -228,8 +247,10 @@ impl Audio {
                 Sound::Off => None,
                 Sound::MadeUp => Some(Box::new(synth_io::made_up::studio())),
                 Sound::On | Sound::Muted => synth_io::real("Vintage Synths"),
-            }, input, hears: false, headphones: false, voice: Voice::Unwanted,
-            place: String::new(), trouble: None, missing: false, tried: Instant::now(),
+            }, input, hears: false, headphones: None, through: String::new(), voice: Voice::Unwanted,
+            usual: if sound == Sound::MadeUp { Box::new(|| Some("interface".into())) } else { Box::new(default_output) },
+            seen: Default::default(), failed: 0, called: (0, Instant::now()),
+            place: String::new(), trouble: None, missing: false, tried: Instant::now(), looked: Instant::now(),
         };
         a.link.channel.store(channel, Relaxed);
         a.open();
@@ -243,15 +264,20 @@ impl Audio {
 
     pub fn choose_input(&mut self, input: Option<String>, channel: u32) {
         self.link.channel.store(channel, Relaxed);
-        if input != self.input {
-            (self.input, self.headphones) = (input, false);
-            if self.hears { self.open() }
-        }
+        let other = input != self.input;
+        if other { (self.input, self.headphones) = (input, None) }
+        if self.hears && (other || matches!(self.voice, Voice::NoChannel(_))) { self.again() }
     }
 
-    /// Lets the computer's own microphone in.
+    /// Opens everything anew, because somebody asks for it.
+    pub fn again(&mut self) {
+        self.failed = 0;
+        self.open();
+    }
+
+    /// Lets the computer's own microphone in, for as long as the sound goes where it goes now.
     pub fn wear_headphones(&mut self) {
-        self.headphones = true;
+        self.headphones = Some(self.through.clone());
         if self.voice == Voice::Aloud { self.listen(false) }
     }
 
@@ -280,29 +306,39 @@ impl Audio {
     /// (id, name) of every output.
     pub fn devices() -> Vec<(String, String)> {
         let list = cpal::default_host().output_devices().into_iter().flatten();
-        list.filter_map(|d| Some((d.id().ok()?.to_string(), d.description().ok()?.name().to_string()))).collect()
+        list.filter_map(|d| Some((d.id().ok()?.to_string(), d.description().ok()?.name().to_string()))).filter(|(id, _)| !bare(id).starts_with(synth_io::JOINED)).collect()
     }
 
     pub fn choose(&mut self, device: Option<String>, buffer: u32) {
         (self.device, self.buffer) = (device, buffer);
-        self.open();
+        self.again();
     }
 
     /// Opens the wanted device, or failing that the system's, or failing that none; the synth carries on at the new rate.
     fn open(&mut self) {
+        self.open_without(None);
+    }
+
+    /// The same, but the input stays shut if there is a reason.
+    fn open_without(&mut self, why: Option<Voice>) {
         self.output = Output::None;
-        self.tried = Instant::now();
         self.link.lost.store(false, Release);
         self.link.delay.store(0, Relaxed);
         self.link.let_in.store(false, Release);
         self.trouble = None;
         self.voice = Voice::Unwanted;
         if self.hears {
-            match self.duplex() {
+            let anew = why.is_none();
+            let opened = why.map_or_else(|| self.duplex(), Err);
+            // it may have taken long
+            (self.tried, self.looked, self.called.1) = (Instant::now(), Instant::now(), Instant::now());
+            match opened {
                 Ok(()) => return,
                 Err(why) => self.voice = why,
             }
+            if !matches!(self.voice, Voice::Trouble(_)) { self.failed = 0 } else if anew { self.failed += 1 }
         }
+        self.looked = Instant::now();
         if matches!(self.sound, Sound::On | Sound::Muted) {
             let host = cpal::default_host();
             let wanted = self.device.as_ref().map(|id| id.parse().ok().and_then(|id| host.device_by_id(&id)));
@@ -348,15 +384,20 @@ impl Audio {
                 return Err(Voice::Unasked);
             }
         }
-        let all = system.devices();
-        let from = all.iter().find(|d| d.id == input && !d.inputs.is_empty()).ok_or(Voice::Gone)?;
-        let output = |id: &str| all.iter().find(|d| d.id == id && !d.outputs.is_empty());
+        self.seen = (system.devices(), (self.usual)());
+        let (all, usual) = &self.seen;
+        let from = source(all, &input).ok_or(Voice::Gone)?;
+        let channel = self.link.channel.load(Relaxed);
+        if channel as usize >= from.inputs.len() { return Err(Voice::NoChannel(channel + 1)) }
+        let output = |id: &str| sink(all, id);
         let wanted = self.device.as_deref().map(|id| output(bare(id)));
-        let own = if let Some(Some(_)) = wanted { None } else if self.sound == Sound::MadeUp { Some("interface".to_string()) } else { Some(default_output().ok_or(Voice::Trouble("there is no sound output".into()))?) };
+        let own = if let Some(Some(_)) = wanted { None } else { Some(usual.clone().ok_or(Voice::Trouble("there is no sound output".into()))?) };
         let to = wanted.flatten().or_else(|| own.as_deref().and_then(output)).ok_or(Voice::Trouble("it can't be joined with the sound output".into()))?;
         let call = call(self.player.clone(), self.link.clone(), self.sound == Sound::Muted);
         let mut stream = system.open(&from.id, &to.id, self.buffer, call).map_err(Voice::Trouble)?;
-        let (place, aloud) = (format!("Playing through {}", to.name), from.built_in && !self.headphones);
+        let (place, aloud) = (format!("Playing through {}", to.name), from.built_in && self.headphones.as_ref() != Some(&to.id));
+        if !(8000.0..=400_000.0).contains(&stream.rate()) { return Err(Voice::Trouble(format!("its sample rate is {} Hz", stream.rate()))) }
+        self.through = to.id.clone();
         self.missing = matches!(wanted, Some(None));
         self.set_rate(stream.rate().round() as u32);
         stream.start().map_err(Voice::Trouble)?;
@@ -373,10 +414,12 @@ impl Audio {
     fn stale(&self) -> bool {
         let Some(system) = &self.system else { return false };
         match (&self.voice, &self.output) {
-            (_, Output::Duplex(s, own)) => s.lost() || own.is_some() && self.sound != Sound::MadeUp && default_output().is_some_and(|d| Some(d) != *own),
-            (Voice::Unasked | Voice::Refused, _) => system.allowed() == Allowed::Yes,
-            (Voice::Gone, _) => system.devices().iter().any(|d| Some(&d.id) == self.input.as_ref()),
-            (Voice::Trouble(_), _) => system.changed(),
+            (_, Output::Duplex(_, own)) => own.is_some() && (self.usual)().is_some_and(|d| Some(d) != *own),
+            (Voice::Unasked, _) => system.allowed() != Allowed::Unasked,
+            (Voice::Refused, _) => system.allowed() == Allowed::Yes,
+            (Voice::Gone, _) => self.input.as_ref().is_some_and(|id| source(&system.devices(), id).is_some()),
+            // a failure may itself count as a change, so the devices are compared
+            (Voice::Trouble(_) | Voice::NoChannel(_), _) => (self.usual)() != self.seen.1 || system.changed() && system.devices() != self.seen.0,
             _ => false,
         }
     }
@@ -432,16 +475,36 @@ impl Audio {
         }
     }
 
+    /// Why the input stays shut until something changes, if it does.
+    fn standing(&self) -> Option<Voice> {
+        matches!(self.voice, Voice::Trouble(_)).then(|| self.voice.clone())
+    }
+
+    /// Whether the chosen output is there again, or any at all.
+    fn back(&self) -> bool {
+        if let Output::Duplex(..) = self.output {
+            // it was missed among these
+            return self.missing && self.device.as_ref().zip(self.system.as_ref()).is_some_and(|(id, s)| sink(&s.devices(), bare(id)).is_some());
+        }
+        let id = self.device.as_ref().and_then(|d| d.parse().ok());
+        let host = cpal::default_host();
+        self.trouble.is_some()
+            && ((self.missing && id.is_some_and(|id| host.device_by_id(&id).is_some())) || (matches!(self.output, Output::Clock(..)) && host.default_output_device().is_some()))
+    }
+
     /// Call it often: reopens after a device goes, changes or comes back.
     pub fn tick(&mut self) {
-        let waited = self.tried.elapsed() > Duration::from_secs(1);
-        let back = || {
-            let id = self.device.as_ref().and_then(|d| d.parse().ok());
-            let host = cpal::default_host();
-            (self.missing && id.is_some_and(|id| host.device_by_id(&id).is_some())) || (matches!(self.output, Output::Clock(..)) && host.default_output_device().is_some())
-        };
-        if waited && (self.link.lost.load(Acquire) || self.stale() || (self.trouble.is_some() && back())) { self.open() }
-        else if waited { self.tried = Instant::now() }
+        if self.looked.elapsed() <= Duration::from_secs(1) { return }
+        self.looked = Instant::now();
+        let calls = self.link.calls.load(Relaxed);
+        if calls != self.called.0 { self.called = (calls, Instant::now()) }
+        let since = self.tried.elapsed();
+        if let Output::Duplex(s, _) = &self.output && (s.lost() || self.called.1.elapsed() > STALLED) {
+            self.failed = if since > STEADY { 1 } else { self.failed + 1 };
+            self.open_without((self.failed >= 3).then(|| Voice::Trouble("it stops as soon as it starts".into())));
+        }
+        else if since > Duration::from_secs(1 << self.failed.min(5)) && self.stale() { self.open() }
+        else if self.link.lost.load(Acquire) || self.back() { self.open_without(self.standing()) }
     }
 
     /// Fades the synth out and takes it from the audio thread. What is played now is for the next one.
@@ -459,14 +522,14 @@ impl Audio {
         self.output = Output::None;
         self.link.leave.store(false, Release);
         let s = self.link.left.pop().or_else(|| self.player().synth.take().map(|mut s| { s.stop(); s }));
-        self.open();
+        self.open_without(self.standing());
         s
     }
 
     /// Plays this one. Only after `take` has given back the last.
     pub fn put(&mut self, mut synth: Synth) {
         // an input is open only for one that hears
-        if std::mem::replace(&mut self.hears, synth.hears()) != synth.hears() { self.open() }
+        if std::mem::replace(&mut self.hears, synth.hears()) != synth.hears() { self.again() }
         synth.activate(self.rate as f64);
         let _ = self.link.enter.push(synth);
         self.link.between.store(false, Release);
@@ -490,6 +553,14 @@ fn bare(id: &str) -> &str {
     id.split_once(':').map_or(id, |(_, id)| id)
 }
 
+/// The input, or the output, with this id.
+fn source<'a>(all: &'a [Device], id: &str) -> Option<&'a Device> {
+    all.iter().find(|d| d.id == id && !d.inputs.is_empty())
+}
+fn sink<'a>(all: &'a [Device], id: &str) -> Option<&'a Device> {
+    all.iter().find(|d| d.id == id && !d.outputs.is_empty())
+}
+
 /// The id of the output that the system uses.
 fn default_output() -> Option<String> {
     Some(bare(&cpal::default_host().default_output_device()?.id().ok()?.to_string()).to_string())
@@ -499,6 +570,7 @@ fn default_output() -> Option<String> {
 fn call(player: Arc<AtomicRefCell<Player>>, link: Arc<Link>, muted: bool) -> Call {
     let (mut voice, mut both) = ([0.0; MAX_FRAMES], [0.0; 2 * MAX_FRAMES]);
     Box::new(move |ins, outs, frames| {
+        link.calls.fetch_add(1, Relaxed);
         for o in outs.iter_mut() { o.samples.fill(0.0) }
         let from = synth_io::find(ins.iter().map(|s| s.channels), link.channel.load(Relaxed));
         let channels: usize = outs.iter().map(|s| s.channels).sum();

@@ -91,6 +91,9 @@ pub fn real(name: &'static str) -> Option<Box<dyn System>> {
     return None;
 }
 
+/// How the id of two devices joined by a program of ours begins. Only that program sees them, and nobody is to choose one.
+pub const JOINED: &str = "dev.dpvy.joined.";
+
 /// The channel with this number over all strips, as (strip, place in it).
 pub fn find(channels: impl Iterator<Item = usize>, number: u32) -> Option<(usize, usize)> {
     let mut left = number as usize;
