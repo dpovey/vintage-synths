@@ -490,7 +490,7 @@ struct Duplex {
     /// What the board hears and what it gives, as the call wants them.
     ins: Vec<f32>,
     outs: Vec<f32>,
-    /// What is kept in the mixer's buffer after each signal. One block, until that has been too little.
+    /// What is kept in the mixer's buffer after each signal. One block, or two long ones, until that has been too little.
     keep: u32,
     since: Instant,
     /// How often to look again after a signal: for a whole block.
@@ -511,8 +511,11 @@ impl Duplex {
         let (from, to) = unsafe { (input.client.GetService().map_err(say)?, output.client.GetService().map_err(say)?) };
         let follower = Follower::new(input.format.channels, input.format.rate as f64, output.format.rate as f64, input.period as usize);
         let room = output.buffer as usize;
+        // blocks of 10 ms are for those who want no crackle more than they want it quick: two from the start
+        let long = !output.alone && output.period * 100 >= output.format.rate;
+        let keep = if long { (2 * output.period).min(output.buffer) } else { output.period };
         let d = Self {
-            call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep: output.period, since: Instant::now(),
+            call, shared, from, to, follower, ins: vec![0.0; room * input.format.channels], outs: vec![0.0; room * output.format.channels], keep, since: Instant::now(),
             looks: 2 * (1000 * output.period / output.format.rate + 1), last: None, late: 0, mixer: Mixer::new(output.period, output.format.rate), misses: 0, input, output,
         };
         d.tell();

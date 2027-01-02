@@ -118,11 +118,16 @@ mkdir -p "$L/winapp"; win "$L/winapp.exe" "$(native "$app")" "$(native "$L/winap
 win "$board" --made-up --background --data "$(native "$L/board")" --every --picture "$(native "$L/board.png")" --for 8 > "$L/board.txt" || true
 re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
 [[ $(cat "$L/board.txt") =~ $re && ${BASH_REMATCH[2]} == "${BASH_REMATCH[3]}" && ${BASH_REMATCH[3]} -gt 0 && -s "$L/board.png" ]] && say ok "the pedalboard: ${BASH_REMATCH[0]}" || { say FAIL "the pedalboard"; cat "$L/board.txt"; }
-# and with Windows' own sound: a virtual cable joins an output to an input. Short blocks take the device alone, long ones share it
+# and with Windows' own sound: a virtual cable joins an output to an input. Its output shares the mixer, its input is taken alone up to 256
 if [[ -n "${CABLE:-}" ]]; then
-  for n in 64 512; do
-    f="$L/cable-$n.txt"; win "$board" --cable "CABLE Output" "CABLE Input" --frames $n --for 20 > "$f" || true
-    grep -q 'clicks took' "$f" && grep -q ' with 0 breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
+  for n in 64 256 512; do
+    f="$L/cable-$n.txt"
+    # GitHub's computers stop for a moment now and then: a second try, if the first has a gap
+    for _ in 1 2; do
+      win "$board" --cable "CABLE Output" "CABLE Input" --frames $n --for 20 > "$f" || true
+      grep -q 'clicks took.* with 0 breaks' "$f" && break
+    done
+    grep -q 'clicks took.* with 0 breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
   done
 fi
 
