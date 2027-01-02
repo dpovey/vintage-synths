@@ -257,6 +257,8 @@ A look during a question takes about 4 µs, 0.3 % of a block of 64 samples. It c
 - A loop that comes back later than half a second: still on after 60 s at 0.6 s.
 - A player gets dips and short silences: see below.
 
+Whether it could cut a howl through a limiter sooner, and for how many silences: [trials and advice](guard-limiters.md).
+
 **What it costs a player** (F-1906): no "off" in 459 minutes of made-up playing: phrases, muted notes, palm mutes, tapping, swells, tremolo, chords into a full input, long fuzz notes, a magnetic bow, feedback and an echo that rings without end, with nothing on the board and with eleven boards of one or two pedals. Nor in 150 minutes of chords, held notes and phrases through Rotor-Le63, Phase-Mu75 and Echo-Bo81 as it runs away, each also after Fuzz-Eh70 (F-1908).
 
 Two cases do turn it off:
