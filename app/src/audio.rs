@@ -406,6 +406,7 @@ impl Audio {
         let after = (stream.frames() + stream.delay().output) as f64 / stream.rate();
         self.link.delay.store((after * 1e6) as u32, Relaxed);
         if self.missing { self.trouble = Some("The chosen sound output isn't connected; using the system's".into()) }
+        else if !stream.in_step() { self.trouble = Some("The system doesn't say that it keeps the voice input in step with the sound output. If the voice comes late, choose one device for both".into()) }
         self.place = place;
         self.output = Output::Duplex(stream, own);
         self.listen(aloud);

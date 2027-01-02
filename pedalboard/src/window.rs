@@ -159,7 +159,8 @@ impl Window {
     pub fn show(&mut self, ctx: &Context, frame: Option<&mut eframe::Frame>) {
         self.rig.tick();
         self.listen(ctx);
-        if let Some(n) = self.rig.news.pop() { self.say(n, false) }
+        // one after the other, so that each is read
+        if self.said.is_none() && !self.rig.news.is_empty() { let n = self.rig.news.remove(0); self.say(n, false) }
         self.keys(ctx);
 
         let edge = egui::Frame::new().fill(GROUND).inner_margin(egui::Margin::symmetric(12, 8));
