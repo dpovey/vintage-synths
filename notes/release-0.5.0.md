@@ -155,6 +155,7 @@ The patches that come with these synths are set again where they needed it. Your
 - **[Tape-70](https://github.com/dpovey/vintage-synths/blob/main/plugins/tape70/README.md) at SONG keeps its phrase when the tempo changes inside the recorded bars.** With some block sizes, what was recorded before the change was lost.
 - **Novation Launchkey MK2:** PLAY and STOP run Desk-E71's sequencer, as its manual already said. STOP no longer freezes [Talk-E76](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke76/README.md), [Talk-E77](https://github.com/dpovey/vintage-synths/blob/main/plugins/talke77/README.md) or their Inserts.
 - **A bounce as an Audio Unit no longer cuts off what an effect still plays:** effects now tell Logic and other hosts when their tail changes. VST 3 has no such message; there the music software has to ask.
+- **On Windows the app opens within the screen,** on small and scaled screens too.
 - **The Mac installer is much smaller, and there are two:** one of SIZE OF THE PKG MB for Apple silicon and one of SIZE OF THE INTEL PKG MB for Intel, in place of one of 399.
 
 ### New on the website
