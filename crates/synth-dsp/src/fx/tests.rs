@@ -50,6 +50,32 @@ fn off_is_the_input_to_the_bit_before_and_after_being_on() {
     }
 }
 
+/// Those that lead the sound of one side to the other, as what they are made after does.
+const ACROSS: [&str; 6] = ["reverb", "ensemble", "dimension", "crossed", "plate", "rotor"];
+/// A tone at one side only: it stays there, unless the effect is one that spreads it, and the two sides are as loud.
+#[test]
+fn a_sound_at_one_side_stays_there() {
+    let tone: Vec<f32> = sine(440.0, 1.0).iter().map(|x| 0.3 * x).collect();
+    for info in every() {
+        let v = set(info, &[]);
+        let [left, right] = [0, 1].map(|side| {
+            let mut x = [vec![0.0; tone.len()], vec![0.0; tone.len()]];
+            x[side].copy_from_slice(&tone);
+            let mut s = Slot::new(info, SR);
+            let [l, r] = &mut x;
+            l.chunks_mut(100).zip(r.chunks_mut(100)).for_each(|(l, r)| s.process(true, &v, l, r));
+            [db(&x[side]), db(&x[1 - side])]
+        });
+        println!("{}: {left:.1?} from the left, {right:.1?} from the right", info.id);
+        if ACROSS.contains(&info.id) {
+            assert!(left[1].min(right[1]) > -40.0, "{} spreads nothing", info.id);
+        } else {
+            // the sides of some drift against each other by themselves, which is heard in a chorus and not in its level
+            assert!((left[0] - right[0]).abs() < 1.0 && [left, right].iter().all(|x| x[0] > -40.0 && x[1] < x[0] - 45.0), "{}: {left:.1?}, {right:.1?}", info.id);
+        }
+    }
+}
+
 /// Whatever was played, and however the knobs were: reset in the middle of a sound, and while it rests, when a sweep may still go on.
 #[test]
 fn after_a_reset_it_is_as_a_new_one() {
@@ -191,9 +217,10 @@ fn switching_and_jumping_knobs_does_not_click() {
     let full = sine(100.0, 0.29);
     for info in every() {
         // the EQ can add 18 dB: a sine that this brings to full scale
-        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45; the rotating speaker's valves 34.
-        // The compressor with a limiter and an expander adds 37, and its limiter takes a peak down within 0.1 ms, which is a corner at any sample rate: a sine that the limiter leaves alone
-        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "touch" => 0.002, "comp" => 0.1, "leveler" => 0.002, "threefold" => 0.004, "scoop" => 0.0005, "rotor" => 0.1, _ => 1.0 };
+        // the drive 40 and the distortion pedal 47, the fuzz 60, the overdrive 37: square waves have corners of their own; the filter that moves by itself 31; the compressor adds 20, and the leveling amplifier 45; the rotating speaker's valves 34; the passive equalizer 30.
+        // The compressor with a limiter and an expander adds 37, and its limiter takes a peak down within 0.1 ms, which is a corner at any sample rate: a sine that the limiter leaves alone. So does the limiter with one transistor, which adds 45.
+        // The flanger with the wide sweep has diodes, which bend a full sine once its feedback is up: one that they leave alone
+        let level = match info.id { "eq" => 0.125, "drive" => 0.004, "rat" => 0.001, "muff" => 0.0002, "face" => 0.0002, "octave" => 0.0002, "overdrive" => 0.001, "hold" => 0.028, "touch" => 0.002, "comp" => 0.1, "leveler" => 0.002, "threefold" => 0.004, "shunt" => 0.001, "scoop" => 0.0005, "rotor" => 0.1, "widest" => 0.3, "percolator" => 0.0005, "passive" => 0.03, _ => 1.0 };
         let x: Vec<f32> = full.iter().map(|x| x * level).collect();
         let mut s = Slot::new(info, SR);
         let low: Vec<f32> = info.knobs.iter().map(|k| k.min).collect();
@@ -349,6 +376,8 @@ fn the_classic_sweeps_are_the_built_in_chorus() {
         let dry = blend(v[1], 1.0)[0];
         let o = run(&mut Slot::new(&sweeps::INFO, SR), true, &v, x);
         let mut built_in = crate::chorus::Chorus::new(SR);
+        // both begin at the sweep: one that glides there stops some thousandths of a sample short, where a step is less than the last digit
+        built_in.settle(sweep);
         let off = x.iter().zip(o[0].iter().zip(&o[1])).map(|(x, (l, r))| {
             let (a, b) = built_in.process(*x, *x, Some(sweep));
             (l - dry * a).abs().max((r - dry * b).abs())
@@ -739,8 +768,8 @@ fn what_resting_costs() {
     for info in every() {
         let (mut s, v) = (Slot::new(info, SR), set(info, &[]));
         let (mut l, mut r) = ([0.0; 256], [0.0; 256]);
-        // to rest
-        for _ in 0..3000 { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) }
+        // to rest, for which a compressor wants half a minute
+        for i in 0..(60.0 * SR) as usize / 256 { if i == 0 || s.sounding() { s.process(true, &v, &mut l, &mut r); (l, r) = ([0.0; 256], [0.0; 256]) } }
         assert!(!s.sounding(), "{}", info.name);
         let best = (0..20).map(|_| {
             let from = std::time::Instant::now();

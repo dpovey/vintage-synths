@@ -21,6 +21,13 @@ const ABOVE: f64 = 31.2;
 /// A round is the last if it moved no part by more than this share of its `soft` volts: what is left is about the square of it.
 const NEAR: f64 = 1e-3;
 const ROUNDS: usize = 60;
+/// From how many places a sample is looked for that wasn't found from the last ones. Of some thirty that were, each had one answer, and
+/// at least every fifth place led there. There are rare ones that are harder: one was seen with three answers, and two of 1,750 in noise at 192 kHz needed more places than
+/// these. Such a one keeps the currents of the sample before. More places would take longer than a block lasts at that rate.
+const TRIES: usize = 50;
+/// Where a search begins: at what the parts carry, or at their voltages.
+#[derive(Clone, Copy)]
+enum Start { Amps([f64; MOST]), Volts([f64; MOST]) }
 
 /// What a part carries beyond its slope at rest.
 struct Beyond {
@@ -32,6 +39,8 @@ struct Beyond {
     slope: f64,
     /// Where its table starts, from the rest: in volts, and in places of the table. And how many of those there are to a volt.
     low: f64,
+    /// Below this it counts as shut, in volts from the rest.
+    shut: f64,
     below: f64,
     per: f64,
     near: f64,
@@ -45,7 +54,7 @@ impl Beyond {
         let apart = (BELOW + ABOVE) * soft / PLACES as f64;
         // the rest is one of its places, so that nothing in is nothing out
         let below = ((rest + early + BELOW * soft) / apart).ceil();
-        let mut it = Self { curve: b.curve, size: b.size, rest, amps, slope, low: -below * apart, below, per: 1.0 / apart, near: NEAR * soft, table: Box::new([]) };
+        let mut it = Self { curve: b.curve, size: b.size, rest, amps, slope, low: -below * apart, shut: -below * apart, below, per: 1.0 / apart, near: NEAR * soft, table: Box::new([]) };
         it.table = (0..=PLACES).map(|i| { let (y, s) = it.exact(it.low + i as f64 * apart); [y, s * apart] }).collect();
         it
     }
@@ -67,7 +76,7 @@ impl Beyond {
     }
     /// Whether it carries nothing, neither there nor at rest.
     #[inline]
-    fn idle(&self, v: f64) -> bool { self.amps < 1e-8 && v < self.low }
+    fn idle(&self, v: f64) -> bool { self.amps < 1e-8 && v < self.shut }
 }
 
 /// `R`: at least as many as its capacitors, its bending parts but for the moving resistors, and its outputs together. `E` inputs that move, and `O` outputs.
@@ -81,7 +90,8 @@ pub struct Tangent<const R: usize, const E: usize, const O: usize> {
     beyond: [[f64; MOST]; 2],
     bare: Bare,
     dirty: bool,
-    /// Samples that weren't solved.
+    /// Samples that were looked for from other places than the last ones, and those that weren't found.
+    pub hard: usize,
     pub missed: usize,
 }
 /// The circuit with every bending part and every moving resistor taken out: what currents in their places do.
@@ -137,7 +147,7 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
         }
         assert!(parts.len() <= MOST && parts.len() + O + n <= R, "{} parts that bend, {O} outputs and {n} capacitors", parts.len());
         let bare = Bare { rows: rows.into(), wide, slopes: slopes.into(), places: places.into(), square: vec![0.0; all * all].into(), right: vec![0.0; all * wide].into() };
-        let mut it = Self { columns: vec![[0.0; R]; n + E + parts.len()].into(), states: [0.0; R], capacitors: n, parts: parts.into(), beyond: [[0.0; MOST]; 2], bare, dirty: true, missed: 0 };
+        let mut it = Self { columns: vec![[0.0; R]; n + E + parts.len()].into(), states: [0.0; R], capacitors: n, parts: parts.into(), beyond: [[0.0; MOST]; 2], bare, dirty: true, hard: 0, missed: 0 };
         it.join();
         Some(it)
     }
@@ -146,6 +156,16 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
         debug_assert!(self.bare.places[which].is_none());
         self.dirty |= self.bare.slopes[which] != size;
         self.bare.slopes[which] = size;
+    }
+    /// A part that rests shut counts as shut up to where it carries this many amperes. The next one down the line has to be deaf to a step of that size, and then a grid that
+    /// hardly ever carries anything costs nothing until it does.
+    pub fn hush(mut self, amps: f64) -> Self {
+        for p in &mut self.parts {
+            let carries = |v: f64| p.size * p.curve.at(p.rest + v).0;
+            if carries(0.0) >= amps { continue }
+            p.shut = (0..PLACES).map(|i| p.low + i as f64 / p.per).take_while(|v| carries(*v) < amps).last().unwrap_or(p.low);
+        }
+        self
     }
     /// Puts the parts back into the circuit, each as its slope.
     fn join(&mut self) {
@@ -182,7 +202,15 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
         for (c, x) in linear[n..].iter().zip(x) { for r in 0..R { sums[r] = plus(sums[r], c[r], x) } }
 
         let amps = self.bend(&sums);
-        for (i, c) in self.columns[n + E..][..bent].iter().enumerate() { if amps[i] != 0.0 { for r in 0..R { sums[r] = plus(sums[r], c[r], amps[i]) } } }
+        let (mut on, mut many) = ([0usize; MOST], 0);
+        for i in 0..bent { if amps[i] != 0.0 { (on[many], many) = (i, many + 1) } }
+        let bends = &self.columns[n + E..][..bent];
+        let (fours, rest) = on[..many].as_chunks::<4>();
+        for f in fours {
+            let (c, a) = (f.map(|i| &bends[i]), f.map(|i| amps[i]));
+            for r in 0..R { sums[r] = plus(plus(plus(plus(sums[r], c[0][r], a[0]), c[1][r], a[1]), c[2][r], a[2]), c[3][r], a[3]) }
+        }
+        for &i in rest { for r in 0..R { sums[r] = plus(sums[r], bends[i][r], amps[i]) } }
         self.states[..n].copy_from_slice(&sums[bent + O..][..n]);
         std::array::from_fn(|i| sums[bent + i])
     }
@@ -190,85 +218,103 @@ impl<const R: usize, const E: usize, const O: usize> Tangent<R, E, O> {
     #[inline]
     fn bend(&mut self, open: &[f64; R]) -> [f64; MOST] {
         let bent = self.parts.len();
-        let beyond = &self.columns[self.capacitors + E..][..bent];
+        let to: [f64; MOST] = std::array::from_fn(|i| if i < bent { open[i] } else { 0.0 });
         let [last, older] = self.beyond;
         // it goes on as it went
-        let mut v = [0.0; MOST];
-        for i in 0..bent { v[i] = open[i] }
-        for (j, c) in beyond.iter().enumerate() {
-            let guess = 2.0 * last[j] - older[j];
-            if guess != 0.0 { for i in 0..bent { v[i] += c[i] * guess } }
+        if let Some(amps) = self.search(&to, Start::Amps(std::array::from_fn(|i| 2.0 * last[i] - older[i]))) {
+            self.beyond = [amps, last];
+            return amps;
         }
-        let (mut amps, mut best) = ([0.0; MOST], f64::INFINITY);
+        let amps = self.insist(&to, last);
+        self.beyond = [amps, amps];
+        amps
+    }
+    /// For a sample that jumps so far that Newton's method runs round in circles from there: the same from other places, each voltage somewhere between its rest and where the linear
+    /// circuit alone would have it. They come in the same order each time, so that a sound does too.
+    #[cold]
+    fn insist(&mut self, open: &[f64; MOST], last: [f64; MOST]) -> [f64; MOST] {
+        self.hard += 1;
+        let mut dice = 1u32;
+        for _ in 0..TRIES {
+            let from = open.map(|o| { dice = dice.wrapping_mul(1_664_525).wrapping_add(1_013_904_223); o * dice as f64 / u32::MAX as f64 });
+            if let Some(amps) = self.search(open, Start::Volts(from)) { return amps }
+        }
+        self.missed += 1;
+        last
+    }
+    #[inline]
+    fn search(&self, open: &[f64; MOST], from: Start) -> Option<[f64; MOST]> {
+        // written out for each number of parts, which takes half the time
+        macro_rules! counted { ($($n:literal)*) => { match self.parts.len() { $($n => self.search_of::<$n>(open, from),)* _ => unreachable!("at most {MOST} parts") } } }
+        counted!(1 2 3 4 5 6 7 8 9 10 11 12)
+    }
+    /// By Newton's method.
+    #[inline]
+    fn search_of<const N: usize>(&self, open: &[f64; MOST], from: Start) -> Option<[f64; MOST]> {
+        const { assert!(N <= MOST) };
+        let parts: &[Beyond; N] = self.parts.as_ref().try_into().expect("as many as were counted");
+        // what each part's current does to every part's voltage
+        let beyond: [&[f64; N]; N] = { let c = &self.columns[self.capacitors + E..]; std::array::from_fn(|j| c[j].first_chunk().expect("a row for each part")) };
+        let mut v: [f64; N] = std::array::from_fn(|i| open[i]);
+        let open = v;
+        match from {
+            Start::Amps(guess) => for j in 0..N { if guess[j] != 0.0 { for i in 0..N { v[i] += beyond[j][i] * guess[j] } } },
+            Start::Volts(at) => v.copy_from_slice(&at[..N]),
+        }
+        let mut best = f64::INFINITY;
         for round in 0..ROUNDS {
-            let (mut slope, mut on, mut many) = ([0.0; MOST], [0usize; MOST], 0);
-            amps = [0.0; MOST];
-            for (i, p) in self.parts.iter().enumerate() {
-                if p.idle(v[i]) { continue }
-                (amps[i], slope[i]) = p.at(v[i]);
-                (on[many], many) = (i, many + 1);
-            }
-            let on = &on[..many];
-            // how far each voltage is from what these currents make of it
-            let mut off = [0.0; MOST];
-            for i in 0..bent { off[i] = open[i] - v[i] }
-            for &j in on { for i in 0..bent { off[i] += beyond[j][i] * amps[j] } }
             // those that carry something decide, and the others follow
-            let mut m = [[0.0; MOST]; MOST];
-            let mut by = [0.0; MOST];
-            for (a, &i) in on.iter().enumerate() {
-                for (b, &j) in on.iter().enumerate() { m[a][b] = (a == b) as u8 as f64 - beyond[j][i] * slope[j] }
-                by[a] = off[i];
-            }
-            if !eliminate(&mut m, &mut by, many) { break }
+            let (mut amps, mut slope, mut on) = ([0.0; N], [0.0; N], [false; N]);
+            for i in 0..N { if !parts[i].idle(v[i]) { ((amps[i], slope[i]), on[i]) = (parts[i].at(v[i]), true) } }
+            // how far each voltage is from what these currents make of it
+            let mut off: [f64; N] = std::array::from_fn(|i| open[i] - v[i]);
+            for j in 0..N { if on[j] { for i in 0..N { off[i] += beyond[j][i] * amps[j] } } }
+            // by columns, and a part that carries nothing has an empty one
+            let mut m: [[f64; N]; N] = std::array::from_fn(|j| std::array::from_fn(|i| (i == j) as u8 as f64 - beyond[j][i] * slope[j]));
             let mut go = off;
-            for (b, &j) in on.iter().enumerate() {
-                let more = slope[j] * by[b];
-                for i in 0..bent { go[i] += beyond[j][i] * more }
-            }
-            let far = (0..bent).filter(|i| !(self.parts[*i].idle(v[*i]) && self.parts[*i].idle(v[*i] + go[*i]))).fold(0.0f64, |m, i| m.max(go[i].abs() / self.parts[i].near));
+            if !eliminate(&mut m, &mut go, &on) { break }
+            let far = (0..N).filter(|i| !(parts[*i].idle(v[*i]) && parts[*i].idle(v[*i] + go[*i]))).fold(0.0f64, |m, i| m.max(go[i].abs() / parts[i].near));
             if far <= 1.0 {
-                for &j in on { amps[j] += slope[j] * go[j] }
-                self.beyond = [amps, last];
-                return amps;
+                return Some(std::array::from_fn(|i| if i < N { amps[i] + slope[i] * go[i] } else { 0.0 }));
             }
             // not a number, or round and round: then shorter steps
             if !far.is_finite() { break }
             let share = if round > 12 && far > 0.5 * best { 0.5 } else { 1.0 };
             best = best.min(far);
-            for i in 0..bent { v[i] += share * go[i] }
+            for i in 0..N { v[i] += share * go[i] }
         }
-        self.missed += 1;
-        if !amps.iter().all(|a| a.is_finite()) { amps = last }
-        self.beyond = [amps, amps];
-        amps
+        None
     }
     /// Back to its rest. The moving resistors stay as they are.
     pub fn reset(&mut self) {
         self.states = [0.0; R];
         self.beyond = [[0.0; MOST]; 2];
     }
+    /// To where another of the same circuit is now.
+    pub fn follow(&mut self, other: &Self) {
+        (self.states, self.beyond) = (other.states, other.beyond);
+    }
     /// Its capacitors, and its parts that bend.
     pub fn count(&self) -> [usize; 2] { [self.capacitors, self.parts.len()] }
 }
-/// Solves the first `n` rows; false if it can't.
+/// Solves `m x = x`, with `m` by columns. A column that isn't `on` is that of a part that stands alone, a 1 in its own row. Where the diagonal is small it looks for a better row;
+/// false if there is none.
 #[inline]
-fn eliminate(m: &mut [[f64; MOST]; MOST], x: &mut [f64; MOST], n: usize) -> bool {
-    for i in 0..n {
-        let best = (i..n).fold(i, |b, k| if m[k][i].abs() > m[b][i].abs() { k } else { b });
-        if !(m[best][i].abs() > 1e-30) { return false }
-        if best != i { m.swap(i, best); x.swap(i, best) }
-        let (row, d) = (m[i], 1.0 / m[i][i]);
-        for k in i + 1..n {
-            let f = m[k][i] * d;
-            if f == 0.0 { continue }
-            for j in i + 1..n { m[k][j] -= f * row[j] }
-            x[k] -= f * x[i];
-        }
-    }
-    for i in (0..n).rev() {
-        let y = (i + 1..n).fold(x[i], |y, j| y - m[i][j] * x[j]);
-        x[i] = y / m[i][i];
+fn eliminate<const N: usize>(m: &mut [[f64; N]; N], x: &mut [f64; N], on: &[bool; N]) -> bool {
+    for i in 0..N {
+        if !on[i] { continue }
+        let best = (i + 1..N).filter(|k| on[*k]).fold(i, |b, k| if m[i][k].abs() > m[i][b].abs() { k } else { b });
+        if !(m[i][best].abs() > 1e-30) { return false }
+        if best != i { for c in m.iter_mut() { c.swap(i, best) } x.swap(i, best) }
+        let d = 1.0 / m[i][i];
+        // from every other row at once, those above too: then nothing is left to put in
+        let mut by: [f64; N] = m[i].map(|f| f * d);
+        by[i] = 0.0;
+        for j in i + 1..N { if on[j] { let f = m[j][i]; for k in 0..N { m[j][k] -= by[k] * f } } }
+        let f = x[i];
+        for k in 0..N { x[k] -= by[k] * f }
+        x[i] = f * d;
+        for j in i + 1..N { m[j][i] *= d }
     }
     true
 }

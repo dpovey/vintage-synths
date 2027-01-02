@@ -14,6 +14,7 @@ pub mod crossed;
 pub mod dimension;
 pub mod drive;
 pub mod echo;
+pub mod energizer;
 pub mod ensemble;
 pub mod eq;
 pub mod face;
@@ -27,6 +28,8 @@ pub mod muff;
 pub mod ninety;
 pub mod octave;
 pub mod overdrive;
+pub mod passive;
+pub mod percolator;
 pub mod phase;
 pub mod pitch;
 pub mod plate;
@@ -35,13 +38,17 @@ pub mod rat;
 pub mod reverb;
 pub mod scoop;
 pub mod stone;
+pub mod shunt;
 pub mod sweeps;
+mod switched;
+mod table;
 pub mod threefold;
 pub mod throb;
 pub mod touch;
 pub mod turning;
 pub mod twofold;
 pub mod wah;
+pub mod widest;
 
 use crate::door;
 
@@ -55,7 +62,7 @@ pub const ORDER: [usize; ALL.len()] = [0, 6, 5, 4, 7, 1, 2, 3];
 
 /// All of them: the chain's, and those that are only plug-ins of their own.
 pub fn every() -> impl Iterator<Item = &'static Info> {
-    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &hold::INFO, &touch::INFO, &twofold::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &hundred::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &threefold::INFO, &scoop::INFO, &plate::INFO, &turning::INFO])
+    ALL.iter().copied().chain([&sweeps::INFO, &ensemble::INFO, &throb::INFO, &wah::INFO, &rat::INFO, &muff::INFO, &passive::INFO, &hold::INFO, &touch::INFO, &twofold::INFO, &flange::INFO, &dimension::INFO, &crossed::INFO, &ninety::INFO, &fortyfive::INFO, &stone::INFO, &hundred::INFO, &face::INFO, &octave::INFO, &overdrive::INFO, &leveler::INFO, &threefold::INFO, &shunt::INFO, &scoop::INFO, &plate::INFO, &turning::INFO, &widest::INFO, &energizer::INFO, &percolator::INFO])
 }
 
 pub struct Info {
@@ -100,6 +107,8 @@ pub trait Effect: Send {
     fn levels(&self, values: &[f32]) -> [f32; 2];
     /// The longest it can be silent and still have something to say, in seconds.
     fn gap_s(&self, values: &[f32]) -> f32;
+    /// Whether `gap_s` also follows what goes on in the effect, not its knobs alone. It is then asked at every sample of a silence, as the sound after it mustn't depend on the host's blocks.
+    fn gap_moves(&self) -> bool { false }
     /// How long it goes on after its input ends, if that depends on its knobs. Then `rest` has to follow them too.
     fn tail_s(&self) -> Option<f32> {
         None
@@ -149,6 +158,8 @@ pub const MAX_KNOBS: usize = 16;
 const RUN: usize = 32;
 /// -120 dB.
 const HUSH: f32 = 1e-6;
+/// So near its goal a fade of the mix is over.
+const THERE: f32 = 1e-4;
 
 /// One effect in a chain. Off, it passes the sound unchanged, to the bit, and costs nothing, unless it goes on following (`Effect::pass`). On, it rests once its input and its
 /// tail are over. Switching it off fades it out within 0.1 s, tail and all.
@@ -228,14 +239,14 @@ impl Slot {
 
     /// `values` has the knobs' values, even when it is off.
     pub fn process(&mut self, on: bool, values: &[f32], left: &mut [f32], right: &mut [f32]) {
-        if on || !self.running { self.values[..self.knobs].copy_from_slice(&values[..self.knobs]) }
         for (l, r) in left.chunks_mut(RUN).zip(right.chunks_mut(RUN)) {
-            self.run(on, l, r);
+            self.run(on, values, l, r);
         }
     }
 
-    fn run(&mut self, on: bool, left: &mut [f32], right: &mut [f32]) {
-        let on = on && !self.cut;
+    fn run(&mut self, switch: bool, knobs: &[f32], left: &mut [f32], right: &mut [f32]) {
+        if switch || !self.running { self.values[..self.knobs].copy_from_slice(&knobs[..self.knobs]) }
+        let on = switch && !self.cut;
         let values = &self.values[..self.knobs];
         let goal = if on { self.effect.levels(values) } else { [1.0, 0.0] };
         if std::mem::take(&mut self.fresh) && on { (self.now, self.feed) = (goal, 1.0) }
@@ -246,16 +257,54 @@ impl Slot {
             return;
         }
         for x in [&mut *left, &mut *right] { door::let_in(x) }
-        let peak = |l: &[f32], r: &[f32]| l.iter().chain(r).fold(0.0f32, |m, x| m.max(x.abs()));
-        let hushed = peak(left, right) < HUSH;
-        let gap = ((self.effect.gap_s(values) + 0.05) * self.sr) as usize;
-        if hushed && self.quiet > gap {
-            // resting: nothing to fade either
-            self.now = goal;
-            self.running = false;
-            if on { self.effect.rest(values, left.len()) } else { self.stop() }
-            return;
+        // it goes to rest and wakes at a sample of the sound, not at the edge of a block: an effect would else start at another place in blocks of another size
+        let mut from = 0;
+        while from < left.len() {
+            let gap = ((self.effect.gap_s(&self.values[..self.knobs]) + 0.05) * self.sr) as usize;
+            let (l, r) = (&mut left[from..], &mut right[from..]);
+            if self.quiet > gap {
+                let silent = l.iter().zip(&*r).position(|(l, r)| l.abs().max(r.abs()) >= HUSH).unwrap_or(l.len());
+                if silent > 0 {
+                    // resting: nothing to fade either
+                    (self.now, self.feed) = (goal, 1.0);
+                    self.running = false;
+                    if !on {
+                        self.stop();
+                        return self.run(switch, knobs, &mut left[from..], &mut right[from..]);
+                    }
+                    self.effect.rest(&self.values[..self.knobs], silent);
+                    from += silent;
+                    continue;
+                }
+                self.quiet = 0;
+            }
+            // no farther than to where it may rest
+            let mut n = l.len().min(gap + 1 - self.quiet);
+            if self.effect.gap_moves() {
+                let least = (0.05 * self.sr) as usize;
+                n = if self.quiet > least { 1 } else { n.min(least + 1 - self.quiet) };
+            }
+            // nor than to where it has faded out, so that it stops at that sample
+            if !on { n = self.fades_in(goal, n) }
+            self.play(on, goal, &mut l[..n], &mut r[..n]);
+            from += n;
+            // what is left of the block goes past, or to one that starts afresh
+            if !self.running { return if from < left.len() { self.run(switch, knobs, &mut left[from..], &mut right[from..]) } }
         }
+    }
+
+    /// After how many samples, `most` at most, the mix is where it is going.
+    fn fades_in(&self, goal: [f32; 2], most: usize) -> usize {
+        let mut now = self.now;
+        (1..most).find(|_| {
+            for (now, goal) in now.iter_mut().zip(goal) { *now += (goal - *now) * self.k }
+            now.iter().zip(goal).all(|(now, goal)| (now - goal).abs() < THERE)
+        }).unwrap_or(most)
+    }
+
+    /// The effect itself, and how much of it is heard.
+    fn play(&mut self, on: bool, goal: [f32; 2], left: &mut [f32], right: &mut [f32]) {
+        let values = &self.values[..self.knobs];
         if !std::mem::replace(&mut self.running, true) { self.effect.wake() }
         let n = left.len();
         let (mut l, mut r) = ([0.0; RUN], [0.0; RUN]);
@@ -268,7 +317,8 @@ impl Slot {
             self.effect.clear();
             (l, r) = ([0.0; RUN], [0.0; RUN]);
         }
-        self.quiet = if hushed && peak(&l[..n], &r[..n]) < HUSH { self.quiet.saturating_add(n) } else { 0 };
+        let sounds = |i: &usize| [left[*i], right[*i], l[*i], r[*i]].iter().any(|x| x.abs() >= HUSH);
+        self.quiet = (0..n).rev().find(sounds).map_or(self.quiet.saturating_add(n), |i| n - 1 - i);
         for i in 0..n {
             for (now, goal) in self.now.iter_mut().zip(goal) {
                 *now += (goal - *now) * self.k;
@@ -277,7 +327,7 @@ impl Slot {
             right[i] = self.now[0] * right[i] + self.now[1] * r[i];
         }
         for (now, goal) in self.now.iter_mut().zip(goal) {
-            if (*now - goal).abs() < 1e-4 { *now = goal }
+            if (*now - goal).abs() < THERE { *now = goal }
         }
         if !on && self.now == goal { self.stop() }
     }
@@ -321,6 +371,12 @@ impl Line {
     }
 }
 
+/// `Effect::gap_s` of a circuit whose last knob is how loud it is. Turned down, nothing says whether what came before that knob has died away, and the next note would begin with what is left of the last
+/// one: then it goes on for its whole tail.
+fn unheard_s(volume: f32, tail_s: f32) -> f32 {
+    if volume < 0.05 { tail_s } else { 0.0 }
+}
+
 /// Smoothing per sample for a corner in Hz.
 fn pole(hz: f32, sr: f32) -> f32 {
     1.0 - (-std::f32::consts::TAU * hz / sr).exp()
@@ -328,3 +384,5 @@ fn pole(hz: f32, sr: f32) -> f32 {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod rest_tests;

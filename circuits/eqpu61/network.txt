@@ -1,0 +1,64 @@
+# Eq-Pu61's passive half with both of its transformers. The layout is the maker's of the EQP-1R; the values are those of a builder's drawing of the EQP-1A, 1997, which has the same layout.
+# They give the maker's printed curves of the EQP-1A: notes/eq-pu61.md. None of these parts has a number in the drawings, so the names are ours.
+input source IN
+
+T1 transformer HS-56 line ground top tap-1 ground printed nothing
+R1 resistor 620 top ground
+
+# HIGH FREQUENCY: a capacitor and a tap of the coil for each step, between BOOST's wiper and BAND WIDTH
+HIGH-BOOST pot 10kB top wiper passed
+BAND-WIDTH pot 2.5kB coils passed
+C3 capacitor 18n wiper c3
+S3 contact HIGH=3 c3 t3
+L3 coil 150m t3 coils
+C4 capacitor 18n wiper c4
+S4 contact HIGH=4 c4 t4
+L4 coil 82m t4 coils
+C5 capacitor 15n wiper c5
+S5 contact HIGH=5 c5 t5
+L5 coil 68m t5 coils
+C8 capacitor 8.2n wiper c8
+S8 contact HIGH=8 c8 t8
+L8 coil 47m t8 coils
+C10 capacitor 8.2n wiper c10
+S10 contact HIGH=10 c10 t10
+L10 coil 33m t10 coils
+C12 capacitor 5.6n wiper c12
+S12 contact HIGH=12 c12 t12
+L12 coil 33m t12 coils
+C16 capacitor 3.3n wiper c16
+S16 contact HIGH=16 c16 t16
+L16 coil 27m t16 coils
+
+# ATTEN SEL
+HIGH-ATTEN pot 1kB low cut passed
+R2 resistor 75 cut cut-c
+C20K capacitor 68n cut-c low
+C10K capacitor 68n cut-c s10k
+S10K contact SEL=10 s10k low
+C5K capacitor 220n cut-c s5k
+S5K contact SEL=5 s5k low
+
+# LOW FREQUENCY: one capacitor for the boost, from here to ground, and one for the cut, past its pot. Those without a contact are always there
+LOW-BOOST pot 10kA low ground
+CB100 capacitor 330n low ground
+CB20 capacitor 1.5u low sb20
+SB20 contact LOW=20 sb20 ground
+CB30 capacitor 820n low sb30
+SB30 contact LOW=30 sb30 ground
+CB60 capacitor 220n low sb60
+SB60 contact LOW=60 sb60 ground
+LOW-ATTEN pot 100kA passed behind
+R3 resistor 1k behind out
+CA100 capacitor 12n passed out
+CA20 capacitor 56n passed sa20
+SA20 contact LOW=20 sa20 out
+CA30 capacitor 27n passed sa30
+SA30 contact LOW=30 sa30 out
+CA60 capacitor 8.2n passed sa60
+SA60 contact LOW=60 sa60 out
+R4 resistor 10k out low
+
+T2 transformer HS-29 out ground grid-a ground grid-b
+C1 capacitor 270p grid-a damp
+R5 resistor 43k damp grid-b

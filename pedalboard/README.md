@@ -85,7 +85,7 @@ The guitar comes in at the right and the sound runs to the left, as on a real bo
 - **Boards:** the last one comes back when you start the program. The menu at the top left saves boards with names and opens them. A new board with the name of an old one replaces it, in capitals or not; the program warns you first.
 - **Pedals with your feet:** right-click a pedal, choose "Learn a MIDI switch" and step on a switch of a MIDI foot controller. Wah-Du82's treadle and Phase-Mu75's PEDAL follow an expression pedal on controllers 4 and 11.
 - **Fuzz-Da66, Fuzz-Se73 and Fuzz-Ty75** belong first, right after the guitar: they are calculated together with the pickup. Leave the guitar's own volume up and turn the pedal's GUITAR knob instead, which clears the sound up as the guitar's volume does with the original. Behind another pedal, set the switch of Fuzz-Da66 or Fuzz-Se73 to LINE.
-- **Echo-R77, Plate-Et57 and Tape-70** ring out when you switch them off. When you hide them, they stop. **Echo-Eh78**'s foot switch, as the original's, takes only the echoes away: the guitar still goes through LEVEL. So does **Echo-Bo81**'s: the guitar still goes through the pedal.
+- **Echo-R77, Plate-Et57 and Tape-70** ring out when you switch them off. When you hide them, they stop. **Echo-Eh78**'s foot switch, as the original's, takes only the echoes away: the guitar still goes through LEVEL. The echoes of **Echo-Bo81** and the chorus of **Chorus-Bo79** go the same way, and the guitar still goes through the pedal.
 - **Echo-Bo81** rings by itself with INTENSITY far up, no louder than your volume allows. Its foot switch ends that. If some of it gets back into the input while nobody plays, the program takes it for a loop and turns the sound off.
 - **Tape-70** works as a looper: RECORD, play, then PLAY. Its SONG key does nothing here, nor do **Filter-Ma74**'s SONG SYNC and **Echo-Bo81**'s SYNC, since there is no song.
 
@@ -104,7 +104,7 @@ The bar shows how long the sound takes from string to speaker, by the device's o
 - A MacBook's own microphone and speakers take about 50 ms, whatever the block.
 - If input and output are two devices, macOS keeps them in step.
 
-**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78, Echo-Bo81 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 15 % and most pedals under 9; Comp-Ad72 takes 23 now and then, and Rotor-Le63 14. All 30 effects at once are too much for it.
+**Load** is the slowest block of the last second against the time it has. Near 100 % it crackles: turn a pedal off, or take a longer block. Pedals that are hidden cost nothing, nor do those that are off, except Echo-Eh78, Echo-Bo81, Chorus-Bo79 and, a little, Filter-Mu72. On an M5 Pro a usual board of four takes 15 % and most pedals under 9; Comp-Ad72 takes 23 now and then, and Rotor-Le63 14. All 31 effects at once are too much for it.
 
 ## When there is no sound
 
