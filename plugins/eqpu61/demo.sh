@@ -15,12 +15,6 @@ P
 equal $W/song.wav equal1 set 'Low Boost=.6' set 'Low Atten=.5' set Level=.367
 equal $W/song.wav equal2 set 'High Frequency=4' set Bandwidth=1 set 'High Boost=.6' set 'Atten Select=2' set 'High Atten=.3' set Level=.49
 equal $W/song.wav equal3 set 'Low Boost=.6' set 'Low Atten=.5' set 'High Frequency=4' set Bandwidth=1 set 'High Boost=.6' set 'Atten Select=2' set 'High Atten=.3' set Drive=1 set Level=.417
-equal demo/talke77-voice.wav equal4 set 'Low Frequency=3' set 'Low Atten=.5' set 'High Frequency=2' set Bandwidth=.7 set 'High Boost=.5' set Level=.5
-python3 - $W/equals.wav $W/{song,equal1,equal2,equal3}.wav demo/talke77-voice.wav $W/equal4.wav <<'P'
-import sys, wave
-with wave.open(sys.argv[1], "wb") as w:
-    w.setparams((2, 2, 48000, 0, "NONE", ""))
-    for f in sys.argv[2:]:
-        r = wave.open(f); w.writeframes(r.readframes(int(5.8 * 48000)).ljust(int(5.8 * 48000) * 4, b"\0"))
-P
+equal demo/talke77-voice.wav equal4 set 'Low Frequency=3' set 'Low Atten=.5' set 'High Frequency=2' set Bandwidth=.7 set 'High Boost=.5' set Level=.583
+row $W/equals.wav 5.8 $W/{song,equal1,equal2,equal3}.wav demo/talke77-voice.wav $W/equal4.wav
 keep $W/equals.wav eqpu61-settings

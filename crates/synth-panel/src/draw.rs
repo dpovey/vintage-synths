@@ -32,6 +32,7 @@ pub mod pedals;
 pub mod pinstripe;
 pub mod plated;
 pub mod rack;
+pub mod blackface;
 pub mod racked;
 mod sloped;
 pub mod sparse;
@@ -90,7 +91,7 @@ pub fn fader_travel(look: Look, r: Rect) -> f32 {
         Look::Moulded => moulded::travel(r).span(),
         Look::Banded => banded::travel(r).span(),
         Look::Diagram => diagram::TRAVEL,
-        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Twin | Look::Fascia | Look::Desktop => 180.0,
+        Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Blackface | Look::Twin | Look::Fascia | Look::Desktop => 180.0,
         Look::Treadle => treadle::TRAVEL,
         Look::Wedge => wedge::TRAVEL,
         Look::Console | Look::Spectrum(_) => console::TRAVEL,
@@ -132,6 +133,7 @@ pub fn reach(look: Look, k: Kind) -> Vec2 {
         Look::Looped => looped::reach(k),
         Look::Faceplate => faceplate::reach(k),
         Look::Racked => racked::reach(k),
+        Look::Blackface => blackface::reach(k),
         Look::Digital(_) => digital::reach(k),
         Look::Console => console::reach(k),
         Look::Rack => rack::reach(k),
@@ -197,6 +199,7 @@ pub(super) fn pointed(look: Look, c: &Placed, q: &P1, at: Pos2, dragging: bool) 
         (Look::Units, _) => if dragging { None } else { units::pointed(c, now, q.steps(), at) },
         (Look::Faceplate, _) => if dragging { None } else { faceplate::pointed(c, at) },
         (Look::Racked, _) => if dragging { None } else { racked::pointed(c, at) },
+        (Look::Blackface, _) => if dragging { None } else { blackface::pointed(c, q.steps(), at) },
         (Look::Console, _) => console::pointed(c, at, dragging),
         (Look::Rack, _) => if dragging { None } else { rack::pointed(c, now, q.steps(), at) },
         (Look::Cabinet, _) => cabinet::pointed(c, at),
@@ -543,6 +546,7 @@ pub(super) fn panel(ctx: &egui::Context, s: f32, def: &Panel, board: &[Pedal], l
         Look::Looped => looped::panel(&p, def, l, ps, sh, v),
         Look::Faceplate => faceplate::panel(&p, def, l, ps, sh, v),
         Look::Racked => racked::panel(&p, def, l, ps, sh, v),
+        Look::Blackface => blackface::panel(&p, def, l, ps, sh, v),
         Look::Digital(m) => digital::panel(&p, m, def, l, ps, sh, v, preset, library),
         Look::Console => console::panel(&p, def, l, ps, sh, v, preset),
         Look::Rack => rack::panel(&p, def, l, ps, sh, v, preset, cables),

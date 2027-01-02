@@ -209,7 +209,7 @@ fn saying(d: &Desk) -> (String, Color32) {
         }
         (Some(Ask::Move(p, _)), ..) => (format!("Click the wire that this end of {p} is to go to."), CHOSEN),
         (_, Some((text, example)), _) => (format!("“{text}” isn't a value. Type one {example}."), WRONG),
-        (.., Said::Refused(f)) => (format!("Not possible: {f}. You still hear the circuit from before."), WRONG),
+        (.., Said::Refused(f)) => (format!("Not possible: {f}. You hear the latest circuit before it that can be played."), WRONG),
         (.., Said::FellBack(f)) => (format!("It can't go on: {f}. You hear the circuit from before. The project keeps your changes, and the next change or a new start tries them again."), WRONG),
         (.., Said::LeftOut(what)) => {
             let some = what.iter().take(3).map(|w| if w.chars().count() > 90 { w.chars().take(89).chain(['…']).collect() } else { w.clone() }).collect::<Vec<_>>().join("; ");

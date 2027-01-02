@@ -234,7 +234,7 @@ By `crates/synth-dsp/src/fx/variable_tests.rs`, `scripts/variable_mu_circuit.py`
 | The output's sign | as the input's. The drawing has no dots at its coils, so the original's isn't known; read from top to top, it would turn the sound over |
 | 56 resistors and capacitors of our lists | as in ngspice's netlist, by their names |
 | A knob or a switch that jumps | no click |
-| The demos' loudness | −19.5 LUFS for drums and bass and both settings, −23.3 for the voice |
+| The demos' loudness | −19.5 LUFS for drums and bass and both settings, −20.3 for the voice and the voice limited |
 | One core of an M5 Pro, in stereo | 9 to 11 % while nothing is turned down, 11 to 18 % for music, 34 to 44 % for noise of 6 dB over full scale, at 48 and 96 kHz |
 | The dearest 64 samples, at a drum's stroke | 43 to 65 % of their time at 48 kHz, and 67 to 90 at 96; of 128 samples 41 to 60 and 55 to 67. The less where both sides are the same. In that noise up to 96 and 108 |
 

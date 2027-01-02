@@ -14,12 +14,6 @@ with wave.open(sys.argv[1], "wb") as w: w.setparams((2, 2, 48000, 0, "NONE", "")
 P
 valves $W/song.wav valves1 set 'Input Gain=.6' set Threshold=.9 set 'Time Constant=1' set Output=.54
 valves $W/song.wav valves2 set 'Input Gain=.9' set Threshold=1 set Output=.5
-valves demo/talke77-voice.wav valves3 set 'Input Gain=.8' set Threshold=1 set 'Time Constant=1' set Output=.487
-python3 - $W/valves.wav $W/{song,valves1,valves2}.wav demo/talke77-voice.wav $W/valves3.wav <<'P'
-import sys, wave
-with wave.open(sys.argv[1], "wb") as w:
-    w.setparams((2, 2, 48000, 0, "NONE", ""))
-    for f in sys.argv[2:]:
-        r = wave.open(f); w.writeframes(r.readframes(int(5.8 * 48000)).ljust(int(5.8 * 48000) * 4, b"\0"))
-P
+valves demo/talke77-voice.wav valves3 set 'Input Gain=.8' set Threshold=1 set 'Time Constant=1' set Output=.562
+row $W/valves.wav 5.8 $W/{song,valves1,valves2}.wav demo/talke77-voice.wav $W/valves3.wav
 keep $W/valves.wav compfa59-settings

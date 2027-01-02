@@ -210,6 +210,8 @@ enum Look {
     Faceplate,
     /// An effect on its own: a near-black plate two rack spaces high, small knobs with coloured caps, and a meter that shows how much is turned down.
     Racked,
+    /// An effect on its own: a black plate two rack spaces high, two large knobs, two small ones, and a column of push buttons either side of a VU meter.
+    Blackface,
     /// A blue-grey plate of boxed sections under a leathered lid, between wooden ends, with a rail of coloured buttons in front of
     /// a four-octave keyboard.
     Console,
@@ -437,7 +439,7 @@ pub const WEDGE: Style = Style {
 };
 /// A pedal in a folded steel box on a dark floor, seen from above, for a panel of any size: the section's accent is its paint and its size the box, whose jacks are at
 /// its sides. The plug-in's name is printed in the middle of it. Up to four `Knob`s at the top, or a `Rotary` with a mark for each position, a `Switch` with two positions that slides, and a `Button` that is the foot switch, with a lamp.
-/// A `Section::light` is as bright as the first reading, and has the section's title under it.
+/// A `Section::light` is as bright as the first reading, and has the section's title under it. A `Section::block` is a light plate, and what stands on it is printed in black.
 pub const STOMP: Style = Style { look: Look::Stomp, ..WEDGE };
 /// A wide black pedal with a white frame on the same floor, for a panel of any size: the first section is the box, whose accent is the colour of one of the two fields
 /// beside its `Button`, the foot switch. In the white column at its right, 113 from the box's right edge, are `Knob`s and a `Slide` with two positions. The second section is a row below the box,
@@ -477,6 +479,12 @@ pub const FACEPLATE: Style = Style {
 /// toggle, and the meter lights up with the one `Button`.
 pub const RACKED: Style = Style {
     top: Color32::from_rgb(0x24, 0x24, 0x27), bottom: Color32::from_rgb(0x18, 0x18, 0x1a), ink: Color32::from_rgb(0xe4, 0xe2, 0xda), look: Look::Racked,
+};
+/// A black plate with white print, for the limiting amplifier's own plug-in, of 940 by 236. The first reading is where the needle is: 1 at 0 VU. The meter lights up with the
+/// one `Button`, whose cap is red and says OFF. `BigDial` is a large knob and `Dial` a small one. `Choice` is a column of push buttons from the top down; one named `ALL`
+/// holds the others in. `Switch` is a toggle of two.
+pub const BLACKFACE: Style = Style {
+    top: Color32::from_rgb(0x26, 0x26, 0x28), bottom: Color32::from_rgb(0x16, 0x16, 0x17), ink: Color32::from_rgb(0xea, 0xe8, 0xe2), look: Look::Blackface,
 };
 /// Dark brown metal with coloured membrane buttons, for a panel of 1360 by 480. What the buttons do is in the `Membrane`. The
 /// volume slider's place is `DIGITAL_VOLUME`; everything else goes in the drawer, below the panel's own height, as `Kind::Value`.
@@ -913,7 +921,7 @@ struct Frame {
 impl Look {
     /// It hears no MIDI but a foot pedal's, so there is nothing to bind.
     fn is_effect(self) -> bool {
-        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Twin)
+        matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Blackface | Look::Twin)
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {
@@ -923,7 +931,7 @@ impl Look {
             Look::Banded => draw::banded::frame(w, h),
             Look::Diagram => draw::diagram::frame(w, h),
             Look::Outboard => draw::outboard::frame(w, h),
-            Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Twin => draw::bench::frame(w, h),
+            Look::Bench | Look::Sheet | Look::Louvred | Look::Engraved | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked | Look::Blackface | Look::Twin => draw::bench::frame(w, h),
             Look::Console => draw::console::frame(w, h),
             Look::Digital(_) => draw::digital::frame(w),
             Look::Cabinet => draw::cabinet::frame(w, h),

@@ -156,6 +156,8 @@ impl Effect for Reverb {
     fn gap_s(&self, _: &[f32]) -> f32 {
         0.2
     }
+    /// What is turned while nothing plays is there when the next note comes.
+    fn wake(&mut self) { self.fresh = true }
     fn clear(&mut self) {
         self.before.iter_mut().chain(self.blurs.iter_mut().flatten()).chain(&mut self.lines).for_each(Line::clear);
         (self.low, self.bass, self.fresh) = ([0.0; N], [0.0; 2], true);

@@ -5,6 +5,19 @@ set -euo pipefail
 cd "${0:A:h}/.."
 W=target/check/demos; mkdir -p $W
 host() { local n=$1 s=$2; shift 2; target/auhost "target/bundle/$n.component/Contents/MacOS/$n" $s "$@" | { grep '^run' || true; }; }
+# row OUT.wav SECONDS FILE...: one after another in stereo, each as long as that. A mono one, such as demo/talke77-voice.wav, goes to both sides
+row() { python3 - $@ <<'P'
+import array, sys, wave
+n = int(float(sys.argv[2]) * 48000)
+with wave.open(sys.argv[1], "wb") as w:
+    w.setparams((2, 2, 48000, 0, "NONE", ""))
+    for f in sys.argv[3:]:
+        r = wave.open(f); x = array.array("h", r.readframes(n))
+        assert r.getframerate() == 48000 and r.getsampwidth() == 2, f
+        if r.getnchannels() == 1: x = array.array("h", (v for v in x for _ in "LR"))
+        w.writeframes(x.tobytes().ljust(n * 4, b"\0"))
+P
+}
 keep() { afconvert -f m4af -d aac -b 192000 $1 demo/$2.m4a; }   # why not WAV: scripts/demo.py
 
 if (( ! $# )); then

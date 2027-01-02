@@ -113,15 +113,19 @@ impl<const N: usize> Maker for Making<N> {
 struct Inner {
     /// What the project has.
     now: Made,
-    /// The last of these that could be played, for when the next one can't.
+    /// The last that the thread made.
     good: Made,
+    /// The step that `good` belongs to, if it is one of the player's. A drag has many values, and one that can't be played goes back to the last that could.
+    good_step: Option<usize>,
+    /// Counts the steps, as what is at work may belong to one before, or to one that was taken back.
+    steps: usize,
     /// What the player has: another than `good` while that has failed.
     plays: Made,
     said: Said,
     undo: Vec<Made>,
     redo: Vec<Made>,
-    /// What there was before the latest step, for what belongs to that one too.
-    before: Option<Made>,
+    /// What there was before the latest step, for what belongs to that one too. It is `now` or the newest in `undo`.
+    before: Made,
     /// `now` is to be made.
     wanted: bool,
     /// The thread is at it.
@@ -143,18 +147,72 @@ impl Inner {
     }
     /// `new`: it can be undone by itself. Otherwise it belongs to the step before, which may have been taken back meanwhile: it couldn't be played, or the value was for a moment what it had been.
     fn step(&mut self, to: Made, new: bool) {
-        if new { self.before = Some(self.now.clone()) }
+        if new { self.begins() }
         self.now = to;
-        if let Some(before) = &self.before && self.now != *before && self.undo.last() != Some(before) {
-            self.undo.push(before.clone());
+        if self.now != self.before && self.undo.last() != Some(&self.before) {
+            self.undo.push(self.before.clone());
             if self.undo.len() > STEPS { self.undo.remove(0); }
             self.redo.clear();
         }
     }
+    /// What comes from here on is another step than what is at work.
+    fn begins(&mut self) {
+        self.before = self.now.clone();
+        self.steps += 1;
+    }
+    /// A refused circuit leaves the lists, and if it is the one that is shown, the newest that isn't refused is shown instead. True if that has to be made: it may be refused in its turn, and
+    /// as the list gets shorter each time, that ends.
+    fn refuse(&mut self, tried: &Made) -> bool {
+        // it was made before, and goes on sounding: a knob has made it dearer
+        if *tried == self.good { return false }
+        for list in [&mut self.undo, &mut self.redo] { list.retain(|m| m != tried); list.dedup(); }
+        let shown = self.now == *tried;
+        if shown {
+            if self.good_step == Some(self.steps) {
+                self.now = self.good.clone();
+            } else {
+                self.now = self.undo.pop().unwrap_or_else(|| self.good.clone());
+                self.begins();
+            }
+            self.wanted = self.now != self.good;
+        }
+        // a drag can pass the very circuit that it began with, so this can be while that one is shown as well
+        if self.before == *tried { self.before = self.undo.last().unwrap_or(&self.now).clone() }
+        self.tidy();
+        shown && self.wanted
+    }
+    /// A start of the sound made `plays` of `made`, which was there at that step. The player may have changed something meanwhile.
+    fn begin(&mut self, maker: Box<dyn Maker>, (made, step): &(Made, usize), plays: Made, said: Said) {
+        if self.now == *made { self.said = said }
+        for m in self.undo.iter_mut().chain(&mut self.redo).chain([&mut self.now, &mut self.before]) { if m == made { *m = plays.clone() } }
+        // one that lost a part is the player's only if it is still there
+        self.good_step = (plays == *made || self.now == plays).then_some(*step);
+        self.started = true;
+        self.maker = Some(maker);
+        self.makers += 1;
+        self.wanted = self.now != plays;
+        (self.good, self.plays) = (plays.clone(), plays);
+    }
+    /// Hands the thread its work. `making`: the circuit that is wanted. Otherwise it only looks. `back`: as `Job::back`.
+    fn take(&mut self, making: bool, back: bool) -> Option<Job> {
+        let maker = self.maker.take()?;
+        (self.wanted, self.busy) = (self.wanted && !making, making);
+        Some(Job { maker, which: self.makers, step: self.steps, tried: self.now.clone(), making, back: making && back })
+    }
     /// A step that changed nothing in the end is none.
     fn tidy(&mut self) {
-        while self.undo.last() == Some(&self.now) { self.undo.pop(); }
+        for list in [&mut self.undo, &mut self.redo] { while list.last() == Some(&self.now) { list.pop(); } }
     }
+}
+/// What the thread has in its hand while the lock is free.
+struct Job {
+    maker: Box<dyn Maker>,
+    which: usize,
+    step: usize,
+    tried: Made,
+    making: bool,
+    /// It is what was there before a refusal, which goes on being said.
+    back: bool,
 }
 
 pub struct Workbench {
@@ -202,26 +260,24 @@ impl Workbench {
 
     /// The circuit as it is now, for a new start of the sound; with what the project has, if one was read. Takes some milliseconds and memory. `turns`: as for `Board::new`.
     pub fn start<const N: usize>(self: &Arc<Self>, turns: &[f64], rate: f64, written: Option<Written<N>>) -> Player<N> {
-        let made = self.lock().now.clone();
-        let mut plays = made.whole(&self.stock);
-        let (board, mut player, faults) = Board::new(self.stock.clone(), plays.changes.clone(), turns, rate, written, made.even).expect("the stock circuit plays");
+        self.start_while(turns, rate, written, || ())
+    }
+    /// `meanwhile`: what the player does while the circuit is made, for the tests.
+    fn start_while<const N: usize>(self: &Arc<Self>, turns: &[f64], rate: f64, written: Option<Written<N>>, meanwhile: impl FnOnce()) -> Player<N> {
+        let was = { let g = self.lock(); (g.now.clone(), g.steps) };
+        let mut plays = was.0.whole(&self.stock);
+        let (board, mut player, faults) = Board::new(self.stock.clone(), plays.changes.clone(), turns, rate, written, was.0.even).expect("the stock circuit plays");
         player.offline(self.offline.clone());
         let (sways, report) = (board.sways(), board.report());
         let told: Vec<String> = plays.left.told().into_iter().chain(faults.iter().map(|f| f.to_string())).collect();
         plays.left.add_all(&plays.changes, board.changes());
         plays.changes = board.changes().to_vec();
+        meanwhile();
         let mut g = self.lock();
         self.sings.store(report.sings.is_some(), Relaxed);
-        g.started = true;
-        g.maker = Some(Box::new(Making { board, turns: turns.into() }));
-        g.makers += 1;
         g.sways = sways;
-        if g.now == made {
-            g.now = plays.clone();
-            g.said = if !told.is_empty() { Said::LeftOut(told) } else if plays.changes.is_empty() { Said::Nothing } else { Said::Plays(report) };
-        }
-        g.wanted = g.now != plays;
-        (g.good, g.plays) = (plays.clone(), plays);
+        let said = if !told.is_empty() { Said::LeftOut(told) } else if plays.changes.is_empty() { Said::Nothing } else { Said::Plays(report) };
+        g.begin(Box::new(Making { board, turns: turns.into() }), &was, plays, said);
         self.work(g);
         player
     }
@@ -239,6 +295,7 @@ impl Workbench {
     }
     fn run(&self) {
         let mut g = self.lock();
+        let mut back = false;
         while !g.stop {
             let making = g.wanted && g.maker.is_some();
             if !making {
@@ -247,43 +304,48 @@ impl Workbench {
                 g = h;
                 if !late.timed_out() { continue }
             }
-            let Some(mut maker) = g.maker.take() else { continue };
-            let (which, tried) = (g.makers, g.now.clone());
-            (g.wanted, g.busy) = (g.wanted && !making, making);
+            let Some(mut job) = g.take(making, std::mem::take(&mut back)) else { continue };
             drop(g);
             let open = self.open.load(Relaxed);
             if !making && open > 0 { self.open.store(open - 1, Relaxed) }
-            let (made, looked) = if making { (Some(maker.make(&tried, self.turns())), Looked::default()) } else { (None, maker.look(self.turns())) };
+            let (made, looked) = if making { (Some(job.maker.make(&job.tried, self.turns())), Looked::default()) } else { (None, job.maker.look(self.turns())) };
             g = self.lock();
-            g.busy = false;
-            // a new start of the sound took what was wanted with it
-            if g.makers != which { continue }
-            let (has, report) = maker.has();
-            self.sings.store(report.sings.is_some(), Relaxed);
-            if let Some(fault) = looked.fell {
-                g.said = Said::FellBack(fault);
-            } else if made.is_none() && g.plays.changes != has && matches!(g.said, Said::FellBack(_)) {
-                // a new start has brought it back
-                g.said = Said::Nothing;
-            }
-            if made.is_none() { g.plays.changes = has }
-            match made {
-                Some(Ok(report)) => {
-                    (g.good, g.plays) = (tried.clone(), tried);
-                    // a knob may have been the reason, and not the player
-                    if !matches!(g.said, Said::LeftOut(_)) { g.said = Said::Plays(report) }
-                }
-                Some(Err(fault)) => {
-                    if g.now == tried { g.now = g.good.clone() }
-                    g.said = Said::Refused(fault);
-                    g.tidy();
-                }
-                // a knob may have made it louder than the stock circuit
-                None => g.wanted |= looked.moved && tried.even && open > 0 && g.plays == g.now,
-            }
-            g.maker = Some(maker);
-            self.version.fetch_add(1, Relaxed);
+            back = self.give(&mut g, job, made, looked, open > 0);
         }
+    }
+    /// What came of the thread's work. True if what was there before a refusal is to be made next, before the lock is free.
+    fn give(&self, g: &mut Inner, job: Job, made: Option<Result<Report, Fault>>, looked: Looked, open: bool) -> bool {
+        let Job { maker, which, step, tried, back, .. } = job;
+        g.busy = false;
+        // a new start of the sound took what was wanted with it
+        if g.makers != which { return false }
+        let (has, report) = maker.has();
+        self.sings.store(report.sings.is_some(), Relaxed);
+        if let Some(fault) = looked.fell {
+            g.said = Said::FellBack(fault);
+        } else if made.is_none() && g.plays.changes != has && matches!(g.said, Said::FellBack(_)) {
+            // a new start has brought it back
+            g.said = Said::Nothing;
+        }
+        if made.is_none() { g.plays.changes = has }
+        let mut again = false;
+        match made {
+            Some(Ok(report)) => {
+                (g.good, g.good_step, g.plays) = (tried.clone(), Some(step), tried);
+                // a knob may have been the reason, and not the player
+                if !back && !matches!(g.said, Said::LeftOut(_)) { g.said = Said::Plays(report) }
+            }
+            Some(Err(fault)) => {
+                // or the player has come back to this one since
+                if !back || g.steps != step { g.said = Said::Refused(fault) }
+                again = g.refuse(&tried);
+            }
+            // a knob may have made it louder than the stock circuit
+            None => g.wanted |= looked.moved && tried.even && open && g.plays == g.now,
+        }
+        g.maker = Some(maker);
+        self.version.fetch_add(1, Relaxed);
+        again
     }
     /// Ends the thread, before the code that it runs can go. Nothing is made after it.
     pub fn stop(&self) {
@@ -327,13 +389,16 @@ impl Workbench {
             self.work(g);
             return false;
         }
+        self.put(g, changes, step);
+        true
+    }
+    fn put(self: &Arc<Self>, mut g: MutexGuard<'_, Inner>, changes: Changes, step: bool) {
         let to = g.now.to(changes);
         let same = to == g.now;
         g.step(to, step);
-        if same { return true }
+        if same { return }
         g.tidy();
         self.want(g);
-        true
     }
     /// The stock circuit, and nothing is kept of what a project had.
     pub fn original(self: &Arc<Self>) {
@@ -369,7 +434,7 @@ impl Workbench {
         let mut g = self.lock();
         let Some(to) = (if back { g.undo.pop() } else { g.redo.pop() }) else { return };
         let was = std::mem::replace(&mut g.now, to);
-        g.before = None;
+        g.begins();
         if back { g.redo.push(was) } else { g.undo.push(was) }
         self.want(g);
     }
@@ -391,7 +456,8 @@ impl Workbench {
         let mut g = self.lock();
         if to == g.now.whole(&self.stock) { return }
         let told = to.left.told();
-        (g.now, g.undo, g.redo, g.before) = (to, vec![], vec![], None);
+        (g.now, g.undo, g.redo) = (to, vec![], vec![]);
+        g.begins();
         g.said = if told.is_empty() { Said::Nothing } else { Said::LeftOut(told) };
         // one that is at work is thrown away when it comes back
         let old = g.maker.take();
@@ -409,5 +475,7 @@ impl Said {
     }
 }
 
+#[cfg(test)]
+mod orders;
 #[cfg(test)]
 mod tests;

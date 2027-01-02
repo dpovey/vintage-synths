@@ -1,0 +1,68 @@
+# Comp-Ur70's side chain, after the UREI 1176LN, revision D: from the preamplifier to the volts that the gain cell's gate gets
+input before-output PREAMP
+output held GR
+# the ratio buttons. Each picks how much of the sound goes in, and below which volts nothing is rectified
+R78 resistor 56k before-output tap20
+R19 resistor 68k tap20 tap12
+R20 resistor 56k tap12 tap8
+R21 resistor 56k tap8 tap4
+R22 resistor 47k tap4 ground
+S1A contact RATIO=4 tap4 tapped
+S2A contact RATIO=8 tap8 tapped
+S3A contact RATIO=12 tap12 tapped
+S4A contact RATIO=20 tap20 tapped
+# left out: a box beside S4A, marked UA4706 and as picked at the factory. Its value isn't given
+# the foot of this ladder is at the bias trimmer's wiper. So with all buttons in, which shorts most of it, the transistor shuts further too
+R58 resistor 150 bias level4
+R61 resistor 470 level4 level8
+R62 resistor 560 level8 level12
+R63 resistor 1.5k level12 level20
+R64 resistor 1.5k level20 -10
+S1B contact RATIO=4 level4 threshold
+S2B contact RATIO=8 level8 threshold
+S3B contact RATIO=12 level12 threshold
+S4B contact RATIO=20 level20 threshold
+C21 capacitor 80u ground threshold
+# ATTACK's switch, at its slow end: no limiting
+S9 contact ATTACK=off tapped ground
+# an amplifier that gives the sound both ways up
+C17 capacitor 1u tapped base7
+R36 resistor 1M collector7 base7
+R37 resistor 470k base7 ground
+Q7 npn 2N3707 base7 collector7 emitter7
+R38 resistor 47k quiet collector7
+R51 resistor 4.7k +30 quiet
+C18 capacitor 50u quiet ground
+Q8 npn 2N3707 collector7 +30 down
+R39 resistor 4.7k emitter7 foot8
+R40 resistor 2.4k down foot8
+R41 resistor 270 foot8 ground
+R46 resistor 47k emitter7 up
+R42 resistor 180k down base9
+R43 resistor 47k base9 foot10
+R45 resistor 390k base9 foot10
+Q9 npn 2N3707 base9 collector9 emitter9
+R47 resistor 47k quiet collector9
+R48 resistor 8.2k emitter9 foot10
+Q10 npn 2N3707 collector9 +30 up
+R49 resistor 2.4k up foot10
+R50 resistor 180 foot10 ground
+# the rectifier
+C19 capacitor 6.8u up half1
+C20 capacitor 6.8u down half2
+R52 resistor 47k half1 threshold
+R53 resistor 47k half2 threshold
+# on the drawing both are FD 333, which leak little; ours are the general small diode
+CR2 diode small half1 rectified
+CR3 diode small half2 rectified
+# ATTACK and RELEASE
+R54 resistor 470 rectified attack
+C27 capacitor 22n rectified attack
+R55 pot 25k held attack rectified
+C22 capacitor 0.22u held ground
+R56 pot 5M held release bias
+R57 resistor 270k release bias
+# the transistor's volts at rest. Its trimmer stands where the manual's procedure leaves it: the sound drops by 1 dB
+R59 pot 2k low bias ground at 0.409
+R35 resistor 10k low -10
+R60 resistor 3.9k low ground

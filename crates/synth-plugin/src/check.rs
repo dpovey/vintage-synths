@@ -5,6 +5,13 @@ use std::collections::VecDeque;
 
 const RATE: f32 = 48000.0;
 
+/// In kB: what a thread has on macOS unless its maker asks for more. As tested, Drum-K66 needs the most, about 320 (F-2024).
+const SMALL: usize = 512;
+/// Runs it on a small stack. One that is too small ends the test with a message that names the plug-in.
+pub(crate) fn on_a_small_stack(name: &str, run: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new().name(format!("{name} on {SMALL} kB")).stack_size(SMALL << 10).spawn(run).unwrap().join().unwrap();
+}
+
 impl<I: Instrument> Synth<I> {
     /// As a host has it, and not on a test's stack, which has room for two of the largest.
     pub(super) fn ready() -> Box<Self> {
@@ -39,6 +46,22 @@ impl<I: Instrument> Synth<I> {
         self.engine.note_off(55, &patch);
         out.extend(self.play(0.03));
         out
+    }
+
+    /// Made, given a sound, set to another rate, and played live and ahead of time.
+    pub(super) fn check_stack() {
+        on_a_small_stack(I::NAME, || {
+            let mut s = Box::new(Self::default());
+            let all = s.library.clone();
+            for (sr, ahead) in [(RATE, false), (44_100.0, true)] {
+                s.engine = I::Engine::new(sr);
+                s.engine.ahead(ahead);
+                s.chain = effects::Chain::new(sr);
+                s.put(all.all().last().unwrap());
+                let keys = [36, 48, 60].map(|note| NoteEvent::NoteOn { timing: 0, voice_id: None, channel: 0, note, velocity: 0.8 });
+                s.through([&[0.1; 200]; 2], keys);
+            }
+        });
     }
 
     /// CLAP's note-off for any key lets go of all of them, as MIDI's "all notes off" does. (A drum that was struck sounds on after both.)

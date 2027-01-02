@@ -39,6 +39,7 @@ pub(crate) fn pointed(c: &Placed, at: Pos2) -> Option<f32> {
     }
 }
 
+/// A lit VU meter, its needle at 0 VU where `v` is 1.
 pub(super) fn meter(p: &Pen, r: Rect, v: f32, lit: bool) {
     let g = Color32::from_gray;
     p.shadow(r.expand(9.0), 5.0, 2.0, 7.0, 130);

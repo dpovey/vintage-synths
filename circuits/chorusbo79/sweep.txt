@@ -1,0 +1,36 @@
+# Chorus-Bo79's sweep: a triangle, and the clock that follows it, after the Boss CE-2 of 1979, by the factory's drawing. notes/chorus-bo79.md
+supply supply 9
+
+# half the supply, apart from the sound's
+R33 resistor 10k supply middle
+R34 resistor 10k middle ground
+C20 capacitor 47u middle ground
+
+# the triangle: one op-amp flips where the other has gone far enough
+IC2a chip TL022:CE2 flips middle square supply
+R30 resistor 47k flips square
+R29 resistor 33k flips triangle
+RATE pot 100kB square rate-wiper slowest
+R31 resistor 10k slowest middle
+R32 resistor 1M rate-wiper slope
+C19 capacitor 0.1u slope triangle
+IC2b chip TL022:CE2 middle slope triangle supply
+DEPTH pot 100kB triangle depth-wiper middle
+
+# it moves the volts from which the clock's capacitor is filled
+R35 resistor 220k depth-wiper base4
+C21 capacitor 10n base4 ground
+Q4 npn 2SC945-P base4 supply emitter4
+R36 resistor 4.7k emitter4 start
+R37 resistor 4.7k start ground
+D1 diode 1S2473 start pin7
+
+# the clock: R38 fills C22 until the MN3101's two inverters turn, and then Q5 empties it. The chip gets half of these ticks
+R38 resistor 150k supply pin7
+C22 capacitor 47p pin5 pin7
+IC4a inverter MN3101 pin7 pin6
+IC4b inverter MN3101 pin6 pin5
+R39 resistor 33k pin5 base5
+Q5 npn 2SC945-P base5 emptied ground
+R40 resistor 2.7k supply emptied
+D2 diode 1S2473 pin7 emptied

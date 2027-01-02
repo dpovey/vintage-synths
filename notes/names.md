@@ -12,7 +12,8 @@ A code belongs to one maker for good, and is never given to another. One letter 
 |---|---|---|
 | A | ARP | String-A74, Ensemble-A74, Duo-A78 |
 | Ad | Audio & Design | Comp-Ad72 |
-| Bo | Boss | Chorus-Bo85, Echo-Bo81 |
+| An | Analog/Digital Associates | Flange-An79 |
+| Bo | Boss | Chorus-Bo79, Chorus-Bo85, Echo-Bo81 |
 | C | Casio | Digi-C84 |
 | Cm | Countryman | Phase-Cm74 |
 | Da | Dallas Arbiter | Fuzz-Da66 |
@@ -25,6 +26,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Fa | Fairchild | Comp-Fa59 |
 | H | Hammond | Organ-H55 |
 | Ib | Ibanez | Drive-Ib79 |
+| If | Interfax | Fuzz-If75 |
 | K | Korg | Drum-K66, Mono-K78, Drum-K79 |
 | L | Linn | Drum-L82 |
 | Le | Leslie (Electro Music) | Rotor-Le63 |
@@ -40,8 +42,10 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | R | Roland | Echo-R77, Quad-R78, Drum-R78, Chorus-R79, Drum-R80, Bass-R81, Octa-R81, Mono-R82, Poly-R82, Chorus-R82, Drum-R83, Hybrid-R87 |
 | S | Sequential Circuits | Poly-S78 |
 | Se | Shin-ei | Phase-Se68, Fuzz-Se73 |
+| Sy | Systech | Filter-Sy75 |
 | Te | Teletronix | Comp-Te62 |
 | Ty | Tycobrahe | Fuzz-Ty75 |
+| Ur | UREI | Comp-Ur70 |
 | Vo | Vox | Organ-Vo66 |
 | Y | Yamaha | Twin-Y77, Digi-Y83 |
 

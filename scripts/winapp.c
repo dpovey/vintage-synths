@@ -50,10 +50,23 @@ static HWND panel(const char *what, SIZE *size) {
   return p;
 }
 
+// After a drag at the corner: until the panel has another size and keeps it, five seconds at most, as a busy computer is slow to draw it.
+static void resized(SIZE was) {
+  SIZE last = was;
+  for (int i = 0, same = 0; i < 50 && same < 5; i++) {
+    HWND place = GetWindow(app, GW_CHILD), p = place ? GetWindow(place, GW_CHILD) : NULL; RECT r;
+    Sleep(100);
+    if (!p || !GetWindowRect(p, &r)) { same = 0; continue; }
+    SIZE now = {r.right - r.left, r.bottom - r.top};
+    same = now.cx == last.cx && now.cy == last.cy && (now.cx != was.cx || now.cy != was.cy) ? same + 1 : 0;
+    last = now;
+  }
+}
+
 int main(int argc, char **argv) {
   if (argc < 3) { puts("usage: winapp.exe synth-app.exe FOLDER"); return 1; }
   char line[1024], said[4096] = "";
-  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 45", argv[1], argv[2]);
+  snprintf(line, sizeof line, "\"%s\" --silent --data \"%s\" --for 60", argv[1], argv[2]);
   SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE}; HANDLE in;
   CreatePipe(&in, &out, &sa, 0); SetHandleInformation(in, HANDLE_FLAG_INHERIT, 0);
   STARTUPINFOA si = {sizeof si}; si.dwFlags = STARTF_USESTDHANDLES; si.hStdOutput = si.hStdError = out;
@@ -78,14 +91,17 @@ int main(int argc, char **argv) {
   if (p) {
     // the corner that changes the size
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k - a.cx / 5, a.cy - 6 * k - a.cy / 5);
+    resized(a);
     p = panel("made smaller", &b);
     printf("%s it is smaller\n", ok(b.cx && b.cx < a.cx));
     // outwards, letting go outside the window; then as far as the pointer goes
     click(p, b.cx - 6 * k, b.cy - 6 * k, b.cx - 6 * k + b.cx / 8, b.cy - 6 * k + b.cy / 8);
+    resized(b);
     p = panel("made larger", &a);
     printf("%s it is larger\n", ok(a.cx > b.cx));
     int high = GetSystemMetrics(SM_CYSCREEN);
     click(p, a.cx - 6 * k, a.cy - 6 * k, a.cx - 6 * k + high, a.cy - 6 * k + high);
+    resized(a);
     p = panel("made as large as it goes", &b);
     RECT whole; GetWindowRect(app, &whole);
     printf("%s it is no smaller, and the window fits the screen: %ld high of %d\n", ok(b.cx >= a.cx && whole.bottom - whole.top <= high), whole.bottom - whole.top, high);

@@ -1,0 +1,28 @@
+# What Comp-Ur70's needle shows, after the UREI 1176LN, revision D
+input held GR
+output rest GR+
+output low GR-
+R65 resistor 3.9M held gate11
+Q11 n-channel 13-0027 gate11 rest source11
+R66 resistor 10k source11 -10
+R79 resistor 15k +30 rest
+R67 resistor 3.9k rest collector12
+Q12 npn 2N3707 source11 collector12 emitter12
+R74 resistor 2.7M collector12 low
+Q13 npn 2N3707 base13 low emitter13
+# picked by the maker so that the needle is right at 10 dB, and so here
+R44 resistor 3k emitter12 emitter13 printed nothing
+R68 resistor 1.5k emitter12 tails
+R69 resistor 1.5k emitter13 tails
+R70 resistor 4.7k tails zero
+# the screw on the panel, and a trimmer inside, by the manual's page for them: the needle rests at 0, and then R74 has no volts across it
+R71 pot 2k zero-high zero zero-low at 0.465
+R72 resistor 1.5k zero-high -10
+R73 resistor 680 zero-low ground
+R75 pot 2k ground base13 null-low at 0.319
+R76 resistor 8.2k null-low -10
+# the meter itself: a VU meter's ohms
+M1 resistor 3.9k rest low printed nothing
+# in its other two positions it hangs on the output
+R16 resistor 3.6k meter terminal
+R77 resistor 8.2k meter terminal-8

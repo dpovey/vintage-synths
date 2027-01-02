@@ -140,6 +140,9 @@ impl Path {
         (self.states, self.takes) = (other.states, other.takes);
         for (i, o) in self.irons.iter_mut().zip(&other.irons) { i.follow(o) }
     }
+    /// Only the first transformer's iron, or the second's.
+    #[cfg(test)]
+    pub fn with_only(mut self, which: usize) -> Self { self.irons[1 - which] = Iron::new(1e12, 1e12, 0.0); self }
     #[cfg(test)]
     pub fn without_iron(mut self) -> Self { self.irons = [0, 1].map(|_| Iron::new(1e12, 1e12, 0.0)); self }
     pub fn clear(&mut self) {

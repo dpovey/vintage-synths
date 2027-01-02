@@ -36,11 +36,11 @@ The two bass knobs are two circuits that start at different frequencies, so they
 
 | LOW FREQUENCY, BOOST, ATTEN | 30 Hz | 60 Hz | 100 Hz | 200 Hz | 300 Hz | 600 Hz | 1 kHz |
 |---|---|---|---|---|---|---|---|
-| 60 Hz, 5, 0 | +7.7 | +7.6 | +7.2 | +5.8 | +4.4 | +2.0 | +0.9 dB |
-| 60 Hz, 0, 5 | −7.6 | −7.1 | −6.9 | −6.5 | −5.9 | −4.1 | −2.4 |
-| 60 Hz, 6, 5 | +7.5 | +7.7 | +6.9 | +4.0 | +1.5 | −2.7 | −2.7 |
-| 60 Hz, 10, 10 | +13.7 | +12.8 | +9.7 | +3.5 | −1.1 | −6.1 | −3.0 |
-| 30 Hz, 5, 5 | +5.0 | +4.7 | +3.2 | −0.5 | −2.4 | −2.1 | −0.8 |
+| 60 Hz, 5, 0 | +7.8 | +7.6 | +7.2 | +5.8 | +4.4 | +2.0 | +0.9 dB |
+| 60 Hz, 0, 5 | −7.1 | −7.0 | −6.9 | −6.5 | −6.0 | −4.2 | −2.4 |
+| 60 Hz, 6, 5 | +8.2 | +7.8 | +6.8 | +4.0 | +1.4 | −2.7 | −2.7 |
+| 60 Hz, 10, 10 | +15.0 | +12.7 | +9.5 | +3.4 | −1.2 | −6.2 | −3.0 |
+| 30 Hz, 5, 5 | +5.6 | +4.7 | +3.1 | −0.6 | −2.5 | −2.1 | −0.8 |
 
 ## Settings to start from
 
@@ -58,17 +58,18 @@ Nobody has tried these by ear; they come from the curves.
 **Things to know:**
 
 - **It is a clean machine.** At ordinary levels its distortion is under 0.02 % at 1 kHz. The colour is in the deep bass, where the transformers' iron runs out: 0.2 to 1 % at 20 Hz. DRIVE brings more.
+- **Loud, high tones with DRIVE above about +12 dB** get false tones that no valve makes: at full scale they are only 18 to 24 dB below the tone. A rate of 176.4 or 192 kHz is no better here than 44.1 or 48. Turn DRIVE or the treble's BOOST down if cymbals or a bright synth get harsh.
 - **How dirty it gets depends on your level:** a sine at digital full scale is +22 dBu, as in [Comp-Te62](../compte62/README.md).
 - **Left and right are two units** with the same settings.
-- **Its switches glide** to the new step within a few hundredths of a second, so that they can be automated without a click.
+- **Its switches glide** to the new step within a few hundredths of a second, so that they can be automated without a click. DRIVE takes about 0.15 s.
 
 ## What differs from the original
 
-- **Checked:** its curves against those that the maker printed (about 0.7 dB off, 2.1 at worst), and its circuit against a circuit simulator. No recording of a real one with its dry sound was found, and nobody has compared the two by ear.
-- **Assumed,** as no source we found says it: how the iron bends between the two published figures, some of the transformers' data, how alike the valves' halves are, and how the knobs turn. [The list](../../notes/eq-pu61.md#assumed).
-- At 20 kHz it is 1.4 dB softer than at 1 kHz with its knobs at 0. The maker promises 1 dB at most.
+- **Checked:** its curves against those that the maker printed (about 0.5 dB off, 1.7 at worst), and its circuit against a circuit simulator. No recording of a real one with its dry sound was found, and nobody has compared the two by ear.
+- **Assumed,** as no source we found says it: how soon the iron of the first two transformers runs out, some of their other data, how alike the valves' halves are, and how the knobs turn. [The list](../../notes/eq-pu61.md#assumed).
+- At 20 kHz it is 1.4 dB softer than at 1 kHz with its knobs at 0. The maker promises 1 dB at most. The second transformer's leakage, which no source gives, could be the difference.
 - **Left out:** hum, noise, and the supply's sag.
 - **Ours:** DRIVE and LEVEL.
-- It takes about 6 % of one core of an M5 Pro at 48 kHz for a mono guitar, 12 % where left and right differ, 17 % for the loudest noise and 0.1 % in silence.
+- It takes about 6 % of one core of an M5 Pro for a mono track, 11 % where left and right differ and 0.1 % in silence, at 48 and at 192 kHz. Loud noise takes more, and most with DRIVE full up and two different sides: 45 % at 48 kHz, 62 % at 192, where single blocks take nearly all the time there is, so the sound can break up.
 
 [How it is made](../../notes/eq-pu61.md).

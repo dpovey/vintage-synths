@@ -1,0 +1,34 @@
+# Comp-Ur70's line amplifier and output transformer, after the UREI 1176LN, revision D
+input before-output PREAMP
+output terminal OUTPUT
+R23 pot 250kA before-output wiper ground
+C8 capacitor 0.15u wiper base4
+R24 resistor 2.7M collector4 base4
+R25 resistor 2.7M base4 ground
+R26 resistor 68k quiet collector4
+Q4 npn 2N3391A base4 collector4 emitter4
+R27 resistor 1.5k emitter4 ground
+C10 capacitor 1u collector4 base5
+R29 resistor 1.2M base5 primary
+C11 capacitor 10p base5 primary
+R30 resistor 150k base5 knee
+CR1 diode small knee ground
+Q5 npn 2N3707 base5 quiet emitter5
+R34 resistor 8.2k +30 quiet
+C12 capacitor 80u quiet ground
+Q6 npn 2N3053 emitter5 primary emitter6
+C14 capacitor 33n emitter6 ground
+R32 resistor 39 fourth ground
+# struck through on the drawings of revisions C, D and E. What it does is above 20 kHz
+R31 resistor 10k emitter4 high
+C13 capacitor 270p high fourth
+# 27k or 22k: a figure was written over another. 22k would make everything 1.6 dB softer
+R28 resistor 27k emitter4 third
+R33 resistor 560 primary damped
+C15 capacitor 4.7n damped third
+# the output transformer's four windings, as three pairs with the primary. Its ohms are those of Sowter's replacement: 600, 150 + 150, 600 and 1.3
+T2 transformer UA-5002 primary +30 terminal secondary-tap ground
+T2-third transformer UA-5002 primary +30 third third-tap ground
+T2-fourth transformer UA-5002:fourth primary +30 fourth fourth-tap emitter6
+# what it was made to drive
+LOAD resistor 600 terminal ground printed nothing

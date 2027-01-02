@@ -367,6 +367,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "chorusbo79"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
 name = "chorusbo85"
 version = "0.4.0"
 dependencies = [
@@ -476,6 +488,18 @@ dependencies = [
 
 [[package]]
 name = "compte62"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+ "synth-surface",
+]
+
+[[package]]
+name = "compur70"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -1203,10 +1227,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "filtersy75"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+
+[[package]]
+name = "flangean79"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
 
 [[package]]
 name = "flangeeh78"
@@ -1331,6 +1377,17 @@ dependencies = [
 
 [[package]]
 name = "fuzzeh70"
+version = "0.4.0"
+dependencies = [
+ "clap-wrapper",
+ "nih_plug",
+ "synth-dsp",
+ "synth-panel",
+ "synth-plugin",
+]
+
+[[package]]
+name = "fuzzif75"
 version = "0.4.0"
 dependencies = [
  "clap-wrapper",
@@ -3404,11 +3461,14 @@ version = "0.4.0"
 dependencies = [
  "atomic_refcell",
  "block2 0.6.2",
+ "chorusbo79",
  "chorusbo85",
  "chorusr79",
  "chorusr82",
  "compad72",
+ "compfa59",
  "compte62",
+ "compur70",
  "crossbeam-queue",
  "driveib79",
  "drivepc79",
@@ -3417,11 +3477,15 @@ dependencies = [
  "echor77",
  "eframe",
  "ensemblea74",
+ "eqpu61",
  "filterma74",
  "filtermu72",
+ "filtersy75",
+ "flangean79",
  "flangeeh78",
  "fuzzda66",
  "fuzzeh70",
+ "fuzzif75",
  "fuzzse73",
  "fuzzty75",
  "libc",

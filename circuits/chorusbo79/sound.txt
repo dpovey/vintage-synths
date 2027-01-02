@@ -1,0 +1,78 @@
+# Chorus-Bo79's sound path, after the Boss CE-2 of 1979, by the factory's drawing. notes/chorus-bo79.md says where each value is from.
+# The supply's filter, most of the foot switch's flip-flop and the lamp aren't here: no sound goes through them.
+input jack IN
+output socket OUT
+supply supply 9
+
+# half the supply, which the sound swings about. VR3 is a trimmer: set for the least distortion in the chip
+R27 resistor 4.7k supply middle-top
+VR3 pot 10kB middle-top middle middle-low at 0.5
+R28 resistor 4.7k middle-low ground
+C18 capacitor 47u middle ground
+
+# what goes in, and its treble lifted before the noisy chip. This is the dry sound too
+C1 capacitor 47n jack coupled
+R1 resistor 1k coupled base1
+R2 resistor 470k base1 middle
+Q1 npn 2SC732TM base1 supply emitter1
+R3 resistor 10k emitter1 ground
+C2 capacitor 0.47u emitter1 follower
+R4 resistor 47k follower lift-minus
+C3 capacitor 6.8n follower lift
+R5 resistor 10k lift lift-minus
+R7 resistor 10k middle lift-plus
+IC1a op-amp 3M lift-plus lift-minus lifted
+R6 resistor 47k lift-minus lifted
+C4 capacitor 100p lift-minus lifted
+
+# what lies above the chip's clock has to go
+C5 capacitor 33n lifted before0
+R8 resistor 100k before0 middle
+R9 resistor 10k before0 before1
+C6 capacitor 3.3n before1 ground
+R10 resistor 10k before1 before2
+C7 capacitor 8.2n before2 emitter2
+R11 resistor 10k before2 base2
+C8 capacitor 470p base2 ground
+Q2 npn 2SC732TM base2 supply emitter2
+R12 resistor 10k emitter2 ground
+R13 resistor 4.7k emitter2 chip-in
+
+IC3 delay-line MN3007 chip-in clock1 clock2 chip-out chip-out
+R14 resistor 56k supply chip-out
+
+# the steps of the clock go
+C10 capacitor 33n chip-out after0
+R15 resistor 330k after0 middle
+R16 resistor 10k after0 after1
+C11 capacitor 3.3n after1 ground
+R17 resistor 10k after1 after2
+C12 capacitor 8.2n after2 emitter3
+R18 resistor 10k after2 base3
+C13 capacitor 470p base3 ground
+Q3 npn 2SC732TM base3 supply emitter3
+R19 resistor 10k emitter3 ground
+
+# the foot switch's transistor, and what opens and shuts it softly: R44 and R46 are the two ways of Q7's collector, where the flip-flop goes up and down
+C14 capacitor 33n emitter3 wet
+R20 resistor 1M wet middle
+R22 resistor 47k wet switch-in
+Q9 n-channel 2SK30A-Y gate switch-in mix-minus
+D4 diode 1S2473 gate soft
+C28 capacitor 47n soft ground
+R49 resistor 1M flip soft
+R44 resistor 56k supply flip
+R46 resistor 100k flip other-base
+# both transistors of the flip-flop stand on this one
+D3 diode 1S2473 flip-low ground
+
+# both together, and the treble back down
+R21 resistor 47k lifted mix-minus
+IC1b op-amp 3M middle mix-minus mixed
+R24 resistor 47k mix-minus mixed
+C16 capacitor 100p mix-minus mixed
+C15 capacitor 6.8n mix-minus mix-treble
+R23 resistor 10k mix-treble mixed
+R25 resistor 470 mixed out
+C17 capacitor 1u out socket
+R26 resistor 100k socket ground

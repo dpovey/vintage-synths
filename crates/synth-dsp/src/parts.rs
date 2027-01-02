@@ -267,6 +267,11 @@ impl Parts {
         let (_, [x, y]) = self.taken(b, name, &["contact"]);
         b.c.swept(x, y, 1e4)
     }
+    /// The same, held in for as long as the board lasts.
+    pub fn closed(&self, b: &mut Board, name: &str) {
+        let (_, [x, y]) = self.taken(b, name, &["contact"]);
+        b.c.resistor(x, y, 0.01);
+    }
     /// A capacitor placed as it is drawn, and its number, for `Steps::charge`, whose volts are those of the net `plus` over its other end.
     pub fn numbered(&self, b: &mut Board, name: &str, plus: &str) -> usize {
         let (p, ends) = self.taken::<2>(b, name, &["capacitor"]);
@@ -433,6 +438,19 @@ mod tests {
         assert_eq!((p.part("VR1").number(), p.part("VR1").taper(), p.part("VR2").taper()), (10e3, "C falls".into(), "B".into()));
     }
     #[test]
+    fn a_closed_contact_is_as_good_as_a_wire() {
+        let list = Parts::read("input top T\noutput foot F\nR1 resistor 1k top foot\nR2 resistor 3k low ground\nS1 contact ON foot low");
+        let mut b = list.board();
+        b.source("top");
+        b.straight("foot");
+        list.closed(&mut b, "S1");
+        let (inputs, outputs) = ([In::Volts(b.at("top"))], [b.volts("foot")]);
+        list.place(&mut b, &[]);
+        let mut s = crate::steps::Steps::<1>::at_rest(None, &b.c, &inputs, &outputs, 48e3, &[0.8]).unwrap();
+        s.process();
+        assert!((s.output(0)[0] - 0.6).abs() < 1e-5, "{:?}", s.output(0));
+    }
+    #[test]
     fn mistakes_stop_it() {
         for text in ["R1 resistor 1k a", "R1 resister 1k a b", "R1 resistor 1k a b\nR1 resistor 1k a b", "R1 resistor 1k a b printed", "R1 resistor 1k a b printed 1k/2k", "versions p q\nR1 resistor 1k a b printed 1k/2k/3k", "R1 resistor 1k a b falls", "article-only the plug-in has formulas", "X1 resistor 1k a b", "VR1 pot 1k a b at 2", "VR1 pot 1k a b at", "R1 resistor 1k a b at 0.5"] {
             assert!(fails(|| { Parts::read(text); }), "{text}");
@@ -498,7 +516,7 @@ mod tests {
     #[test]
     fn every_type_has_the_numbers_of_its_kind() {
         for w in lines(include_str!("../../../circuits/types.txt")) {
-            let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
+            let needs: &[&str] = match w[0] { "diode" => &["is", "slope"], "npn" | "pnp" => &["is", "gain", "reverse"], "n-channel" | "p-channel" if of_type(w[0], w[1], "opens").is_some() => &["amperes", "opens"], "n-channel" | "p-channel" => &["amperes", "shut"], "chip" => &["hertz", "rising", "falling", "bottom", "top", "output", "most", "input", "gain"], _ => &[] };
             let needs: &[&str] = match w[0] {
                 "transformer" if of_type(w[0], w[1], "half").is_some() => &["turns", "half", "shared", "wire", "load"],
                 "transformer" => &["turns", "henries", "first", "second"],

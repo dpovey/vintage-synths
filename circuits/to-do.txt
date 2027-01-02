@@ -107,6 +107,7 @@ kept crates/synth-dsp/src/chop.rs 9 it wires a chopper whose values its caller t
 kept plugins/drumr80/src/kit.rs 6 LEVEL's amplifier as 100 kΩ, which `Level` counts in, turned over by two of 10 kΩ, and a mix of two tones as a source with the resistance that it has
 kept plugins/drumr80/src/kit/drawn.rs 2 LEVEL's amplifier as 100 kΩ, which `Level` counts in
 kept plugins/drumr80/src/kit/snare.rs 1 a leak that was fitted to a recorded machine, and is no part of the original
+kept crates/synth-dsp/src/pedal_chorus/circuits.rs 1 the foot switch's transistor, as a resistance that moves
 kept plugins/drumk66/src/kit/amp.rs 1 VOLUME with the jacks' resistors, whose values `volume` takes from the list, as the one load that it is
 kept plugins/drumk66/src/kit/drawn.rs 1 a volume slider and the resistor behind it, from the list, as the one load that they are to a voice
 kept crates/synth-dsp/src/pedal_echo/circuits.rs 3 what the NE570's two inputs are to the circuits before them, as no drawing has its inside; and the foot switch's transistor, as a resistance that moves

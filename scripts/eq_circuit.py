@@ -6,6 +6,7 @@ its own. Needs `ngspice` on the path (brew install ngspice).
 
   uv run scripts/eq_circuit.py curves    gain from the input's terminals to the line's 600 ohms, knobs at a few places
   uv run scripts/eq_circuit.py henries   what the maker's printed bass curves say of the transformers' henries
+  uv run scripts/eq_circuit.py leakage   what a leakage in HS-29 would do to the treble
   uv run scripts/eq_circuit.py drive     the amplifier alone: volts of the first five harmonics, for a 1 kHz tone from grid to grid
 """
 import sys
@@ -59,7 +60,7 @@ STEPS = {"low": {20: (1.83e-6, 68e-9), 30: (1.15e-6, 39e-9), 60: (.55e-6, 20.2e-
          "high": {3: (18e-9, .15), 4: (18e-9, .082), 5: (15e-9, .068), 8: (8.2e-9, .047), 10: (8.2e-9, .033), 12: (5.6e-9, .033), 16: (3.3e-9, .027)}}
 # HS-29's: fitted to the maker's curves, see `henries`
 HENRIES = 400
-def network(lowboost=0, lowcut=0, highboost=0, highcut=0, width=.5, low=60, high=8, cut=10, line=10, between=HENRIES):
+def network(lowboost=0, lowcut=0, highboost=0, highcut=0, width=.5, low=60, high=8, cut=10, line=10, between=HENRIES, leak=1e-9):
     """Each pot as its share of ohms. Ends of 10 milliohms, as ours."""
     (cb, ca), (c, l) = STEPS["low"][low], STEPS["high"][high]
     r = lambda name, a, b, ohms: f"R{name} {a} {b} {ohms + .01}"
@@ -67,7 +68,7 @@ def network(lowboost=0, lowcut=0, highboost=0, highcut=0, width=.5, low=60, high
         r("hb1", "top", "w", 1e4 * (1 - highboost)), r("hb2", "w", "pass", 1e4 * highboost), f"Chb w x {c}", f"Lhb x y {l}", f"Rbw y pass {24 + 2500 * width}",
         r("hc1", "pass", "cutw", 1e3 * (1 - highcut)), r("hc2", "cutw", "low", 1e3 * highcut), "Rhc cutw hc 75", f"Chc hc low {STEPS['cut'][cut]}",
         r("lb", "low", "0", 1e4 * lowboost), f"Clb low 0 {cb}", r("lc", "pass", "behind", 1e5 * lowcut), "Rser behind out2 1k", f"Clc pass out2 {ca}", "Rback out2 low 10k",
-        "Rp out2 h 1750", wound("H", "h", "0", 1, [("s1", "0", 1), ("0", "s2", 1)], between, 1e-9), "Rs1 s1 g1 1735", "Rs2 s2 g2 1735", "Czi g1 gz 270p", "Rz2 gz g2 43k", "Cm g1 g2 52.65p"])
+        "Rp out2 h 1750", wound("H", "h", "0", 1, [("s1", "0", 1), ("0", "s2", 1)], between, leak), "Rs1 s1 g1 1735", "Rs2 s2 g2 1735", "Czi g1 gz 270p", "Rz2 gz g2 43k", "Cm g1 g2 52.65p"])
 
 PLACES = [{}, dict(lowboost=.5, lowcut=.5, low=60), dict(lowboost=1, low=20, highboost=1, high=16, width=0), dict(highcut=1, cut=5, lowcut=1, low=100), dict(highboost=.5, high=3, width=1, highcut=.5, cut=20)]
 HERTZ = (20, 60, 200, 1000, 3000, 8000, 15000)
@@ -88,6 +89,16 @@ def heard(knobs):
     """Hertz and dB of the whole, soft."""
     got = spice.run(f"* the whole\nVin src 0 DC 0 AC 2\n{network(**dict(knobs))}\n{amplifier()}", "ac dec 50 10 3k", "vm(out)")
     return np.log(got[:, 0]), spice.db(got[:, -1])
+def leakage():
+    """What a leakage in HS-29, seen from its first coil, would do to the treble with the knobs at 0. Triad's catalogue gives none, and ours has none."""
+    hz = (5e3, 1e4, 1.5e4, 2e4)
+    def one(mh):
+        got = spice.run(f"* the whole\nVin src 0 DC 0 AC 2\n{network(leak=max(mh * 1e-3, 1e-9))}\n{amplifier()}", "ac dec 200 500 30k", "vm(out)")
+        at = lambda f: np.interp(np.log(f), np.log(got[:, 0]), spice.db(got[:, -1]))
+        return [at(f) - at(1e3) for f in hz]
+    each = (0, 5, 10, 20, 30, 50, 100)
+    print("mH     " + "".join(f"{f / 1e3:>8g} kHz" for f in hz) + "   dB against 1 kHz")
+    for mh, y in zip(each, spice.together(one, [(x,) for x in each])): print(f"{mh:<7}" + "".join(f"{x:>12.2f}" for x in y))
 def henries():
     """Both transformers' henries by the maker's bass curves: HS-56's along the lines, HS-29's in them."""
     lines, betweens = (5, 10, 30), (50, 100, 150, 200, 300, 400, 600, 1000, 3000)
