@@ -164,6 +164,17 @@ jobs:
             Set-ItemProperty $k Value Allow
           }
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+          # a free ASIO driver, which plays through the cable
+          Invoke-WebRequest https://github.com/dechamps/FlexASIO/releases/download/flexasio-1.10b/FlexASIO-1.10b.exe -OutFile "$d\flexasio.exe"
+          if ((Get-FileHash "$d\flexasio.exe" -Algorithm SHA256).Hash -ne 'fe496bcc08d6c421c6244c8a60ac7b538560bda138000fd1a54ab8ebce031209') { throw 'another file than the one we know' }
+          Start-Process "$d\flexasio.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          @'
+          backend = "Windows WASAPI"
+          [input]
+          deviceRegex = '^CABLE Output \(VB-Audio Virtual Cable\)$'
+          [output]
+          deviceRegex = '^CABLE Input \(VB-Audio Virtual Cable\)$'
+          '@ | Set-Content "$env:USERPROFILE\FlexASIO.toml" -Encoding ascii
       - name: Check
         env:
           CABLE: 1

@@ -3,7 +3,7 @@
 #   scripts/release/check-windows.sh FOLDER/out        needs SYNTH_TOOLS (tools.sh)
 # Each installed plug-in goes through clap-validator, scripts/formats.cpp and scripts/winhost.c, and on Windows through Steinberg's
 # validator and pluginval too. Then the app opens every panel, scripts/winapp.c works its window, and the pedalboard draws every pedal.
-# CABLE=1, where VB-CABLE is installed: the pedalboard also plays through it. On Windows this uses the real
+# CABLE=1, where VB-CABLE is installed, and FlexASIO set to play through it: the pedalboard also plays through both. On Windows this uses the real
 # folders of whoever runs it: use a computer that has none of these synths, such as GitHub's.
 # Unless its name says "unsigned", every program in it must carry the signature of windows-signer.txt, or of CERT=THUMBPRINT for a test.
 set -euo pipefail
@@ -120,11 +120,13 @@ re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
 [[ $(cat "$L/board.txt") =~ $re && ${BASH_REMATCH[2]} == "${BASH_REMATCH[3]}" && ${BASH_REMATCH[3]} -gt 0 && -s "$L/board.png" ]] && say ok "the pedalboard: ${BASH_REMATCH[0]}" || { say FAIL "the pedalboard"; cat "$L/board.txt"; }
 # and with Windows' own sound: a virtual cable joins an output to an input. Its output shares the mixer, its input is taken alone up to 256
 if [[ -n "${CABLE:-}" ]]; then
-  for n in 64 256 512; do
-    f="$L/cable-$n.txt"
+  # the last through an ASIO driver, which plays through the same cable
+  for n in 64 256 512 asio; do
+    f="$L/cable-$n.txt"; ends=("CABLE Output" "CABLE Input" --frames "$n")
+    [[ $n != asio ]] || ends=(FlexASIO FlexASIO --frames 256)
     # a gap or two in 20 s are this shared computer's: another program had them there too (F-2065). What was wrong with ours mostly made 11 and more
     for _ in 1 2; do
-      win "$board" --cable "CABLE Output" "CABLE Input" --frames $n --for 20 > "$f" || true
+      win "$board" --cable "${ends[@]}" --for 20 > "$f" || true
       grep -q 'clicks took.* with [0-2] breaks' "$f" && break
     done
     grep -q 'clicks took.* with [0-2] breaks' "$f" && say ok "sound by cable, $n: $(tail -1 "$f")" || { say FAIL "sound by cable, $n"; cat "$f"; }
