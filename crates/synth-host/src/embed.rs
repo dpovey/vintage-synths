@@ -12,6 +12,7 @@ mod system {
     use objc2_app_kit::{NSView, NSWindow};
     use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize, ns_string};
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::cell::RefCell;
     use std::collections::HashSet;
     use std::ffi::{CStr, c_char, c_void};
 
@@ -77,6 +78,16 @@ mod system {
         view: Retained<NSView>,
         /// The largest panel the screen has room for.
         room: (u32, u32),
+        marks: RefCell<Option<Marks>>,
+    }
+
+    /// For checks: what goes into the window together with a place.
+    struct Marks {
+        /// Under it, so that an empty place shows one colour and not what the app drew there before.
+        ground: Retained<NSView>,
+        /// Just above its left corner.
+        sign: Retained<NSView>,
+        green: bool,
     }
 
     impl Panel {
@@ -93,7 +104,7 @@ mod system {
                 view.setFrameOrigin(NSPoint::new(0.0, top as f64));
                 h.ns_view.cast::<NSView>().as_ref().addSubview(&view);
             }
-            Some(Self { view, room })
+            Some(Self { view, room, marks: RefCell::new(None) })
         }
 
         pub fn view(&self) -> *mut c_void {
@@ -123,23 +134,64 @@ mod system {
             if f.origin.x != x { unsafe { self.view.setFrameOrigin(NSPoint::new(x, f.origin.y)) } }
         }
 
-        /// For checks: whether the panel can be seen in the window, from the picture that the system has of it. None if there is no such picture.
+        /// For `seen`, once, in the same turn of the event loop as `new`. Another colour than the panel before: then a picture with this sign is from after that
+        /// one was taken out of the window.
+        pub fn mark(&self, green: bool) {
+            // Safety: a view's methods with their own types, on its thread
+            unsafe {
+                let Some(around) = self.view.superview() else { return };
+                let colored = |at: NSRect, color: &AnyObject, order: isize| -> Retained<NSView> {
+                    let b: Retained<NSView> = msg_send_id![msg_send_id![class!(NSBox), alloc], initWithFrame: at];
+                    let _: () = msg_send![&b, setBoxType: 4usize]; // NSBoxCustom
+                    let _: () = msg_send![&b, setBorderWidth: 0.0f64];
+                    let _: () = msg_send![&b, setFillColor: color];
+                    let _: () = msg_send![&around, addSubview: &*b, positioned: order, relativeTo: &*self.view];
+                    b
+                };
+                let f = self.view.frame();
+                let black: Retained<AnyObject> = msg_send_id![class!(NSColor), blackColor];
+                let color: Retained<AnyObject> = if green { msg_send_id![class!(NSColor), greenColor] } else { msg_send_id![class!(NSColor), magentaColor] };
+                let sign = NSRect { origin: NSPoint::new(0.0, f.origin.y - SIGN), size: NSSize::new(2.0 * SIGN, SIGN) };
+                *self.marks.borrow_mut() = Some(Marks { ground: colored(f, &black, -1), sign: colored(sign, &color, 1), green });
+            }
+        }
+
+        /// For checks: whether this panel, which has been marked, can be seen in the window, from the picture that the system has of it. None if there is no such picture.
         pub fn seen(&self) -> Option<bool> {
-            let (_, tall) = self.size();
             let window = self.view.window()?;
             let pixels = photograph(unsafe { window.windowNumber() } as u32)?;
-            // the panel is the lowest part of the window; a panel has hundreds of colours, and an empty place a few
-            let rows = &pixels[pixels.len().saturating_sub(tall as usize)..];
-            let colours: HashSet<&[u8]> = rows.iter().step_by(5).flat_map(|r| r.chunks_exact(4).step_by(5)).collect();
+            // a view's rows and columns in the picture, which counts from the top
+            let part = |v: &NSView| {
+                let r = v.convertRect_toView(v.bounds(), None);
+                let top = window.frame().size.height - r.origin.y - r.size.height;
+                (top as usize..(top + r.size.height) as usize, r.size.width as usize)
+            };
+            let marks = self.marks.borrow();
+            let Some(m) = marks.as_ref() else { return Some(false) };
+            let (rows, wide) = part(&m.sign);
+            let Some(p) = pixels.get((rows.start + rows.end) / 2).and_then(|r| r.chunks_exact(4).nth(wide / 2)) else { return Some(false) };
+            // green is the second of the four, whichever way round the others are
+            let (g, others) = (p[1] as i32, (p[0] as i32, p[2] as i32));
+            let ours = if m.green { g > others.0.max(others.1) + 80 } else { g + 80 < others.0.min(others.1) };
+            let (rows, wide) = part(&self.view);
+            let Some(rows) = pixels.get(rows).filter(|_| ours) else { return Some(false) };
+            // a panel has hundreds of colours, and an empty place one or two
+            let colours: HashSet<&[u8]> = rows.iter().step_by(5).flat_map(|r| r.chunks_exact(4).take(wide).step_by(5)).collect();
             Some(colours.len() > 100)
         }
     }
 
     impl Drop for Panel {
         fn drop(&mut self) {
-            unsafe { self.view.removeFromSuperview() };
+            unsafe {
+                self.view.removeFromSuperview();
+                if let Some(m) = self.marks.take() { m.ground.removeFromSuperview(); m.sign.removeFromSuperview() }
+            }
         }
     }
+
+    /// How high the sign of a marked place is.
+    const SIGN: f64 = 4.0;
 
     /// The rows of a window of ours as the system shows it, at one pixel to a point, four bytes each.
     fn photograph(window: u32) -> Option<Vec<Vec<u8>>> {
@@ -297,6 +349,7 @@ mod system {
             unsafe { SetWindowPos(self.place, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
         }
 
+        pub fn mark(&self, _: bool) {}
         pub fn seen(&self) -> Option<bool> { None }
 
         /// The panel must be opened again: it needs another scale, or the window is on a screen that has one.
@@ -341,6 +394,7 @@ mod system {
         pub fn size(&self) -> (u32, u32) { match *self {} }
         pub fn show(&self, _: bool) { match *self {} }
         pub fn outdated(&self) -> bool { match *self {} }
+        pub fn mark(&self, _: bool) { match *self {} }
         pub fn seen(&self) -> Option<bool> { match *self {} }
     }
 }

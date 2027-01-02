@@ -67,11 +67,17 @@ struct Tour {
     looks: u32,
     /// How many synths the bar had its text over.
     drawn: usize,
-    /// How many panels could be seen in the window at the end of their time, or None where the system can't say.
-    seen: Option<usize>,
-    /// The present one hasn't been looked at.
-    unseen: bool,
+    /// How many more pictures of the window to look at for the present panel, a tenth of a second apart. Counted and not timed, so that a slow Mac gets as many.
+    tries: u32,
+    /// The system gives pictures of the window.
+    pictured: bool,
+    /// How many panels could be seen in them, and which could not.
+    seen: usize,
+    empty: Vec<&'static str>,
 }
+
+/// About three seconds.
+const TRIES: u32 = 30;
 
 impl Tour {
     /// True when it is time for the next synth. `seen` says whether the panel can be seen.
@@ -87,12 +93,15 @@ impl Tour {
             }
         }
         if self.looks > 0 || Instant::now() < self.next { return false }
-        if self.unseen {
+        if self.tries > 0 {
             let now = seen();
-            // a busy Mac may be late with it
-            if now == Some(false) && Instant::now() < self.next + Duration::from_secs(3) { return false }
-            self.seen = self.seen.zip(now).map(|(n, now)| n + now as usize);
-            self.unseen = false;
+            self.pictured |= now.is_some();
+            self.tries = if self.pictured && now != Some(true) { self.tries - 1 } else { 0 };
+            if self.tries > 0 {
+                self.next = Instant::now() + Duration::from_millis(100);
+                return false;
+            }
+            if now == Some(true) { self.seen += 1 } else { self.empty.extend(synths::ALL.iter().rev().nth(self.rest.len()).map(|e| e.id)) }
         }
         true
     }
@@ -159,7 +168,8 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             about: false,
             vst: None,
             tour: quit.filter(|_| tour).map(|s| Tour {
-                each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0, seen: Some(0), unseen: false,
+                each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
+                tries: 0, pictured: false, seen: 0, empty: Vec::new(),
             }),
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
             piped: piped.then(|| {
@@ -241,8 +251,9 @@ impl eframe::App for App {
         }
         let seen = || rack.playing.as_ref().and_then(|p| p.face.with_panel(Panel::seen)).flatten();
         if let Some(t) = &mut self.tour && t.step(ctx, on.filter(|_| !self.home), seen) && let Some(e) = t.rest.next() {
-            t.next += t.each;
-            (t.looks, t.unseen) = (10, true);
+            // from now, and not by a timetable: one that was late would give the next ones no time at all
+            t.next = Instant::now() + t.each;
+            (t.looks, t.tries) = (10, TRIES);
             // the old panel then closes in our context, not in none, as when it hasn't drawn since we did: that once cost the bar its text (F-000)
             self.drawing.resume();
             self.menu.rehearse(e, on);
@@ -260,6 +271,7 @@ impl eframe::App for App {
                 // room for the bar here, and the window's title and the menu bar above it
                 let room = ctx.input(|i| i.viewport().monitor_size).map_or((u32::MAX, u32::MAX), |m| (m.x as u32, (m.y - BAR - 90.0) as u32));
                 if let Some(panel) = Panel::new(frame, BAR as u32, room) { p.face.open(panel); }
+                if let Some(t) = &self.tour { p.face.with_panel(|panel| panel.mark(t.rest.len() % 2 == 0)); }
             }
             p.face.with_panel(|panel| panel.show(!self.home));
         }
@@ -299,7 +311,7 @@ impl eframe::App for App {
         }
         self.drawing.resume();
         let ended = self.piped.as_ref().is_some_and(|p| p.try_recv() == Err(TryRecvError::Disconnected));
-        let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.unseen || t.rest.len() > 0);
+        let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.tries > 0 || t.rest.len() > 0);
         // a tour may be late, but not for ever
         let grace = Duration::from_secs(if touring { 300 } else { 0 });
         if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
@@ -313,7 +325,11 @@ impl eframe::App for App {
         {
             if let Some(t) = &self.tour {
                 println!("bar drawn over {} of {} synths", t.drawn, synths::ALL.len());
-                if let Some(n) = t.seen { println!("panel seen of {n} of {} synths", synths::ALL.len()) }
+                if t.pictured {
+                    println!("panel seen of {} of {} synths{}{}", t.seen, synths::ALL.len(), if t.empty.is_empty() { "" } else { ", not of " }, t.empty.join(" "));
+                } else {
+                    println!("no picture of the window");
+                }
             }
             println!("peak {:.4} load {:.2}% delay {:.1} ms", rack.audio.peak(), rack.audio.load() * 100.0, rack.delay().unwrap_or(0.0) * 1e3);
         }

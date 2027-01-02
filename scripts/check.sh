@@ -259,7 +259,10 @@ for p in $P; do grep -qE 'KIND=(effect|vocoder)' plugins/$p/bundle.env || grep -
 # with no sound device, every synth's panel in turn, each looked for in the window's real picture (F-2078); then one is set and played from outside, and is as it was left the next time
 APP="target/Vintage Synths.app/Contents/MacOS/Vintage Synths"; D=target/check/app; rm -rf $D
 local tour=$("$APP" --silent --data $D --tour --for 6)
-[[ $tour =~ 'bar drawn over ([0-9]+) of ([0-9]+) synths'$'\n''panel seen of ([0-9]+) of ' && $match[1] == $match[2] && $match[3] == $match[2] ]] && echo "ok   every panel, and the bar over it" || { echo "FAIL the tour: $tour"; exit 1; }
+[[ $tour =~ 'bar drawn over ([0-9]+) of ([0-9]+) synths'$'\n' && $match[1] == $match[2] ]] && echo "ok   the bar over every panel" || { echo "FAIL the tour: $tour"; exit 1; }
+if [[ $tour == *'no picture of the window'* ]]; then echo "skip whether every panel shows: the system gives no picture of the window"
+elif [[ $tour =~ 'panel seen of ([0-9]+) of ([0-9]+) synths'$'\n' && $match[1] == $match[2] ]]; then echo "ok   every panel shows"
+else echo "FAIL a panel's place stays empty: $tour"; exit 1; fi
 # it runs until this end of the pipe is closed
 rm -f $D.pipe; mkfifo $D.pipe
 "$APP" --silent --data $D --synth polys78 --piped < $D.pipe > target/check/app-run.txt & local pid=$!; exec 8> $D.pipe
