@@ -1,11 +1,57 @@
-# Comp-Fa59: a limiter with valves whose gain falls
+# Comp-Fa59: how it is made
 
-After the Fairchild 670 of 1959. This note holds the first step: one channel in ngspice against what the maker printed.
+An effect plug-in based on the Fairchild 670, a stereo limiter whose sound goes through valves that amplify less the further their grids are pulled down. How to use it is in the [manual](../plugins/compfa59/README.md).
+The name: Fa for Fairchild, 59 for December 1959, the date of its book and drawing.
+Diagram: [comp-fa59-flow.html](comp-fa59-flow.html); select a box for what the original does and what ours does.
 
-**In short:** it is built with 27.1 mA at rest in each half, ZERO at the end of its track. That was set before any curve was seen, so what passes is a real test: curves 1, 3, 4 and 5 and the release.
-What is off stays off: curve 2 by up to 1.7 dB, the gain by 0.65 dB over the limit we had set, and the attack, 1.2 ms where the book has 0.2. 24 mA was tried and dropped: it only moves the misses.
+**In short:** it is built with 27.1 mA at rest in each half of a channel, ZERO at the end of its track. That was set before any curve was seen, so what passes is a real test: curves 1, 3, 4 and 5 and the release.
+What is off stays off: curve 2 by up to 1.8 dB, the gain by 0.66 dB over the limit we had set, and the attack, 1.2 ms where the book has 0.2. 24 mA was tried and dropped: it only moves the misses.
 
 **What a player would notice:** the knee and the loudness at low thresholds may differ a little from a real one, and the attack is slower than the maker's book says.
+
+The circuit's parts are in [`circuits/compfa59`](../circuits/compfa59/), the sound is [`variable.rs`](../crates/synth-dsp/src/fx/variable.rs) with `variable_circuit.rs`.
+
+## Sources
+
+| Source | What it gives |
+|---|---|
+| [The maker's book of the 670](https://archive.org/details/JL10878), December 1959 | drawing A-96039 with the parts, five printed curves, the times, what its adjustments do, a photo of the front |
+| [A later redrawing](https://archive.org/details/JL10881) | a few other values, and 38 V for 10 dB of limiting |
+| General Electric's sheet of the 6386, and sheets of the 6973 and 12BH7 | the curves that the valves are fitted to |
+
+None of them may go into this repository, so they are only described.
+
+## The circuit
+
+- **INPUT GAIN** is an attenuator in front of everything. The mode switch then passes left and right on, or their sum and difference.
+- **The sound path** is four 6386 side by side in push-pull, between two transformers. Nothing else amplifies it. The control line goes to all grids alike: pulled down, the valves give less, and as both halves do so alike, the pull itself isn't heard.
+- **THRESHOLD** takes its share of what comes out, through a third transformer.
+- **The control amplifier** makes that loud: a 12AX7, a 12BH7 and two 6973, a power amplifier with its transformer, whose only load is four rectifiers and the control line. **DC THRESHOLD** is the bias of its first valve, which lets through only what is louder.
+- **TIME CONSTANT** chooses what hangs on the control line: capacitors that the rectifiers charge, and resistors that let them go.
+- **The meter** shows the current of the eight halves.
+
+## Decisions
+
+| Question | Choice | Why |
+|---|---|---|
+| One circuit or two? | the sound path, then the control amplifier; what goes back arrives a step late, drawn on by one step | each alone is solved exactly, at half the work. ngspice, which has them as one, gives the same within 0.1 dB |
+| How fast does it run? | twice 44.1 or 48 kHz, a higher rate as it is | 96 and 384 kHz differ by 0.3 dB at most while high tones are limited |
+| THRESHOLD and DC THRESHOLD as it opens? | 9 and 6 | DC THRESHOLD at 6 is the maker's curve 3, to which units left the factory; 9 begins to limit at the usual level, −18 dB |
+| INPUT GAIN before or behind the matrix? | before | the front in the book says CHANNEL A and B at these knobs, and LATERAL and VERTICAL at the others |
+| GANG? | ours, in as it opens | on a stereo track both sides mostly want the same settings. It joins the knobs and not the control lines, as the original has no such link |
+| L-R or LAT-VERT as it opens? | L-R | the simpler to understand. The book recommends the other for making records |
+| METERING, BAL and ZERO? | left out | they adjust valves that age |
+| Digital full scale? | a sine of +22 dBu | as Comp-Te62 and Eq-Pu61 |
+| On the effects board of every synth? | no, a plug-in only | as [Wah-Du82](wah-du82.md#decisions), and for its cost |
+
+## What the solver learned
+
+Both are in `steps.rs`, which most of our circuits use:
+
+- **What cancels is gone at every rate.** A coil's ends cancel each other in the sums of other parts. That came to exactly 0 at some sample rates and to a last digit at others, so that one written code didn't serve them all.
+- **What goes to and fro is held again.** A hard sample is solved with every part held back at first. Once let go, a few went to and fro between the same places until their rounds were over. Now all are held again after 40 rounds. In noise with every knob jumping 2 to 17 samples in 61,000 were missed, and now none.
+
+Of all other circuits only Drum-K66's noises got other code, without two sums that were only rounding (F-2006).
 
 ## What counts as a pass
 
@@ -73,7 +119,33 @@ Run on 2 January 2027 with [`variable_mu_circuit.py`](../scripts/variable_mu_cir
 
 ### What is assumed about the iron
 
-Nothing yet: the transformers are ideal. When they get losses, their values come only from the chart's end without limiting; the rest of the chart stays a test.
+Its turns are from the drawing. All else is assumed, and nothing was moved to fit a curve:
+
+- **The coils' henries and ohms:** usual ones for transformers of their kind and size.
+- **Where the iron of the input and output transformers runs out:** 1.2 dB above +27 dBm, where the book has the unit clip, at 40 Hz, the lowest tone that it promises. The distance is that of Eq-Pu61's output transformer, and so is the shape of the curve.
+- **The two transformers of the control amplifier** have no such iron. Only the control line hears them.
+
+With it, and without limiting: −0.20 dB at 40 Hz, −0.70 at 20 and −0.03 at 15 kHz, against the 1 dB that the book promises from 40 Hz to 15 kHz. Distortion at +18 dBm is 0.30 % at 40 Hz and 0.45 at 1 kHz, and 0.67 at 1 kHz
+with 10 dB of limiting at +12 dBm; the book says under 1 for both.
+
+### The whole table once more, with the iron
+
+Run once on 2 January 2027, by the plug-in's own engine, with the limits unchanged.
+
+| | Without iron, ngspice | With iron | |
+|---|---|---|---|
+| B1, gain | 11.65 dB | 11.66 dB | fails, by 0.66 |
+| B2, curve 1 | within 0.14 dB | within 0.14 dB | passes |
+| C1, curve 2 | −1.19 to +1.74 dB | −1.18 to +1.83 dB | fails |
+| C1, curve 3 | within 0.55 dB | within 0.50 dB | passes |
+| C1, curve 4 | within 0.89 dB | within 0.84 dB | passes |
+| C1, curve 5 | within 0.69 dB | within 0.69 dB | passes |
+| C3, DC THRESHOLD for curves 3, 4 and 5 | 0.60, 0.92, 0.12 | 0.60, 0.92, 0.12 | passes |
+| D, attack | 1.22 and 1.72 ms | 1.22 and 1.69 ms | fails |
+| E, positions 1 to 4 | 0.29, 0.84, 2.48, 4.97 s | 0.29, 0.84, 2.46, 4.92 s | passes |
+| E, positions 5 and 6 after 20 ms | 4.44 and 0.67 s | 4.34 and 0.55 s | fails |
+
+The iron changes no verdict: what failed without it fails with it.
 
 ## The second run: 24 mA
 
@@ -133,3 +205,27 @@ turn the chart from a test into a fit.
 | Position 5 after 60 s; position 6 after 2 s and after 60 s | 8.4; 18.7 and 21.4 s | 10; 10 and 25 s for longer and longer loud passages |
 
 **Open:** why 10 dB of limiting takes 57 V here and 38 V on the later redrawing.
+
+## The plug-in against ngspice and itself
+
+By `crates/synth-dsp/src/fx/variable_tests.rs`, `scripts/variable_mu_circuit.py` and the checks in `plugins/compfa59/checks.sh`. ngspice's netlist is typed apart from our lists, and has no iron.
+
+| What | Result |
+|---|---|
+| 22 levels on curves 2 to 5 at 1 kHz | within 0.1 dB, the control line within 0.6 V, the distortion within a quarter of it |
+| 40 and 100 Hz, limited by about 11 dB, and 40 Hz at +19.5 dBm without limiting | level within 0.1 dB, harmonics 2 to 5 within 0.1 dB |
+| Attack at 1 and 3, release at all six | attack within 3 %; release within 1 % after a hold of 5 s or more, 18 % after one of 20 ms |
+| Host rates of 8 to 384 kHz | within 0.1 dB at 100 Hz and 1 kHz, limited or not |
+| Loud noise with every knob jumping | every sample solved; afterwards it plays as a new one |
+| Folding, the worst of 11 steady tones at 44.1 kHz, against the tone | −37 dB limited by about 7 dB, −28 by about 12, both at 11 kHz; the other ten −59 and −46 or less. There the rectifiers' eighth harmonic comes back as 120 Hz |
+| A microvolt more in loud noise | 135 dB down and gone: nothing howls |
+| Blocks of 1 to 1024 samples; a pause with knobs turned in it; a pause with faint hiss | the same bits, and after it as a new one |
+| The 6386 at seven points of General Electric's plate curves | within 0.07 mA |
+| A knob or a switch that jumps | no click |
+| The demos' loudness | −19.5 LUFS for drums and bass and both settings, −23.3 for the voice |
+| One core of an M5 Pro at 48 kHz, in stereo | 13 % while nothing is turned down, 15 to 22 % for music, 50 to 57 % for noise of 6 dB over full scale. At 96 kHz the same but for noise, 68 % |
+| The dearest 64 samples | at a drum's stroke 70 to 94 % of their time at 48 kHz, and 130 to 144 at 96. Measured on a busy Mac |
+
+**The sound path isn't solved by hand.** It takes 6 to 8 % of a core of the 13 to 22, and the valves' curves alone are 4 to 6 of that: a version by hand needs them too. It would save a tenth of the whole, or a fifth if it also left shut grids out (F-2007). What would help more is the solver not working out a group of parts that are all shut, in every unit with valves.
+
+**Against recordings:** none. We found no recording of a real one together with its dry sound under a licence we can use.

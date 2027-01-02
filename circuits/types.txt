@@ -129,6 +129,8 @@ transformer S-217-D turns=22.2 henries=38.1 first=300 second=30 loads=4.96 third
 # Comp-Fa59's. The 6386 is one half of a bottle: four triodes side by side, which together are 2.3 % rms from General Electric's curves (F-1992); only the first has a grid. The 12BH7 and 6973 are fitted to
 # their sheets, but how the 6973 gives way with its plate near its cathode is assumed, as is the rectifier. Turns are from the drawing; henries, ohms and all else of the iron are assumed: full as
 # for the S-217-D, 1.2 dB above where the maker's book has the unit clip, +27 dBm on the line, at the lowest tone that it promises, 40 Hz
+# ends: T101 has the first coil's end, middle and end, then the second's; T102 and T103 two first coils of two ends each, then the second's end, middle and end; T104 the first's end, middle and end, then
+# two ends each of the second and the third
 # turns: of the whole second coil for each one of the whole first, and third the same. first, second, wire: ohms of each half of the first, the second and the third
 triode 6386 amperes=0.32067e-3 gain=17.77 soft=1.8698 early=-1.5119 power=2.2 grid=1000
 triode 6386:2 amperes=0.58009e-3 gain=12.156 soft=1.5295 early=-2.8012 power=1 grid=1000

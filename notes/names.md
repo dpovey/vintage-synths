@@ -22,6 +22,7 @@ A code belongs to one maker for good, and is never given to another. One letter 
 | Et | EMT | Plate-Et57 |
 | Ev | Eventide | Pitch-Ev75 |
 | F | Fairlight | Sample-F83 |
+| Fa | Fairchild | Comp-Fa59 |
 | H | Hammond | Organ-H55 |
 | Ib | Ibanez | Drive-Ib79 |
 | K | Korg | Drum-K66, Mono-K78, Drum-K79 |

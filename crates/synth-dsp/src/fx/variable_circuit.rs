@@ -41,6 +41,8 @@ fn valve(p: &Part) -> Triode {
     let n = |what: &str| p.of_type(what);
     Triode { amperes: n("amperes"), gain: n("gain"), soft: n("soft"), early: n("early"), power: n("power"), grid: n("grid") }
 }
+/// The four triodes that one half of a 6386 is made of.
+pub(super) fn within(p: &Part) -> [Triode; 4] { [p.value, "6386:2", "6386:3", "6386:4"].map(|value| valve(&Part { value, ..p.clone() })) }
 fn triode(b: &mut Board, list: &Parts, name: &str) {
     let p = list.take(name);
     let [g, a, k] = [0, 1, 2].map(|i| b.at(p.ends[i]));
@@ -104,8 +106,7 @@ fn stage() -> Drawn<6> {
         let all = names.map(|n| list.take(n).clone());
         assert!(all.iter().all(|p| (p.value, &p.ends) == (all[0].value, &all[0].ends)));
         let [g, a, k] = [0, 1, 2].map(|i| b.at(all[0].ends[i]));
-        let within = ["6386:2", "6386:3", "6386:4"].map(|value| valve(&Part { value, ..all[0].clone() }));
-        b.c.triodes(g, a, k, &[&[valve(&all[0])][..], &within].concat(), all.len() as f64);
+        b.c.triodes(g, a, k, &within(&all[0]), all.len() as f64);
         b.stray(all[0].ends[0], all[0].ends[1], 1.2e-12 * all.len() as f64);
     }
     let t = list.take("T101").clone();
@@ -357,6 +358,9 @@ impl Limiter {
         for c in self.cores.iter_mut().flatten() { c.iron = Iron::new(1e12, 1e12, 0.0) }
         self
     }
+    /// What the next step hands the sound path: the line, where it was, the cathodes, and what each iron takes.
+    #[cfg(test)]
+    pub(super) fn stands(&self) -> ([f64; 2], [f64; 2], [f64; 2], [[f64; 2]; 2]) { (self.line, self.was, self.common, std::array::from_fn(|i| std::array::from_fn(|l| -self.cores[l][i].takes))) }
     #[cfg(test)]
     pub(super) fn troubles(&self) -> [usize; 4] { [self.stage.strayed, self.stage.missed, self.control.strayed, self.control.missed] }
 }

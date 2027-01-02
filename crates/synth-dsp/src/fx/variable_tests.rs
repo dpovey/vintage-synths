@@ -1,5 +1,5 @@
 use super::{circuit, *};
-use crate::bench;
+use crate::{bench, solver::{In, Out}, steps::Steps};
 use std::f64::consts::TAU;
 
 const DBM: f64 = 0.7746;
@@ -44,6 +44,23 @@ fn many<A: Send + Copy, B: Send>(of: impl Iterator<Item = A>, f: impl Fn(A) -> B
 }
 const RATE: f64 = 96e3;
 
+/// Plate and grid volts, and the milliamperes of General Electric's chart for one half of a 6386: four triodes side by side, as `circuits/types.txt` has them. `scripts/variable_mu_valves.py` has the same.
+#[test]
+fn the_valve_is_as_on_its_sheet() {
+    let list = circuit::stage_list();
+    let all = circuit::within(list.take("V101a"));
+    for (plate, grid, sheet) in [(230.0, -10.0, 15.06), (230.0, -14.0, 9.59), (230.0, -20.0, 5.97), (230.0, -30.0, 2.95), (230.0, -40.0, 1.25), (300.0, -40.0, 4.03), (300.0, -50.0, 2.21)] {
+        let mut c = crate::circuit::Circuit::default();
+        let (g, a, k) = (c.source(), c.source(), c.node());
+        c.resistor(k, crate::circuit::GROUND, 1.0);
+        c.triodes(g, a, k, &all, 1.0);
+        let mut steps = Steps::<1>::at_rest(None, &c, &[In::Volts(g), In::Volts(a)], &[Out::Volts(k, crate::circuit::GROUND)], 96e3, &[grid, plate]).unwrap();
+        steps.process();
+        let ours = 1e3 * steps.output(0)[0];
+        println!("{plate} V, {grid} V: {ours:.2} mA, the sheet {sheet}");
+        assert!((ours - sheet).abs() < 0.06 * sheet + 0.05);
+    }
+}
 /// `variable_written` has the circuits' sums as code. After a change to them or to `steps`: `scripts/written.py synth-dsp`.
 #[test]
 fn the_code_is_that_of_the_stage() {
@@ -381,6 +398,39 @@ fn copies_are_fresh() {
     bench::copies_are_fresh(&[44.1e3, 48e3], |sr| Box::new(Variable::new(sr)) as Box<dyn Effect>, INFO.make, |it| { let (mut l, mut r) = (x.clone(), x.clone()); it.run(&opens(), &mut l, &mut r); l });
 }
 /// `cargo test --release -p synth-dsp --lib what_variable_costs -- --ignored --nocapture`: shares of a core in blocks of 64, and of the slowest block.
+#[test]
+#[ignore = "prints what each circuit takes of it"]
+fn what_each_circuit_costs() {
+    let rate = 96e3;
+    let n = 48_000;
+    for (name, ac) in [("nothing in", 0.9), ("a tone, not limited", 0.0), ("a tone, limited", 0.9)] {
+        let mut it = unit(rate, ac, 0.6, 0);
+        let volts = if name == "nothing in" { 0.0 } else { 8.0 };
+        let (mut stage, mut control) = (it.stage.clone(), it.control.clone());
+        let mut kept: Vec<[[[f64; 2]; 5]; 2]> = vec![];
+        for i in 0..n {
+            let x = volts * (TAU * 220.0 * i as f64 / rate).sin();
+            let (line, was, common, takes) = it.stands();
+            it.process([x, 0.9 * x]);
+            let w = [it.stage.output(1), it.stage.output(2)];
+            kept.push([[[x, 0.9 * x], std::array::from_fn(|l| 2.0 * line[l] - was[l]), common, takes[0], takes[1]], [w[0], w[1], [0.0; 2], [0.0; 2], [0.0; 2]]]);
+        }
+        let mut best = [f64::MAX; 3];
+        for _ in 0..5 {
+            let mut all = unit(rate, ac, 0.6, 0);
+            let t = std::time::Instant::now();
+            for k in &kept { std::hint::black_box(all.process(k[0][0])); }
+            best[0] = best[0].min(t.elapsed().as_secs_f64());
+            let t = std::time::Instant::now();
+            for k in &kept { for (i, x) in k[0].iter().enumerate() { for l in 0..2 { stage.input(i, l, x[l]) } } stage.process(); }
+            best[1] = best[1].min(t.elapsed().as_secs_f64());
+            let t = std::time::Instant::now();
+            for k in &kept { for (i, x) in k[1].iter().take(2).enumerate() { for l in 0..2 { control.input(i, l, x[l]) } } control.process(); }
+            best[2] = best[2].min(t.elapsed().as_secs_f64());
+        }
+        println!("{name}: {:.1} % of a core in all, sound path {:.1}, control amplifier {:.1}", best[0] * 200.0, best[1] * 200.0, best[2] * 200.0);
+    }
+}
 #[test]
 #[ignore = "prints how long it takes"]
 fn what_variable_costs() {
