@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 synth-host.workspace = true
+synth-io.workspace = true
 synth-plugin.workspace = true
 synth-dsp.workspace = true
 wahdu82 = { path = "../plugins/wahdu82" }
@@ -53,23 +54,6 @@ serde_json = "1"
 # the egui version the panels use
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
 png = "0.18"
-
-[target.'cfg(target_os = "macos")'.dependencies]
-# the versions `cpal` uses in the app
-libc = "0.2"
-objc2 = "0.6"
-block2 = "0.6"
-objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2", "objc2-core-audio-types"] }
-objc2-core-audio-types = { version = "0.3", default-features = false, features = ["std", "CoreAudioBaseTypes", "bitflags"] }
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFBase", "CFDictionary", "CFNumber", "CFString"] }
-
-[target.'cfg(windows)'.dependencies]
-# the versions `cpal` uses in the app
-windows = { version = "0.62", features = [
-    "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_Security", "Win32_System_Com",
-    "Win32_System_Com_StructuredStorage", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem",
-] }
-windows-core = "0.62"
 
 [dev-dependencies]
 synth-host = { workspace = true, features = ["trials"] }

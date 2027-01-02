@@ -109,6 +109,7 @@ The logo is Steinberg's own file, [unchanged](https://github.com/steinbergmedia/
   Applications.
 - **App:** it plays sound and reads MIDI, and needs no microphone permission while it records nothing. It opens every panel under the hardened runtime that
   notarisation requires, without any exception to it.
+- **The synth app** takes a voice in for its vocoders, so it has the same exception as the pedalboard below (`app/entitlements.plist`).
 - **Pedalboard:** it takes a guitar in, which macOS counts as the microphone. So it is signed with one exception, for sound input (`pedalboard/entitlements.plist`), and its `Info.plist` says why it asks. `BOARD=no` makes an
   installer [without it](releasing.md#before-each-release).
 - **Uninstalling:** a `.pkg` has no uninstaller, so ours puts `Uninstall.command` beside the app. It goes by `Installed.txt`, a list that our installer writes, and by

@@ -125,6 +125,11 @@ impl Synth {
         self.stop();
     }
 
+    /// Whether it has an input: an effect, or a vocoder.
+    pub fn hears(&self) -> bool {
+        self.hears
+    }
+
     /// What `activate` was last given.
     pub fn rate(&self) -> Option<f64> {
         self.rate

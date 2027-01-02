@@ -130,6 +130,7 @@ To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` int
 | `crates/synth-plugin` | the plug-in itself: host, MIDI, controllers and editor, for any `Instrument`, or for an effect on its own (`outboard`); live control of synths from outside | all of the above |
 | `web` | the synths in a browser ([how to build it](web/README.md), [design](notes/browser.md)) | every synth |
 | `crates/synth-host` | hosts our plug-ins in a program without a DAW: their CLAP side, a place for a panel, MIDI keyboards ([design](notes/app.md)) | `synth-plugin` |
+| `crates/synth-io` | sound in and out as one stream, for a program that hears something: Core Audio, WASAPI, and made-up devices for tests ([why](notes/pedalboard.md)) | nothing |
 | `crates/synth-kit` | the voice of a sampled drum machine, from a list of its sounds and circuits; Drum-Ob80 and Drum-L82 are two such lists ([design](notes/sampled-drums.md)) | `synth-dsp`, `synth-plugin` |
 | `circuits/<synth>` | the parts of each circuit, written once: the plug-in's sound is made from them, and the article's drawing is held to them ([the rule](circuits/README.md)) | nothing |
 | `learn/<synth>` | an article on how the original works, with its circuits to try, and the program they share ([how](notes/how-it-works.md)) | nothing |
@@ -137,7 +138,7 @@ To have git do it at each push, also of a tag, copy `scripts/hooks/pre-push` int
 | `plugins/<synth>` | parameters, panel layout, voice | all of the above |
 | `plugins/<effect>` | parameters, panel layout | all but `patches` |
 | `app` | plays any of the synths without a DAW | all of the above |
-| `pedalboard` | the effects as pedals on a board, to play a guitar through, on a Mac or Windows ([design](notes/pedalboard.md)) | `synth-host`, every effect |
+| `pedalboard` | the effects as pedals on a board, to play a guitar through, on a Mac or Windows ([design](notes/pedalboard.md)) | `synth-host`, `synth-io`, every effect |
 
 MIDI reaches the voice directly. A bound CC changes the sound at once; the open editor then passes the change to the
 host, which moves the panel and records automation. A new synth

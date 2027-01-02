@@ -1,11 +1,11 @@
-//! WASAPI behind `io::System`. Windows gives an interface's input and output as two devices with a stream each, so one thread serves both: it takes what the input
-//! has, and when the output wants a block it calls the board with as much of the input, kept in step by `follow.rs`. Nothing waits for another thread.
+//! WASAPI behind `System`. Windows gives an interface's input and output as two devices with a stream each, so one thread serves both: it takes what the input
+//! has, and when the output wants a block it calls the program with as much of the input, kept in step by `follow.rs`. Nothing waits for another thread.
 //!
 //! Windows mixes the sound of all programs in blocks of its own, 10 ms with most drivers. A player who asks for shorter ones gets the device alone ("exclusive"),
 //! if the driver allows that; with longer ones, or a driver that mixes in short blocks, other programs play on.
 
 use crate::follow::{Follower, Mixer};
-use crate::io::*;
+use crate::{Allowed, Call, Delay, Device, Stream, Strip, StripMut, System};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
 use std::sync::{Arc, mpsc};
@@ -242,7 +242,7 @@ impl System for Windows {
         let (tell, told) = mpsc::channel();
         let (go, gone) = mpsc::channel();
         let (i, o, s) = (input.to_string(), output.to_string(), shared.clone());
-        let thread = std::thread::Builder::new().name("board".into()).spawn(move || {
+        let thread = std::thread::Builder::new().name("sound".into()).spawn(move || {
             let _com = Com::new(COINIT_MULTITHREADED);
             let mut d = match Duplex::new(&i, &o, frames, call, s) {
                 Ok(d) => d,
@@ -487,7 +487,7 @@ struct Duplex {
     from: IAudioCaptureClient,
     to: IAudioRenderClient,
     follower: Follower,
-    /// What the board hears and what it gives, as the call wants them.
+    /// What the program hears and what it gives, as the call wants them.
     ins: Vec<f32>,
     outs: Vec<f32>,
     /// What is kept in the mixer's buffer after each signal. One block, or two long ones, until that has been too little.
@@ -507,7 +507,7 @@ impl Duplex {
     fn new(input: &str, output: &str, frames: u32, call: Call, shared: Arc<Shared>) -> std::result::Result<Self, String> {
         let all = enumerator().map_err(say)?;
         let side = |id: &str, what: &str| Side::new(&all, id, frames).map_err(|e| format!("{what}: {}", say(e)));
-        let (input, output) = (side(input, "the guitar's input")?, side(output, "the output")?);
+        let (input, output) = (side(input, "the input")?, side(output, "the output")?);
         let (from, to) = unsafe { (input.client.GetService().map_err(say)?, output.client.GetService().map_err(say)?) };
         let follower = Follower::new(input.format.channels, input.format.rate as f64, output.format.rate as f64, input.period as usize);
         let room = output.buffer as usize;

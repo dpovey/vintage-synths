@@ -11,6 +11,8 @@ Bindings, wheels, effects and scripts work [the same in every synth](../../docs/
 
 ## Set it up
 
+**Without a DAW:** [the app](../../docs/using.md#a-vocoder-in-the-app) plays it with a microphone.
+
 **Play chords with a voice (Talk-E77), in Logic:**
 
 1. Put the voice on an audio track: a recording, or a microphone with input monitoring on.

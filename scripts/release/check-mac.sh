@@ -107,6 +107,8 @@ fi
 # what a project knows them by must be as in the last release, whose list is kept in the repository
 app="$A/Vintage Synths.app/Contents/MacOS/Vintage Synths"
 arch -$a "$app" --silent --data "$X/app-data" --tour --for 12 2>/dev/null | grep '^peak' >/dev/null && ok "the app, hardened, opens every panel" || fail "the app"
+[[ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$A/Vintage Synths.app/Contents/Info.plist" 2>/dev/null)" && "$(codesign -d --entitlements - --xml "$A/Vintage Synths.app" 2>/dev/null)" == *com.apple.security.device.audio-input* ]] \
+  && ok "the app may ask for a voice" || fail "macOS wouldn't let the app hear a voice"
 # with devices that don't exist, so no input is opened and nothing is heard
 if (( board )); then
   B="$A/Vintage Pedalboard.app"

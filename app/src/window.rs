@@ -1,11 +1,11 @@
 //! The window. Its first page has a picture of every synth, and the sound and MIDI settings; picking a synth replaces it
 //! with that synth's own panel, under a bar with a menu of the others. The page and the bar are drawn here; the panel is the plug-in's.
 
-use crate::audio::{Audio, BUFFERS};
+use crate::audio::{Audio, BUFFERS, Voice};
 use crate::embed::{Drawing, Panel, complain};
 use crate::keys::Keys;
 use crate::menu::Menu;
-use crate::rack::Rack;
+use crate::rack::{self, Rack};
 use crate::synths::{self, Entry};
 use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, FontId, Layout, RichText, Sense, Stroke, StrokeKind, Vec2, vec2};
 use std::sync::{Arc, mpsc::{Receiver, Sender, TryRecvError, channel}};
@@ -20,6 +20,9 @@ const CARD: f32 = 196.0;
 const GAP: f32 = 10.0;
 /// About what the first page has around its cards: the edges, the line above and the settings below. It is measured when first drawn.
 const AROUND: Vec2 = vec2(16.0, 190.0);
+/// A menu of numbers, and what stands in the place of a device that isn't there.
+const SMALL: f32 = 62.0;
+const GONE: &str = "(not connected)";
 const INK: Color32 = Color32::from_rgb(0xe6, 0xe2, 0xd6);
 const DIM: Color32 = Color32::from_rgb(0x9a, 0x96, 0x8c);
 const AMBER: Color32 = Color32::from_rgb(0xf2, 0xa9, 0x3b);
@@ -43,6 +46,11 @@ struct App {
     settled: u32,
     pictures: Vec<Option<egui::TextureHandle>>,
     devices: Vec<(String, String)>,
+    inputs: Vec<synth_io::Device>,
+    /// The voice, as the meter shows it: up at once, and slowly down.
+    voice: f32,
+    /// What was said of it when `inputs` was last read.
+    told: Voice,
     /// How many messages the keyboards had sent when last looked at, and when that changed.
     heard: (u32, Option<Instant>),
     glow: glow::Setting,
@@ -50,6 +58,8 @@ struct App {
     about: bool,
     vst: Option<egui::TextureHandle>,
     quit: Option<Instant>,
+    /// Where a picture of the window goes before the end, for checks.
+    picture: Option<std::path::PathBuf>,
     piped: Option<Receiver<()>>,
     tour: Option<Tour>,
 }
@@ -107,8 +117,8 @@ fn drawn() -> Option<egui::IconData> {
 ///
 /// `background` is for checks: the window doesn't take the keyboard from another app. On a Mac it is out of sight behind the
 /// desktop picture; elsewhere it stays in front, so that it draws.
-pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: bool, size: Option<Vec2>) -> eframe::Result {
-    let (home, home_size) = (rack.playing.is_none(), size);
+pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: bool, size: Option<Vec2>, picture: Option<std::path::PathBuf>) -> eframe::Result {
+    let (home, home_size, inputs) = (rack.playing.is_none(), size, rack.audio.inputs());
     let size = size.unwrap_or_else(|| first_page(synths::ALL.len(), AROUND, Vec2::INFINITY));
     let mut viewport = egui::ViewportBuilder::default().with_inner_size(size).with_resizable(home).with_maximize_button(false).with_icon(icon());
     if home { viewport = viewport.with_min_inner_size(LEAST) }
@@ -137,6 +147,9 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             settled: 0,
             pictures: vec![None; synths::ALL.len()],
             devices: Audio::devices(),
+            inputs,
+            voice: 0.0,
+            told: Voice::Unwanted,
             heard: (0, None),
             glow: glow::Setting::default(),
             about: false,
@@ -144,6 +157,7 @@ pub fn run(rack: Rack, quit: Option<f32>, piped: bool, tour: bool, background: b
             tour: quit.filter(|_| tour).map(|s| Tour {
                 each: Duration::from_secs_f32(s / synths::ALL.len() as f32), next: Instant::now(), rest: synths::ALL.iter(), looks: 0, drawn: 0,
             }),
+            picture,
             quit: quit.map(|s| Instant::now() + Duration::from_secs_f32(s)),
             piped: piped.then(|| {
                 let (open, ended) = channel();
@@ -199,6 +213,11 @@ impl eframe::App for App {
         if !self.menu.is_open() { self.keys.update(ctx, &rack.audio.link) }
         let heard = rack.audio.link.heard.load(std::sync::atomic::Ordering::Relaxed);
         if heard != self.heard.0 { self.heard = (heard, Some(Instant::now())) }
+        if self.told != rack.audio.voice {
+            self.told = rack.audio.voice.clone();
+            self.inputs = rack.audio.inputs();
+        }
+        self.voice = rack.audio.voice_level().max(self.voice * 0.8);
 
         let mut pick = self.menu.picked();
         let mut open = None;
@@ -279,7 +298,17 @@ impl eframe::App for App {
         let touring = self.tour.as_ref().is_some_and(|t| t.looks > 0 || t.rest.len() > 0);
         // a tour may be late, but not for ever
         let grace = Duration::from_secs(if touring { 300 } else { 0 });
-        if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) { ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        let shot = ctx.input(|i| i.events.iter().find_map(|e| match e { egui::Event::Screenshot { image, .. } => Some(image.clone()), _ => None }));
+        if ended || self.quit.is_some_and(|t| Instant::now() > t + grace) {
+            match (&self.picture, shot) {
+                (Some(_), None) => ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default())),
+                (Some(to), Some(i)) => {
+                    if let Err(e) = write_png(to, &i) { eprintln!("{}: {e}", to.display()) }
+                    self.picture = None;
+                }
+                (None, _) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            }
+        }
         // for the lights and figures, and for keyboards and devices that come and go
         ctx.request_repaint_after(Duration::from_millis(100));
     }
@@ -366,53 +395,112 @@ impl App {
         });
     }
 
+    /// Sound out, sound in and MIDI, each with a menu of what there is.
     fn settings(&mut self, ui: &mut egui::Ui) {
-        let Some(rack) = &mut self.rack else { return };
         ui.add_space(10.0);
-        ui.columns(2, |c| {
-            c[0].label(medium("Sound", 17.0));
-            let s = rack.settings.clone();
-            let (mut device, mut buffer) = (s.device.clone(), s.buffer);
-            let auto = "The system's sound output".to_string();
-            c[0].horizontal_top(|ui| {
-                let name = device.as_ref().map_or(auto.clone(), |id| self.devices.iter().find(|d| d.0 == *id).map_or("(not connected)".into(), |d| d.1.clone()));
-                let menu = egui::ComboBox::from_id_salt("device").width((ui.available_width() - 130.0).min(250.0)).truncate().selected_text(name).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut device, None, auto);
-                    for (id, name) in &self.devices { ui.selectable_value(&mut device, Some(id.clone()), name); }
-                });
-                if menu.response.clicked() { self.devices = Audio::devices() }
-                egui::ComboBox::from_id_salt("buffer").width(110.0).selected_text(format!("{buffer} samples")).show_ui(ui, |ui| {
-                    for n in BUFFERS { ui.selectable_value(&mut buffer, n, format!("{n} samples")); }
-                }).response.on_hover_text("Smaller is quicker; larger is safer from clicks");
-            });
-            if (&device, buffer) != (&s.device, s.buffer) { rack.choose_output(device, buffer) }
-            let delay = rack.delay().map_or(String::new(), |d| format!(", {:.0} ms from key to sound", d * 1e3));
-            c[0].label(RichText::new(format!("{}{delay}.", rack.audio.place)).color(DIM).size(13.0));
-            for t in rack.audio.trouble.iter().chain(&rack.unsaved).chain(&rack.damaged) { c[0].label(RichText::new(t).color(AMBER)); }
-
-            c[1].horizontal(|ui| {
-                ui.label(medium("Keyboards", 17.0));
-                light(ui, self.heard.1);
-            });
-            if rack.midi.keyboards.is_empty() { c[1].label("No MIDI keyboard is connected. One plugged in now will show up here."); }
-            let mut change = None;
-            c[1].horizontal_wrapped(|ui| for k in &rack.midi.keyboards {
-                let mut on = !rack.settings.midi_off.contains(&k.name);
-                if ui.checkbox(&mut on, &k.name).changed() { change = Some((k.name.clone(), on)) }
-            });
-            if let Some((name, on)) = change { rack.listen(&name, on) }
-            let own = format!("This computer's keys play too: A to P from {}, Z and X change octave.", self.keys.name());
-            c[1].label(RichText::new(own).color(DIM).size(13.0));
-            let mut on = self.glow.on();
-            if c[1].checkbox(&mut on, glow::LABEL).changed() { self.glow.set(on) }
+        ui.columns(3, |c| {
+            self.sound_out(&mut c[0]);
+            self.sound_in(&mut c[1]);
+            self.midi_in(&mut c[2]);
         });
         ui.add_space(12.0);
+    }
+
+    fn sound_out(&mut self, ui: &mut egui::Ui) {
+        let Some(rack) = &mut self.rack else { return };
+        ui.label(medium("Sound out", 17.0));
+        let s = rack.settings.clone();
+        let (mut device, mut buffer) = (s.device.clone(), s.buffer);
+        let auto = "The system's sound output".to_string();
+        ui.horizontal_top(|ui| {
+            let name = device.as_ref().map_or(auto.clone(), |id| self.devices.iter().find(|d| d.0 == *id).map_or(GONE.into(), |d| d.1.clone()));
+            let menu = egui::ComboBox::from_id_salt("device").width(ui.available_width() - SMALL - 10.0).truncate().selected_text(name).show_ui(ui, |ui| {
+                ui.selectable_value(&mut device, None, auto);
+                for (id, name) in &self.devices { ui.selectable_value(&mut device, Some(id.clone()), name); }
+            });
+            if menu.response.clicked() { self.devices = Audio::devices() }
+            egui::ComboBox::from_id_salt("buffer").width(SMALL).selected_text(buffer.to_string()).show_ui(ui, |ui| {
+                for n in BUFFERS { ui.selectable_value(&mut buffer, n, format!("{n} samples")); }
+            }).response.on_hover_text("The buffer, in samples. Smaller is quicker; larger is safer from clicks");
+        });
+        if (&device, buffer) != (&s.device, s.buffer) { rack.choose_output(device, buffer) }
+        let delay = rack.delay().map_or(String::new(), |d| format!(", {:.0} ms from key to sound", d * 1e3));
+        ui.label(small(format!("{}{delay}.", rack.audio.place)));
+        for t in rack.audio.trouble.iter().chain(&rack.unsaved).chain(&rack.damaged) { ui.label(RichText::new(t).color(AMBER)); }
+    }
+
+    fn sound_in(&mut self, ui: &mut egui::Ui) {
+        let Some(rack) = &mut self.rack else { return };
+        ui.horizontal(|ui| {
+            ui.label(medium("Sound in", 17.0));
+            if rack.audio.voice == Voice::Heard { meter(ui, self.voice) }
+        });
+        let (mut input, mut channel) = (rack.settings.input.clone(), rack.settings.channel);
+        ui.horizontal_top(|ui| {
+            let on = input.as_ref().and_then(|id| self.inputs.iter().find(|d| d.id == *id));
+            let channels = on.map_or(&[][..], |d| &d.inputs);
+            // also to get away from a channel that isn't there
+            let several = channels.len() > 1 || on.is_some() && channel as usize >= channels.len();
+            let wide = ui.available_width() - if several { SMALL + 10.0 } else { 0.0 };
+            let name = match (&input, on) { (None, _) => "No input", (_, Some(d)) => &d.name, _ => GONE };
+            let menu = egui::ComboBox::from_id_salt("input").width(wide).truncate().selected_text(name).show_ui(ui, |ui| {
+                ui.selectable_value(&mut input, None, "No input");
+                for d in &self.inputs { ui.selectable_value(&mut input, Some(d.id.clone()), &d.name); }
+            });
+            if several {
+                egui::ComboBox::from_id_salt("channel").width(SMALL).selected_text((channel + 1).to_string()).show_ui(ui, |ui| {
+                    for (i, c) in channels.iter().enumerate() {
+                        let name = if c.is_empty() { format!("Channel {}", i + 1) } else { format!("{}: {c}", i + 1) };
+                        ui.selectable_value(&mut channel, i as u32, name);
+                    }
+                }).response.on_hover_text("Which channel of it the voice is on");
+            }
+            if menu.response.clicked() { self.inputs = rack.audio.inputs() }
+        });
+        if input != rack.settings.input { channel = 0 }
+        if (&input, channel) != (&rack.settings.input, rack.settings.channel) { rack.choose_input(input, channel) }
+        match rack.audio.voice {
+            Voice::Unwanted | Voice::Unchosen => { ui.label(small("For the voice of a vocoder, Talk-E76 or Talk-E77. It is open only while one of them is on.")); }
+            Voice::Heard => {
+                let delay = rack.audio.voice_delay().map_or(String::new(), |d| format!(", {:.0} ms from voice to sound", d * 1e3));
+                ui.label(small(format!("The vocoder hears it{delay}.")));
+            }
+            _ => { voice(ui, rack, true); }
+        }
+    }
+
+    fn midi_in(&mut self, ui: &mut egui::Ui) {
+        let Some(rack) = &mut self.rack else { return };
+        ui.horizontal(|ui| {
+            ui.label(medium("MIDI in", 17.0));
+            light(ui, self.heard.1);
+        });
+        let (mut all, mut one) = (None, None);
+        let names: Vec<&str> = rack.midi.keyboards.iter().map(|k| k.name.as_str()).collect();
+        let off = &rack.settings.midi_off;
+        // it stays open, so that more than one can be ticked
+        egui::ComboBox::from_id_salt("midi").width(ui.available_width()).truncate().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .selected_text(rack::heard(&names, off)).show_ui(ui, |ui| {
+                let mut on = off.is_empty();
+                if ui.checkbox(&mut on, "All keyboards").on_hover_text("Also one that is plugged in later").changed() { all = Some(on) }
+                ui.separator();
+                for k in &names {
+                    let mut on = !off.iter().any(|o| o == k);
+                    if ui.checkbox(&mut on, *k).changed() { one = Some((k.to_string(), on)) }
+                }
+                if names.is_empty() { ui.label(small("None is connected. One plugged in now will show up here.")); }
+            });
+        if let Some(on) = all { rack.listen_to_all(on) }
+        if let Some((name, on)) = one { rack.listen(&name, on) }
+        ui.label(small(format!("This computer's keys play too: A to P from {}, Z and X change octave.", self.keys.name())));
+        let mut on = self.glow.on();
+        if ui.checkbox(&mut on, glow::LABEL).changed() { self.glow.set(on) }
     }
 
     /// Above a synth's panel. Where to open the menu, if it is asked for.
     fn bar(&mut self, ui: &mut egui::Ui) -> Option<(f32, f32)> {
         let mut open = None;
-        let rack = self.rack.as_ref()?;
+        let rack = self.rack.as_mut()?;
         let name = rack.playing.as_ref()?.entry.synth.name;
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let delay = rack.delay().map_or(String::new(), |d| format!("{:.0} ms, ", d * 1e3));
@@ -421,6 +509,10 @@ impl App {
             ui.label(RichText::new(keyboards).color(DIM).size(13.0));
             light(ui, self.heard.1);
             if let Some(t) = rack.audio.trouble.as_ref().or(rack.unsaved.as_ref()).or(rack.damaged.as_ref()) { ui.label(RichText::new("⚠").color(AMBER)).on_hover_text(t); }
+            if rack.audio.voice == Voice::Heard {
+                meter(ui, self.voice);
+                ui.label(small("voice"));
+            } else if voice(ui, rack, false) { self.home = true }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 if ui.button("‹ All synths").clicked() { self.home = true }
                 let synth = ui.button(format!("{name}  ⏷"));
@@ -447,6 +539,50 @@ fn first_page(synths: usize, around: Vec2, room: Vec2) -> Vec2 {
 /// A card this wide: its picture, with room for the tallest panel, and its text.
 fn tall(card: f32) -> f32 {
     card * 0.55 + 74.0
+}
+
+fn small(text: impl Into<String>) -> RichText {
+    RichText::new(text).color(DIM).size(13.0)
+}
+
+/// What keeps the voice from a vocoder, and a button for what helps; on the first page with the whole story. True if the first page is wanted,
+/// where there is room for it: a hover text in the bar would be under the panel.
+fn voice(ui: &mut egui::Ui, rack: &mut Rack, whole: bool) -> bool {
+    let say = |ui: &mut egui::Ui, short: &str, long: &str| {
+        if whole { ui.label(RichText::new(long).color(AMBER).size(13.0)) } else { ui.label(RichText::new(short).color(AMBER).size(13.0)).on_hover_text(long) };
+    };
+    match rack.audio.voice.clone() {
+        Voice::Unwanted | Voice::Heard => {}
+        Voice::Unchosen => return ui.button("Choose a voice input").on_hover_text("A vocoder needs a microphone, or another input with a voice").clicked(),
+        Voice::Unasked => say(ui, "Waiting for permission", "Waiting for you to let the app use the microphone. To the system, every sound input is one."),
+        Voice::Refused => {
+            if ui.button("Allow the microphone").clicked() { rack.audio.show_setting() }
+            say(ui, "No voice", "The app isn't allowed to use the microphone, and to the system every sound input is one.");
+        }
+        Voice::Gone | Voice::NoChannel(_) | Voice::Trouble(_) if !whole => return ui.button(RichText::new("No voice input").color(AMBER)).clicked(),
+        Voice::Gone => say(ui, "", "The chosen input isn't connected."),
+        Voice::NoChannel(n) => say(ui, "", &format!("The input has no channel {n}. Choose another.")),
+        Voice::Trouble(e) => {
+            say(ui, "", &format!("The input doesn't open: {e}."));
+            if ui.button("Try again").clicked() { rack.audio.again() }
+        }
+        Voice::Aloud => {
+            let why = "The input is this computer's own microphone. It would hear the vocoder through the loudspeakers, and that can howl.";
+            if ui.button("I wear headphones").on_hover_text(why).clicked() { rack.audio.wear_headphones() }
+            say(ui, "No voice yet", why);
+        }
+    }
+    false
+}
+
+/// How loud the voice is, from -50 dB to full, amber near the top.
+fn meter(ui: &mut egui::Ui, level: f32) {
+    let (r, seen) = ui.allocate_exact_size(vec2(70.0, 12.0), Sense::hover());
+    seen.on_hover_text("The voice");
+    let r = r.shrink2(vec2(0.0, 3.0));
+    let share = (1.0 + 20.0 * level.max(1e-6).log10() / 50.0).clamp(0.0, 1.0);
+    ui.painter().rect_filled(r, 2.0, RAISED);
+    ui.painter().rect_filled(egui::Rect::from_min_size(r.min, vec2(r.width() * share, r.height())), 2.0, if level > 0.9 { AMBER } else { INK });
 }
 
 /// Lit for a moment after each MIDI message.
@@ -492,6 +628,13 @@ fn picture(ctx: &egui::Context, e: &Entry) -> egui::TextureHandle {
 fn texture(ctx: &egui::Context, name: &str, png: &[u8]) -> egui::TextureHandle {
     let image = read_png(png).unwrap_or_else(|| egui::ColorImage::new([1, 1], RAISED));
     ctx.load_texture(name, image, egui::TextureOptions::LINEAR)
+}
+
+fn write_png(to: &std::path::Path, i: &egui::ColorImage) -> Result<(), Box<dyn std::error::Error>> {
+    let mut w = png::Encoder::new(std::fs::File::create(to)?, i.width() as u32, i.height() as u32);
+    w.set_color(png::ColorType::Rgba);
+    w.write_header()?.write_image_data(&i.pixels.iter().flat_map(|c| c.to_array()).collect::<Vec<_>>())?;
+    Ok(())
 }
 
 fn read_png(data: &[u8]) -> Option<egui::ColorImage> {

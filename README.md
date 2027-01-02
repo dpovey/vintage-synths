@@ -158,9 +158,9 @@ scripts/bundle.sh monor82 --uninstall
 
 ## Play without a DAW
 
-The [installer](#download) brings the app; [building](#build-and-hear-one) makes it too. Click a synth and play it from a MIDI keyboard, or from the computer's keys. [More about the app](docs/using.md#the-app).
+The [installer](#download) brings the app; [building](#build-and-hear-one) makes it too. Click a synth and play it from a MIDI keyboard, or from the computer's keys. The two vocoders also take [a microphone](docs/using.md#a-vocoder-in-the-app). [More about the app](docs/using.md#the-app).
 
-![The app's first page: a picture of each synth to click, with the sound output and MIDI keyboards below](demo/app.png)
+![The app's first page: a picture of each synth to click, with menus for sound out, sound in and MIDI below](demo/app.png)
 
 ## Play a guitar through the effects
 

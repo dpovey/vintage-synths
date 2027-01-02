@@ -34,7 +34,7 @@ impl Rack {
     /// Main thread, as for all of it.
     pub fn new(store: Store, sound: Sound) -> Self {
         let settings = store.settings();
-        let audio = Audio::new(sound, settings.device.clone(), settings.buffer);
+        let audio = Audio::new(sound, settings.device.clone(), settings.buffer, settings.input.clone(), settings.channel);
         let midi = Midi::new(audio.link.clone());
         let mut r = Self { store, kept: settings.clone(), settings, audio, midi, playing: None, scanned: None, unsaved: None, waiting: Vec::new(), damaged: None };
         if let Some(e) = r.settings.synth.as_deref().and_then(synths::find) { r.pick(e) }
@@ -108,6 +108,17 @@ impl Rack {
         self.audio.choose(device, buffer);
     }
 
+    pub fn choose_input(&mut self, input: Option<String>, channel: u32) {
+        (self.settings.input, self.settings.channel) = (input.clone(), channel);
+        self.audio.choose_input(input, channel);
+    }
+
+    /// To every keyboard there is or will be, or to none of those that are connected.
+    pub fn listen_to_all(&mut self, on: bool) {
+        self.settings.midi_off = if on { Vec::new() } else { self.midi.keyboards.iter().map(|k| k.name.clone()).collect() };
+        self.midi.scan(&self.settings.midi_off);
+    }
+
     pub fn listen(&mut self, keyboard: &str, on: bool) {
         self.settings.midi_off.retain(|k| k != keyboard);
         if !on { self.settings.midi_off.push(keyboard.into()) }
@@ -117,6 +128,18 @@ impl Rack {
     /// Seconds from a key to its sound, if the device says.
     pub fn delay(&self) -> Option<f32> {
         self.audio.delay(self.playing.as_ref().map_or(0, |p| p.face.latency()))
+    }
+}
+
+/// What the keyboards' menu says when it is closed: `all` that are connected, and those not listened to.
+pub fn heard<'a>(all: &[&'a str], off: &[String]) -> std::borrow::Cow<'a, str> {
+    let on: Vec<&str> = all.iter().copied().filter(|k| !off.iter().any(|o| o == k)).collect();
+    match on[..] {
+        _ if all.is_empty() => "None connected".into(),
+        _ if on.len() == all.len() && off.is_empty() => "All keyboards".into(),
+        [] => "No keyboard".into(),
+        [one] => one.into(),
+        _ => format!("{} of {} keyboards", on.len(), all.len()).into(),
     }
 }
 

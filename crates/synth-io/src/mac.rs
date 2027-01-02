@@ -1,7 +1,7 @@
-//! Core Audio behind `io::System`: one callback with the input and the output together, so that nothing waits between them. An input and an output on two
+//! Core Audio behind `System`: one callback with the input and the output together, so that nothing waits between them. An input and an output on two
 //! devices are joined in an aggregate device that only this program sees; macOS then makes the input keep time with the output.
 
-use crate::io::*;
+use crate::*;
 use atomic_refcell::AtomicRefCell;
 use block2::RcBlock;
 use objc2::runtime::{AnyObject, Bool};
@@ -20,8 +20,6 @@ type Property = AudioObjectPropertyAddress;
 const ALL: u32 = kAudioObjectPropertyScopeGlobal;
 const IN: u32 = kAudioObjectPropertyScopeInput;
 const OUT: u32 = kAudioObjectPropertyScopeOutput;
-/// Our own aggregate device's name for the system starts so; the process follows, since two boards may run.
-const OURS: &str = "dev.dpvy.pedalboard.";
 /// Streams of one device that the call is given: a device with more has the rest silent.
 const STREAMS: usize = 64;
 
@@ -126,23 +124,18 @@ unsafe extern "C-unwind" fn devices_changed(_: Id, _: u32, _: NonNull<Property>,
     0
 }
 
-pub struct Mac(());
+/// With the name of the program, for its aggregate devices.
+pub struct Mac(&'static str);
 
 impl Mac {
-    pub fn new() -> Self {
+    pub fn new(name: &'static str) -> Self {
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(|| {
             let p = property(kAudioHardwarePropertyDevices, ALL, 0);
             // Safety: the listener touches nothing but a static
             unsafe { AudioObjectAddPropertyListener(kAudioObjectSystemObject as Id, NonNull::from(&p), Some(devices_changed), null_mut()) };
         });
-        Self(())
-    }
-}
-
-impl Default for Mac {
-    fn default() -> Self {
-        Self::new()
+        Self(name)
     }
 }
 
@@ -155,7 +148,7 @@ impl System for Mac {
     fn devices(&self) -> Vec<Device> {
         let seen = |id: Id| {
             let (i, o) = (names(id, IN), names(id, OUT));
-            let uid = uid(id).filter(|u| !u.starts_with(OURS))?;
+            let uid = uid(id).filter(|u| !u.starts_with(JOINED))?;
             if i.is_empty() && o.is_empty() { return None }
             let name = text(id, property(kAudioObjectPropertyName, ALL, 0)).unwrap_or_else(|| uid.clone());
             let built_in = number(id, kAudioDevicePropertyTransportType, ALL) == kAudioDeviceTransportTypeBuiltIn;
@@ -191,7 +184,7 @@ impl System for Mac {
     fn open(&self, input: &str, output: &str, frames: u32, call: Call) -> Result<Box<dyn Stream>, String> {
         let find = |id: &str| devices().into_iter().find(|&d| uid(d).as_deref() == Some(id)).ok_or("it isn't there".to_string());
         let (i, o) = (find(input)?, find(output)?);
-        let joined = if i == o { None } else { Some(Aggregate::new((input, i), (output, o))?) };
+        let joined = if i == o { None } else { Some(Aggregate::new(self.0, (input, i), (output, o))?) };
         let device = joined.as_ref().map_or(i, |a| a.0);
         let range = get(device, property(kAudioDevicePropertyBufferFrameSizeRange, ALL, 0), AudioValueRange { mMinimum: 0.0, mMaximum: 0.0 });
         let frames = range.map_or(frames, |r| frames.clamp(r.mMinimum as u32, (r.mMaximum as u32).max(r.mMinimum as u32)));
@@ -229,7 +222,7 @@ struct Aggregate(Id);
 
 impl Aggregate {
     /// Its time is the output's.
-    fn new(input: (&str, Id), output: (&str, Id)) -> Result<Self, String> {
+    fn new(name: &str, input: (&str, Id), output: (&str, Id)) -> Result<Self, String> {
         let key = |k: &CStr| CFString::from_str(k.to_str().unwrap());
         let (yes, string) = (CFBoolean::new(true), |s: &str| CFString::from_str(s));
         let dictionary = |pairs: &[(&CStr, &CFType)]| {
@@ -243,7 +236,7 @@ impl Aggregate {
         };
         let parts = CFArray::<CFDictionary<CFString, CFType>>::from_retained_objects(&[part(input, true), part(output, false)]);
         static COUNT: AtomicU32 = AtomicU32::new(0);
-        let (name, own) = (string("Vintage Pedalboard"), string(&format!("{OURS}{}.{}", std::process::id(), COUNT.fetch_add(1, Relaxed))));
+        let (name, own) = (string(name), string(&format!("{JOINED}{}.{}", std::process::id(), COUNT.fetch_add(1, Relaxed))));
         let (clock, parts): (_, &CFType) = (string(output.0), &parts);
         let about = dictionary(&[
             (kAudioAggregateDeviceUIDKey, &own), (kAudioAggregateDeviceNameKey, &name), (kAudioAggregateDeviceIsPrivateKey, yes),
@@ -280,10 +273,11 @@ struct Shared {
     span: AtomicU32,
 }
 
-/// What a device has to stay for its stream to go on: there, at its rate, with its channels.
-type Shape = (bool, u64, Vec<usize>, Vec<usize>);
+/// What a device has to stay for its stream to go on: there, at its rate, with its channels, and playing to the same place. On some Macs one output is
+/// both the headphone socket and the loudspeakers, and that place is its "data source".
+type Shape = (bool, u64, Vec<usize>, Vec<usize>, u32);
 fn shape(d: Id) -> Shape {
-    (number(d, kAudioDevicePropertyDeviceIsAlive, ALL) != 0, rate(d).to_bits(), streams(d, IN), streams(d, OUT))
+    (number(d, kAudioDevicePropertyDeviceIsAlive, ALL) != 0, rate(d).to_bits(), streams(d, IN), streams(d, OUT), number(d, kAudioDevicePropertyDataSource, OUT))
 }
 
 struct Duplex {
@@ -305,7 +299,7 @@ impl Duplex {
         for &d in &self.watched {
             for (s, scope) in [
                 (kAudioDevicePropertyDeviceIsAlive, ALL), (kAudioDevicePropertyNominalSampleRate, ALL), (kAudioDevicePropertyStreamConfiguration, IN),
-                (kAudioDevicePropertyStreamConfiguration, OUT),
+                (kAudioDevicePropertyStreamConfiguration, OUT), (kAudioDevicePropertyDataSource, OUT),
             ] { all.push((d, property(s, scope, 0))) }
         }
         let context = &raw const *self.shared as *mut c_void;
@@ -401,7 +395,7 @@ unsafe extern "C-unwind" fn callback(
     0
 }
 
-/// By hand, for it uses the real devices: `cargo test -p synth-pedalboard -- --ignored silent`. Plays silence on those that have no input, and so opens none.
+/// By hand, for it uses the real devices: `cargo test -p synth-io -- --ignored silent`. Plays silence on those that have no input, and so opens none.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -410,7 +404,7 @@ mod tests {
     fn run(input: &Device, output: &Device) {
         let calls = Arc::new(AtomicU32::new(0));
         let (n, channels) = (calls.clone(), output.outputs.len());
-        let mut s = Mac::new().open(&input.id, &output.id, 64, Box::new(move |ins, outs, frames| {
+        let mut s = Mac::new("Vintage test").open(&input.id, &output.id, 64, Box::new(move |ins, outs, frames| {
             n.fetch_add(1, Relaxed);
             assert!(ins.iter().all(|s| s.channels == 0) && frames > 0);
             assert_eq!(outs.iter().map(|o| o.channels).sum::<usize>(), channels);
@@ -429,11 +423,11 @@ mod tests {
     #[test]
     #[ignore]
     fn silent_outputs_are_called_in_time() {
-        let all = Mac::new().devices();
+        let all = Mac::new("Vintage test").devices();
         for d in &all { println!("{}: {} in {:?}, {} out {:?}, built in: {}", d.name, d.inputs.len(), d.inputs, d.outputs.len(), d.outputs, d.built_in) }
         let outs: Vec<&Device> = all.iter().filter(|d| d.inputs.is_empty()).collect();
         for d in &outs { run(d, d) }
         if let [a, b, ..] = &outs[..] { run(a, b) }
-        assert!(Mac::new().devices().iter().all(|d| d.name != "Vintage Pedalboard"));
+        assert!(Mac::new("Vintage test").devices().iter().all(|d| d.name != "Vintage test"));
     }
 }

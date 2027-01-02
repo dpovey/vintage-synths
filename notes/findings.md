@@ -2051,6 +2051,13 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   same with freed memory unmapped (`libgmalloc`), where using it would end the host. Not tried: Logic itself, and the app's own menu open as the window closes. Evidence: `reopen` in `scripts/auhost.m`, `closing` in `scripts/check.sh`, `vendor/README.md`.
 - **F-471** (2026-12-29, measured) Notes sent from outside play while the app's menu of synths is open on a Mac. An open menu takes key presses even when another app is in front, so no check opens it: they pick by its
   lines without showing it. Not tried on Windows. Evidence: `app/src/menu.rs`; `scripts/synth play` during an open menu.
+- **F-2066** (2027-01-02, measured) On a Mac, joining two devices into an aggregate of our own, and parting them again, each counts as a change of the system's device list, although the aggregate is private.
+  A program that tries a failed input again when that list changes therefore tries for ever: with an open that failed after 2 s, seven in 12.7 s held the app's window for 12.1 s. The app compares the devices
+  themselves, and waits longer after each failure. Measured with a small Core Audio probe and made-up devices; the probe is not kept. Evidence: `an_input_that_fails_is_left_alone_until_something_changes` in
+  `app/src/audio/tests.rs`. Affects: every user of `synth-io` that looks at `changed()`.
+- **F-2067** (2027-01-02, measured) A Mac with Apple silicon lists its headphone socket and its loudspeakers as two outputs, so unplugging headphones moves the system's output to another device. "I wear headphones"
+  is therefore kept with the output it was said about, and the app asks again when the sound moves. Seen on one MacBook Pro; the switch itself was tried with made-up devices only. Evidence:
+  `headphones_are_asked_about_again_when_the_sound_moves` in `app/src/audio/tests.rs`. Affects: the computer's own microphone with a vocoder.
 
 ## The pedalboard
 
@@ -2072,7 +2079,7 @@ two articles on the Computer Musical Instrument in E&MM, August and October 1984
   Pedals that are off or hidden take 0.2 or less for all eleven. Evidence: `pedalboard/examples/cost.rs`, the quickest of seven runs for each block, on a busy machine. Affects: how many pedals fit; the load warning.
   Superseded by F-1390 (2027-01-01): the circuits have become quicker and there are more effects.
 - **F-1388** (2027-01-01, measured) One Core Audio callback keeps time at 64 samples on three outputs without an input, and on an aggregate device of two: about 750 calls a second with none reported late, with silence. Their own reports give 200 to 704 samples between the two time stamps, far more than two blocks on a monitor's HDMI output.
-  Evidence: `silent_outputs_are_called_in_time` in `pedalboard/src/mac.rs`, run by hand. Limits: no input has ever been opened. Affects: the delay that the bar shows is the device's own.
+  Evidence: `silent_outputs_are_called_in_time` in `crates/synth-io/src/mac.rs`, run by hand. Limits: no input has ever been opened. Affects: the delay that the bar shows is the device's own.
 - **F-1389** (2027-01-01, unverified, sourced) A Zoom LiveTrak L-12's Hi-Z input is full at about +10 dBu and an L12next's at +14 dBu, worked out from the gain ranges in Zoom's manuals, which don't state it. The L-12 sends the computer each channel before its fader, and its main mix as inputs 13 and 14. Its Hi-Z channels, 1 and 2, have no PAD.
   Evidence: `notes/pedalboard.md` (Input level). Affects: the rows for both mixers, and the manual.
 - **F-1390** (2027-01-01, measured) At 48 kHz in blocks of 64 samples, with a guitar at 0.85 V, the slowest block takes 18 % of one core of an M5 Pro for wah, distortion, phaser and chorus, 72 for all sixteen effects, and 89 for all sixteen with the distortions all the way up. Drive-Pc79 into Phase-Se68 takes 22 at most.

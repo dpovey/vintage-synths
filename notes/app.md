@@ -22,7 +22,7 @@ Because the host side is plain CLAP, loading synths from files later would chang
 | File in `app/src` | Does |
 |---|---|
 | `synths.rs` | the list of synths, with their types |
-| `audio.rs` | the sound output, and the player it calls |
+| `audio.rs` | the sound output, the voice for a vocoder, and the player they call |
 | `keys.rs` | the computer's keys |
 | `rack.rs` | which synth is on; saves |
 | `settings.rs` | the files |
@@ -41,6 +41,15 @@ What another program of ours needs too is in a crate of its own, `synth-host`:
 
 - **Changing synth:** the audio thread fades the old synth out over 480 samples and hands it back through a queue. The
   main thread saves and drops it, then sends the next. Notes played in between go to the next synth.
+- **A voice for a vocoder:** `cpal` opens input and output as two streams, which would need a queue and a resampler between them. So while a vocoder is on, the app
+  uses `synth-io`, the pedalboard's sound devices, which have both in one call and keep two devices in step. For every other synth it stays with `cpal` and no input is open, so
+  macOS shows no microphone light and a player without a vocoder is never asked. If the input can't be used, the vocoder runs without a voice; the app says why and looks
+  each second whether that has changed: the permission, the devices, or the system's output. Opening can take two seconds, in which the window stands still, so after a failure it
+  tries twice more, after 2 and 4 seconds, and then waits for such a change or for **Try again**. An input lost three times within ten seconds of its start is left alone in the same way.
+- **The computer's own microphone** hears the loudspeakers, so its sound is kept out until the player says that they wear headphones, each time the app runs.
+  The answer is about the output in use: headphones that are unplugged move the sound to another output, and the app asks again, also if the sound comes back. Some Macs have one output for both, whose "data source" changes; that counts as a lost stream, after which
+  the app asks too. The same on Windows, and loudspeakers on an interface's headphone output, can't be noticed. The pedalboard's guard against
+  howling is not used here: it was made and tested for guitars.
 - **No sound output:** a thread calls the player on time and discards the sound, so controls and saving still work.
 - **Panel:** the plug-in's view sits inside a view of ours, which the window follows. On the first page it is moved out
   of sight, not hidden: a hidden panel stops passing hardware moves on, and they would not be saved.

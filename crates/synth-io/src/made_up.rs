@@ -1,7 +1,7 @@
 //! Sound devices that don't exist. The tests plug guitars into them that are only numbers, and hear what comes out; the program uses one when it is told to
 //! stay away from the real ones. Nothing here opens an input or makes a sound.
 
-use crate::io::*;
+use crate::*;
 use std::sync::atomic::{AtomicBool, Ordering::*};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -47,6 +47,14 @@ pub struct World {
     pub by_itself: bool,
     /// Around every call: a test counts there what it allocates.
     pub around: fn(&mut dyn FnMut()),
+    /// No stream opens, and why. As on a Mac, where the two devices are joined and parted again, a failure looks like a change of devices.
+    pub fails: Option<&'static str>,
+    /// Every stream is lost as soon as it starts.
+    pub stops: bool,
+    /// How often a stream was asked for.
+    pub opens: u32,
+    /// What `changed` was last asked about, and whether it is to say yes anyway.
+    told: (Vec<Device>, bool),
     open: Option<Open>,
 }
 
@@ -55,7 +63,7 @@ pub struct MadeUp(Arc<Mutex<World>>);
 
 impl MadeUp {
     pub fn new(devices: Vec<Nature>) -> Self {
-        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, by_itself: false, around: |f| f(), open: None })))
+        Self(Arc::new(Mutex::new(World { devices, allowed: Allowed::Yes, by_itself: false, around: |f| f(), fails: None, stops: false, opens: 0, told: (Vec::new(), true), open: None })))
     }
 
     pub fn world(&self) -> MutexGuard<'_, World> {
@@ -150,7 +158,9 @@ impl System for MadeUp {
         self.world().devices.iter().map(|d| d.device.clone()).collect()
     }
     fn changed(&self) -> bool {
-        true
+        let now = self.devices();
+        let was = std::mem::replace(&mut self.world().told, (now.clone(), false));
+        was != (now, false)
     }
     fn allowed(&self) -> Allowed {
         self.world().allowed
@@ -158,6 +168,11 @@ impl System for MadeUp {
     fn ask(&self) {}
     fn open(&self, input: &str, output: &str, frames: u32, call: Call) -> Result<Box<dyn Stream>, String> {
         let mut w = self.world();
+        w.opens += 1;
+        if let Some(why) = w.fails {
+            w.told.1 = true;
+            return Err(why.into());
+        }
         if w.allowed != Allowed::Yes { return Err("not allowed".into()) }
         let find = |id: &str| w.devices.iter().find(|d| d.device.id == id).cloned().ok_or(format!("{id} isn't there"));
         let (i, o) = (find(input)?, find(output)?);
@@ -182,7 +197,11 @@ impl Stream for Made {
     fn start(&mut self) -> Result<(), String> {
         let by_itself = {
             let mut w = self.world.world();
-            if let Some(o) = &mut w.open { o.running = true }
+            let stops = w.stops;
+            if let Some(o) = &mut w.open {
+                o.running = !stops;
+                o.lost.store(stops, Release);
+            }
             w.by_itself
         };
         if by_itself {
