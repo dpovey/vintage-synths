@@ -202,7 +202,7 @@ impl Rig {
             r.news.extend(wrong);
             r.named = named;
         }
-        r.wary = r.settings.loading.take().is_some_and(|l| r.settings.input.as_ref() == Some(&l));
+        r.wary = r.settings.loading.is_some() && r.settings.loading == r.settings.input;
         r.open();
         r
     }
@@ -913,8 +913,8 @@ impl Rig {
         let waited = self.tried.elapsed() > Duration::from_secs(1 << self.failed.saturating_sub(1).min(5));
         let runs = self.tried.elapsed() > SOON;
         if self.stream.is_some() && runs { self.failed = 0 }
-        // it has had time to fall over
-        if runs { self.settings.loading = None }
+        // it has had time to fall over. One that did is remembered until the player says something
+        if runs && !self.wary { self.settings.loading = None }
         if self.stream.as_ref().is_some_and(|s| s.lost()) {
             if !runs { self.failed += 1 }
             if self.failed < 3 { self.open() } else { self.give_up("the device stops as soon as it starts".into()) }
@@ -947,7 +947,7 @@ impl Drop for Rig {
         let since = Instant::now();
         while !self.faded() && since.elapsed() < Duration::from_millis(80) { std::thread::sleep(Duration::from_millis(2)) }
         (self.stream, self.clock) = (None, None);
-        self.settings.loading = None;
+        if !self.wary { self.settings.loading = None }
         let all = self.player().chain.empty();
         for p in all { self.home(p) }
         while let Some(o) = self.link.orders.pop() {

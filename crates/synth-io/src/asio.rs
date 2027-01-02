@@ -463,10 +463,13 @@ pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, befo
         Ok(Err(e)) => {
             // until it has let go, so that the next can come at once
             wait_for(&thread, ENDS);
+            // what the one before asked for is still to be done
+            NOW.reset.store(reset, Release);
             return Err(e);
         }
         Err(_) => {
             closed.store(true, Release);
+            NOW.reset.store(reset, Release);
             return Err("its driver doesn't answer".into());
         }
     };

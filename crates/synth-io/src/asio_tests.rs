@@ -325,6 +325,8 @@ fn a_block_chosen_in_the_drivers_window_counts() {
     let (s, last) = open_with(PLAN, 64, silent()).unwrap();
     say(RESET);
     drop(s);
+    // the first try comes too early
+    assert!(open_again(Plan { init: 0, ..PLAN }, Some(&last), 64, silent()).is_err());
     let (s, now) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&last), 64, silent()).unwrap();
     assert_eq!(s.frames(), 256);
     // another driver's request is none of this one's

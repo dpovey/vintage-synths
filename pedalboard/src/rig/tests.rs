@@ -1677,6 +1677,9 @@ fn a_driver_that_took_the_program_down_waits_for_the_player() {
     b.begin();
     assert!(!b.world.runs() && matches!(&b.r().silence, Some(Silence::Trouble(t)) if t.contains("loaded Driver")), "{:?}", b.r().silence);
     for _ in 0..3 { b.later(); }
+    // nor at the start after that, if the player has done nothing
+    b.begin();
+    b.later();
     assert_eq!(b.world.world().opens, n);
     b.r().try_again();
     assert!(b.world.runs());
