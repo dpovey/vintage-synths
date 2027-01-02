@@ -7,6 +7,7 @@
 # under another name and maker's code (Dptt), and taken out again; Logic and MainStage must be closed. NO_AUVAL=1 leaves that part out.
 set -euo pipefail
 cd "${0:A:h}/../.."
+source scripts/release/clap-fine.sh
 : ${SYNTH_TOOLS:?run scripts/release/tools.sh and export SYNTH_TOOLS}
 IN=${1:A}; CLAPS=${CLAPS:-$IN/CLAP}; arch=${2:-arm64}; (( $# > 1 )) && shift 2 || shift
 OUT="$IN/checks/$arch"; rm -rf "$OUT"; mkdir -p "$OUT"
@@ -20,7 +21,7 @@ run() {
   case $kind in
     formats) arch -$arch "$OUT/formats" "$IN/VST3/$n.vst3/Contents/MacOS/$n" --ids > $f 2>/dev/null && good=1 ;;
     vst3) arch -$arch "$SYNTH_TOOLS/vst3-validator" "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q ' 0 tests failed' $f && good=1 ;;
-    clap) arch -$arch "$clap[1]" validate "$CLAPS/$n.clap" 2>&1 | sed $'s/\x1b\[[0-9;]*m//g' > $f; grep -q ' 0 failed' $f && good=1 ;;
+    clap) arch -$arch "$clap[1]" validate "$CLAPS/$n.clap" 2>&1 | sed $'s/\x1b\[[0-9;]*m//g' > $f; clap_fine $n $f && good=1 ;;
     pluginval) arch -$arch "$pluginval" --strictness-level 10 --timeout-ms 600000 --validate "$IN/VST3/$n.vst3" > $f 2>&1 && grep -q '^SUCCESS' $f && good=1 ;;
     auval) arch -$arch auval -v ${=3} Dptt > $f 2>&1 && grep -q 'AU VALIDATION SUCCEEDED' $f && good=1 ;;
   esac
@@ -55,5 +56,6 @@ for j in $jobs; do read -k 1 -u 6; { ( run "${(@s:|:)j}" ) || echo "FAIL ${j/|/ 
 for i in $ids; do wait $i; done; ids=()
 sort "$OUT/summary.txt"
 bad=$(grep -c '^FAIL' "$OUT/summary.txt" || true)
+(( $(wc -l < "$OUT/summary.txt") == $#jobs )) || { echo "FAIL $#jobs jobs, and answers from $(( $(wc -l < "$OUT/summary.txt") ))"; exit 1; }
 echo "$arch: $(( $#jobs - bad )) of $#jobs passed in $SECONDS s"
 (( bad == 0 ))

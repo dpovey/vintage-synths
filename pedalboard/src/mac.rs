@@ -159,7 +159,7 @@ impl System for Mac {
             if i.is_empty() && o.is_empty() { return None }
             let name = text(id, property(kAudioObjectPropertyName, ALL, 0)).unwrap_or_else(|| uid.clone());
             let built_in = number(id, kAudioDevicePropertyTransportType, ALL) == kAudioDeviceTransportTypeBuiltIn;
-            Some(Device { id: uid, name, inputs: i, outputs: o, built_in })
+            Some(Device { unit: uid.clone(), id: uid, name, inputs: i, outputs: o, built_in })
         };
         devices().into_iter().filter_map(seen).collect()
     }
