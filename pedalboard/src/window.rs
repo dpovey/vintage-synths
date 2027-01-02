@@ -397,7 +397,7 @@ impl Window {
                 doing = vec![("Connect it".into(), Do::Settings)];
             }
             Some(Silence::Trouble(e)) => {
-                text = format!("The sound can't start: {e}{}", if e.ends_with(['.', '?']) { "" } else { "." });
+                text = trouble(e);
                 doing = vec![settings()];
                 if !self.rig.tries() { doing.insert(0, ("Try again".into(), Do::Again)) }
             }
@@ -582,6 +582,11 @@ impl Window {
             if !self.rig.midi.keyboards.is_empty() { self.midi(ui) }
         });
         ui.add_space(6.0);
+        if let Some(Silence::Trouble(e)) = self.rig.silence.clone() {
+            ui.label(medium(trouble(&e), 14.0).color(AMBER));
+            if !self.rig.tries() && ui.button("Try again").clicked() { self.rig.try_again() }
+            ui.add_space(6.0);
+        }
         ui.label(dim(self.explain()));
         ui.add_space(10.0);
         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
@@ -673,7 +678,7 @@ impl Window {
 
     fn block(&mut self, ui: &mut Ui) {
         ui.label(dim("Block"));
-        let now = self.rig.settings.frames;
+        let now = self.rig.block();
         let mut to = now;
         let rate = self.rig.delay().map_or(48000.0, |d| d.2);
         ui.horizontal(|ui| {
@@ -887,6 +892,11 @@ fn meter(ui: &mut Ui, high: f32, m: Meter) -> egui::Response {
     let (r, response) = ui.allocate_exact_size(vec2(16.0, high), Sense::hover());
     level_bar(ui.painter(), r, m, false);
     response
+}
+
+/// Why the sound can't start, as a sentence. A driver may have brought its own full stop.
+fn trouble(e: &str) -> String {
+    format!("The sound can't start: {e}{}", if e.ends_with(['.', '?', '!']) { "" } else { "." })
 }
 
 #[cfg(test)]

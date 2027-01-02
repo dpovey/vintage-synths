@@ -23,7 +23,9 @@ pub struct Settings {
     pub levels: BTreeMap<String, Level>,
     /// Samples in a block.
     pub frames: u32,
-    /// A driver that is being loaded into the program. Still there at the start, it took the program down with it.
+    /// The same for a device that has a block of its own, by id: an ASIO driver, whose window may change it.
+    pub blocks: BTreeMap<String, u32>,
+    /// A driver that was loaded into the program and hasn't run for long. Still there at the start, it took the program down with it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub loading: Option<String>,
     /// Names of the MIDI devices not to listen to.
@@ -35,7 +37,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            started: false, input: None, output: None, channels: BTreeMap::new(), pairs: BTreeMap::new(), names: BTreeMap::new(), levels: BTreeMap::new(), frames: 64, loading: None,
+            started: false, input: None, output: None, channels: BTreeMap::new(), pairs: BTreeMap::new(), names: BTreeMap::new(), levels: BTreeMap::new(), frames: 64, blocks: BTreeMap::new(), loading: None,
             midi_off: Vec::new(), board: None,
         }
     }

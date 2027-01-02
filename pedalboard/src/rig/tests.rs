@@ -1599,6 +1599,15 @@ fn a_driver_shows_its_channels_once_it_is_open() {
     let out = b.world.play(9600, &mut |c, k| if c == 1 { 0.3 * (k as f32 * 0.05).sin() } else { 0.0 });
     let top = |c: usize| out[c].iter().fold(0.0_f32, |m, x| m.max(x.abs()));
     assert!(top(0) == 0.0 && top(1) == 0.0 && top(2) > 0.01 && top(3) > 0.01, "the chosen input goes to the chosen outputs");
+    // another block for it is for it alone
+    let usual = b.r().settings.frames;
+    b.r().choose_frames(256);
+    b.silent(0.3);
+    assert_eq!((b.r().block(), b.r().frames(), b.r().settings.frames), (256, Some(256), usual));
+    // it comes back with fewer inputs than it had
+    { let mut w = b.world.world(); let d = w.devices.iter_mut().find(|d| d.device.whole).unwrap(); d.device.inputs.pop(); }
+    b.r().open();
+    assert_eq!(b.r().silence, Some(Silence::NoChannel(2)));
     b.r().choose_channel(5);
     b.r().open();
     assert_eq!(b.r().silence, Some(Silence::NoChannel(6)));
@@ -1624,8 +1633,13 @@ fn a_driver_that_cant_isnt_loaded_again_and_again() {
     for _ in 0..10 { b.r().tried -= Duration::from_secs(60); b.later(); }
     assert_eq!(b.world.world().opened, 2, "once more by itself");
     assert!(!b.r().tries());
-    // something is plugged in
+    // what the driver itself stirred up by trying doesn't count
     b.world.world().changes = true;
+    b.r().tried = Instant::now();
+    b.r().looked -= Duration::from_secs(2);
+    b.r().tick();
+    assert!(!b.r().tries());
+    // something is plugged in
     b.later();
     b.world.world().changes = false;
     b.later();
@@ -1647,13 +1661,18 @@ fn a_driver_that_took_the_program_down_waits_for_the_player() {
     let mut b = Bench::new("wary", with_a_driver());
     b.r().choose(Some("driver".into()), Some("driver".into()));
     b.r().settings.started = true;
-    assert_eq!(b.r().settings.loading, None);
+    assert_eq!(b.r().settings.loading.as_deref(), Some("driver"), "it may still fall over");
     b.later();
+    assert_eq!(b.r().settings.loading, None);
+    b.r().open();
     b.begin();
     assert!(b.world.runs(), "after a good end it is opened");
     // as the file is while a driver is loaded
-    b.r().settings.loading = Some("driver".into());
-    b.r().keep();
+    b.rig = None;
+    let store = Store::new(b.dir.clone());
+    let mut s = store.settings().0;
+    s.loading = Some("driver".into());
+    store.keep_settings(&s).unwrap();
     let n = b.world.world().opened;
     b.begin();
     assert!(!b.world.runs() && matches!(&b.r().silence, Some(Silence::Trouble(t)) if t.contains("loaded Driver")), "{:?}", b.r().silence);

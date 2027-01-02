@@ -26,8 +26,10 @@ struct Plan {
     slow: Duration,
     /// How long its window stays open.
     window: Duration,
+    /// It likes best what it was last given.
+    follows: bool,
 }
-const PLAN: Plan = Plan { init: 1, channels: [2, 4], rate: 48000.0, sizes: [32, 1024, 128, 32], only: None, kind: 18, ready: 0, start: 0, slow: Duration::ZERO, window: Duration::ZERO };
+const PLAN: Plan = Plan { init: 1, channels: [2, 4], rate: 48000.0, sizes: [32, 1024, 128, 32], only: None, kind: 18, ready: 0, start: 0, slow: Duration::ZERO, window: Duration::ZERO, follows: false };
 
 struct Made {
     plan: Plan,
@@ -85,6 +87,7 @@ unsafe extern "system" fn create(_: Object, infos: *mut BufferInfo, n: i32, size
         if m.plan.only.is_some_and(|o| o != size) { return -997 }
         let bytes = kind(m.plan.kind).unwrap().bytes() * size as usize;
         m.size = size as usize;
+        if m.plan.follows { m.plan.sizes[2] = size }
         // what was there before is noise
         m.buffers = (0..n).map(|_| [vec![0x55; bytes], vec![0x55; bytes]]).collect();
         m.callbacks = Some(unsafe { &*callbacks });
@@ -318,10 +321,19 @@ fn a_block_chosen_in_the_drivers_window_counts() {
     drop(s);
     let (s, _) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&first), 64, silent()).unwrap();
     assert_eq!(s.frames(), 64);
+    drop(s);
+    let (s, last) = open_with(PLAN, 64, silent()).unwrap();
     say(RESET);
     drop(s);
-    let (s, now) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&first), 64, silent()).unwrap();
+    let (s, now) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&last), 64, silent()).unwrap();
     assert_eq!(s.frames(), 256);
+    // another driver's request is none of this one's
+    say(RESET);
+    drop(s);
+    let (s, _) = open_again(PLAN, Some(&first), 64, silent()).unwrap();
+    assert_eq!(s.frames(), 64);
+    drop(s);
+    let (s, now) = open_again(Plan { sizes: [32, 1024, 256, 32], ..PLAN }, Some(&now), 64, silent()).unwrap();
     // something else has changed: the player's own choice stays
     say(RESET);
     drop(s);
@@ -390,4 +402,17 @@ fn only_a_board_that_takes_too_long_is_late() {
     slow.store(true, Relaxed);
     block(0);
     assert_eq!(s.late(), 1);
+}
+
+#[test]
+fn a_driver_that_likes_what_it_was_given_can_still_say_otherwise() {
+    let _alone = alone();
+    *STARTED.lock().unwrap() = None;
+    let plan = Plan { follows: true, sizes: [32, 1024, 64, 32], ..PLAN };
+    let (s, first) = open_with(plan.clone(), 128, silent()).unwrap();
+    // the player goes back to 64 in its window
+    say(RESET);
+    drop(s);
+    let (s, _) = open_again(plan, Some(&first), 128, silent()).unwrap();
+    assert_eq!(s.frames(), 64);
 }

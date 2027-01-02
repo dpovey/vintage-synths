@@ -177,10 +177,12 @@ struct Now {
     /// Its delays are to be read again.
     moved: AtomicBool,
     rate: AtomicU64,
-    /// It has asked for a new start, for another block or whatever else changed. Kept for the one that follows.
-    reset: AtomicBool,
+    /// It has asked for a new start, for another block or whatever else changed. Which one that was is kept for the next.
+    reset: AtomicU32,
+    /// Which this is, counted from 1.
+    run: AtomicU32,
 }
-static NOW: Now = Now { taken: AtomicBool::new(false), lost: AtomicBool::new(false), late: AtomicU32::new(0), moved: AtomicBool::new(false), rate: AtomicU64::new(0), reset: AtomicBool::new(false) };
+static NOW: Now = Now { taken: AtomicBool::new(false), lost: AtomicBool::new(false), late: AtomicU32::new(0), moved: AtomicBool::new(false), rate: AtomicU64::new(0), reset: AtomicU32::new(0), run: AtomicU32::new(0) };
 /// When the last one was started.
 static STARTED: Mutex<Option<Instant>> = Mutex::new(None);
 static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
@@ -265,13 +267,13 @@ extern "system" fn message(what: i32, value: i32, _: *mut c_void, _: *mut f64) -
         SUPPORTED => matches!(value, ENGINE_VERSION | RESET | RESYNC | LATENCIES | OVERLOAD) as i32,
         ENGINE_VERSION => 2,
         RESET => {
-            NOW.reset.store(true, Release);
+            NOW.reset.store(NOW.run.load(Acquire), Release);
             NOW.lost.store(true, Release);
             1
         }
         // not in the middle of everything: it is opened again, and then has the new size
         NEW_SIZE => {
-            NOW.reset.store(true, Release);
+            NOW.reset.store(NOW.run.load(Acquire), Release);
             NOW.lost.store(true, Release);
             0
         }
@@ -301,8 +303,9 @@ pub struct About {
     /// What its channels are called.
     pub inputs: Vec<String>,
     pub outputs: Vec<String>,
-    /// The block that it likes best.
+    /// The block that it liked best when it had its buffers, and which of all that were opened it was.
     best: u32,
+    run: u32,
 }
 
 /// A driver with its buffers, not yet started. Lives on the driver's thread.
@@ -363,9 +366,10 @@ impl Loaded {
                 e = create(size);
             }
             driver.check("its buffers", e)?;
-            // from here on they have to be given back
+            // from here on they have to be given back. Some now like best what they just got
+            (c.sizes)(d, &mut least, &mut most, &mut best, &mut step);
             let outputs = names.split_off(i);
-            let mut all = Self { driver, about: About { rate, frames: size.max(0) as u32, inputs: names, outputs, best: best.max(0) as u32 }, delay, runs: false };
+            let mut all = Self { driver, about: About { rate, frames: size.max(0) as u32, inputs: names, outputs, best: best.max(0) as u32, run: NOW.run.load(Acquire) }, delay, runs: false };
             if size < 1 || infos.iter().any(|b| b.buffers.iter().any(|p| p.is_null())) { return Err("its driver gave no buffers".into()) }
             let n = size as usize;
             let mut channels: Vec<Channel> = infos.iter().zip(kinds).map(|(b, kind)| Channel { buffers: b.buffers, kind }).collect();
@@ -422,9 +426,10 @@ pub fn open(load: impl FnOnce() -> Result<Driver, String> + Send + 'static, befo
     }
     let taken = Taken;
     (NOW.lost.store(false, Release), NOW.moved.store(false, Release), NOW.late.store(0, Release));
-    let reset = NOW.reset.swap(false, AcqRel);
+    let reset = NOW.reset.swap(0, AcqRel);
+    NOW.run.fetch_add(1, AcqRel);
     let soon = STARTED.lock().is_ok_and(|s| s.is_some_and(|t| t.elapsed() < SOON));
-    let wish = Wish { frames, call, before: before.filter(|_| reset).map(|b| (b.clone(), soon)) };
+    let wish = Wish { frames, call, before: before.filter(|b| b.run == reset).map(|b| (b.clone(), soon)) };
     let (delay, panel, closed) = (Arc::new([AtomicU32::new(0), AtomicU32::new(0)]), Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
     let ((tell, told), (ask, asked)) = (mpsc::channel(), mpsc::channel());
     let (d, p, over) = (delay.clone(), panel.clone(), closed.clone());
