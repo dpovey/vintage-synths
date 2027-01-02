@@ -8,7 +8,7 @@ use objc2::runtime::{AnyObject, Bool};
 use objc2::{class, msg_send};
 use objc2_core_audio::*;
 use objc2_core_audio_types::{AudioBuffer, AudioBufferList, AudioTimeStamp, AudioTimeStampFlags, AudioValueRange};
-use objc2_core_foundation::{CFArray, CFBoolean, CFDictionary, CFRetained, CFString, CFType};
+use objc2_core_foundation::{CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType};
 use std::ffi::{CStr, c_void};
 use std::ptr::{NonNull, null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
@@ -209,9 +209,10 @@ impl System for Mac {
         let e = unsafe { AudioDeviceCreateIOProcID(device, Some(callback), context, NonNull::from(&mut proc)) };
         if e != 0 { return Err(format!("Core Audio error {}", code(e))) }
         let watched = if i == o { vec![i] } else { vec![i, o] };
+        // of each device by itself: joined, they give the output's for both
         let s = Duplex {
             device, proc, shared, rate: rate(device), frames, shape: watched.iter().map(|&d| shape(d)).collect(), watched,
-            latency: (latency(device, IN), latency(device, OUT)), _joined: joined,
+            latency: (latency(i, IN), latency(o, OUT)), _joined: joined,
         };
         s.listen(true);
         Ok(Box::new(s))
@@ -231,7 +232,8 @@ impl Aggregate {
     /// Its time is the output's.
     fn new(input: (&str, Id), output: (&str, Id)) -> Result<Self, String> {
         let key = |k: &CStr| CFString::from_str(k.to_str().unwrap());
-        let (yes, string) = (CFBoolean::new(true), |s: &str| CFString::from_str(s));
+        // a number, for a boolean is taken for a no without a word
+        let (yes, string) = (&*CFNumber::new_i32(1), |s: &str| CFString::from_str(s));
         let dictionary = |pairs: &[(&CStr, &CFType)]| {
             let keys: Vec<_> = pairs.iter().map(|p| key(p.0)).collect();
             CFDictionary::<CFString, CFType>::from_slices(&keys.iter().map(|k| &**k).collect::<Vec<_>>(), &pairs.iter().map(|p| p.1).collect::<Vec<_>>())
@@ -257,7 +259,15 @@ impl Aggregate {
         // it is put together after the call has returned
         let (ins, outs) = (channels(input.1, IN), channels(input.1, OUT) + channels(output.1, OUT));
         if !wait(|| channels(id, IN) >= ins && channels(id, OUT) >= outs && rate(id) > 0.0) { return Err("its two devices can't be joined".into()) }
+        // without it the input falls behind, and then what is heard is old
+        if !wait(|| it.follows(input.0)) { return Err("its two devices can't be kept in step".into()) }
         Ok(it)
+    }
+
+    /// Whether macOS makes this part of it keep time with the other.
+    fn follows(&self, part: &str) -> bool {
+        ids(self.0, property(kAudioObjectPropertyOwnedObjects, ALL, 0)).into_iter()
+            .any(|d| uid(d).as_deref() == Some(part) && number(d, kAudioSubDevicePropertyDriftCompensation, ALL) == 1)
     }
 }
 
@@ -401,7 +411,7 @@ unsafe extern "C-unwind" fn callback(
     0
 }
 
-/// By hand, for it uses the real devices: `cargo test -p synth-pedalboard -- --ignored silent`. Plays silence on those that have no input, and so opens none.
+/// The first by hand, for it uses the real devices: `cargo test -p synth-pedalboard -- --ignored silent`. Plays silence on those that have no input, and so opens none.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -435,5 +445,18 @@ mod tests {
         for d in &outs { run(d, d) }
         if let [a, b, ..] = &outs[..] { run(a, b) }
         assert!(Mac::new().devices().iter().all(|d| d.name != "Vintage Pedalboard"));
+    }
+
+    /// Nothing is started, so no input is opened. A computer with one device has nothing to join.
+    #[test]
+    fn of_two_devices_the_input_keeps_time_with_the_output() {
+        let all: Vec<(String, Id)> = devices().into_iter().filter_map(|d| Some((uid(d)?, d))).filter(|(u, _)| !u.starts_with(OURS)).collect();
+        let ins = all.iter().filter(|d| channels(d.1, IN) > 0).take(4);
+        for i in ins {
+            let Some(o) = all.iter().find(|d| d.1 != i.1 && channels(d.1, OUT) > 0) else { continue };
+            let a = Aggregate::new((&i.0, i.1), (&o.0, o.1)).unwrap();
+            assert!(a.follows(&i.0) && !a.follows(&o.0), "{} doesn't follow {}", i.0, o.0);
+            assert_eq!(number(a.0, kAudioDevicePropertyTransportType, ALL), kAudioDeviceTransportTypeAggregate);
+        }
     }
 }
