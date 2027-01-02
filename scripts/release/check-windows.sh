@@ -122,7 +122,7 @@ re='load ([0-9.]+) %, ([0-9]+) of ([0-9]+) panels drawn'
 if [[ -n "${CABLE:-}" ]]; then
   for n in 64 256 512; do
     f="$L/cable-$n.txt"
-    # a gap or two in 20 s are this shared computer's: another program had them there too (F-2056). What was wrong with ours made 11 and more
+    # a gap or two in 20 s are this shared computer's: another program had them there too (F-2056). What was wrong with ours mostly made 11 and more
     for _ in 1 2; do
       win "$board" --cable "CABLE Output" "CABLE Input" --frames $n --for 20 > "$f" || true
       grep -q 'clicks took.* with [0-2] breaks' "$f" && break
