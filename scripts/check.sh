@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Everything that can be checked without Logic, a keyboard or ears. Its test windows open behind the desktop picture; no sound.
-#   scripts/check.sh                     all of it, as before a merge to main
+#   scripts/check.sh                     all of it. GitHub does that before a merge to main (CONTRIBUTING.md, "Checked by GitHub"): here only for what can't be pushed
 #   scripts/check.sh phasese68 wahdu82   only these: a plug-in with its tests and its jobs; another crate's tests; or a job, by its name below
 #   scripts/check.sh --part mac-1        one of the parts that GitHub runs side by side (scripts/parts.py lists them); together they are all of it
 #   scripts/check.sh --compile mac-1     only what that part compiles: the same command with --part then finds it ready
