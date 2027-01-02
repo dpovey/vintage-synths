@@ -157,6 +157,12 @@ jobs:
           Import-Certificate "$d.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
           Start-Process "$d\VBCABLE_Setup_x64.exe" -ArgumentList '-i', '-h' -Wait
           Start-Service Audiosrv
+          # nobody has said yes here to programs that hear the microphone, and the cable's end counts as one
+          foreach ($k in '', '\NonPackaged') {
+            $k = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$k"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k Value Allow
+          }
           Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
       - name: Check
         env:

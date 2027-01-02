@@ -16,6 +16,9 @@ const PACE: f64 = 0.5;
 const LEARNS: (f64, f64) = (8.0, 2.0);
 /// What is kept in hand for calls that come late, in seconds: at first, and how it grows each time that wasn't enough.
 const SPARE: (f64, f64, f64) = (0.0005, 0.0005, 0.012);
+/// From the first of these seconds to the second it only watches, silent, how unevenly the calls come, and takes as much in hand as that needs. Without this
+/// the first notes had gaps. Before that, the devices are still starting.
+const WATCHES: (f64, f64) = (0.1, 1.0);
 /// This far from where it should be, evened out, it jumps: to catch up would take seconds, out of tune.
 const FAR: f64 = 0.003;
 
@@ -140,10 +143,19 @@ impl Follower {
             (off, self.off, self.fade, whole) = (0.0, 0.0, 0.0, false);
             self.lost += 1;
         }
+        let watches = self.age < WATCHES.1;
+        if watches && self.age > WATCHES.0 {
+            let short = self.end(need) - self.written as f64;
+            let more = (short / self.rate + SPARE.1).min(SPARE.2 - self.spare);
+            if short > 0.0 && more > 0.0 {
+                self.spare += more;
+                self.read -= more * self.rate;
+            }
+        }
         if !self.has(need) {
-            self.spare = (self.spare + SPARE.1).min(SPARE.2);
+            if watches { self.age += need / self.rate } else { self.spare = (self.spare + SPARE.1).min(SPARE.2) }
             (self.runs, self.anew) = (false, true);
-            if whole { self.lost += 1 }
+            if whole && !watches { self.lost += 1 }
             return false;
         }
         let time = need / self.rate;
@@ -171,13 +183,21 @@ impl Follower {
             }
             self.read += step;
         }
+        if watches {
+            out.fill(0.0);
+            (self.fade, self.lost) = (0.0, 0);
+        }
         whole
+    }
+
+    /// The last sample of the input that so many more need.
+    fn end(&self, need: f64) -> f64 {
+        self.read + need * (1.0 + MOST) + self.half as f64 + 1.0
     }
 
     /// Whether the samples for so many more are in the ring.
     fn has(&self, need: f64) -> bool {
-        let last = self.read + need * (1.0 + MOST) + self.half as f64 + 1.0;
-        last <= self.written as f64 && self.written as f64 - self.read + (self.half as f64) < self.room as f64
+        self.end(need) <= self.written as f64 && self.written as f64 - self.read + (self.half as f64) < self.room as f64
     }
 }
 
@@ -278,24 +298,24 @@ mod tests {
     #[test]
     fn calls_that_come_late_give_it_more_in_hand() {
         let (_, f) = Bench { input: (48000.0, 0.0, 144), output: (48000.0, 20.0, 144), jitter: 0.004, hz: 440.0 }.run(30.0, 0.0);
-        assert!((1..=12).contains(&f.lost()), "{} gaps", f.lost());
+        assert!(f.lost() <= 6, "{} gaps", f.lost());
         let before = f.lost();
         let (_, f) = Bench { input: (48000.0, 0.0, 144), output: (48000.0, 20.0, 144), jitter: 0.004, hz: 440.0 }.run(120.0, 0.0);
         assert!(f.lost() <= before + 2, "it learns: {before} in the first half minute, {} in two", f.lost());
     }
 
-    /// 0.5 all along, with one side away from 400 blocks on for so many seconds. How many samples were silent, and how far off the pitch was 0.3 s later and after.
+    /// 0.5 all along, with one side away from 900 blocks on for so many seconds. How many samples were silent, and how far off the pitch was 0.3 s later and after.
     fn gap(block: usize, input: bool, long: f64) -> (usize, f64, Follower) {
         let (rate, mut f, mut out) = (48000.0, Follower::new(1, 48000.0, 48000.0, block), vec![0.0; block]);
-        let (mut silent, mut off, from) = (0, 0.0_f64, 400.0 * block as f64 / 48000.0);
-        for k in 1..1500 {
+        let (mut silent, mut off, from) = (0, 0.0_f64, 900.0 * block as f64 / 48000.0);
+        for k in 1..2000 {
             let now = (k * block) as f64 / rate;
             let away = now > from && now <= from + long;
             if !(away && input) { f.push(block, now, |_, _| 0.5) }
             if away && !input { continue }
             let was = f.read;
             f.pull(&mut out, now + 0.0001);
-            if k > 300 { silent += out.iter().filter(|x| **x < 0.25).count() }
+            if k > 800 { silent += out.iter().filter(|x| **x < 0.25).count() }
             if now > from + long + 0.3 { off = off.max(((f.read - was) / block as f64 - 1.0).abs()) }
         }
         (silent, off, f)
@@ -326,7 +346,24 @@ mod tests {
             f.pull(&mut out, now);
             heard[part] += out.iter().filter(|x| **x > 0.49).count();
         }
-        assert!(heard[0] > 120_000 && heard[1] < 1000 && heard[2] > 120_000, "{heard:?}");
+        assert!(heard[0] > 70_000 && heard[1] < 1000 && heard[2] > 120_000, "{heard:?}");
         assert!(f.lost() <= 2, "{} gaps", f.lost());
+    }
+
+    /// Calls as they came on a Windows computer: `TRACE` names files with a line for each, its second, i or o, and its samples.
+    #[test]
+    #[ignore = "needs files"]
+    fn replay() {
+        for name in std::env::var("TRACE").unwrap().split_whitespace() {
+            let text = std::fs::read_to_string(name).unwrap();
+            let calls: Vec<(f64, bool, usize)> = text.lines().map(|l| { let mut p = l.split(','); (p.next().unwrap().parse().unwrap(), p.next() == Some("i"), p.next().unwrap().parse().unwrap()) }).collect();
+            let block = calls.iter().find(|c| c.1).unwrap().2;
+            let (mut f, mut at, mut lost, mut when) = (Follower::new(1, 48000.0, 48000.0, block), 0, 0, Vec::new());
+            for (t, input, n) in calls {
+                if input { f.push(n, t, |k, _| (TAU * 997.0 * (at + k) as f64 / 48000.0).sin() as f32); at += n } else { f.pull(&mut vec![0.0; n], t); }
+                if f.lost() != lost { lost = f.lost(); when.push((t * 100.0).round() / 100.0) }
+            }
+            println!("{name}: {} gaps {when:?}, {:.1} ms spare", f.lost(), f.spare * 1000.0);
+        }
     }
 }

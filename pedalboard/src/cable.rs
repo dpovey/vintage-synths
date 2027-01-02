@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 const LEVEL: f32 = 0.25;
 const HZ: f32 = 997.0;
 /// Seconds of silence, of silence with a click every quarter of a second, and then the tone to the end.
-const PARTS: [f64; 2] = [1.0, 4.0];
+const PARTS: [f64; 2] = [1.5, 4.5];
 const EVERY: f64 = 0.25;
 
 /// What came back on the first input, sample by sample, and what the device said.
@@ -20,8 +20,8 @@ pub struct Measured {
     pub late: u32,
     /// Samples from each click that was sent until it came back.
     pub clicks: Vec<u32>,
-    /// Times that the tone broke off or jumped.
-    pub breaks: u32,
+    /// When the tone broke off or jumped, in seconds from the start.
+    pub breaks: Vec<f32>,
     /// Whether it came back at all, and how loud, as a share of what was sent.
     pub level: f32,
 }
@@ -69,7 +69,7 @@ fn signal(at: u64, rate: f64) -> f32 {
     else { LEVEL * ((at as f64 * HZ as f64 / rate).fract() as f32 * TAU).sin() }
 }
 
-fn read(heard: &[f32], rate: f64) -> (Vec<u32>, u32, f32) {
+fn read(heard: &[f32], rate: f64) -> (Vec<u32>, Vec<f32>, f32) {
     let every = (EVERY * rate) as usize;
     let first = (PARTS[0] * rate).ceil() as usize;
     let first = first.next_multiple_of(every);
@@ -80,14 +80,15 @@ fn read(heard: &[f32], rate: f64) -> (Vec<u32>, u32, f32) {
         (top > 0.02).then_some(at as u32)
     }).collect();
     // a sine's next sample follows from the two before; where it doesn't, it was broken. The first second may still settle
-    let x = heard.get(tone + rate as usize..).unwrap_or(&[]);
+    let from = tone + rate as usize;
+    let x = heard.get(from..).unwrap_or(&[]);
     let level = x.iter().fold(0.0_f32, |m, x| m.max(x.abs()));
     let turn = 2.0 * (TAU * HZ / rate as f32).cos();
-    let (mut breaks, mut quiet) = (0, 0);
-    for w in x.windows(3) {
+    let (mut breaks, mut quiet) = (Vec::new(), 0);
+    for (k, w) in x.windows(3).enumerate() {
         let wrong = (w[2] - turn * w[1] + w[0]).abs() > 0.02 * level.max(0.02);
         // one break is many samples
-        if wrong && quiet == 0 { breaks += 1 }
+        if wrong && quiet == 0 { breaks.push(((from + k) as f64 / rate) as f32) }
         quiet = if wrong { rate as usize / 100 } else { usize::saturating_sub(quiet, 1) };
     }
     (clicks, breaks, level / LEVEL)
@@ -101,7 +102,10 @@ impl std::fmt::Display for Measured {
             (Some(a), Some(b)) => write!(f, "{} clicks took {:.1} to {:.1} ms; ", self.clicks.len(), ms(*a), ms(*b))?,
             _ => write!(f, "no click came back; ")?,
         }
-        write!(f, "the tone came back at {:.0} % with {} breaks; {} blocks late", self.level * 100.0, self.breaks, self.late)
+        write!(f, "the tone came back at {:.0} % with {} breaks; {} blocks late", self.level * 100.0, self.breaks.len(), self.late)?;
+        if !self.breaks.is_empty() { write!(f, "; breaks at")? }
+        for t in self.breaks.iter().take(10) { write!(f, " {t:.2}")? }
+        f.write_str(match self.breaks.len() { 0 => "", 1..=10 => " s", _ => " s and later" })
     }
 }
 
@@ -116,10 +120,11 @@ mod tests {
         let late = |by: usize| -> Vec<f32> { (0..sent.len()).map(|k| if k < by { 0.0 } else { 0.5 * sent[k - by] }).collect() };
         let (clicks, breaks, level) = read(&late(700), rate);
         assert!(clicks.len() > 8 && clicks.iter().all(|c| *c == 700), "{clicks:?}");
-        assert!(breaks == 0 && (level - 0.5).abs() < 0.01, "{breaks} breaks, {level}");
+        assert!(breaks.is_empty() && (level - 0.5).abs() < 0.01, "{breaks:?}, {level}");
         let mut gap = late(700);
-        gap[300_000..300_100].fill(0.0);
-        assert_eq!(read(&gap, rate).1, 1);
+        gap[330_000..330_100].fill(0.0);
+        let (_, breaks, _) = read(&gap, rate);
+        assert!(breaks.len() == 1 && (breaks[0] - 6.875).abs() < 0.01, "{breaks:?}");
         let (none, _, level) = read(&vec![0.0; sent.len()], rate);
         assert!(none.is_empty() && level == 0.0);
     }

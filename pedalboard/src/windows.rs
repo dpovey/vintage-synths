@@ -19,7 +19,10 @@ use windows::Win32::Media::Multimedia::{KSDATAFORMAT_SUBTYPE_IEEE_FLOAT, WAVE_FO
 use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PropVariantToStringAlloc};
 use windows::Win32::System::Com::{CLSCTX_ALL, COINIT, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, STGM_READ};
 use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
-use windows::Win32::System::Threading::{AvRevertMmThreadCharacteristics, AvSetMmThreadCharacteristicsW, CreateEventW, SetEvent, WaitForMultipleObjects};
+use windows::Win32::System::Threading::{
+    AvRevertMmThreadCharacteristics, AvSetMmThreadCharacteristicsW, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CreateEventW, CreateWaitableTimerExW, SetEvent, SetWaitableTimer, TIMER_ALL_ACCESS,
+    WaitForMultipleObjects,
+};
 use windows::Win32::System::Variant::{VT_BLOB, VT_CLSID, VT_UI4};
 use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::core::{GUID, HSTRING, Interface, PCWSTR, PWSTR, implement, w};
@@ -61,6 +64,17 @@ impl Event {
 impl Drop for Event {
     fn drop(&mut self) {
         let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+/// A timer that goes off once, half a millisecond after it was set. Windows before 10 1803 has none as fine.
+struct Soon(Event);
+impl Soon {
+    fn new() -> Option<Self> {
+        unsafe { CreateWaitableTimerExW(None, None, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS.0) }.ok().map(|h| Self(Event(h)))
+    }
+    fn set(&self) {
+        let _ = unsafe { SetWaitableTimer(self.0.0, &-5000, 0, None, None, false) };
     }
 }
 
@@ -522,13 +536,17 @@ impl Duplex {
         // Safety: a name that the system knows; it is undone below
         let quick = unsafe { AvSetMmThreadCharacteristicsW(w!("Pro Audio"), &mut n) };
         // the output before the input: if both have signalled, it can't wait
-        let all = [self.shared.stop.0, self.output.event.0, self.input.event.0];
+        let mut all = vec![self.shared.stop.0, self.output.event.0, self.input.event.0];
+        let soon = Soon::new();
+        all.extend(soon.as_ref().map(|s| s.0.0));
+        // how often to look again for the room that the output has signalled, and for what the input has
+        let mut again = [0; 2];
         loop {
+            // the mixer signals before it has moved its buffers as often as after. Left to the next signal, that block would be missing
+            if let Some(s) = &soon && again != [0; 2] { s.set() }
             let which = unsafe { WaitForMultipleObjects(&all, false, 500) };
             if which == WAIT_OBJECT_0 || self.shared.over.load(Acquire) { break }
-            let wanted = which.0 == WAIT_OBJECT_0.0 + 1;
-            // nothing for a while: asking may tell that it has gone. If it only sleeps, `Rig` notices
-            if which == WAIT_FAILED || self.take().and_then(|_| if wanted { self.give() } else { unsafe { self.output.client.GetCurrentPadding() }.map(|_| ()) }).is_err() {
+            if which == WAIT_FAILED || self.turn([1, 2].map(|k| which.0 == WAIT_OBJECT_0.0 + k), &mut again).is_err() {
                 self.shared.lost.store(true, Release);
                 break;
             }
@@ -540,17 +558,32 @@ impl Duplex {
         }
     }
 
-    /// Takes in what the input has.
-    fn take(&mut self) -> Result<()> {
-        let f = self.input.format;
+    /// `signals`: whether the output's has come, and the input's.
+    fn turn(&mut self, signals: [bool; 2], again: &mut [u32; 2]) -> Result<()> {
+        for (a, s) in again.iter_mut().zip(signals) { *a = if s { 8 } else { a.saturating_sub(1) } }
+        if self.take()? { again[1] = 0 }
+        if signals[0] { self.signalled() }
+        if again[0] > 0 {
+            if self.give()? { again[0] = 0 }
+        } else {
+            // nothing for a while: asking may tell that it has gone. If it only sleeps, `Rig` notices
+            unsafe { self.output.client.GetCurrentPadding()? };
+        }
+        Ok(())
+    }
+
+    /// Takes in what the input has, and says whether that was anything.
+    fn take(&mut self) -> Result<bool> {
+        let (f, mut some) = (self.input.format, false);
         loop {
             let (mut p, mut n, mut flags) = (std::ptr::null_mut::<u8>(), 0, 0);
             match unsafe { self.from.GetBuffer(&mut p, &mut n, &mut flags, None, None) } {
-                Err(e) if e.code() == AUDCLNT_E_BUFFER_ERROR => return Ok(()),
+                Err(e) if e.code() == AUDCLNT_E_BUFFER_ERROR => return Ok(some),
                 r => r?,
             }
             // that is a success too: there is nothing
-            if n == 0 { return Ok(()) }
+            if n == 0 { return Ok(some) }
+            some = true;
             let now = self.since.elapsed().as_secs_f64();
             // the first block always says so
             if flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0 { self.follower.broke() }
@@ -561,8 +594,8 @@ impl Duplex {
         }
     }
 
-    /// Fills what the output has room for.
-    fn give(&mut self) -> Result<()> {
+    /// Counts the output's signals that come late.
+    fn signalled(&mut self) {
         let now = self.since.elapsed().as_secs_f64();
         let period = self.output.period as f64 / self.output.format.rate as f64;
         let missed = self.last.replace(now).is_some_and(|l| now - l > 1.9 * period);
@@ -573,8 +606,13 @@ impl Duplex {
                 self.keep = (self.keep + self.output.period).min(self.output.buffer).min(3 * self.output.period);
             }
         }
+    }
+
+    /// Fills what the output has room for, and says whether it had any.
+    fn give(&mut self) -> Result<bool> {
+        let now = self.since.elapsed().as_secs_f64();
         let n = if self.output.alone { self.output.buffer } else { self.keep.saturating_sub(unsafe { self.output.client.GetCurrentPadding()? }) };
-        if n == 0 { return Ok(()) }
+        if n == 0 { return Ok(false) }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
         self.follower.pull(ins, now);
@@ -583,7 +621,7 @@ impl Duplex {
         unsafe {
             let p = match self.to.GetBuffer(n) {
                 // not now; it signals again
-                Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => { self.late += 1; return Ok(()) }
+                Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => { self.late += 1; return Ok(true) }
                 r => r?,
             };
             for (k, x) in outs.iter().enumerate() { of.kind.put(p.add(k * of.kind.bytes()), *x) }
@@ -591,7 +629,7 @@ impl Duplex {
         }
         self.shared.late.store(self.late + self.follower.lost(), Relaxed);
         self.tell();
-        Ok(())
+        Ok(true)
     }
 }
 
