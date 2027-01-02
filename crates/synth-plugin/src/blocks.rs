@@ -139,9 +139,9 @@ impl<I: Instrument> Synth<I> {
         let cases: Vec<Result<usize, u32>> = if every { (0..patches.len()).map(Ok).chain((0..24).map(Err)).collect() } else { vec![Ok(0), Ok(patches.len() / 2), Err(1)] };
         let mut wrong = Vec::new();
         for (j, case) in cases.into_iter().enumerate() {
-            // the rate, whether the song runs, its own pattern and a bounce don't go in step
-            let (sr, song, run, ahead) = (RATES[j % if every { 3 } else { 2 }], j % 2 == 1, j % 3 != 0, j % 5 == 4);
-            let score = score(sr, j, I::IDS.len(), (j % 3 != 0).then_some(patches.len()));
+            // the rate, whether the song runs, its own pattern, a bounce and what else happens don't go in step
+            let (sr, song, run, ahead) = (RATES[j % if every { 3 } else { 2 }], j % 2 == 1, j / 3 % 3 != 1, j % 5 == 4);
+            let score = score(sr, j, I::IDS.len(), (j % 4 != 0).then_some(patches.len()));
             let mut play = |size| {
                 // or the last one's recording, if RECORD was down, would play in this one
                 s.shared.score.clear();
@@ -158,7 +158,7 @@ impl<I: Instrument> Synth<I> {
             };
             let usual = play(USUAL);
             // half of the sizes for each
-            let some: Vec<usize> = if every { SIZES.into_iter().skip(j % 2).step_by(2).collect() } else { vec![[37, 33, 7][j % 3], 0] };
+            let some: Vec<usize> = if every { SIZES.into_iter().skip(j / 2 % 2).step_by(2).collect() } else { vec![[37, 33, 7][j % 3], 0] };
             for size in some {
                 let other = play(size);
                 let off = usual.iter().zip(&other).flat_map(|(a, b)| a.iter().zip(b)).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));

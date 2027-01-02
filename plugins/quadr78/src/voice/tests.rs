@@ -64,6 +64,26 @@ fn voices(s: &Poly) -> Vec<u8> {
     s.voices.iter().filter(|v| v.gate).map(|v| v.key).collect()
 }
 
+/// The amplifier may end a note while the filter's envelope is still on its way down. The next one must not start from there.
+#[test]
+fn a_note_starts_with_its_filter_shut() {
+    let p = Patch { mode: Mode::Keys(Assign::First), cutoff: 0.1, env_amt: 1.0, vcf: env(1.0, 1.0, 1.0, 5.0), vca: env(0.001, 0.3, 1.0, 0.01), ..plain() };
+    let mut s = Poly::new(SR);
+    // the knobs glide to where they are set
+    render(&mut s, &p, 0.3);
+    let mut start = || {
+        s.note_on(60, 1.0, &p);
+        let first = rms(&render(&mut s, &p, 0.1)[0][2400..]);
+        let open = rms(&render(&mut s, &p, 1.5)[0][60_000..]);
+        s.note_off(60, &p);
+        render(&mut s, &p, 0.3);
+        (first, open)
+    };
+    let [(first, open), (again, _)] = [start(), start()];
+    assert!(open > 10.0 * first, "{first} {open}");
+    assert!(again < 1.5 * first, "{first} {again}");
+}
+
 #[test]
 fn it_plays_in_tune_in_every_range_with_the_voices_a_little_apart() {
     for (note, range, want) in [(69, 0.0, 440.0), (69, 1.0, 880.0), (48, -1.0, 65.406), (96, 1.0, 4186.0)] {

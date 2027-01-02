@@ -15,19 +15,21 @@ struct Rig {
     /// Samples since the start.
     at: usize,
     block: usize,
+    /// What the host's position is rounded to, in parts of a beat.
+    parts: f64,
 }
 impl Rig {
     fn new(text: &str, plays: Plays) -> Self {
         let c = Composer::default();
         c.load(&Plan::parse(text).unwrap());
-        Self { c, p: Player::default(), plays, tempo: 120.0, beat: Some(0.0), at: 0, block: 512 }
+        Self { c, p: Player::default(), plays, tempo: 120.0, beat: Some(0.0), at: 0, block: 512, parts: 1e6 }
     }
     /// What happens in so many beats, each with its sample.
     fn run(&mut self, beats: f64) -> Vec<(usize, Event)> {
         let end = self.at + (beats * 60.0 / self.tempo * SR as f64).round() as usize;
         let mut all = Vec::new();
         while self.at < end {
-            self.p.follow(&Transport { tempo: self.tempo, beat: self.beat.map(|b| (b * 1e6).round() / 1e6) });
+            self.p.follow(&Transport { tempo: self.tempo, beat: self.beat.map(|b| (b * self.parts).round() / self.parts) });
             let n = self.block.min(end - self.at);
             if self.p.set(&self.plays, &self.c) { for track in 0..TRACKS { all.push((self.at, Event::Off { track })) } }
             for i in 0..n { self.p.next(&self.c, &self.plays, SR, &mut |e| all.push((self.at + i, e))) }
@@ -63,6 +65,18 @@ fn notes_are_on_their_samples() {
     }
     println!("at most {worst:.2} samples off");
     assert!(worst <= 1.5);
+}
+
+/// Where a note ends right on a sample, it ends on that one with any block, though the host's position may be a hair before it.
+#[test]
+fn ends_are_on_their_samples() {
+    for block in [1, 7, 32, 33, 480, 512] {
+        let mut r = Rig::new("1 4/4 1 0:60:8:1 2:62:8:3 8:64:8:0 9:65:8:5", SONG);
+        (r.block, r.parts) = (block, 1e9);
+        // at 120 a beat is 24,000 samples and a slot 2,000. What happens at a sample is known one before
+        let ends: Vec<usize> = offs(&r.run(2.0)).into_iter().map(|o| o.0 + 1).collect();
+        assert_eq!(ends, [2_000, 10_000, 17_000, 28_000], "in blocks of {block}");
+    }
 }
 
 #[test]

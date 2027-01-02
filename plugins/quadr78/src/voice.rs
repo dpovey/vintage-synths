@@ -397,8 +397,6 @@ impl Poly {
         let on = |b: bool, x: f32| if b { x } else { 0.0 };
         let dt = if due { Pace::EVERY as f32 / sr } else { 0.0 };
 
-        // so that an envelope left part of the way is not there when it is wanted again
-        if due { for v in &mut self.voices { if !v.vca.active() { v.vcf = Env::with_target(ATTACK_TARGET) } } }
         self.idle_s = if self.voices.iter().any(|v| v.vca.active()) { 0.0 } else { self.idle_s + dt };
         self.phrase_s += dt;
 
