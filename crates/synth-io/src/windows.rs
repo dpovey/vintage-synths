@@ -5,7 +5,7 @@
 //! if the driver allows that; with longer ones, or a driver that mixes in short blocks, other programs play on.
 
 use crate::follow::{Follower, Mixer};
-use crate::*;
+use crate::{Allowed, Call, Delay, Device, Stream, Strip, StripMut, System};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
 use std::sync::{Arc, mpsc};

@@ -82,12 +82,13 @@ pub trait System {
 
 /// The computer's own system, for the program of this name.
 pub fn real(name: &'static str) -> Option<Box<dyn System>> {
+    let _ = name; // only a Mac shows it
     #[cfg(target_os = "macos")]
     return Some(Box::new(mac::Mac::new(name)));
     #[cfg(windows)]
     return Some(Box::new(windows::Windows::new()));
     #[cfg(not(any(target_os = "macos", windows)))]
-    return { let _ = name; None };
+    return None;
 }
 
 /// The channel with this number over all strips, as (strip, place in it).
