@@ -50,6 +50,8 @@ What another program of ours needs too is in a crate of its own, `synth-host`:
 - **Drawing:** a panel makes its own OpenGL context current, and eframe doesn't notice. The app sets its own back after each
   frame. A panel must not touch the app's context either: one that closed used to delete the app's objects, and the bar stayed black
   (F-469). `--tour` changes synth with the app's context current, the case that fails, and looks for the bar's text each time.
+  On a Mac it also looks for the panel in the system's own picture of the window, as eframe's leaves panels out. A coloured sign beside the panel's place tells a picture of this
+  panel from a late one of the panel before. A panel's first picture used to be lost (F-2078).
 - **Menu:** a panel is a view above the app's drawing, so egui's own menu would be hidden under it. The app uses the system's: an `NSMenu`, or a
   popup menu on Windows. It runs an event loop of its own until it closes. Sound and MIDI have their own threads and go on; so does the app's drawing on
   a Mac, because the menu opens after winit is done with the click. The panel's picture stands still. The computer's keys go to the menu, so the
