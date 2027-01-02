@@ -133,6 +133,7 @@ pub fn panel<P: Params>(ed: &Editor<P>) {
     wrong.sort();
     wrong.dedup();
     assert!(wrong.is_empty(), "{}: {} labels or values are in a wrong place:\n{}", ed.panel.name, wrong.len(), wrong.join("\n"));
+    lets_go(ed, &ps);
     if ed.panel.style.look.is_effect() { return }
     for st in &states(ed, &ps) { glows(&ctx, ed, &ps, st) }
     presses(&ctx, ed, &ps, &states(ed, &ps)[0]);
@@ -222,6 +223,44 @@ fn mouse<P: Params>(ed: &Editor<P>, ps: &[P1]) {
     assert!(!painted && again > 1e6, "{}: at rest it neither paints nor asks to, but in {again} s", ed.panel.name);
     w.at(9.0, vec![Event::PointerGone]);
     assert_eq!(w.picture, before, "{}: the label is gone", ed.panel.name);
+}
+
+/// The button comes up outside the window, and the window is told of both at once: nothing stays held until the mouse is back.
+fn lets_go<P: Params>(ed: &Editor<P>, ps: &[P1]) {
+    let button = |pos: Pos2, pressed: bool| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let mut w = window(ed, ps);
+    let l = w.view.layout.as_ref().unwrap().3.clone();
+    let look = ed.panel.style.look;
+    let key = l.keys.iter().find(|k| l.hit(look, false, k.1.center()) == Some(Hit::Key(k.0))).map(|k| k.1.center());
+    for at in key.into_iter().chain([(l.size - vec2(6.0, 6.0)).to_pos2()]) {
+        let held = l.hit(look, false, at);
+        let out = at + vec2(3000.0, 0.0);
+        w.point(0.0, at);
+        w.at(0.02, vec![button(at, true)]);
+        assert!(w.view.drag.is_some(), "{}: {held:?} isn't held", ed.panel.name);
+        w.point(0.04, out);
+        w.at(0.06, vec![button(out, false), Event::PointerGone]);
+        assert!(w.view.drag.is_none() && w.view.resize_to.is_none(), "{}: {held:?} is still held after the button came up outside", ed.panel.name);
+        assert_eq!(ed.surface.panel_note.load(Relaxed), 0xff, "{}: a key sounds on", ed.panel.name);
+        // a click within one look, and the mouse is gone at the next
+        w.point(0.08, at);
+        w.at(0.1, vec![button(at, true), button(at, false)]);
+        w.at(0.12, vec![Event::PointerGone]);
+        assert!(w.view.drag.is_none(), "{}: {held:?} is still held after a quick click", ed.panel.name);
+    }
+    // what is let go outside is let go there, and not where it was taken: a plug stays out
+    let b = &ed.cables;
+    let jack = |out: bool| l.jacks.iter().filter(move |j| b.jacks()[j.index].out == out).map(|j| (j.index, pos2(j.x, j.y))).find(|j| l.hit(look, false, j.1) == Some(Hit::Jack(j.0)));
+    if let (false, Some((from, _)), Some((to, at))) = (b.is_matrix(), jack(true), jack(false)) {
+        let were = b.cables();
+        b.set(&[(from, to, 0)]);
+        w.point(0.2, at);
+        w.at(0.22, vec![button(at, true)]);
+        w.point(0.24, at + vec2(3000.0, 0.0));
+        w.at(0.26, vec![button(at + vec2(3000.0, 0.0), false), Event::PointerGone]);
+        assert!(w.view.drag.is_none() && b.now().source(to).is_none(), "{}: a plug let go outside went back into {}", ed.panel.name, b.jacks()[to].name);
+        b.set(&were);
+    }
 }
 
 /// Hardware moves two controls: their names give way to their values and come back. Nothing else does that.
