@@ -12,7 +12,7 @@ Both programs share the host code, in the crate `synth-host`, and the sound devi
 |---|---|---|
 | Panels | each drawn off screen by its own egui context, then shown as a picture on the board | a picture can be dragged, scaled and covered; an embedded view can't (F-1380) |
 | Sound on a Mac | our own small Core Audio part: one callback with input and output together | `cpal` has no such call (F-1383) |
-| Input and output on two devices | a private aggregate device, in which macOS follows the drift between their clocks | no queue and no resampler of ours (F-1382) |
+| Input and output on two devices | a private aggregate device, in which macOS follows the drift between their clocks | no queue and no resampler of ours (F-1382, F-2077) |
 | Changing the board | the pedal that changes is faded out and in; the others play on | see [Changes while playing](#changes-while-playing) |
 | Direction | guitar at the right, amplifier at the left | real boards run that way, and the panels print IN at the right |
 | The same effect twice | allowed | a second instance; nothing extra to build |
@@ -306,7 +306,7 @@ macOS counts every sound input as a microphone. The program therefore needs `NSM
 | Can the board tell a knob from bare metal? | Yes: the panel says whether the mouse has hold of a control. |
 | What does `cpal` 0.18 give for input with output? | Two streams, each with its own callback. A queue between them adds delay, and nothing follows the drift between two devices. |
 | Does Core Audio keep time at 64 samples? | Yes, with silence and other programs busy: the longest wait between callbacks was 1.37 ms for blocks of 1.33. |
-| Can an aggregate device be made without the user? | Yes, in 9 ms, private to the program, with drift correction. It was not started, because that opens the microphone. |
+| Can an aggregate device be made without the user? | Yes, in 9 ms, private to the program, and its input can be made to follow the output's clock (F-2077). It was not started, because that opens the microphone. |
 
 ## Checked, and not
 
