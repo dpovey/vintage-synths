@@ -385,6 +385,7 @@ impl<U: Unit> Outboard<U> {
         on_panel.sort();
         assert_eq!(on_panel, (0..U::IDS.len()).collect::<Vec<_>>(), "every parameter is on the panel once");
         U::check(&|i| unsafe { s.ptrs[i].preview_plain(s.ptrs[i].default_normalized_value()) });
+        Self::check_stack();
         Self::check_door();
         Self::check_reset();
         Self::check_rates();
@@ -406,6 +407,14 @@ impl<U: Unit> Outboard<U> {
             self.process(&mut buffer, &mut AuxiliaryBuffers { inputs: &mut [], outputs: &mut [] }, &mut host);
         }
         (l, self.tail())
+    }
+    /// Made, set to one rate and another, and played live and ahead of time.
+    fn check_stack() {
+        crate::check::on_a_small_stack(U::NAME, || {
+            let mut s = Box::new(Self::default());
+            s.sound = Some(U::make(96_000.0));
+            for offline in [false, true] { s.play(&BTreeMap::new(), offline, &[0.1; 300]); }
+        });
     }
     /// What a project and its host have to do with a circuit that may change.
     fn check_circuit() {

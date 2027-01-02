@@ -29,8 +29,9 @@ impl<M: Machine, const N: usize> Stage<M, N> {
 
 pub struct Stepped<M, const N: usize> {
     sr: f32,
-    /// For 2, 4 and 8 steps. The last is made when it is first needed.
-    stages: [Option<Stage<M, N>>; 3],
+    /// For 2, 4 and 8 steps. The last is made when it is first needed. Each in memory of its own: a machine has tens of kilobytes, and whatever holds three of them is moved over the stack several
+    /// times as a plug-in is made.
+    stages: [Option<Box<Stage<M, N>>>; 3],
     now: usize,
     ahead: bool,
     /// What came out last, and what is left of it after a change of steps.
@@ -48,7 +49,7 @@ impl<M: Machine, const N: usize> Stepped<M, N> {
         all
     }
     fn make(&mut self, i: usize) {
-        if self.stages[i].is_none() { self.stages[i] = Some(Stage::new(self.sr, 2 << i)) }
+        if self.stages[i].is_none() { self.stages[i] = Some(Box::new(Stage::new(self.sr, 2 << i))) }
     }
     fn wanted(&self, fine: bool) -> usize {
         let most = if self.ahead { FINEST_HZ } else if fine { FINE_HZ } else { 0.0 };
@@ -119,6 +120,16 @@ mod tests {
         }
     }
 
+    /// However large a machine is, what holds its stages is small.
+    #[test]
+    fn a_large_machine_is_not_moved_over_the_stack() {
+        struct Large { _all: [f64; 5000] }
+        impl Machine for Large {
+            fn new(_: f32) -> Self { Self { _all: [0.0; 5000] } }
+            fn settle(&mut self) {}
+        }
+        assert!(size_of::<Stepped<Large, 7>>() < 200);
+    }
     #[test]
     fn the_steps_go_by_the_host_and_the_switch() {
         for (sr, live, fine, ahead) in [(44100.0, 2, 4, 8), (48000.0, 2, 4, 8), (96000.0, 2, 2, 4), (192000.0, 2, 2, 2), (384000.0, 2, 2, 2)] {
