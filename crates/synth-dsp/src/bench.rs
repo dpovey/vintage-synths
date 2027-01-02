@@ -76,6 +76,95 @@ pub fn copies_are_fresh<T: Send>(rates: &[f32], alone: impl Fn(f32) -> T, copy: 
     }
 }
 
+/// A stroke by hand: milliseconds, key, velocity.
+pub type Stroke = (f64, u8, f32);
+/// Checks a drum machine's strokes that are softer than its circuits know: whatever still rings, each is as loud as by itself, within 2 dB in its first 5 and 50 ms, and what rings stays within 1 dB.
+/// `keys`: drums that share a circuit, or a drum twice. `hard`: the velocity of a stroke as the machine plays it, and softer ones. `every`: 10 to 300 ms apart, or only two of those. `play` gives so many
+/// milliseconds at 48 kHz. Returns by how much the worst passage is off.
+#[track_caller]
+pub fn strokes_stand_alone(keys: &[[u8; 2]], hard: u8, softer: &[u8], every: bool, play: impl Fn(&[Stroke], f64) -> Vec<f32>) -> [f64; 2] {
+    // it isn't heard, but with it the noise is the same as with the stroke whose place it takes
+    const NONE: f32 = 1e-5;
+    let (mut worst, mut wrong) = ([0.0f64; 2], vec![]);
+    for [first, second] in keys.iter().copied().chain(keys.iter().filter(|k| k[0] != k[1]).map(|k| [k[1], k[0]])) {
+        for soft in softer {
+            for volume in [[hard, *soft], [*soft, hard]].map(|v| v.map(|v| v as f32 / 127.0)) {
+                for wait in if every { &[10, 20, 60, 125, 300][..] } else { &[20, 125] } {
+                    let passage = |volume: [f32; 2]| play(&[(0.0, first, volume[0]), (*wait as f64, second, volume[1])], *wait as f64 + 50.0);
+                    let [both, rings, comes] = [volume, [volume[0], NONE], [NONE, volume[1]]].map(passage);
+                    assert!(rings.iter().chain(&comes).any(|y| *y != 0.0), "silence shows nothing");
+                    for ms in [5, 50] {
+                        let power = |y: &dyn Fn(usize) -> f32| 10.0 * ((wait * 48..(wait + ms) * 48).map(|i| (y(i) as f64).powi(2)).sum::<f64>() / (ms * 48) as f64 + 1e-12).log10();
+                        let off = [power(&|i| both[i]) - power(&|i| rings[i] + comes[i]), power(&|i| both[i] - comes[i]) - power(&|i| rings[i])];
+                        for (w, x) in worst.iter_mut().zip(off) { *w = w.max(x.abs()) }
+                        if off[0].abs() > 2.0 || off[1].abs() > 1.0 { wrong.push(format!("{first} and {wait} ms later {second}, {volume:.2?}, {ms} ms: {off:.1?} dB")) }
+                    }
+                }
+            }
+        }
+    }
+    println!("STAND ALONE: off by {:.2} dB, what rings by {:.2}", worst[0], worst[1]);
+    assert!(wrong.is_empty(), "{} passages: {wrong:#?}", wrong.len());
+    worst
+}
+
+/// Checks that a stroke at the moment of all-notes-off or soon after begins as by itself and cuts nothing short: what was told to end still fades. `play` as above, where key 0 is all notes off.
+#[track_caller]
+pub fn a_stroke_lets_the_last_one_end(keys: &[u8], play: impl Fn(&[Stroke], f64) -> Vec<f32>) {
+    let mut wrong = vec![];
+    for key in keys {
+        for wait in [0.0, 1.0, 3.0] {
+            let passage = |[was, is]: [f32; 2]| play(&[(0.0, *key, was), (30.0, 0, 0.0), (30.0 + wait, *key, is)], 80.0);
+            let [both, ends, comes] = [[0.78, 0.78], [0.78, 1e-5], [1e-5, 0.78]].map(passage);
+            let from = ((30.0 + wait) * 48.0) as usize;
+            let most = |y: &dyn Fn(usize) -> f32| (from..both.len()).fold(0.0f32, |m, i| m.max(y(i).abs()));
+            let off = most(&|i| both[i] - ends[i] - comes[i]) / most(&|i| comes[i]);
+            if off.is_nan() || off > 0.03 { wrong.push(format!("{key}, {wait} ms after: {off:.3} of its height")) }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Plays a drum machine as hands do, with the copies of its circuits that it has (`copies`) and with one for each stroke, and checks what is missing where one had to give way: nothing that can be heard of a
+/// hi-hat in sixteenths at 120 and 180 beats a minute over a ringing cymbal and toms, little of the low drums in a roll 60 ms apart (14 dB below what sounds, which moves its level by 1.9 dB at most), and nowhere a step larger than the strokes' own. `play`: so many
+/// copies, and strokes in milliseconds, drum, loudness, at 96 kHz. `others` are only rolled.
+#[track_caller]
+pub fn played_by_hand<D: Copy + std::fmt::Debug>(copies: usize, hat: D, cymbal: D, low: &[D], others: &[D], play: impl Fn(usize, &[(f64, D, f32)], f64) -> Vec<f32>) {
+    // each of another loudness, by more than what shares a copy: a stroke into a circuit that still rings is another sound, as on the original, and that isn't asked here
+    let (mut seed, mut been) = (9u32, vec![]);
+    let mut loud = |begins: bool| loop {
+        if begins { been.clear() }
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let l = ((20.0 + (seed >> 16) as f32 / 65536.0 * 69.0) / 90.0).powi(2);
+        if been.iter().all(|b: &f32| (20.0 * (l / b).log10()).abs() > 0.6) { been.push(l); break l }
+    };
+    let mut passages = vec![];
+    for beats in [120.0, 180.0] {
+        let sixteenth = 15e3 / beats;
+        let mut all: Vec<_> = (0..12).map(|i| (i as f64 * sixteenth, hat, loud(i == 0))).collect();
+        all.push((0.0, cymbal, 1.0));
+        all.extend((0..3).map(|i| ((4 * i + 1) as f64 * sixteenth, low[i % low.len()], loud(false))));
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        passages.push((format!("sixteenths at {beats}"), -40.0, all));
+    }
+    for (d, most) in low.iter().map(|d| (*d, -14.0)).chain([hat, cymbal].iter().chain(others).map(|d| (*d, 0.0))) { passages.push((format!("a roll of {d:?}"), most, (0..12).map(|i| (i as f64 * 60.0, d, loud(i == 0))).collect())) }
+    let mut wrong = vec![];
+    for (name, most, strokes) in passages {
+        let ms = strokes.last().unwrap().0 + 60.0;
+        let (have, want) = (play(copies, &strokes, ms), play(16, &strokes, ms));
+        let missing: Vec<f32> = have.iter().zip(&want).map(|(a, b)| a - b).collect();
+        let power = |y: &[f32]| y.chunks_exact(960).map(|y| y.iter().map(|y| (*y as f64).powi(2)).sum::<f64>()).collect::<Vec<_>>();
+        let (gone, all) = (power(&missing), power(&want));
+        let top = all.iter().fold(0.0, |m: f64, x| m.max(*x));
+        let share = 10.0 * gone.iter().zip(&all).filter(|(_, a)| **a > 1e-3 * top).fold(1e-12, |m: f64, (g, a)| m.max(g / a)).log10();
+        let step = |y: &[f32]| y.windows(2).fold(0.0f32, |m, y| m.max((y[1] - y[0]).abs()));
+        let steps = step(&missing) / step(&want);
+        println!("BY HAND {name}: {share:.0} dB of what sounds is missing in the worst 10 ms, in steps of {steps:.3} of the strokes' own");
+        if share > most || steps > 1.0 { wrong.push(name) }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
 /// Volts of the first harmonics that a sine of `volts` comes out with, over half a second after `settle` seconds. `hz` has to be a multiple of 2.
 pub fn harmonics<const M: usize>(rate: f64, hz: f64, volts: f64, settle: f64, mut next: impl FnMut(f64) -> f64) -> [f64; M] {
     let (from, to) = ((settle * rate) as usize, ((settle + 0.5) * rate) as usize);
@@ -384,6 +473,20 @@ mod tests {
         assert!(before.iter().all(|g| g.abs() < 1e-9) && (after.last().unwrap() + 6.02).abs() < 0.01);
         // 63 % of the way in dB is 71 % of the way in volts, which takes 1.24 times as long as 63 %
         assert!((reached(&after, 0.0, 0.632) as i32 - 49).abs() <= 2, "{}", reached(&after, 0.0, 0.632));
+    }
+    /// A drum that turns down what rings along with a new stroke fails, and one whose strokes only add up passes.
+    #[test]
+    fn strokes_that_disturb_each_other_are_found() {
+        let drum = |shares: bool| move |strokes: &[Stroke], ms: f64| -> Vec<f32> {
+            let (mut rings, mut loud) = ([0.0f64; 2], [1.0f64; 2]);
+            (0..(ms * 48.0) as usize).map(|i| {
+                for (k, (at, _, v)) in strokes.iter().enumerate() { if i == (at * 48.0) as usize { (rings[k], loud[k]) = (1.0, *v as f64); if shares { loud = [*v as f64; 2] } } }
+                for r in &mut rings { *r *= 0.9998 }
+                ((rings[0] * loud[0] + rings[1] * loud[1]) * (i as f64 / 5.0).sin()) as f32
+            }).collect()
+        };
+        assert!(strokes_stand_alone(&[[1, 2], [1, 1]], 127, &[10, 64], true, drum(false)).iter().all(|x| *x < 0.1));
+        assert!(std::panic::catch_unwind(|| strokes_stand_alone(&[[1, 2]], 127, &[10], false, drum(true))).is_err());
     }
     #[test]
     fn it_plays_what_was_asked_for() {
