@@ -4,7 +4,7 @@
   scripts/parts.py                 the parts, and what is in each
   scripts/parts.py --set mac-1     what check.sh sets for a part (scripts/check.sh --part mac-1), or for what only our Mac can check (scripts/check.sh --mac)
   scripts/parts.py --matrix KIND   linux or mac: the parts with their computers, as GitHub's matrix wants them. With --intel, on Macs with Intel
-  scripts/parts.py --makers        the parts that compile plug-ins and hand them over to `together`
+  scripts/parts.py --makers        the parts that compile plug-ins and hand them over to `together` and `app-then`
   scripts/parts.py --system PART   the packages that Ubuntu lacks for it
   scripts/parts.py --key NAME      under which name GitHub keeps the libraries that a part compiled: all that decides how they are compiled is in it
   scripts/parts.py --trim          leaves only those libraries in target/, before GitHub keeps it
