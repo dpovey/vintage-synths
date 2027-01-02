@@ -22,7 +22,7 @@ from choose import sh
 # for Macs than five, or the last would wait for a whole other one: these, app, mac-tests, and `numbers` with `together` on one
 MACS, LINUX = 2, 3
 # Two others check plug-ins when they have done their own work. By how many seconds of processor time each is behind those that compile them
-LATER = {"together": 370, "app-then": 450}
+LATER = {"together": 190, "app-then": 410}
 MAC, INTEL, X64, ARM = "macos-26", "macos-15-intel", "ubuntu-24.04", "ubuntu-24.04-arm"
 # Jobs of check.sh that GitHub's computers can't do, and why. They run on our Mac with scripts/check.sh --mac
 OURS = {}
