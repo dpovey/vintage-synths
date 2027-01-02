@@ -117,6 +117,12 @@ impl GlContext {
     }
 
     pub unsafe fn make_current(&self) {
+        // Patch (vintage-synths): AppKit gives the context its view only when it first displays it. What was drawn and presented before that was lost,
+        // and a panel that stands still doesn't draw again.
+        let (has, window): (id, id) = (msg_send![self.context, view], msg_send![self.view, window]);
+        if has == nil && window != nil {
+            let () = msg_send![self.context, setView: self.view];
+        }
         self.context.makeCurrentContext();
     }
 
