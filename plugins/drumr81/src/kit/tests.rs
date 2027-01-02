@@ -21,7 +21,7 @@ fn the_code_is_that_of_the_circuits() {
 impl Kit {
     /// Solved as if all sounded, without a stroke.
     fn wake(&mut self) {
-        for l in &mut self.life { (l.awake, l.quiet) = (true, 0) }
+        for l in &mut self.copies[0].life { (l.ring.awake, l.quiet) = (true, 0) }
         self.awake = true;
     }
 }
@@ -42,7 +42,7 @@ fn plays_for_a_script() {
             if i < before { kit.wake() }
             if i == before {
                 let [plain, loud] = kit.trigger(at);
-                for l in &mut kit.life { *l = STILL }
+                for l in &mut kit.copies[0].life { *l = STILL }
                 kit.hit(d, if accent > 0.0 { loud } else { plain }, 1.0);
             }
             if every > 0.0 && (i as f64 % every) < 1.0 { kit.tick() }
@@ -86,7 +86,7 @@ fn every_drum_is_its_drawing_in_ngspice() {
             kit.tone = Some(size * (TAU * hz * i as f64 / sr).sin());
             if i < before { kit.wake() }
             if i == before {
-                kit.life = [STILL; VOICES];
+                kit.copies[0].life = [STILL; VOICES];
                 kit.hit(d, kit.trigger(0.5)[accent], 1.0);
             }
             kit.next(&USUAL) as f64
@@ -190,7 +190,7 @@ fn finer_steps_come_closer() {
             kit.tone = Some(0.05 * (TAU * hz * i as f64 / sr).sin());
             if i < before { kit.wake() }
             if i == before {
-                kit.life = [STILL; VOICES];
+                kit.copies[0].life = [STILL; VOICES];
                 kit.hit(d, kit.trigger(0.5)[1], 1.0);
             }
             let y = kit.next(&USUAL) as f64;
@@ -246,7 +246,7 @@ fn a_cold_kit_plays_as_an_awake_one() {
     for d in Drum::ALL {
         let strike = |mut kit: Kit, run: bool| {
             for _ in 0..before { if run { kit.wake(); kit.next(&USUAL); } else { kit.hiss.next(); kit.metal.next(); } }
-            kit.life = [STILL; VOICES];
+            kit.copies[0].life = [STILL; VOICES];
             kit.hit(d, kit.trigger(0.5)[0], 1.0);
             (0..9600).map(|_| kit.next(&USUAL) as f64).fold((0.0, 0.0f64), |(s, p), y| (s + y * y, p.max(y.abs())))
         };
@@ -342,36 +342,6 @@ fn the_noise_falls_off_where_its_parts_say() {
         assert!((corner + 3.0).abs() < 0.5 && (above + 7.0).abs() < 1.0);
     }
 }
-/// A soft stroke of one drum leaves what its neighbour in the circuit still sounds, as loud as without it. Only a closed hi-hat ends the open one, as its circuit has it.
-#[test]
-fn a_soft_stroke_spares_its_neighbour() {
-    use Drum::*;
-    let sr = 96e3;
-    let mut wrong = vec![];
-    for (rings, soft, wait) in [(LowTom, HighTom, 0.02), (HighTom, LowTom, 0.02), (ClosedHat, OpenHat, 0.01)] {
-        let play = |strokes: &[(Drum, f64, f32)]| -> Vec<f64> {
-            let mut kit = Kit::new(sr as f32);
-            (0..(0.1 * sr) as usize).map(|i| {
-                for (d, at, loud) in strokes { if i == (at * sr) as usize { kit.hit(*d, kit.trigger(0.5)[0], *loud) } }
-                kit.next(&USUAL) as f64
-            }).collect()
-        };
-        // the fortieth part of a plain stroke's volts, as at a velocity of 10
-        let (alone, both, loud) = (play(&[(rings, 0.0, 1.0)]), play(&[(rings, 0.0, 1.0), (soft, wait, 0.025)]), play(&[(soft, wait, 1.0)]));
-        let after = |y: &[f64], from: f64| sum(y[((wait + from) * sr) as usize..((wait + from + 0.01) * sr) as usize].iter().copied());
-        let line: Vec<f64> = [0.0, 0.01, 0.02, 0.03].iter().map(|f| db(after(&both, *f), after(&alone, *f))).collect();
-        println!("SOFT {soft:?} while {rings:?} sounds: {line:.2?} dB beside it alone in each 10 ms; a plain stroke would be {:.1}", db(after(&loud, 0.0), after(&alone, 0.0)));
-        // while the open hi-hat's envelope holds the chopper, the closed one's capacitor runs down more slowly, so its end is longer: that is the circuit's doing
-        let most = if soft == OpenHat { [3.5, 3.5, 8.0, 8.0] } else { [1.5; 4] };
-        if line.iter().zip(most).any(|(x, most)| *x < -1.5 || *x > most) { wrong.push((rings, soft)) }
-    }
-    // and by itself it is as soft as ever, also when its neighbour has long died away
-    for d in [LowTom, HighTom, OpenHat, ClosedHat] {
-        let of = |loud: f32| { let mut kit = Kit::new(sr as f32); kit.hit(d, 4.0, loud); sum((0..4800).map(|_| kit.next(&USUAL) as f64)) };
-        assert!((db(of(0.025), of(1.0)) + 32.04).abs() < 0.1, "{d:?}");
-    }
-    assert!(wrong.is_empty(), "{wrong:?}");
-}
 /// The tempo's clock fills C41 until Q20 ends the open hi-hat: about a beat after its stroke, so that it is long at a slow tempo and short at a fast one.
 #[test]
 fn the_clock_ends_an_open_hat_after_a_beat() {
@@ -420,4 +390,17 @@ fn a_last_digit_does_not_grow() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+}
+/// What gives way when more strokes of different loudness ring than there are copies.
+#[test]
+fn played_by_hand_nothing_is_missed() {
+    use Drum::*;
+    bench::played_by_hand(COPIES, ClosedHat, Cymbal, &[LowTom, HighTom, Bass], &[Snare, OpenHat], |copies, strokes, ms| {
+        let mut kit = Kit::new(96e3);
+        kit.copies = vec![kit.copies[0].clone(); copies].into();
+        (0..(ms * 96.0) as usize).map(|i| {
+            for (at, d, loud) in strokes { if i == (at * 96.0) as usize { let volts = kit.trigger(0.5)[0]; kit.hit(*d, volts, *loud) } }
+            kit.next(&USUAL)
+        }).collect()
+    });
 }

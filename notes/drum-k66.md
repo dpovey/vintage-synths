@@ -150,7 +150,9 @@ Where each coil gives the most volts for a small current into it, with all that 
 - **Another computer:** kinds of processor differ in a number's last digit, about a part in 10^16. To see whether that can grow, the noise was made a billionth louder, ten million times as much. With the test's noise of sixty tones no voice, alone or with others, then changes by more than a 600,000th of its height. With the plug-in's own hiss a tenth of a second of the tambourine alone rarely changes more: at most by -102 dB at 88 and 96 kHz, -81 at 192, and -58 at 384, which only a bounce or a host at a high rate asks for. A last digit itself then stays near -200 dB, which nobody hears. Two voices need rules of their own in the solver for that, the tambourine and the quijada (F-2020).
 - **The hi-hat's capacitor CHH5** keeps the trapezoidal rule, though its voice can grow as well: with the sixty tones at their loudest to -53 dB at 176.4 kHz. With the plug-in's own hiss it did so in none of 8,080 runs at 88.2 to 384 kHz, NOISE up to its top, and the rule that cures the tambourine would take 2.8 dB from the hi-hat at the top at 96 kHz, where now 0.95 are lost (F-2020).
 - **Without noise** the tambourine's coil rings on alone for some 25 ms, at 96 kHz within 2.1 dB of 768 in each 5 ms.
-- **A soft stroke of one cymbal** while the other sounds takes at most 1.6 dB from that, in each 5 ms: a second transistor then draws on the two diodes that all stand on, as in the original (F-2018).
+- **A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it; each circuit is there four times. Beside one that rings, its own voice or the other cymbal, 10 to 300 ms before, at velocities of 3 to 64, each is as loud as by itself within 0.3 dB, and what rings within 0.8 (F-2045).
+  Strokes at 90 and above share one copy, as on the original. With all four ringing, the weakest gives way (F-2046).
+- **The cymbals' tails** are the circuit's own, to their end: up to 5 dB louder than when a soft stroke was made by weighting the two, from about 400 ms after a stroke of cymbal 1 and 200 of cymbal 2.
 - **The tambourine's end** is softer at 96 kHz than at 768: 1.3 dB at 75 ms and 2.7 at 85, over sixty strokes with noise of their own.
 - **The snares at 768 kHz,** which only a host at 384 asks for: with noise 0.3 and 0.4 dB louder than at 96 in their first 30 ms, with a tone the same.
 - **The trimmers:** each moves its own voice, up for louder or faster, and no other.
@@ -166,6 +168,7 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 |---|---|---|---|
 | 0.2 (30) | 8.3 (1,035) | 11.2 (1,343) | 15.8 (2,028), or 17.2 (2,139) with Hot Preamp |
 
+Played by hand, where hardly two strokes are as loud, a beat on four voices takes 11 to 14 %, and every voice on every sixteenth at 120, which keeps all four copies of each circuit ringing, 29 to 53; with FINE 16, and 69 to 96 (F-2046).
 By the wall's clock (the test `cost`), two rhythms take 8.7 to 12.1 % in two runs, and with FINE 15.5 to 19.3. The snares, the tambourine and the cymbals are the dearest voices, at 8 to 10 % for eight strokes a second; the seven that ring take about 2 each.
 
 **Not done:** nobody has listened to it, and it hasn't been opened in Logic.

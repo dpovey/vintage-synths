@@ -69,7 +69,8 @@ fn plays_for_a_script() {
 impl Kit {
     /// Solved as if it sounded, without a stroke.
     fn wake(&mut self, d: Drum) {
-        self.life[group(d)] = Life { awake: true, quiet: 0 };
+        let l = &mut self.copies[0].life[group(d)];
+        (l.ring.awake, l.quiet) = (true, 0);
         self.ways[0].awake = true;
     }
 }
@@ -280,44 +281,16 @@ fn high_has_more_treble_than_low() {
         assert!((got - want).abs() < 0.2, "{hz}");
     }
 }
-/// A soft stroke of one of those that share a circuit leaves what its neighbour still sounds, as loud as without it.
+/// What gives way when more strokes of different loudness ring than there are copies.
 #[test]
-fn a_soft_stroke_spares_its_neighbour() {
+fn played_by_hand_nothing_is_missed() {
     use Drum::*;
-    const STEP: usize = 480;
-    let sr = 96e3;
-    let mut wrong = vec![];
-    for (rings, soft) in [(Hat, Cymbal), (Hat, Maracas), (Cymbal, Hat), (Cymbal, Maracas), (Maracas, Hat), (Maracas, Cymbal)] {
-        let play = |strokes: &[(Drum, usize, f32)]| -> Vec<f64> {
-            let mut kit = Kit::new(sr as f32);
-            (0..13 * STEP).map(|i| {
-                for (d, at, loud) in strokes { if i == *at { kit.hit(*d, false, 0.02, *loud, false) } }
-                pin34(kit.next(&ALL_UP, Fades::default()))
-            }).collect()
-        };
-        // the fortieth part of a plain stroke, 5 ms into the other's
-        let (alone, both, full) = (play(&[(rings, 0, 1.0)]), play(&[(rings, 0, 1.0), (soft, STEP, 0.025)]), play(&[(rings, 0, 1.0), (soft, STEP, 1.0)]));
-        let level = |y: &[f64], i: usize| 10.0 * y[STEP * (1 + i)..][..STEP].iter().map(|y| y * y).sum::<f64>().log10();
-        // for as long as the other still sounds
-        let line: Vec<[f64; 3]> = (0..12).map(|i| [level(&both, i) - level(&alone, i), level(&alone, i) - level(&alone, 0), level(&full, i) - level(&alone, i)]).take_while(|x| x[1] > -12.0).collect();
-        println!("{soft:?}, soft, while {rings:?} sounds: {line:.1?} dB beside it alone in each 5 ms, and how far that has fallen, and both in full");
-        if line.iter().any(|x| x[0] < -1.0 || x[0] > 2.5) { wrong.push((rings, soft)) }
-    }
-    assert!(wrong.is_empty(), "{wrong:?}");
-}
-/// A stroke that comes while the last is being ended begins as loud as any.
-#[test]
-fn a_stroke_after_a_stop_begins_whole() {
-    for d in Drum::ALL {
-        for wait in [1, 96, 300, 600] {
-            let mut kit = Kit::new(96e3);
-            kit.hit(d, false, 0.02, 1.0, false);
-            for _ in 0..4800 { kit.next(&ALL_UP, Fades::default()); }
-            kit.silence();
-            for _ in 0..wait { kit.next(&ALL_UP, Fades::default()); }
-            kit.hit(d, false, 0.02, 1.0, false);
-            kit.next(&ALL_UP, Fades::default());
-            assert_eq!(kit.loud[d as usize], 1.0, "{d:?} after {wait} samples");
-        }
-    }
+    bench::played_by_hand(COPIES, Hat, Cymbal, &[Conga, LowBongo, Bass, HighBongo], &[Snare, Maracas, Tambourine, Guiro, Metal, Bell], |copies, strokes, ms| {
+        let mut kit = Kit::new(96e3);
+        kit.copies = vec![kit.copies[0].clone(); copies].into();
+        (0..(ms * 96.0) as usize).map(|i| {
+            for (at, d, loud) in strokes { if i == (at * 96.0) as usize { kit.hit(*d, false, 0.005, *loud, false) } }
+            kit.next(&ALL_UP, Fades::default())[0]
+        }).collect()
+    });
 }

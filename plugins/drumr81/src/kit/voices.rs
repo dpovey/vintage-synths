@@ -68,7 +68,7 @@ pub fn swell(sr: f64) -> Drawn<0> {
     list.place(&mut b, &[]);
     Drawn::new(b, code::swell::WRITTEN, &inputs, &["swell", "room"], [], sr)
 }
-/// Both toms up to their op-amps, which ring, and what these lead to: both sounds and the room's noise meet at the knob. So each can be as loud as its own stroke.
+/// Both toms up to their op-amps, which ring, and what these lead to: both sounds and the room's noise meet at the knob. Apart, either circuit has fewer unknowns.
 const RING: &str = "R322 C306 R303 R306 Q303 R307 R308 Q304 C329 R312 R311 C301 R320 R329 IC9a R324 R325 C304 C305 R323 R318 R317 R319 \
     Q307 R301 R302 Q301 R304 R305 Q302 C330 R309 R310 C307 R328 R330 IC9b R335 R336 C310 C311 R334 R333 R331 R332 Q308";
 const MEET: &str = "R326 C308 R327 C309 R349 VR5 R108";
@@ -119,5 +119,5 @@ pub fn hats(sr: f64) -> Drawn<2> {
     sends(&list, &mut b, "R149");
     list.place(&mut b, &[CLOCK]);
     for n in [chopper[0], b.at("ticks")] { b.c.emptied(n, synth_dsp::circuit::GROUND) }
-    Drawn::new(b, code::hats::WRITTEN, &inputs, &["wiper", "ticks", "e36", "choke"], level, sr)
+    Drawn::new(b, code::hats::WRITTEN, &inputs, &["wiper", "ticks"], level, sr)
 }

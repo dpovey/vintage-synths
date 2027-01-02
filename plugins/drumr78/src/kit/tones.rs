@@ -73,20 +73,6 @@ pub(super) fn hats(sr: f64) -> Drawn<1> {
     Drawn::new(b, code::hats::WRITTEN, 1, &[(opens, 0.0), (sounds, 0.0)], &["out", "g"], [(balance, 1.0 / 25e3)], sr)
 }
 
-/// How much of all the noise that the hats' transistor can give comes through, for the amperes that open it, and the other way round: next to nothing below 1.3 uA, and half at 2.7. Read off our
-/// circuit with steady volts.
-const OPENS: (f64, f64, f64) = (1.8e-6, 0.25e-6, 0.9e-6);
-pub fn through(amperes: f64) -> f64 {
-    let (from, bend, half) = OPENS;
-    let over = ((amperes - from) / bend).clamp(-500.0, 500.0).exp().ln_1p() * bend;
-    over / (over + half)
-}
-fn amperes(through: f64) -> f64 {
-    let (from, bend, half) = OPENS;
-    let over = half * through / (1.0 - through);
-    from + bend * (over / bend).min(500.0).exp_m1().max(1e-200).ln()
-}
-
 /// Volts at which so little comes through a junction that what its capacitance lets past is as much: a hundred decibels below a stroke.
 const SHUT: f64 = 0.3;
 
@@ -121,24 +107,14 @@ impl Sounds {
     #[cfg(test)]
     pub fn missed(&self) -> usize { self.circuit.steps.missed }
 }
-#[cfg(test)]
-#[test]
-fn amperes_are_through_the_other_way_round() {
-    for x in [1.5e-6, 2e-6, 3e-6, 1e-5, 3e-5] { assert!((amperes(through(x)) / x - 1.0).abs() < 1e-6, "{x}") }
-    // and nothing at all pulls no base far below ground
-    let mut hats = Hats::new(96e3);
-    for share in [0.0, 1e-9, 0.5] { for all in [0.0, 1e-6, 1e-5] { for _ in 0..96 { hats.next([15.0, 0.0, 0.0, 0.0], 0.0, 4e-5, Some((all, share))); assert!(hats.goes() > -1.0, "{share} {all}: {}", hats.goes()) } } }
-}
 #[derive(Clone)]
 pub struct Hats { circuit: Drawn<1>, g: f64 }
 impl Hats {
     pub fn new(sr: f64) -> Self { Self { circuit: hats(sr), g: 0.0 } }
-    /// `holds`: volts of the capacitors of hi-hat, cymbal (two) and maracas. `balance`: siemens from their wire to ground. `less`: the amperes
-    /// that open its transistor, and the share of their sound that is to come through: the circuit itself is opened less far then, or a stroke that is to be soft would still begin with a full tick.
+    /// `holds`: volts of the capacitors of hi-hat, cymbal (two) and maracas. `balance`: siemens from their wire to ground.
     #[inline]
-    pub fn next(&mut self, [hat, short, long, maracas]: [f64; 4], noise: f64, balance: f64, less: Option<(f64, f64)>) -> f64 {
-        let mut opens = HATS * (hat / 1.5e6 + short / 470e3 + long / 4.7e6 + maracas / 1e6);
-        if let Some((all, share)) = less { opens -= HATS * (all - amperes(share * through(all)).clamp(0.0, all)) }
+    pub fn next(&mut self, [hat, short, long, maracas]: [f64; 4], noise: f64, balance: f64) -> f64 {
+        let opens = HATS * (hat / 1.5e6 + short / 470e3 + long / 4.7e6 + maracas / 1e6);
         self.circuit.turn([balance]);
         let [y, g] = self.circuit.next([opens, noise]);
         self.g = g;

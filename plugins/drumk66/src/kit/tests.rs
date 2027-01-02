@@ -25,7 +25,6 @@ fn the_code_is_that_of_the_circuits() {
         "amplifier" "../amp.rs" [amp::amplifier];
         "hiss" "../amp.rs" [amp::hiss];
         "noises" "../noises.rs" [noises::noises];
-        "tank" "../noises.rs" [noises::tank];
     }
 }
 
@@ -36,7 +35,7 @@ fn out(y: f32) -> f64 { y as f64 / amp::volume(1.0)[1] }
 impl Kit {
     /// Solved as if it sounded, without a stroke.
     fn wake(&mut self, d: Drum) {
-        self.life[d as usize] = Life { awake: true, quiet: 0 };
+        (self.copies[0].life[d as usize], self.copies[0].sounds[own(d)].awake) = (Life { awake: true, quiet: 0 }, true);
         self.awake = true;
     }
     /// The quijada swings until its stroke comes `since` samples after its right collector fell.
@@ -510,45 +509,16 @@ fn the_tambourines_coil_rings_on_without_noise() {
     // in the first 5 ms is the stroke itself
     for p in &parts[..3] { for i in 1..6 { assert!((p[i] - parts[3][i]).abs() < 3.0, "{p:?}") } }
 }
-/// A soft stroke of one of those that share a circuit leaves what its neighbour still sounds, as loud as without it.
+/// What gives way when more strokes of different loudness ring than there are copies.
 #[test]
-fn a_soft_stroke_spares_its_neighbour() {
+fn played_by_hand_nothing_is_missed() {
     use Drum::*;
-    const STEP: usize = 480;
-    let sr = 96e3;
-    let mut wrong = vec![];
-    for (rings, soft) in [(Cymbal1, Cymbal2), (Cymbal2, Cymbal1)] {
-        let play = |strokes: &[(Drum, usize, f32)]| -> Vec<f64> {
-            let mut kit = Kit::new(sr as f32);
-            (0..13 * STEP).map(|i| {
-                for (d, at, loud) in strokes { if i == *at { kit.hit(*d, 0.005, *loud) } }
-                kit.next(&ALL_UP) as f64
-            }).collect()
-        };
-        // the fortieth part of a plain stroke, 5 ms into the other's
-        let (alone, both, full) = (play(&[(rings, 0, 1.0)]), play(&[(rings, 0, 1.0), (soft, STEP, 0.025)]), play(&[(rings, 0, 1.0), (soft, STEP, 1.0)]));
-        let level = |y: &[f64], i: usize| 10.0 * y[STEP * (1 + i)..][..STEP].iter().map(|y| y * y).sum::<f64>().log10();
-        // for as long as the other still sounds
-        let line: Vec<[f64; 3]> = (0..12).map(|i| [level(&both, i) - level(&alone, i), level(&alone, i) - level(&alone, 0), level(&full, i) - level(&alone, i)]).take_while(|x| x[1] > -12.0).collect();
-        println!("{soft:?}, soft, while {rings:?} sounds: {line:.1?} dB beside it alone in each 5 ms, and how far that has fallen, and both in full");
-        // the newcomer draws on what all their emitters stand on, which takes a little from the other in the original too
-        if line.iter().any(|x| x[0].abs() > 1.8) { wrong.push((rings, soft)) }
-    }
-    assert!(wrong.is_empty(), "{wrong:?}");
-}
-/// A stroke that comes while the last is being ended begins as loud as any.
-#[test]
-fn a_stroke_after_a_stop_begins_whole() {
-    for d in Drum::ALL {
-        for wait in [1, 96, 300, 600] {
-            let mut kit = Kit::new(96e3);
-            kit.hit(d, 0.005, 1.0);
-            for _ in 0..4800 { kit.next(&ALL_UP); }
-            kit.silence();
-            for _ in 0..wait { kit.next(&ALL_UP); }
-            kit.hit(d, 0.005, 1.0);
-            kit.next(&ALL_UP);
-            assert_eq!(kit.loud[d as usize], 1.0, "{d:?} after {wait} samples");
-        }
-    }
+    bench::played_by_hand(COPIES, Hat, Cymbal1, &[Conga, LargeBongo, Bass, SmallBongo], &[Snare1, Snare2, Cymbal2, Tambourine, Quijada, Guiro, CowBell], |copies, strokes, ms| {
+        let mut kit = Kit::new(96e3);
+        kit.copies = vec![kit.copies[0].clone(); copies].into();
+        (0..(ms * 96.0) as usize).map(|i| {
+            for (at, d, loud) in strokes { if i == (at * 96.0) as usize { kit.hit(*d, 0.005, *loud) } }
+            kit.next(&ALL_UP)
+        }).collect()
+    });
 }

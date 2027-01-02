@@ -1,4 +1,5 @@
 use super::*;
+use synth_dsp::bench;
 use Drum::*;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -195,26 +196,16 @@ fn what_sounds_can_be_stopped() {
     assert!(peak(&run(&mut v, &p, 1.0)) > 0.05);
 }
 
-/// A stroke while all-notes-off still takes effect begins as sharply as any.
+/// 1.3 V at the jack are full scale.
 #[test]
-fn a_stroke_after_a_stop_begins_whole() {
-    let p = patch();
-    for d in Drum::ALL {
-        let fresh = stroke(key_of(d), MIDDLE, &p, 0.05);
-        for ms in [1, 3, 6] {
-            let mut v = Voice::new(SR);
-            v.note_on(key_of(d), MIDDLE, &p);
-            run(&mut v, &p, 0.1);
-            v.all_off();
-            let n = ms * 48;
-            render(&mut v, &p, n, 32, |_| None);
-            v.note_on(key_of(d), MIDDLE, &p);
-            let (new, want) = (run(&mut v, &p, 0.05), &fresh);
-            let first = |x: &[f32]| 10.0 * power(&x[..192]).log10();
-            println!("AFTER A STOP {d:?}, {ms} ms: {:.2} dB in its first 4 ms", first(&new) - first(want));
-            assert!((first(&new) - first(want)).abs() < 1.5, "{d:?} {ms}");
-        }
-    }
+fn the_jack_s_volts_are_the_host_s() {
+    let (p, mut kit) = (patch(), Kit::new(2.0 * SR));
+    let plain = kit.trigger(p.accent)[0];
+    kit.hit(Bass, plain, 0.25);
+    let volts = (0..9600).map(|_| kit.next(&p.knobs)).fold(0.0f32, |m, y| m.max(y.abs()));
+    let host = peak(&stroke(36, 0.5 * MIDDLE, &p, 0.1));
+    println!("FULL: {volts:.4} V at the jack are {host:.4}");
+    assert!((host * 1.3 / volts - 1.0).abs() < 0.02);
 }
 
 /// All drums accented at once with everything up is at full scale and no further.
@@ -298,6 +289,30 @@ fn after_a_reset_it_is_silent_and_starts_afresh() {
         assert_eq!(run(&mut v, &p, 0.3), stroke(key_of(d), 0.8, &p, 0.3), "{d:?}");
     }
 }
+
+
+/// Strokes by hand, in milliseconds, and all of it. Key 0 is all notes off.
+fn played(p: &Patch, strokes: &[bench::Stroke], ms: f64) -> Vec<f32> {
+    let (mut v, mut all, at) = (Voice::new(SR), vec![], |ms: f64| (ms * 48.0) as usize);
+    for (i, (from, key, velocity)) in strokes.iter().enumerate() {
+        if *key == 0 { v.all_off() } else { v.note_on(*key, *velocity, p) }
+        let to = strokes.get(i + 1).map_or(ms, |s| s.0);
+        all.extend(render(&mut v, p, at(to) - at(*from), 32, |_| None));
+    }
+    all
+}
+/// All notes off and a stroke in the same sample: what sounded still fades, and the stroke is whole.
+#[test]
+fn a_stroke_lets_the_last_one_end() { bench::a_stroke_lets_the_last_one_end(&[36, 38, 43, 48, 49, 42, 46], |strokes, ms| played(&patch(), strokes, ms)) }
+fn stand_alone(every: bool) {
+    bench::strokes_stand_alone(&[[43, 48], [42, 46], [36, 36], [38, 38], [43, 43], [48, 48], [49, 49], [42, 42], [46, 46]], 127, if every { &[3, 10, 25, 50] } else { &[10] }, every, |strokes, ms| played(&patch(), strokes, ms));
+}
+/// A soft stroke beside what rings, and a plain one beside a soft one. `-- --ignored` has all of the table.
+#[test]
+fn every_stroke_is_as_loud_as_by_itself() { stand_alone(false) }
+#[test]
+#[ignore]
+fn every_stroke_is_as_loud_as_by_itself_at_any_moment() { stand_alone(true) }
 
 /// `cargo test --release -p drumr81 cost -- --ignored --nocapture`
 #[test]

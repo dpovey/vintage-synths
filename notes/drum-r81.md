@@ -1,7 +1,7 @@
 # Drum-R81: how it is made
 
 A drum machine based on the Roland TR-606 of 1981. Its seven drums, the mixer and the output amplifier are solved from Roland's drawing; the patterns are our own.
-All drums agree with the drawing in ngspice within 0.4 dB in loudness. Against a recording of one unit their pitches are within 8 %, and those made of noise or metal within 2.1 dB rms in thirds of an octave.
+All drums agree with the drawing in ngspice within 0.4 dB in loudness. Against a recording of one unit their pitches are within 8 %, an accented bass drum 9, and those made of noise or metal within 2.1 dB rms in thirds of an octave.
 **Only the length of the pulse that strikes them was read from that recording.** The other numbers are the drawing's, or are [assumed](#what-the-drawing-doesnt-settle).
 How to use it is in the [manual](../plugins/drumr81/README.md).
 Diagram: [drum-r81-flow.html](drum-r81-flow.html); select a box for what the original does there and what ours does.
@@ -29,8 +29,9 @@ Diagram: [drum-r81-flow.html](drum-r81-flow.html); select a box for what the ori
 
 Each drum is solved alone into what the mixer is to it, and the mixer then adds their currents.
 
-**A stroke softer than the original's** turns its drum down behind the drum's circuit. Where two drums share one, each is turned down by itself, so a soft tom leaves the other tom ringing and a soft open hi-hat the closed one (F-2018).
-What still sounds of the same drum does get quieter.
+**A stroke softer than the original's** has a copy of the circuit for itself, turned down behind it, so it neither quietens what still rings nor is drowned by it (F-2045). Each circuit is there four times.
+A stroke within half a decibel of what rings goes into the same copy, as on the original, where every stroke of a drum meets what the last one left. All plain and accented strokes do. With all four ringing, the weakest gives way (F-2046).
+A closed hi-hat shuts an open one in any copy.
 
 **How the open hi-hat ends.** A stroke empties a capacitor, C41. Every tick of the tempo's clock, 48 to a beat, puts a little charge back through a diode, and when enough has gathered the sound is shut off. So it lasts a beat, fast or slow. A closed stroke shuts it at once.
 Ours counts no ticks: each one brings its charge, and the circuit does the rest. The clock also runs while the pattern stands still.
@@ -49,7 +50,7 @@ Ours counts no ticks: each one brings its charge, and the circuit does the rest.
 | Which metal? | R226 was 330 k, and 680 k from serial number 148400 on "for better CY sound" | 680 k | it is Roland's own correction. Six tones: 203, 246, 308, 367, 440 and 627 Hz |
 | How loud is the noise? | trimmer TM3 is set for 130 mV | 130 mV | page 8 |
 | Gain of the transistors | types only | 300 | usual for these |
-| What do the headphones take? | their amplifier hangs on VOLUME as well | its input alone: 2.2 uF, 33 k, and the 15 k that the LA4140's data sheet gives | it makes the jack 1.3 to 1.7 dB quieter with VOLUME at three quarters |
+| What do the headphones take? | their amplifier hangs on VOLUME as well | its input alone: 2.2 uF, 33 k, and the 15 k that the LA4140's data sheet gives | it makes the jack 1.2 to 1.3 dB quieter with VOLUME at three quarters (F-2047) |
 | How do the knobs turn? | ohms only | levels evenly, VOLUME like an audio pot | assumed |
 | R203 or R303? | the schematic prints one, the board the other | the same resistor | its neighbours are numbered 30x |
 
@@ -121,8 +122,9 @@ Page 1 gives the output from peak to peak, VOLUME full and the levels in the mid
 
 ### What could throw it off
 
-- **A soft stroke beside another drum:** at a velocity of 10 it changes what the other tom still sounds by 0.8 dB or less in each 10 ms. The closed hi-hat gets 2 to 7 dB louder under a soft open one as it ends, because the open one's envelope keeps its capacitor from running down: that is the circuit.
-- **A stroke right after all notes off** begins as loud as any, within 1.4 dB.
+- **A soft stroke beside one that rings,** of the same drum or its neighbour, 10 to 300 ms before, at velocities of 3 to 50: each is as loud as by itself within 0.1 dB over its first 5 and 50 ms, and what rings within 0.3.
+- **A plain stroke beside an accented one** shares its circuit, and is up to 4.8 dB off what it is by itself. That is the original's: two hi-hats, for one, hang on one amplifier.
+- **A stroke at all notes off,** in the same sample or up to 3 ms later, is whole, and what sounded still fades.
 - **Strokes** of any strength after any other, knobs that jump and noise far too loud: every sample had an answer.
 - **Hosts from 44.1 to 384 kHz** play each drum as loud as at 48, within 0.63 dB. At 8 and 22 kHz the metal loses its top.
 - **Finer steps:** at 48 kHz the circuits are solved at 96, with FINE at 192. Against 384 the cymbal lacks 2.5 dB in the third of an octave at 16 kHz and 1.2 at 13, with FINE 0.5; the closed hi-hat 1.2 at 13 kHz, with FINE 0.4. All else is within 0.9 dB.
@@ -140,6 +142,7 @@ In % of a core at 48 kHz: the least of three runs of the plug-in with `scripts/c
 |---|---|---|---|
 | 0.2 (30) | 11.7 (1,672) | 15.5 (2,166) | 21.9 (3,039) |
 
+Played by hand, where hardly two strokes are as loud, it takes more: a beat on four drums 18 %, and all seven on every sixteenth at 120, which keeps all four copies ringing, 45; with FINE 29, and 86 to 127 in three runs, more than one core (F-2046).
 By the wall's clock (the test `cost`), every drum on every step takes 21 %, and with FINE 35. The hi-hats and the cymbal are the dearest, at 6 to 7 each; the bass drum takes 1.4.
 
 **Not done:** nobody has listened to it, and it hasn't been opened in Logic.
