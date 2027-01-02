@@ -1549,6 +1549,62 @@ fn an_input_brings_its_own_interfaces_output_along() {
     assert_eq!(go("Both", id("Box in"), id("Box out")), id("Both"), "one device that is both");
 }
 
+/// An ASIO driver beside the same interface as Windows has it, in two halves.
+fn with_a_driver() -> Vec<Nature> {
+    let half = |name: &str, i, o| { let mut n = Nature::new(name, i, o, 48000.0); n.device.unit = "box".into(); n };
+    let mut driver = Nature::new("Driver", 1, 2, 48000.0);
+    (driver.device.whole, driver.device.unread) = (true, true);
+    driver.truly = (vec!["Mic".into(), "Inst".into()], (1..=4).map(|n| format!("Line {n}")).collect());
+    vec![half("Box in", 2, 0), half("Box out", 0, 2), driver]
+}
+
+#[test]
+fn a_driver_goes_with_nothing_else() {
+    let b = Bench::new("whole", with_a_driver());
+    let id = |n: &str| Some(n.to_lowercase());
+    let rig = b.rig.as_ref().unwrap();
+    let d = |n: &str| rig.device(&id(n)).unwrap();
+    assert_eq!(rig.partner(d("Driver"), &id("Box in"), &id("Box out")), id("Driver"));
+    assert_eq!(rig.partner(d("Box in"), &id("Driver"), &id("Driver")), id("Box out"));
+    assert_eq!(rig.source(d("Driver"), &id("Box in")), id("Driver"));
+    assert_eq!(rig.source(d("Box out"), &id("Driver")), id("Box in"));
+    assert_eq!(rig.source(d("Box out"), &None), None, "the player hasn't chosen");
+    let lone = Nature::new("Lone in", 1, 0, 48000.0).device;
+    assert_eq!(rig.partner(&lone, &id("Driver"), &id("Driver")), None, "better none than one that can't be");
+}
+
+#[test]
+fn a_driver_shows_its_channels_once_it_is_open() {
+    let mut b = Bench::new("unread", with_a_driver());
+    let id = || Some("driver".to_string());
+    b.r().settings.channels.insert("driver".into(), 1);
+    b.r().settings.pairs.insert("driver".into(), [2, 3]);
+    b.r().settings.started = true;
+    b.r().choose(id(), id());
+    let d = b.r().device(&id()).cloned().unwrap();
+    assert!(!d.unread && d.inputs == ["Mic", "Inst"] && d.outputs.len() == 4, "{d:?}");
+    assert_ne!(b.r().silence, Some(Silence::NoChannel(2)), "its second input is there after all");
+    b.r().sound(true);
+    b.r().set_volume(0.0);
+    b.silent(0.3);
+    let out = b.world.play(9600, &mut |c, k| if c == 1 { 0.3 * (k as f32 * 0.05).sin() } else { 0.0 });
+    let top = |c: usize| out[c].iter().fold(0.0_f32, |m, x| m.max(x.abs()));
+    assert!(top(0) == 0.0 && top(1) == 0.0 && top(2) > 0.01 && top(3) > 0.01, "the chosen input goes to the chosen outputs");
+    b.r().choose_channel(5);
+    b.r().open();
+    assert_eq!(b.r().silence, Some(Silence::NoChannel(6)));
+}
+
+#[test]
+fn a_refused_microphone_doesnt_stop_a_driver() {
+    let mut b = Bench::new("past", with_a_driver());
+    b.world.world().allowed = Allowed::No;
+    b.r().choose(Some("box in".into()), Some("box out".into()));
+    assert_eq!(b.r().silence, Some(Silence::Refused));
+    b.r().choose(Some("driver".into()), Some("driver".into()));
+    assert!(b.r().can_sound());
+}
+
 #[test]
 fn a_device_that_stops_as_soon_as_it_starts_is_not_opened_again_and_again() {
     let mut b = Bench::playing("stops");

@@ -141,7 +141,7 @@ impl Window {
     /// Fills in an interface that the program knows, and its outputs if it has any. Among others nobody but the player can tell the guitar's from a keyboard's.
     fn propose(&mut self) {
         let all = &self.rig.devices;
-        let Some(i) = all.iter().find(|d| !d.inputs.is_empty() && Level::of(d).is_some()) else { return };
+        let Some(i) = all.iter().find(|d| !d.inputs.is_empty() && !d.whole && Level::of(d).is_some()) else { return };
         let o = (!i.outputs.is_empty()).then(|| i.id.clone());
         self.rig.choose(Some(i.id.clone()), o);
     }
@@ -613,7 +613,8 @@ impl Window {
         };
         ComboBox::from_id_salt("input").width(330.0).selected_text(name(self, &i)).show_ui(ui, |ui| for d in self.rig.devices.iter().filter(|d| !d.inputs.is_empty()) {
             let n = d.inputs.len();
-            if ui.selectable_label(i.as_ref() == Some(&d.id), format!("{} ({n} input{})", d.name, if n == 1 { "" } else { "s" })).clicked() {
+            let name = if d.unread { d.name.clone() } else { format!("{} ({n} input{})", d.name, if n == 1 { "" } else { "s" }) };
+            if ui.selectable_label(i.as_ref() == Some(&d.id), name).clicked() {
                 // as quick as it gets: the same interface for both, if it can
                 o = self.rig.partner(d, &i, &o);
                 i = Some(d.id.clone());
@@ -622,7 +623,10 @@ impl Window {
         ui.end_row();
         ui.label(dim("Sound goes to"));
         ComboBox::from_id_salt("output").width(330.0).selected_text(name(self, &o)).show_ui(ui, |ui| for d in self.rig.devices.iter().filter(|d| !d.outputs.is_empty()) {
-            if ui.selectable_label(o.as_ref() == Some(&d.id), &d.name).clicked() { o = Some(d.id.clone()) }
+            if ui.selectable_label(o.as_ref() == Some(&d.id), &d.name).clicked() {
+                i = self.rig.source(d, &i);
+                o = Some(d.id.clone());
+            }
         });
         ui.end_row();
         if (&i, &o) != (&self.rig.settings.input, &self.rig.settings.output) { self.rig.choose(i, o) }
@@ -674,6 +678,7 @@ impl Window {
             ComboBox::from_id_salt("block").width(156.0).selected_text(format!("{now} samples")).show_ui(ui, |ui| for b in BLOCKS {
                 ui.selectable_value(&mut to, b, format!("{b} samples: {:.1} ms twice", ms(b, rate)));
             });
+            if self.rig.has_panel() && ui.button("Driver's settings").on_hover_text("The window that the interface's maker gives. Some drivers take their block only from there.").clicked() { self.rig.show_panel() }
             if let Some((text, tip)) = self.delay() { ui.label(dim(text)).on_hover_text(tip); }
         });
         ui.end_row();
@@ -775,7 +780,10 @@ impl Window {
             ),
         };
         // what `windows.rs` does
-        let level = if cfg!(windows) { format!("{level}\n\nWith short blocks, most devices play for this program alone. With blocks of 10 ms or longer, such as 512 samples at 48 kHz, other programs can play along.") } else { level };
+        let whole = self.rig.device(&self.rig.settings.input).is_some_and(|d| d.whole);
+        let level = if whole { format!("{level}\n\nThis is the interface's own ASIO driver, past Windows' sound system. It may keep the interface from other programs while the board is open.") }
+            else if cfg!(windows) { format!("{level}\n\nWith short blocks, most devices play for this program alone. With blocks of 10 ms or longer, such as 512 samples at 48 kHz, other programs can play along. If your interface is also in the list as ASIO, that is its maker's own driver, and mostly the quickest.") }
+            else { level };
         let mixer = self.rig.device(&self.rig.settings.input).is_some_and(|d| d.inputs.len() > 4);
         if mixer { format!("{level}\n\nA mixer: choose the guitar's own channel, not the main mix, or our sound comes back in and howls. Turn that channel's fader down on the mixer, or you hear the guitar twice.") } else { level }
     }

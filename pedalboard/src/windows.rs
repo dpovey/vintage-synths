@@ -3,9 +3,15 @@
 //!
 //! Windows mixes the sound of all programs in blocks of its own, 10 ms with most drivers. A player who asks for shorter ones gets the device alone ("exclusive"),
 //! if the driver allows that; with longer ones, or a driver that mixes in short blocks, other programs play on.
+//!
+//! The ASIO drivers that are installed are devices here too; `asio.rs` has what is behind them.
 
+use crate::asio;
 use crate::follow::{Follower, Mixer};
 use crate::io::*;
+use crate::number::Kind;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
 use std::sync::{Arc, mpsc};
@@ -37,6 +43,9 @@ const SECOND: f64 = 1e7;
 const SHORTEST: f64 = 0.003;
 /// About as long as `Follower` stays silent at the start, in seconds.
 const QUIET: f64 = 1.1;
+
+/// Before the name of an ASIO driver, as a device's id.
+const ASIO: &str = "asio:";
 
 /// COM for this thread, as long as this lives. Objects made under it must be gone before.
 struct Com(bool);
@@ -130,6 +139,8 @@ pub struct Windows {
     all: Option<IMMDeviceEnumerator>,
     watch: Option<IMMNotificationClient>,
     changed: Arc<AtomicBool>,
+    /// What the ASIO drivers had that were opened, by their names.
+    known: RefCell<HashMap<String, asio::About>>,
     // last, for the others need it to go
     _com: Com,
 }
@@ -142,7 +153,7 @@ impl Windows {
         let watch: IMMNotificationClient = Watch(changed.clone()).into();
         // Safety: it is taken out again before it goes
         let watch = all.as_ref().and_then(|a| unsafe { a.RegisterEndpointNotificationCallback(&watch) }.ok()).map(|_| watch);
-        Self { all, watch, changed, _com: com }
+        Self { all, watch, changed, known: RefCell::default(), _com: com }
     }
 }
 
@@ -195,7 +206,7 @@ fn describe(d: &IMMDevice, flow: EDataFlow) -> Option<Device> {
     let (inputs, outputs) = if flow == eCapture { (channels, Vec::new()) } else { (Vec::new(), channels) };
     // a line input in the back of a computer hears no loudspeaker
     let built_in = unit == Some(COMPUTER) && form != Some(LineLevel) && form != Some(SPDIF);
-    Some(Device { unit: unit.map_or_else(|| id.clone(), |u| format!("{u:?}")), id, name, inputs, outputs, built_in })
+    Some(Device { unit: unit.map_or_else(|| id.clone(), |u| format!("{u:?}")), id, name, inputs, outputs, built_in, ..Default::default() })
 }
 
 /// Whether Windows' settings keep every program of this kind from the microphone: for all users, for this one, or for programs that aren't from its shop.
@@ -212,14 +223,22 @@ fn refused() -> bool {
 
 impl System for Windows {
     fn devices(&self) -> Vec<Device> {
-        let Some(all) = &self.all else { return Vec::new() };
         let of = |flow| -> Result<Vec<Device>> {
+            let Some(all) = &self.all else { return Ok(Vec::new()) };
             unsafe {
                 let list = all.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)?;
                 Ok((0..list.GetCount()?).filter_map(|i| describe(&list.Item(i).ok()?, flow)).collect())
             }
         };
-        [eCapture, eRender].into_iter().flat_map(|f| of(f).unwrap_or_default()).collect()
+        let known = self.known.borrow();
+        let drivers = asio::devices().into_iter().map(|n| {
+            // to ask a driver for its channels is to load it, and some then take the interface or show a window
+            let a = known.get(&n);
+            let (inputs, outputs) = a.map_or((vec![String::new()], vec![String::new(); 2]), |a| (a.inputs.clone(), a.outputs.clone()));
+            let id = format!("{ASIO}{n}");
+            Device { unit: id.clone(), id, name: if n.contains("ASIO") { n.clone() } else { format!("{n} (ASIO)") }, inputs, outputs, whole: true, unread: a.is_none(), ..Default::default() }
+        });
+        [eCapture, eRender].into_iter().flat_map(|f| of(f).unwrap_or_default()).chain(drivers).collect()
     }
 
     fn changed(&self) -> bool {
@@ -238,6 +257,13 @@ impl System for Windows {
     }
 
     fn open(&self, input: &str, output: &str, frames: u32, call: Call) -> std::result::Result<Box<dyn Stream>, String> {
+        if let Some(name) = input.strip_prefix(ASIO).or(output.strip_prefix(ASIO)) {
+            if input != output { return Err("an ASIO driver has to be both the guitar's input and the output".into()) }
+            let n = name.to_string();
+            let (stream, about) = asio::open(move || asio::load(&n), frames, call)?;
+            self.known.borrow_mut().insert(name.into(), about);
+            return Ok(stream);
+        }
         let shared = Arc::new(Shared { stop: Event::new().map_err(say)?, lost: AtomicBool::new(false), over: AtomicBool::new(false), late: AtomicU32::new(0), blocks: AtomicU32::new(0) });
         let (tell, told) = mpsc::channel();
         let (go, gone) = mpsc::channel();
@@ -274,38 +300,6 @@ fn say(e: windows::core::Error) -> String {
 }
 
 // --- formats
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Kind { F32, I32, I24, I16 }
-
-impl Kind {
-    fn bytes(self) -> usize {
-        match self { Kind::F32 | Kind::I32 => 4, Kind::I24 => 3, Kind::I16 => 2 }
-    }
-    /// Safety: `p` is where such a number is.
-    unsafe fn get(self, p: *const u8) -> f32 {
-        unsafe {
-            match self {
-                Kind::F32 => p.cast::<f32>().read_unaligned(),
-                Kind::I32 => p.cast::<i32>().read_unaligned() as f32 / 2_147_483_648.0,
-                Kind::I24 => (i32::from_le_bytes([0, *p, *p.add(1), *p.add(2)]) >> 8) as f32 / 8_388_608.0,
-                Kind::I16 => p.cast::<i16>().read_unaligned() as f32 / 32768.0,
-            }
-        }
-    }
-    /// Safety: `p` is where such a number has room. A number too large becomes the largest.
-    unsafe fn put(self, p: *mut u8, x: f32) {
-        let whole = |full: f64| (x as f64 * full).round().clamp(-full, full - 1.0) as i32;
-        unsafe {
-            match self {
-                Kind::F32 => p.cast::<f32>().write_unaligned(x),
-                Kind::I32 => p.cast::<i32>().write_unaligned(whole(2_147_483_648.0)),
-                Kind::I24 => p.copy_from_nonoverlapping(whole(8_388_608.0).to_le_bytes().as_ptr(), 3),
-                Kind::I16 => p.cast::<i16>().write_unaligned(whole(32768.0) as i16),
-            }
-        }
-    }
-}
 
 /// `valid`: how many bits of each number count.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -706,24 +700,6 @@ impl Drop for Running {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn every_format_keeps_a_number() {
-        for (kind, near) in [(Kind::F32, 0.0), (Kind::I32, 1e-7), (Kind::I24, 2e-7), (Kind::I16, 2e-5)] {
-            for x in [0.0, 0.5, -0.5, -1.0, 0.1234] {
-                let mut b = [0xAA_u8; 5];
-                // Safety: room for any of them
-                let y = unsafe { kind.put(b.as_mut_ptr(), x); kind.get(b.as_ptr()) };
-                assert!((x - y).abs() <= near, "{kind:?}: {x} is {y}");
-                assert!(b[kind.bytes()..].iter().all(|b| *b == 0xAA), "{kind:?} writes no more than its bytes");
-            }
-            if kind != Kind::F32 {
-                let mut b = [0_u8; 4];
-                let y = unsafe { kind.put(b.as_mut_ptr(), 1.5); kind.get(b.as_ptr()) };
-                assert!(y > 0.999, "{kind:?}: too much is the most, not {y}");
-            }
-        }
-    }
 
     #[test]
     fn a_format_comes_back_as_it_was() {

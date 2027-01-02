@@ -538,10 +538,18 @@ impl Rig {
     }
     /// The output to go with a newly chosen input: the same interface's, unless the player has the sound go elsewhere than where the guitar came in, to something that is there.
     pub fn partner(&self, input: &Device, was: &Option<String>, output: &Option<String>) -> Option<String> {
+        if input.whole { return Some(input.id.clone()) }
         let unit = |id: &Option<String>| self.device(id).map(|d| d.unit.as_str());
         let free = self.device(output).is_none() || was == output || unit(was).is_some() && unit(was) == unit(output);
         let of = || self.devices.iter().find(|d| d.id == input.id && !d.outputs.is_empty()).or_else(|| self.devices.iter().find(|d| d.unit == input.unit && !d.outputs.is_empty()));
-        if free { of().map(|d| d.id.clone()).or_else(|| output.clone()) } else { output.clone() }
+        if free { of().map(|d| d.id.clone()).or_else(|| output.clone().filter(|_| !self.device(output).is_some_and(|d| d.whole))) } else { output.clone() }
+    }
+    /// The input to go with a newly chosen output: the one there was, unless one of the two goes with nothing else.
+    pub fn source(&self, output: &Device, input: &Option<String>) -> Option<String> {
+        if output.whole { return Some(output.id.clone()) }
+        if !self.device(input).is_some_and(|d| d.whole) { return input.clone() }
+        let with = |d: &&Device| !d.whole && !d.inputs.is_empty();
+        self.devices.iter().filter(with).find(|d| d.id == output.id).or_else(|| self.devices.iter().filter(with).find(|d| d.unit == output.unit)).map(|d| d.id.clone())
     }
     /// The input's number, counted from 0.
     pub fn channel(&self) -> u32 {
@@ -639,7 +647,7 @@ impl Rig {
         self.link.input.store(channel, Relaxed);
         for (to, n) in self.link.outputs.iter().zip(pair) { to.store(n, Relaxed) }
 
-        let why = match (self.system.allowed(), &chosen) {
+        let why = match (self.allowed(), &chosen) {
             (Allowed::No, _) => Some(Silence::Refused),
             (_, [(None, _), _] | [_, (None, _)]) => Some(Silence::First),
             (Allowed::Unasked, _) => Some(Silence::Unasked),
@@ -653,7 +661,8 @@ impl Rig {
         // opening may have taken long
         self.tried = Instant::now();
         if matches!(why, Some(Silence::Trouble(_))) { self.failed += 1 } else if self.stream.is_none() { self.failed = 0 }
-        let [(_, input), _] = &chosen;
+        // opening may have shown what channels it has
+        let input = self.device(&self.settings.input).cloned();
         self.silence = why.or_else(|| {
             let d = input.as_ref()?;
             if channel as usize >= d.inputs.len() { Some(Silence::NoChannel(channel + 1)) }
@@ -668,6 +677,10 @@ impl Rig {
     fn stream(&mut self, input: &str, output: &str) -> Result<(), String> {
         let mut s = self.system.open(input, output, self.settings.frames, io::call(self.player.clone(), self.link.clone()))?;
         if !(8000.0..=400_000.0).contains(&s.rate()) { return Err(format!("its sample rate is {} Hz", s.rate())) }
+        if self.devices.iter().any(|d| d.id == output && d.unread) {
+            self.devices = self.system.devices();
+            for (to, n) in self.link.outputs.iter().zip(self.pair()) { to.store(n, Relaxed) }
+        }
         self.player().chain.start(s.rate(), &self.link);
         s.start()?;
         self.stream = Some(s);
@@ -747,8 +760,17 @@ impl Rig {
         self.doubt();
     }
 
+    /// Whether the driver has settings of its own to show, such as its block.
+    pub fn has_panel(&self) -> bool {
+        self.stream.as_ref().is_some_and(|s| s.has_panel())
+    }
+    pub fn show_panel(&self) {
+        if let Some(s) = &self.stream { s.show_panel() }
+    }
+
+    /// The system has no say over a driver that goes past it.
     pub fn allowed(&self) -> Allowed {
-        self.system.allowed()
+        if self.device(&self.settings.input).is_some_and(|d| d.whole) { Allowed::Yes } else { self.system.allowed() }
     }
     pub fn ask(&self) {
         self.system.ask()
@@ -868,7 +890,7 @@ impl Rig {
             self.tried = Instant::now();
             let now = self.system.devices();
             let there = |id: &Option<String>| now.iter().any(|d| Some(&d.id) == id.as_ref());
-            let answered = matches!(self.silence, Some(Silence::Refused | Silence::Unasked)) && self.system.allowed() == Allowed::Yes;
+            let answered = matches!(self.silence, Some(Silence::Refused | Silence::Unasked)) && self.allowed() == Allowed::Yes;
             if answered || matches!(self.silence, Some(Silence::Gone(_) | Silence::Trouble(_))) && there(&self.settings.input) && there(&self.settings.output) { self.open() }
         }
         if self.looked.elapsed() > Duration::from_secs(1) {
