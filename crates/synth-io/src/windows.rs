@@ -653,7 +653,7 @@ impl Duplex {
             Err(e) if matches!(e.code(), AUDCLNT_E_BUFFER_ERROR | AUDCLNT_E_BUFFER_TOO_LARGE) => return Ok(false),
             r => r?,
         };
-        if !self.output.alone { self.missed(n, now) }
+        if !self.output.alone { self.missed(n, asked) }
         let (ic, of) = (self.input.format.channels, self.output.format);
         let (ins, outs) = (&mut self.ins[..n as usize * ic], &mut self.outs[..n as usize * of.channels]);
         // by the time when it was due, or the follower would take the wait for a clock that differs
