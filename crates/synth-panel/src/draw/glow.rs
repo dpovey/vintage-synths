@@ -93,7 +93,7 @@ fn plates(p: &Pen, look: Look, l: &Layout, v: &View, cables: &Board) {
     let (first, last) = (all.trailing_zeros() as u8, 127 - all.leading_zeros() as u8);
     let (by, n) = (v.glow.by, v.glow.by.unsigned_abs());
     let octave = (by != 0).then(|| (true, format!("{}{n} octave{}", if by > 0 { "+" } else { "\u{2212}" }, if n == 1 { "" } else { "s" }), None));
-    let beyond = [(true, first), (false, last)].into_iter().filter_map(|(left, key)| v.glow.keys.beyond(key, !left).map(|(n, k)| (left, key_name(n), Some(k))));
+    let beyond = [(true, first), (false, last)].into_iter().filter_map(|(left, key)| v.glow.keys.beyond(key, !left).map(|(n, k)| (left, look.note(n), Some(k))));
     let said: Vec<(bool, String, Option<Light>)> = octave.into_iter().chain(beyond).collect();
     if said.is_empty() { return }
     let room = spots.iter().fold(Rect::NOTHING, |r, s| r.union(s.rect));

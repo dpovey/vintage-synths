@@ -900,9 +900,14 @@ impl Look {
     fn is_effect(self) -> bool {
         matches!(self, Look::Outboard | Look::Bench | Look::Sheet | Look::Louvred | Look::Treadle | Look::Wedge | Look::Stomp | Look::Framed | Look::Sloped | Look::Outlined | Look::Reels | Look::Units | Look::Looped | Look::Faceplate | Look::Racked)
     }
-    /// Its keys may stand in another octave. An organ's lowest octave plays its pedals, and a machine's buttons are its own.
+    /// Its keys may stand in another octave. An organ's lowest octave plays its pedals, a machine's buttons are its own, and the wire's strip has its
+    /// notes printed over the keys.
     fn has_octaves(self) -> bool {
-        !self.is_effect() && !matches!(self, Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Boxed(_) | Look::Slabs(_) | Look::Machines(_) | Look::Drawbars(Organ::Console))
+        !self.is_effect() && !matches!(self, Look::Table | Look::Plated(_) | Look::Gridded(_) | Look::Buttoned(_) | Look::Boxed(_) | Look::Slabs(_) | Look::Machines(_) | Look::Drawbars(Organ::Console))
+    }
+    /// What a note is called here: middle C, key 60, is C3, as in Logic, but C4 where the panel itself prints that.
+    fn note(self, key: u8) -> String {
+        draw::note(key, if matches!(self, Look::Table | Look::Monitor(_)) { 4 } else { 3 })
     }
     fn frame(self, w: f32, h: f32) -> Frame {
         match self {

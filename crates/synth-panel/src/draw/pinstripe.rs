@@ -136,10 +136,14 @@ fn title(p: &Pen, at: Pos2, t: &str, half: usize, room: f32) {
     p.print(plate.center(), NAMES[half], SMALL, Color32::BLACK);
 }
 
+/// Where the upper half begins on these keys, which may all be on one side of it.
+fn divide(keys: &[(u8, Rect, bool)], split: f32) -> f32 {
+    keys.iter().filter(|k| k.0 as f32 >= split).map(|k| k.1.min.x).min_by(f32::total_cmp).unwrap_or_else(|| keys.iter().fold(f32::MIN, |x, k| x.max(k.1.max.x)))
+}
 /// Bars over the keys that each half plays, the one that the panel shows brighter.
 pub(super) fn bars(p: &Pen, l: &Layout, mode: usize, split: f32, edit: usize, high: Rangef) {
     let across = l.keys.iter().fold(Rect::NOTHING, |r, k| r.union(k.1));
-    let at = l.keys.iter().find(|k| k.0 as f32 == split).map_or(across.max.x, |k| k.1.min.x);
+    let at = divide(&l.keys, split);
     let (top, foot) = (high.min, high.max);
     for half in 0..2 {
         let r = match (mode, half) {
@@ -319,4 +323,16 @@ pub(super) fn panel(p: &Pen, halves: &Halves, def: &Panel, l: &Layout, ps: &[P1]
     for x in [0.0, w - END] { wood(p, Rect::from_min_size(pos2(x, 0.0), vec2(END, h))) }
     p.line(pos2(END, 0.0), pos2(END, h), 1.6, shade(170));
     p.line(pos2(w - END, 0.0), pos2(w - END, h), 1.6, shade(170));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_halves_meet_at_the_split_wherever_the_keys_stand() {
+        // C, C#, D
+        let keys = |first: u8| [(0.0, 10.0, false), (7.0, 13.0, true), (10.0, 20.0, false)].into_iter().zip(first..).map(|((a, b, black), n)| (n, Rect::from_min_max(pos2(a, 0.0), pos2(b, 9.0)), black)).collect::<Vec<_>>();
+        for (split, at) in [(60.0, 0.0), (61.0, 7.0), (62.0, 10.0), (48.0, 0.0), (72.0, 20.0)] { assert_eq!(divide(&keys(60), split), at, "{split}") }
+    }
 }

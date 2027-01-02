@@ -17,7 +17,7 @@ pub(super) fn page(p: &Pen, d: &Desk, sh: &Shared, chosen: usize, on: &dyn Fn(Pa
         let (list, k) = paper::list_of(w.place);
         let step = c.step(list, k);
         let (name, text) = match *n {
-            KEY => ("KEY", key_name(w.note.key)), VEL => ("VEL", w.note.vel.to_string()), DUR => ("LENGTH", w.note.dur.to_string()), BEATS => ("TIME", time.beats.to_string()), UNIT => ("OF", format!("1/{}", time.unit)),
+            KEY => ("KEY", note(w.note.key, 4)), VEL => ("VEL", w.note.vel.to_string()), DUR => ("LENGTH", w.note.dur.to_string()), BEATS => ("TIME", time.beats.to_string()), UNIT => ("OF", format!("1/{}", time.unit)),
             WHAT => ("STEP", step.play.text()), TIMES_ => ("TIMES", if step.play == Play::End { "-".into() } else { times(step.times) }), _ => ("SHOWN", format!("{}-{}", w.scroll + 1, (w.scroll + WINDOW).min(STEPS))),
         };
         left(p, at.x, at.y, name, HALF);

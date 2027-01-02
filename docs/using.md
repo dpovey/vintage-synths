@@ -33,8 +33,9 @@ lists its options for testing.
 - **Two glows**, for videos and lessons: right-click a key and click one of the two lines in the box that opens; the same turns it off again. The computer keeps
   both settings for all synths, not in a patch or a project; a sandboxed host keeps its own.
   - **Glow on played keys:** each key lights in amber as it plays, brighter the harder it was struck, and turns towards magenta with aftertouch, whether or not the
-    patch uses that. Bass-R81's note buttons and the drum machines' pads light too. For a note beyond the panel's keys, the keys move by whole octaves, and a tag at their left
-    end says how many; a click plays the note the key then shows. When what plays is wider than the keys, or the panel has buttons instead, the name of the note lights at that end.
+    patch uses that. Bass-R81's note buttons and the drum machines' pads light too. For a note beyond the panel's keys, they move by whole octaves, and a tag at
+    their left end says how many. A click then plays the note the key shows. After ten seconds of silence they are back. Where they can't move, or what plays is wider
+    than they are, the note's name lights at that end.
   - **Glow on moved controls:** a soft blue light around each control while it moves, whether by the mouse, a controller or the song's automation, which fades when it
     stops. A patch or a project that is loaded lights nothing. Neither do the wheels, nor settings that are changed in a display.
 

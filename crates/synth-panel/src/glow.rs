@@ -169,10 +169,12 @@ impl Keys {
     }
     /// How many octaves from `home`, the panel's own lowest and highest key, its keys are to stand so that what plays is on them, if they are `by` from it
     /// now. They only move for a note that isn't there, and not if that would take away one of the last few seconds: what plays needs more keys then than there are.
+    /// After a while of silence they are where they belong again.
     fn octave(&self, home: (u8, u8), by: i8) -> i8 {
         let wanted = |recent: f64| (0..KEYS).filter(move |n| { let k = &self.keys[*n]; k.down || self.now - k.struck <= recent }).map(|n| n as i32);
         let span = |mut all: Box<dyn Iterator<Item = i32> + '_>| all.next().map(|a| all.fold((a, a), |s, n| (s.0.min(n), s.1.max(n))));
         let shows = |by: i8, part: (i32, i32)| { let k = standing(home, by); k.0 <= part.0 && part.1 <= k.1 };
+        if self.keys.iter().all(|k| !k.down && self.now - k.struck.max(k.left) > SILENCE) { return 0 }
         match span(Box::new(wanted(0.0))) {
             Some(now) if !shows(by, now) => {
                 let all = span(Box::new(wanted(RECENT))).unwrap_or(now);
@@ -198,6 +200,8 @@ impl Keys {
 
 /// How long a note counts when the keys look for an octave that has them all, in seconds.
 const RECENT: f64 = 4.0;
+/// How long nothing plays before they go back to their own.
+const SILENCE: f64 = 10.0;
 
 /// The lowest and highest key, this many octaves from where the panel has them.
 pub(crate) fn standing(home: (u8, u8), by: i8) -> (i32, i32) {
@@ -226,9 +230,9 @@ const STAY: f64 = 0.45;
 const DIM: f64 = 0.6;
 /// A smaller step isn't a move, but several add up to one. Of a control's whole travel.
 const STEP: f32 = 0.0005;
-/// So many controls that start to move between two looks weren't moved by hand: something was loaded.
+/// So many controls that start to move between two looks weren't moved by hand: something was loaded. If they go on moving it is automation.
 const MANY: usize = 12;
-/// What is loaded may take this long, before and after we hear of it, to reach all the controls.
+/// What is loaded may take this long, before and after we hear of it, to reach all the controls. One that rested for less hasn't just started to move.
 const SETTLES: f64 = 0.2;
 
 #[derive(Clone, Copy)]
@@ -248,7 +252,8 @@ impl Move {
 }
 /// Which controls were moved a moment ago, whoever moved them, by a clock that is passed in.
 pub struct Controls {
-    seen: Vec<f32>,
+    /// Where each one is, and when it last moved.
+    seen: Vec<(f32, f64)>,
     loads: u32,
     moves: Vec<Move>,
     /// Until then, what changes was loaded.
@@ -268,14 +273,19 @@ impl Controls {
         self.now = now;
         self.moves.retain(|m| m.light(now) > 0.0);
         let mut moved = Vec::new();
+        let mut new = 0;
         for (i, v) in values.enumerate() {
-            if first { self.seen.push(v) } else if (v - self.seen[i]).abs() > STEP { self.seen[i] = v; moved.push(i) }
+            if first { self.seen.push((v, f64::NEG_INFINITY)) } else if (v - self.seen[i].0).abs() > STEP {
+                if now - self.seen[i].1 > SETTLES && self.light(i) == 0.0 { new += 1 }
+                self.seen[i] = (v, now);
+                moved.push(i);
+            }
         }
-        let new = moved.iter().filter(|i| self.light(**i) == 0.0).count();
         if loads != self.loads || new >= MANY {
             (self.loads, self.quiet) = (loads, now + SETTLES);
             self.moves.retain(|m| now - m.began > SETTLES);
         }
+        if now < self.quiet { return }
         for i in moved {
             let from = self.light(i);
             match self.moves.iter_mut().find(|m| m.control == i) {
@@ -284,7 +294,6 @@ impl Controls {
                     if now - m.last > STAY { (m.began, m.from) = (now, from) }
                     m.last = now;
                 }
-                _ if now < self.quiet => {}
                 _ => self.moves.push(Move { control: i, began: now, from: 0.0, last: now }),
             }
         }
@@ -548,7 +557,7 @@ mod tests {
     #[test]
     fn the_keys_move_for_a_note_that_is_not_there_and_otherwise_stay() {
         assert_eq!(octaves_for(&[(48, 0.5), (84, 0.5), (60, 0.5)]), [0, 0, 0], "all there");
-        // the tune of Doctor Who: once up, and there it stays
+        // a tune that is mostly above the keys: once up, and there it stays
         let tune: Vec<(u8, f64)> = [(61, 0.4), (86, 0.5), (85, 2.0)].repeat(8);
         let by = octaves_for(&tune);
         assert!(by[0] == 0 && by[1..].iter().all(|b| *b == 1), "{by:?}");
@@ -559,6 +568,19 @@ mod tests {
         assert_eq!(octaves_for(&[(96, 9.0), (47, 9.0), (36, 9.0), (24, 9.0), (84, 9.0)]), [1, -1, -1, -2, 0]);
         // no octave has 127, which is then told at the end
         assert_eq!(octaves_for(&[(127, 9.0), (0, 9.0)]), [0, -4]);
+    }
+
+    #[test]
+    fn after_a_silence_the_keys_are_where_they_belong() {
+        let (mut h, mut k) = (Hands::new(), Keys::default());
+        h.on(96, 1.0);
+        for t in [0.0, 30.0] { h.seen(&mut k, t); assert_eq!(k.octave(HOME, 1), 1, "a held note is no silence") }
+        h.off(96);
+        for (t, by) in [(30.1, 1), (39.0, 1), (40.5, 0)] { h.seen(&mut k, t); assert_eq!(k.octave(HOME, 1), by, "{t}") }
+        // a key they have keeps them where they are
+        h.on(60, 1.0);
+        h.seen(&mut k, 41.0);
+        assert_eq!(k.octave(HOME, 1), 1);
     }
 
     #[test]
@@ -641,6 +663,36 @@ mod tests {
         assert_eq!(p.lit().len(), 10);
         // the film starts again
         p.at(1.0);
+        assert!(p.lit().is_empty());
+    }
+
+    #[test]
+    fn many_controls_that_go_on_moving_are_automation() {
+        let mut p = Panel::new();
+        for i in 0..60 {
+            let t = 1.0 + i as f64 / 60.0;
+            // a hand joins them
+            for v in &mut p.0[..if i < 20 { 14 } else { 15 }] { *v += 0.004 }
+            p.at(t);
+            if i < 11 { assert!(p.lit().is_empty(), "as if loaded: {t}") }
+            if i == 18 { assert_eq!(p.lit().len(), 14, "{t}") }
+            if i >= 20 { assert_eq!(p.lit().len(), 15, "{t}") }
+        }
+    }
+
+    #[test]
+    fn a_load_does_not_light_what_was_fading() {
+        let mut p = Panel::new();
+        p.0[3] = 0.6;
+        p.at(1.0);
+        p.at(1.8);
+        let was = p.2.light(3);
+        (p.0[3], p.0[4], p.1) = (0.1, 0.1, 1);
+        for (t, less) in [(1.82, 1.0), (1.9, 0.85)] {
+            p.at(t);
+            assert!(p.lit() == [3] && p.2.light(3) < less * was, "it goes on fading: {was} to {}", p.2.light(3));
+        }
+        p.at(2.1);
         assert!(p.lit().is_empty());
     }
 

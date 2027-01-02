@@ -225,9 +225,9 @@ pub(super) struct Pen {
     style: Style,
 }
 
-/// Middle C, key 60, is C4.
-pub(super) fn key_name(k: u8) -> String {
-    format!("{}{}", ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][k as usize % 12], k as i32 / 12 - 1)
+/// A note's name, where middle C, key 60, is the C of octave `middle`.
+pub(super) fn note(k: u8, middle: i32) -> String {
+    format!("{}{}", ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][k as usize % 12], k as i32 / 12 - 5 + middle)
 }
 fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let f = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t) as u8;

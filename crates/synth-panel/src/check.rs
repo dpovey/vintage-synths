@@ -387,10 +387,10 @@ fn beyond<P: Params>(ed: &Editor<P>, ps: &[P1]) {
         let l = w.view.layout.as_ref().unwrap().3.clone();
         let (new, by) = (w.new_words(&before), w.view.glow.by);
         let on_keys = draw::glow::places(look, &l, HARD).iter().any(|p| p.0 >> n & 1 == 1);
-        assert!(on_keys || new.contains(&draw::key_name(n)), "{name}: note {n} shows nowhere: {new:?}");
+        assert!(on_keys || new.contains(&look.note(n)), "{name}: note {n} shows nowhere: {new:?}");
         assert_eq!(new.iter().any(|t| t.contains("octave")), by != 0, "{name}: {by} octaves, and it says {new:?}");
         // the plates with that are beside the keys, on nothing else
-        for t in new.iter().filter(|t| t.contains("octave") || **t == draw::key_name(n)) {
+        for t in new.iter().filter(|t| t.contains("octave") || **t == look.note(n)) {
             // the panel itself may say the same elsewhere
             let (i, r) = w.rooms.iter().enumerate().rfind(|(i, _)| w.picture[*i].0 == *t).unwrap();
             let keys = draw::glow::places(look, &l, HARD).into_iter().map(|p| p.1);
@@ -398,6 +398,7 @@ fn beyond<P: Params>(ed: &Editor<P>, ps: &[P1]) {
             let covered: Vec<Rect> = keys.chain(other).chain(l.controls.iter().map(|c| c.rect)).filter(|o| o.intersect(r.shrink(1.0)).is_positive()).collect();
             if !covered.is_empty() { covers.push(format!("{} at {r:?} is over {covered:?}", w.picture[i].0)) }
         }
+        assert!(look.has_octaves() || by == 0, "{name}");
         if by == 0 { continue }
         assert!(l.keys.iter().zip(&own.keys).all(|(a, b)| a.0 as i32 == b.0 as i32 + 12 * by as i32 && (a.1, a.2) == (b.1, b.2)), "{name}: another octave, in the same places");
         let (key, r, _) = l.keys[0];
