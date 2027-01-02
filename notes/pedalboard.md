@@ -12,7 +12,7 @@ Both programs share the host code, in the crate `synth-host`, and the sound devi
 |---|---|---|
 | Panels | each drawn off screen by its own egui context, then shown as a picture on the board | a picture can be dragged, scaled and covered; an embedded view can't (F-1380) |
 | Sound on a Mac | our own small Core Audio part: one callback with input and output together | `cpal` has no such call (F-1383) |
-| Input and output on two devices | a private aggregate device, in which macOS follows the drift between their clocks | no queue and no resampler of ours (F-1382) |
+| Input and output on two devices | a private aggregate device, in which macOS follows the drift between their clocks | no queue and no resampler of ours (F-1382, F-2077) |
 | Changing the board | the pedal that changes is faded out and in; the others play on | see [Changes while playing](#changes-while-playing) |
 | Direction | guitar at the right, amplifier at the left | real boards run that way, and the panels print IN at the right |
 | The same effect twice | allowed | a second instance; nothing extra to build |
