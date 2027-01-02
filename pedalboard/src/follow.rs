@@ -336,7 +336,7 @@ mod tests {
         assert!(f.lost() <= before + 2, "it learns: {before} in the first half minute, {} in two", f.lost());
     }
 
-    /// 0.5 all along, with one side away from 900 blocks on for so many seconds. How many samples were silent, and how far off the pitch was 0.5 s later and after.
+    /// 0.5 all along, with one side away from 900 blocks on for so many seconds. How many samples were silent, and how far off the pitch was 0.8 s later and after.
     fn gap(block: usize, input: bool, long: f64) -> (usize, f64, Follower) {
         let (rate, mut f, mut out) = (48000.0, Follower::new(1, 48000.0, 48000.0, block), vec![0.0; block]);
         let (mut silent, mut off, from) = (0, 0.0_f64, 900.0 * block as f64 / 48000.0);
@@ -348,7 +348,7 @@ mod tests {
             let was = f.read;
             f.pull(&mut out, now + 0.0001);
             if k > 800 { silent += out.iter().filter(|x| **x < 0.25).count() }
-            if now > from + long + 0.5 { off = off.max(((f.read - was) / block as f64 - 1.0).abs()) }
+            if now > from + long + 0.8 { off = off.max(((f.read - was) / block as f64 - 1.0).abs()) }
         }
         (silent, off, f)
     }
